@@ -1,0 +1,16 @@
+file: sdcard/fel-sdboot.sunxi
+size: 8192
+sha256: 2ccec08a026840571f3804671ba72afae840db27112a43f2b1f122075bc808bc
+classification: Allwinner BROM boot stub
+reason: eGON.BT0 at offset 4, file is 8192 bytes. This is a BootROM payload, not an 8 MB SPI dump and not an MP5 update package.
+entropy_bits_per_byte: 0.087
+max_4k_entropy: 0.161
+ascii_strings: 1
+utf16le_strings: 0
+utf16be_strings: 0
+
+keyword_hits treat a match as a string occurrence, not as a working feature.
+ascii:
+  eGON: 0x4
+utf-16le: no keyword hits
+utf-16be: no keyword hits

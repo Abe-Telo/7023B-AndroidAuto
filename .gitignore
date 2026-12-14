@@ -1,0 +1,17 @@
+# USB logs can contain device serial numbers from the Windows PC.
+7023B-AndroidAuto/logs/*
+!7023B-AndroidAuto/logs/README.md
+
+# Original and downloaded firmware stays out of git. Commit hashes and notes only.
+7023B-AndroidAuto/firmware/original/**
+!7023B-AndroidAuto/firmware/original/README.md
+7023B-AndroidAuto/firmware/research/**
+!7023B-AndroidAuto/firmware/research/README.md
+7023B-AndroidAuto/firmware/experimental/**
+!7023B-AndroidAuto/firmware/experimental/README.md
+7023B-AndroidAuto/backups/**
+!7023B-AndroidAuto/backups/README.md
+
+# Full board images are not this radio's firmware and are not kept here.
+7023B-AndroidAuto/sdcard/*.img
+7023B-AndroidAuto/analysis/work/**

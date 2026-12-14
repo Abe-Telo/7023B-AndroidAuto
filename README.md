@@ -1,0 +1,7 @@
+# 7023B Android Auto investigation
+
+Workspace for enabling genuine Android Auto on an existing 7023B car stereo (platform string `ZCD7106-6925C-V2.0`) without replacing the radio and without writing its internal firmware.
+
+The working documents, the Windows USB diagnostic, and the microSD boot plan are in [7023B-AndroidAuto](7023B-AndroidAuto/README.md).
+
+The radio's front USB-A port stays disconnected from the PC. That port is a USB host and it supplies 5 V. There is no approved cable that joins it to a computer USB-A port.
