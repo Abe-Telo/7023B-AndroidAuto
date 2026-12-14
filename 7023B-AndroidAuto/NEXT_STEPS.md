@@ -23,7 +23,7 @@ Copy `logs/summary-baseline-*.txt` back. Leave the JSON snapshots on that PC. Th
 
 ## After the baseline
 
-One hardware step, still not a connection to the radio: put a spare microSD card in the PC's reader and run `-Mode disks` again. Report the disk number, model, serial, and size. Writing waits for a yes that names that disk.
+SD-01, 4:45 PM Eastern on 14 Dec 2026: `D:` is disk 1, `Realtek PCIE Card Reader`, 127865454592 bytes, exFAT, health Warning, about 12 GB already used. Disk 0 is the NVMe system disk. Writing still waits for a yes that names disk 1. The next action after that yes is a full read of the card into a backup file, then the 8192-byte stub at offset 8192.
 
 ## Explicitly later
 

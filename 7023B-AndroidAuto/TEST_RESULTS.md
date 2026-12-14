@@ -54,6 +54,16 @@ The laptop's USB controllers are dual-role. That does not create a safe way to p
 - **Recovery.** Remove the card and reset. See `RECOVERY_PLAN.md`.
 - **Next action.** After USB-01, identify one spare card on the PC. Wait for an explicit yes before any write.
 
+## SD-01 — Drive letter D: on the laptop
+
+- **Purpose.** Tie the letter the operator named to one physical disk before any write.
+- **Commands.** Read-only `Get-Disk`, `Get-Partition`, `Get-Volume`, and `Win32_LogicalDisk` on `LAPTOP-D749I88R`. No `diskpart`. No write.
+- **Expected result.** One removable disk, distinct from the NVMe system disk.
+- **Actual result.** Captured at 4:45 PM Eastern (America/New_York), 14 Dec 2026. `D:` is disk 1, `Realtek PCIE Card Reader`, bus SCSI, 127865454592 bytes, MBR, boot false, system false. Partition 1 is type IFS, 127848677376 bytes. The volume is unlabeled exFAT, 127831900160 bytes, drive type Removable, health Warning. Free space 115401555968 bytes, so about 12 GB of files are already on the card. Disk 0 is `SDDPTQD-1T00-1124-WD`, NVMe, 1024209543168 bytes, GPT, boot true, and its Windows volume is `C:`. Serial numbers were not recorded in this note.
+- **Risk level.** The read was low risk. A later write to the wrong number would hit the laptop SSD. Disk 1 is the only removable disk in this snapshot.
+- **Recovery.** Not required. Nothing was written.
+- **Next action.** Wait for an explicit yes that names disk 1. Then copy the whole card to a backup file. The 8192-byte stub is still unwritten. The volume health Warning is unresolved.
+
 ## FW-00 — Firmware classification self-test
 
 - **Purpose.** Prove the classifier labels an eGON stub, a gzip, an 8 MB image, and UTF-16 strings without calling a string hit a feature.
