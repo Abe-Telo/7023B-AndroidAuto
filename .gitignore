@@ -2,13 +2,15 @@
 7023B-AndroidAuto/logs/*
 !7023B-AndroidAuto/logs/README.md
 
-# Original and downloaded firmware stays out of git. Commit hashes and notes only.
-7023B-AndroidAuto/firmware/original/**
-!7023B-AndroidAuto/firmware/original/README.md
-7023B-AndroidAuto/firmware/research/**
-!7023B-AndroidAuto/firmware/research/README.md
-7023B-AndroidAuto/firmware/experimental/**
-!7023B-AndroidAuto/firmware/experimental/README.md
+# Downloaded and captured binaries stay out of git. Notes and catalogues stay in.
+7023B-AndroidAuto/firmware/**/*.bin
+7023B-AndroidAuto/firmware/**/*.img
+7023B-AndroidAuto/firmware/**/*.rom
+7023B-AndroidAuto/firmware/**/*.dump
+7023B-AndroidAuto/firmware/**/*.hex
+7023B-AndroidAuto/firmware/**/*.zip
+7023B-AndroidAuto/firmware/**/*.rar
+7023B-AndroidAuto/firmware/**/*.7z
 7023B-AndroidAuto/backups/**
 !7023B-AndroidAuto/backups/README.md
 
