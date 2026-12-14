@@ -114,6 +114,21 @@ function Get-VidPid {
     return $result
 }
 
+function Get-NoteValue {
+    param(
+        $Object,
+        [string]$Name
+    )
+    if ($null -eq $Object) {
+        return $null
+    }
+    $property = $Object.PSObject.Properties[$Name]
+    if ($null -eq $property) {
+        return $null
+    }
+    return $property.Value
+}
+
 function Get-PropertyMap {
     param([string[]]$InstanceIds)
     $map = @{}
@@ -140,11 +155,16 @@ function Get-PropertyMap {
             continue
         }
         foreach ($prop in $props) {
-            $id = [string]$prop.InstanceId
+            $id = [string](Get-NoteValue -Object $prop -Name 'InstanceId')
+            $keyName = [string](Get-NoteValue -Object $prop -Name 'KeyName')
+            if ([string]::IsNullOrEmpty($id) -or [string]::IsNullOrEmpty($keyName)) {
+                continue
+            }
             if (-not $map.ContainsKey($id)) {
                 $map[$id] = @{}
             }
-            $map[$id][[string]$prop.KeyName] = Format-DataValue $prop.Data
+            # Some PnP properties have no Data member. Strict mode must not treat that as fatal.
+            $map[$id][$keyName] = Format-DataValue (Get-NoteValue -Object $prop -Name 'Data')
         }
     }
     return $map
@@ -180,18 +200,18 @@ function Get-UsbInventory {
         $busDesc = Get-MapValue -Map $props -Suffix 'DEVPKEY_Device_BusReportedDeviceDesc'
         $manufacturer = Get-MapValue -Map $props -Suffix 'DEVPKEY_Device_Manufacturer'
         if ([string]::IsNullOrEmpty($manufacturer)) {
-            $manufacturer = [string]$device.Manufacturer
+            $manufacturer = [string](Get-NoteValue -Object $device -Name 'Manufacturer')
         }
         $driverVersion = Get-MapValue -Map $props -Suffix 'DEVPKEY_Device_DriverVersion'
         $service = Get-MapValue -Map $props -Suffix 'DEVPKEY_Device_Service'
         if ([string]::IsNullOrEmpty($service)) {
-            $service = [string]$device.Service
+            $service = [string](Get-NoteValue -Object $device -Name 'Service')
         }
         $problemCode = Get-MapValue -Map $props -Suffix 'DEVPKEY_Device_ProblemCode'
         $devNodeStatus = Get-MapValue -Map $props -Suffix 'DEVPKEY_Device_DevNodeStatus'
         $idBlob = "$instanceId $hardwareIds $compatibleIds"
         $vidPid = Get-VidPid -Text $idBlob
-        $problem = [string]$device.Problem
+        $problem = [string](Get-NoteValue -Object $device -Name 'Problem')
         $status = [string]$device.Status
         $className = [string]$device.Class
         $friendly = [string]$device.FriendlyName

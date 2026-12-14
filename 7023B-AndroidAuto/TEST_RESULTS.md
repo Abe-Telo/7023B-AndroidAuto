@@ -22,6 +22,16 @@ Experiments are recorded whether they change the radio or only change the plan. 
 - **Recovery.** Not required.
 - **Next action.** Run `Watch-UsbDevices.ps1` itself (baseline, disks, and a 15-second watch) so the script, not only the manual queries, is proven on this PC.
 
+## USB-02 — First run of Watch-UsbDevices.ps1
+
+- **Purpose.** Prove the script, not only the hand-written queries, on the laptop.
+- **Commands.** Baseline, disks, and a 15-second watch. Log directory `C:\Users\School\Documents\Android-auto\usb-baseline\script-run`. Radio disconnected. The script file was copied onto the laptop without git.
+- **Expected result.** Exit code 0, a shareable summary, FEL count 0, and a disk list with no writes.
+- **Actual result.** The file landed at 23687 bytes and parsed. Disks exited 0 and wrote nothing. It listed disk 0, `SDDPTQD-1T00-1124-WD`, NVMe, 1024209543168 bytes, and disk 1, `Realtek PCIE Card Reader`, SCSI, 127865454592 bytes. That card-reader medium is not an approved target. Baseline and watch exited 1. `Set-StrictMode` threw at `Get-PropertyMap` because some `Get-PnpDeviceProperty` results have no `Data` member (`PropertyNotFoundStrict`, line 147 of that build). No summary file was written. The 15-second watch did not start. No device arrived.
+- **Risk level.** Low. No disk write, no driver change, radio stayed disconnected.
+- **Recovery.** Not required.
+- **Next action.** Re-run after the property read ignores a missing `Data` member.
+
 The laptop's USB controllers are dual-role. That does not create a safe way to plug the radio's USB-A host into the laptop. A phone-style USB-A-to-USB-C cable would make the laptop the device and the radio the host, so Windows still would not list the radio. The wrong adapter would join two 5 V sources. The port stays disconnected.
 
 ## PW-01 — Password screen, already performed on the unit
