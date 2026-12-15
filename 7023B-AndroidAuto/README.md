@@ -1,6 +1,8 @@
 # 7023B Android Auto
 
-Investigation workspace for a 7023B head unit, platform `ZCD7106-6925C-V2.0`, MCU `V129.49`, build `2021.10.22 19:35:21`. The aim is genuine Android Auto on this radio, with the original SPI firmware left in place until a backup exists.
+Investigation workspace for a 7023B head unit, platform `ZCD7106-6925C-V2.0`, MCU `V129.49`, build `2021.10.22 19:35:21`. The aim is genuine Android Auto on this radio, with the original SPI firmware left unwritten.
+
+The front microSD slot is BootROM SDC0. RAW01 and RAW02 ran from SRAM. RAW03 read ARM926 MIDR `0x41069265` and SPI JEDEC `1C 70 17` (8 MB), then entered DRAM and did not return. The factory read is identified in [TEST_RESULTS.md](TEST_RESULTS.md) as SPI-A SHA-256 `c9f03b0f1ebed1f75fc3cf491ea335b2ff519fcdff5ddeadb127f10d1ac08a84`. That file stays out of git. DRAM training left DDLYR bit 0 stuck. The next skipped factory step is the codec sequence at `0x1E74`.
 
 ## Cable
 
@@ -14,10 +16,10 @@ That socket is a USB host. It supplies 5 V so a phone or a USB stick can plug in
 |---|---|
 | [DEVICE_PROFILE.md](DEVICE_PROFILE.md) | Confirmed readings versus unchecked hardware guesses |
 | [RESEARCH.md](RESEARCH.md) | USB role, BootROM, P-Link, firmware files, Android Auto on F1C200S |
-| [TEST_RESULTS.md](TEST_RESULTS.md) | Experiments, including the ones that stopped before touching hardware |
+| [TEST_RESULTS.md](TEST_RESULTS.md) | Experiments, including the SRAM, SPI-A, and DRAM results |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | Which Android Auto approaches can run on this board |
 | [RECOVERY_PLAN.md](RECOVERY_PLAN.md) | How to get back, and what is forbidden until a backup exists |
-| [NEXT_STEPS.md](NEXT_STEPS.md) | The Windows commands to run, and the order after that |
+| [NEXT_STEPS.md](NEXT_STEPS.md) | Current DRAM stop, and the codec step that follows it |
 | [sdcard/FEL_SD_BOOT.md](sdcard/FEL_SD_BOOT.md) | The 8 KB FEL stub and the rules for a later card write |
 | [references/SOURCES.md](references/SOURCES.md) | Primary links |
 

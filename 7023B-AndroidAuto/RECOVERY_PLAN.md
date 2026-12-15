@@ -4,7 +4,7 @@ Internal firmware stays as it is until a backup and a way back both exist.
 
 ## Current recovery position
 
-There is no original dump of this radio. FEL has not been entered. The SPI chip has not been identified in circuit. The only recovery action that is known to be safe is: leave the flash alone.
+One SPI read exists outside this repository. SPI-A.BIN SHA-256 is `c9f03b0f1ebed1f75fc3cf491ea335b2ff519fcdff5ddeadb127f10d1ac08a84`. The file is not committed. JEDEC `1C 70 17` is an 8 MB part. FEL has not been entered. One hashed read is not the matching pair this plan requires before anyone calls it the backup. The recovery action from an SD diagnostic is: remove the card and restart. Leave the SPI chip unwritten.
 
 Removing the head unit to hang a programmer on the SPI chip is the fallback after the SD experiment, not the next step. A March 2026 repair of a related board used a CH341A in 3.3 V mode and NeoProgrammer to read a 25QH64. That worked as a read. The same thread also shows that writing someone else's file did not restore a working radio. A programmer is a way to read and to restore a **known-good image of this unit**. It is not a reason to try a donor file.
 
@@ -28,7 +28,7 @@ Command order after approval, and after the SoC support in the installed `sunxi-
 
 1. `sunxi-fel version` — protocol and SoC ID. Stop if the ID is not a suniv / F1C100S / F1C200S part the tool knows.
 2. `sunxi-fel sid` — chip unique id, read-only.
-3. `sunxi-fel spiflash-info` — JEDEC id and capacity. This replaces the assumption that the chip is 8 MB.
+3. `sunxi-fel spiflash-info` — confirm JEDEC `1C 70 17` and the 8 MB size already read by RAW03.
 4. `sunxi-fel spiflash-read` of the full reported size, twice, to two new files.
 5. SHA-256 both files. Keep them only if the hashes match.
 
@@ -38,9 +38,9 @@ DRAM is not readable until a DRAM init payload has run. The first identification
 
 FEL on this ROM is full speed. A multi-megabyte read will be slow. Slow is acceptable. A second tool writing the chip at the same time is not.
 
-## If nothing can read the flash
+## If the two matching reads are still incomplete
 
-No SPI write, no MCU update, and no "compatible" MP5 package. The SD slot can still be tested with the stub because failure leaves SPI in place. A Linux port that only lives on the SD card has the same property. An image that programs SPI does not, and it waits until the two matching reads exist.
+No SPI write, no MCU update, and no "compatible" MP5 package. The front slot is already SDC0. A Linux port that only lives on the SD card leaves SPI in place. An image that programs SPI waits until two matching reads exist. One hashed read is the SPI-A file kept outside git.
 
 ## MCU
 

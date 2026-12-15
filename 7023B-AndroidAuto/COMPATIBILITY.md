@@ -21,9 +21,9 @@ Genuine Android Auto here means the head unit implements the Android Open Access
 
 | Requirement | Development board LEHU uses | This 7023B |
 |---|---|---|
-| CPU | ARM926EJ-S, about 408 MHz, no FPU | Believed F1C200S. Chip mark unread. |
-| RAM | 64 MB | Believed 64 MB if the chip is F1C200S. Unread. |
-| Display | DRM/KMS, project docs cite 800×480; the Lctech board tree is 480×272 | 7-inch panel, timing unread. These two public figures already disagree with each other, so neither is this panel's timing. |
+| CPU | ARM926EJ-S, about 408 MHz, no FPU | MIDR `0x41069265`. DRM03 ran the factory clocks, CPU 408 MHz. F1C100S and F1C200S share this core. The package mark is unread. |
+| RAM | 64 MB | Factory FEX: 168 MHz, DDR, 16-bit, cas field 4 (flags; timing CAS 2; constant `0xA7CEC942`). Training did not return a capacity. |
+| Display | DRM/KMS, project docs cite 800×480; the Lctech board tree is 480×272 | Factory FEX holds 800×480 for later software. Boot0 does not program LCD or LED pins. LEDs PD20, PD21, and PE4 are mux 0 inputs. |
 | Video | cedrus H.264, V4L2 request API | The F1C200S video engine can do this. The board's LCD pins have to match the driver. |
 | Touch | evdev | Controller unknown. May be the SoC's resistive touch block. |
 | USB | Host mode for the phone | Front USB-A is already used as a host. VBUS is supplied by the radio. That matches wired AOAP and conflicts with plugging the port into a PC. |
@@ -35,10 +35,10 @@ Genuine Android Auto here means the head unit implements the Android Open Access
 | Steering wheel | Not part of the dev board | The Wheel icon shows the unit has a key path today. That path is the MCU. |
 | FM radio | Not part of LEHU | Would stay with the original firmware, or needs the MCU protocol. |
 | Reverse camera | LEHU lists a composite input | The F1C200S has CVBS in. This harness and the trigger wire are unverified. |
-| Boot device | SD card image | Front slot may or may not be the bootable SDC0. SPI must stay untouched until a backup exists. |
+| Boot device | SD card image | Front slot is SDC0. SRAM boot and raw writes are already shown. SPI was read once; the image stays out of git and stays unwritten. |
 
 ## Practical conclusion
 
 The software path that can produce genuine Android Auto on this silicon is a Linux build in the LEHU family, started from the SD card, with the original SPI firmware left in place. The work inside that path is a board port: panel timing, touch, USB host kept on the front socket, audio routing, and the MCU serial protocol.
 
-That port does not start by writing `sdcard.img` to a card and inserting it. The first external-boot experiment is the 8 KB FEL stub, and only after the card's disk identity is approved. If the slot cannot boot, the remaining Android Auto options that keep the dashboard radio are limited to whatever is already inside the existing MP5 image. Nothing found so far shows an Android Auto implementation in this software string.
+SRAM boot on the front slot is already shown. DRAM training is unfinished: DDLYR bit 0 stayed set on all 8 pipes. The next skipped factory step is the codec sequence at `0x1E74`. Writing `sdcard.img` is still the wrong card. With the diagnostic card removed, the SPI firmware is what runs. Nothing found so far shows an Android Auto implementation in this software string.

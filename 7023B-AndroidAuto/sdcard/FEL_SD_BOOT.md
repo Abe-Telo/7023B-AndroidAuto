@@ -1,6 +1,6 @@
 # MicroSD FEL plan
 
-No card has been written. No card has been inserted into the radio.
+The front slot is BootROM SDC0. RAW01 and RAW02 proved SRAM boot and raw writes. Those results are in `TEST_RESULTS.md`. This file is the plan for the public FEL stub. That stub does not program SPI.
 
 ## What the stub is
 
@@ -14,7 +14,7 @@ No card has been written. No card has been inserted into the radio.
 
 The BootROM on an F1C100S/F1C200S checks SDC0 (PF0–PF5) before SPI flash. A valid image at byte offset 8192 runs from SRAM. This image's purpose is to enter FEL. It does not program SPI.
 
-The front microSD slot is not proven to be SDC0. If it is only a media slot, the radio ignores the boot sector and starts the existing firmware.
+The front slot is that SDC0. A blank screen still has more than one cause. USB `1F3A:EFE8` was not used to name FEL, because the front USB-A port stayed unplugged.
 
 ## What will not be written
 
@@ -25,7 +25,7 @@ The front microSD slot is not proven to be SDC0. If it is only a media slot, the
 
 ## Approved sequence, when the operator asks for it
 
-The write is still waiting for an explicit yes after the disk identity is on screen.
+The slot question is already answered. This sequence stays the rule for any later use of the stub. A vendor update stays off the card. A wrong disk is still the hazard.
 
 1. Run `Watch-UsbDevices.ps1 -Mode disks` with the spare card in the **PC** reader.
 2. Read the disk number, model, serial, and size back. Stop if more than one removable disk is plausible.
@@ -33,8 +33,8 @@ The write is still waiting for an explicit yes after the disk identity is on scr
 4. Write only the 8192-byte stub at offset 8192 of that disk.
 5. Eject the card from the PC.
 6. With the vehicle parked, insert the card into the radio and power it up.
-7. Expected if the slot is SDC0: the normal home screen does not appear. SPI is untouched. Recovery is: remove the card, press the reset pinhole, cycle ignition.
-8. Expected if the slot is not SDC0: the normal home screen appears. Remove the card. FEL-by-SD is unavailable without opening the unit.
+7. On this radio the front slot is SDC0. A valid stub keeps the normal home screen away. The stub does not write SPI. Recovery is: remove the card, press the reset pinhole, cycle ignition.
+8. If the home screen appears with the card inserted, the card was not accepted. Remove the card.
 9. Do not answer a format prompt. Do not start FW Update.
 
 A PC USB cable is not part of this sequence. FEL can be inferred from the missing home screen, with the limitation that a blank screen has more than one cause. Distinguishing "FEL" from "failed boot" by seeing USB `1F3A:EFE8` needs a later, separate decision about VBUS, after this behavior is known.

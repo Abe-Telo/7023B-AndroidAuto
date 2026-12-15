@@ -54,15 +54,7 @@ The copy in `sdcard/fel-sdboot.sunxi` was taken from sunxi-tools master while th
 
 `scripts/classify_firmware.py` labels it an Allwinner BROM boot stub. It is not an MP5 update package and it contains no flash-programming strings. The BootROM loads it into SRAM and runs it. The stub's job is to return into FEL. It does not write SPI.
 
-It has not been written to a card. The write, when it is approved, is eight kilobytes at offset 8192 of one identified removable disk:
-
-```text
-dd if=fel-sdboot.sunxi of=/dev/sdX bs=1024 seek=8
-```
-
-`/dev/sdX` has to be the disk the operator named by size, model, and Windows disk number. The command is not scripted. A wrong disk is the hazard, not the 8 KB file.
-
-If the front slot is not SDC0, the radio boots the existing firmware and the card is only a media card. If the slot is SDC0, the stock UI stays down until the card is removed and the unit is reset. SPI content is unchanged in either case, provided the card is this stub and not a vendor update.
+The front slot is SDC0. RAW01 and RAW02 proved that by booting from SRAM and writing raw sectors. With the card removed and the unit restarted, the SPI firmware runs again, provided the card was a diagnostic image and not a vendor update. A wrong disk on the PC remains the hazard for any later card write. The command is not scripted here.
 
 Vendor SD updates are a different thing. An Elektroda report (March 2026) describes a 7023B on `ZCD7106-C200S-MAIN V2.2G` that went dark after a 7010B update installed from SD. That update wrote internal flash. This project will not put an update package on a card.
 
@@ -113,9 +105,9 @@ OpenAuto and aasdk target desktop machines and Raspberry Pi class boards. They a
 
 ## What would still be missing after Linux boots
 
-Booting Linux from SD, if the slot is SDC0, only proves the CPU and the card wiring. Android Auto on this dashboard also needs:
+The front slot is SDC0. RAW01 and RAW02 already ran from SRAM. Linux has not booted: RAW03 entered DRAM and did not return, and DDLYR bit 0 is still stuck. Android Auto on this dashboard also needs:
 
-- Panel timing for this 7-inch LCD. The Lctech image's 480×272 timing will not drive an unknown 7-inch panel correctly.
+- Panel timing for this 7-inch LCD. The factory FEX records 800×480 for later software. Boot0 does not program the LCD or the LED pins. The Lctech image's 480×272 timing is a different board.
 - The touch controller. The F1C200S has a resistive touch interface. Many cheap 7-inch units use it. Some use a capacitive controller on I2C. Untested.
 - Audio leaving the SoC codec and reaching the amplifier. Related boards use a TM2313 and a TDA7388 or YD7388. The MCU often owns source switching between the tuner and the SoC. A Linux image that plays to the codec can still be silent in the car.
 - The MCU link for power, ignition, steering-wheel keys, illumination, and the reverse-camera trigger. Replacing the SPI firmware without that protocol drops those functions even if video works.
@@ -128,4 +120,4 @@ The SD-boot path is attractive because the original SPI firmware remains the sof
 
 No engineering menu has been found. The confirmed password behavior is in `DEVICE_PROFILE.md`. Further four-digit guesses are not a useful test: Factory Default is a reset, and unrelated factory passwords from other builds have already failed visibly.
 
-Feature flags for Android Auto, if they exist, would be in the MP5 image. They are not something the settings UI exposes. Finding them requires a dump and a code trace. A string is not enough, and this unit's image is not in hand.
+Feature flags for Android Auto, if they exist, would be in the MP5 image. They are not something the settings UI exposes. A SPI read exists outside this repository. The factory FEX in it is ZCD7106, and the bytes stay out of git. A string in that file is not a feature.
