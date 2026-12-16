@@ -1,0 +1,14 @@
+﻿{
+    "build":  "MP5-CUSTOM-0001",
+    "visible":  "MP5-C-0001",
+    "reason":  "Both version fields are 10 bytes. MP5-CUSTOM-0001 does not fit without moving the following bytes.",
+    "bytes":  16,
+    "sites":  [
+                  "0x283D8",
+                  "0x2884B"
+              ],
+    "sha256":  "7C1FA936B8EC7142ECA313DFA58F4B6CBE274386A9F929654C54490F679FCADA",
+    "boot0":  "unchanged",
+    "boot1":  "unchanged",
+    "spi_write":  false
+}
