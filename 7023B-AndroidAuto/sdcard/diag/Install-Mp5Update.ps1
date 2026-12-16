@@ -111,7 +111,7 @@ try {
         if (-not $gone) { throw "dismount $letter" }
     }
     $disk = Open-Dev '\\.\PhysicalDrive1'
-    $logSec = Read-At $disk ([int64](2000 * 512)) 64
+    $logSec = Read-At $disk ([int64](2000 * 512)) 512
     $logText = [Text.Encoding]::ASCII.GetString($logSec) -replace '[^\x20-\x7e]', '.'
     Log ("LOG2000 " + $logText)
     $mbr = Read-At $disk 0 512
