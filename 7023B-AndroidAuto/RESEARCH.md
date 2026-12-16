@@ -105,9 +105,9 @@ OpenAuto and aasdk target desktop machines and Raspberry Pi class boards. They a
 
 ## What would still be missing after Linux boots
 
-The front slot is SDC0. RAW01 and RAW02 already ran from SRAM. Linux has not booted: RAW03 entered DRAM and did not return, and DDLYR bit 0 is still stuck. Android Auto on this dashboard also needs:
+The front slot is SDC0. RAW01 and RAW02 already ran from SRAM. DRM04 initialized DRAM and the memory check matched at 64 MB. Linux has not booted. The clock that held a steady picture is PLL `0x81002C03`, divider 8, vertical `0x042A0021`. Later images put the right pixels in DRAM, and the glass smeared them or set the FIFO underflow flag. Android Auto on this dashboard also needs:
 
-- Panel timing for this 7-inch LCD. The factory FEX records 800×480 for later software. Boot0 does not program the LCD or the LED pins. The Lctech image's 480×272 timing is a different board.
+- A panel path that shows the framebuffer. The measured timing is 800×480 at 33.75 MHz. The Lctech image's 480×272 timing is a different board. LEDs PD20, PD21, and PE4 stay undriven.
 - The touch controller. The F1C200S has a resistive touch interface. Many cheap 7-inch units use it. Some use a capacitive controller on I2C. Untested.
 - Audio leaving the SoC codec and reaching the amplifier. Related boards use a TM2313 and a TDA7388 or YD7388. The MCU often owns source switching between the tuner and the SoC. A Linux image that plays to the codec can still be silent in the car.
 - The MCU link for power, ignition, steering-wheel keys, illumination, and the reverse-camera trigger. Replacing the SPI firmware without that protocol drops those functions even if video works.

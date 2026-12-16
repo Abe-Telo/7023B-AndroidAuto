@@ -17,3 +17,9 @@
 # Full board images are not this radio's firmware and are not kept here.
 7023B-AndroidAuto/sdcard/*.img
 7023B-AndroidAuto/analysis/work/**
+
+# The raw SPI image and the factory FEX body stay out of git. The hash is in TEST_RESULTS.md.
+**/*.fex
+**/SPI-A*
+**/SPI-B*
+**/*0D7C0ED946A45433*

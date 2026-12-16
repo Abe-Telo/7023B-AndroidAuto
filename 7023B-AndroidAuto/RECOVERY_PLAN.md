@@ -4,7 +4,7 @@ Internal firmware stays as it is until a backup and a way back both exist.
 
 ## Current recovery position
 
-One SPI read exists outside this repository. SPI-A.BIN SHA-256 is `c9f03b0f1ebed1f75fc3cf491ea335b2ff519fcdff5ddeadb127f10d1ac08a84`. The file is not committed. JEDEC `1C 70 17` is an 8 MB part. FEL has not been entered. One hashed read is not the matching pair this plan requires before anyone calls it the backup. The recovery action from an SD diagnostic is: remove the card and restart. Leave the SPI chip unwritten.
+Two copies of this unit's SPI chip exist outside this repository. They match. SHA-256 is `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. The files are not committed. JEDEC `0x0017701C` is one 8 MB part, and the factory script has one chip select, so the two files are two reads of that chip. The earlier hash `c9f03b0f1ebed1f75fc3cf491ea335b2ff519fcdff5ddeadb127f10d1ac08a84` is the incomplete file. FEL has not been entered. The recovery action from an SD diagnostic is: remove the card and restart. Leave the SPI chip unwritten.
 
 Removing the head unit to hang a programmer on the SPI chip is the fallback after the SD experiment, not the next step. A March 2026 repair of a related board used a CH341A in 3.3 V mode and NeoProgrammer to read a 25QH64. That worked as a read. The same thread also shows that writing someone else's file did not restore a working radio. A programmer is a way to read and to restore a **known-good image of this unit**. It is not a reason to try a donor file.
 
@@ -40,7 +40,7 @@ FEL on this ROM is full speed. A multi-megabyte read will be slow. Slow is accep
 
 ## If the two matching reads are still incomplete
 
-No SPI write, no MCU update, and no "compatible" MP5 package. The front slot is already SDC0. A Linux port that only lives on the SD card leaves SPI in place. An image that programs SPI waits until two matching reads exist. One hashed read is the SPI-A file kept outside git.
+No SPI write, no MCU update, and no "compatible" MP5 package. The front slot is already SDC0. A Linux port that only lives on the SD card leaves SPI in place. The two matching reads already exist and stay outside git. An image that programs SPI still waits.
 
 ## MCU
 
