@@ -24,3 +24,6 @@
 !7023B-AndroidAuto/firmware/extracted/README.md
 7023B-AndroidAuto/builds/*.bin
 7023B-AndroidAuto/builds/*.img
+7023B-AndroidAuto/tools/xfel/**
+7023B-AndroidAuto/sdcard/diag/usb-readback.bin
+7023B-AndroidAuto/sdcard/diag/usb-restore.txt
