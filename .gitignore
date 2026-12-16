@@ -13,6 +13,7 @@
 7023B-AndroidAuto/firmware/**/*.7z
 7023B-AndroidAuto/backups/**
 !7023B-AndroidAuto/backups/README.md
+!7023B-AndroidAuto/backups/spi-original.bin
 
 # Full board images are not this radio's firmware and are not kept here.
 7023B-AndroidAuto/sdcard/*.img
