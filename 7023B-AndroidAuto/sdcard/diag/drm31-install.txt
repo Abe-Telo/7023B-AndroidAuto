@@ -1,0 +1,20 @@
+﻿
+START
+IMAGE DRM31-20261216A checksum=F4976B6B length=7680 sha256=B22FB4083A93DDF53C9E0D2800164CD9E9A84A4785C6AB59FC0A018FEB2738DD
+PACK bytes=3642 crc=B00F0946 entry=80000000 sectors=1570-1578
+DISK1 name=Realtek PCIE Card Reader bus=SCSI size=127865454592 boot=False system=False
+DISK0 name=SDDPTQD-1T00-1124-WD bus=NVMe size=1024209543168 boot=True
+VOLUMES D,E,F,G,H
+VOLUME D lock=True dismount=True
+VOLUME E lock=False dismount=True
+VOLUME F lock=True dismount=True
+VOLUME G lock=False dismount=True
+VOLUME H lock=True dismount=True
+DISKLEN 127865454592
+CARD currently DRM30-20261216A checksum 09C1445F
+SAVED previous boot image
+STAGE readback matches sectors 1570-1578
+BOOT readback matches offset 8192
+VERIFY preserves held. boot checksum=F4976B6B id=DRM31-20261216A
+EJECT True
+DONE
