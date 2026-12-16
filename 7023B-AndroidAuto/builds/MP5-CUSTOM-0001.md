@@ -34,6 +34,12 @@ Expect `selftest ok`, original SHA-256 still `0d7c0ed946a45433d37e6fbcc2268e76f0
 
 Do not program the chip. The radio still runs the untouched SPI image. Removing the SD card and pressing the reset pinhole returns to that image if a card boot program had taken the screen. This build does not replace that boot program.
 
+## Update package
+
+`tools/New-UpdateImage.ps1` wraps this image in the container `update.mod` asks for: magic `IMAGEWTY`, header version `0x300`, one item with maintype `12345678` and subtype `FULLIMG_00000000`. The payload starts at file offset 2048. `builds/ePDKv100.img` is that package. It is not in git.
+
+Choosing MP5 in FW Update writes this image to the SPI NOR. MCU is a separate menu choice and is not in the package.
+
 ## Next hardware step
 
 Do not insert the card expecting this image to run, and do not start FW Update.
