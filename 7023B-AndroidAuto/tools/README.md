@@ -11,6 +11,6 @@ Host tools used later, after the radio is in a known recovery mode and the speci
 | Microsoft USBView | Optional tree view from the Windows Driver Kit | Used if it is already installed. This project does not install the WDK. |
 | Binwalk, Ghidra, Capstone | Later dump analysis | Not required for the USB diagnostic. |
 
-`sunxi-fel version` and `sunxi-fel sid` are the only FEL commands that are identification-only. RAW03 already read JEDEC `1C 70 17`, 8 MB. A later `spiflash-info` or `spiflash-read` still waits for approval. `spiflash-write` stays out of scope.
+`sunxi-fel version` and `sunxi-fel sid` are the only FEL commands that are identification-only. RAW03 already read JEDEC `1C 70 17`, 8 MB. DRM04 finished both copies of that chip; the hash is in `TEST_RESULTS.md`. A later `spiflash-info` or `spiflash-read` still waits for approval. `spiflash-write` stays out of scope.
 
 The prebuilt FEL SD stub lives in `sdcard/fel-sdboot.sunxi`. It is an 8 KB BootROM image. It is not a Windows tool. The front slot is SDC0, proved by RAW01 and RAW02. This stub does not program SPI.

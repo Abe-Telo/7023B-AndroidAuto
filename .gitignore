@@ -27,3 +27,9 @@ boot0-slice/
 7023B-AndroidAuto/sdcard/diag/sram-spirec/host-sha-arm
 7023B-AndroidAuto/sdcard/diag/*-before*.bin
 7023B-AndroidAuto/sdcard/diag/spirec-boot.bin
+
+# The raw SPI image and the factory FEX body stay out of git. The hash is in TEST_RESULTS.md.
+**/*.fex
+**/SPI-A*
+**/SPI-B*
+**/*0D7C0ED946A45433*
