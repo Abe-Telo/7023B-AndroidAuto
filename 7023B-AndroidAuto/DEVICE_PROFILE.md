@@ -53,7 +53,7 @@ These appear in forum posts and seller manuals for *other* head units. They are 
 |---|---|---|
 | SoC package | Allwinner F1C200S | MIDR `0x41069265` is the ARM926 core. F1C100S and F1C200S share that core. DRM04 measured 64 MB, which is the F1C200S size. The package has not been photographed. |
 | Mainboard | ZCD7106-C200S-MAIN, some V2.x | A 4PDA report tying `ZCD7106-6925C-V2.0` to `ZCD7106-C200S-MAIN-V2.2` (2022-04-02) was supplied in the project brief. The forum page did not load during this session, so the silkscreen is unverified. |
-| Operating system | Proprietary Melis / lightweight MP5 firmware, not Android | The SPI read contains the ZCD7106 factory FEX. The bytes stay out of git. Melis remains the family description. |
+| Operating system | Proprietary Melis / lightweight MP5 firmware, not Android | The SPI image in `backups/spi-original.bin` contains the ZCD7106 factory FEX. An extracted FEX file stays out of git. Melis remains the family description. |
 | Front USB role | USB host, VBUS sourced by the radio | The socket is USB-A. USB-A has no ID pin. The same family uses that socket for USB sticks and for phone mirroring, which requires the radio to be the host. The PCB strap and the VBUS switch have not been traced. |
 | P-Link | Phone screen mirroring, not Android Auto | The 4PDA thread header for this family calls P-Link "mirror screen" and points at a hi-link phone app. The protocol on this unit has not been captured. |
 | Touch controller | Resistive block or an external controller | The locked timing is 800×480, PLL `0x81002C03`, divider 8, vertical `0x042A0021`. The glass does not yet follow the framebuffer. The touch controller is still unread. The Lctech board used by the open-source receiver is 480×272 with a GT911. |

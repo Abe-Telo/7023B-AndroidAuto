@@ -1,6 +1,6 @@
 # MicroSD FEL plan
 
-The front slot is BootROM SDC0. RAW01 and RAW02 proved SRAM boot and raw writes. DRM04 through DRM28, including the DRAM result and the locked panel clock, are in `TEST_RESULTS.md`. This file is the plan for the public FEL stub. That stub does not program SPI.
+The front slot is BootROM SDC0. RAW01 and RAW02 proved SRAM boot and raw writes. DRM04 through DRM28, including the DRAM result and the locked panel clock, are in `TEST_RESULTS.md`. This file is the plan for the public FEL stub. That stub does not program SPI. The program that did program SPI, and the image it wrote, are in `SPI_RECOVERY.md`.
 
 ## What the stub is
 

@@ -29,7 +29,7 @@ boot0-slice/
 7023B-AndroidAuto/sdcard/diag/*-before*.bin
 7023B-AndroidAuto/sdcard/diag/spirec-boot.bin
 
-# The raw SPI image and the factory FEX body stay out of git. The hash is in TEST_RESULTS.md.
+# Donor dumps and the factory FEX body stay out of git. The named backup is backups/spi-original.bin.
 **/*.fex
 **/SPI-A*
 **/SPI-B*

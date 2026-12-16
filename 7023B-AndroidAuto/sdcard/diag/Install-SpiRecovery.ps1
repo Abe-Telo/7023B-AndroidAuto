@@ -3,7 +3,7 @@
 # It does not write Disk 0, does not select an MCU update, and does not
 # place a firmware-update package on the card.
 $ErrorActionPreference = 'Stop'
-$proj = 'C:\Users\School\Documents\Android-auto\wt-spi-104c\7023B-AndroidAuto'
+$proj = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $log = Join-Path $proj 'sdcard\diag\spirec-install.txt'
 function Log($m) { Add-Content -Path $log -Value $m -Encoding utf8 }
 
@@ -23,7 +23,7 @@ $diskSize = [int64]127865454592
 $nvmeSize = [int64]1024209543168
 $bootOff = [int64]8192
 $logOff = [int64](2000 * 512)
-$origPath = 'C:\Users\School\Documents\Android-auto\wt-drm29-da59\7023B-AndroidAuto\firmware\original\spi-original.bin'
+$origPath = Join-Path $proj 'backups\spi-original.bin'
 $loadPath = Join-Path $proj 'sdcard\diag\sram-spirec\flash.bin'
 $expected = '0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498'
 $build = 'SPIREC-20261216A'

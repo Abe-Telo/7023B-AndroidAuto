@@ -35,7 +35,7 @@ Genuine Android Auto here means the head unit implements the Android Open Access
 | Steering wheel | Not part of the dev board | The Wheel icon shows the unit has a key path today. That path is the MCU. |
 | FM radio | Not part of LEHU | Would stay with the original firmware, or needs the MCU protocol. |
 | Reverse camera | LEHU lists a composite input | The F1C200S has CVBS in. This harness and the trigger wire are unverified. |
-| Boot device | SD card image | Front slot is SDC0. SRAM boot, DRAM init, and raw writes are already shown. Both SPI copies match and stay out of git. The chip stays unwritten. |
+| Boot device | SD card image | Front slot is SDC0. SRAM boot, DRAM init, and raw writes are already shown. Both SPI copies match. The image is `backups/spi-original.bin`. On 16 Dec 2026 that image was written back; see `SPI_RECOVERY.md`. |
 
 ## Practical conclusion
 

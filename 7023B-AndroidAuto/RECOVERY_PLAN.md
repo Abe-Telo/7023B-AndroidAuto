@@ -1,10 +1,12 @@
 # Recovery plan
 
-Internal firmware stays as it is until a backup and a way back both exist.
+The way back now exists. [SPI_RECOVERY.md](SPI_RECOVERY.md) is the procedure that restored this radio on 16 Dec 2026, and [backups/spi-original.bin](backups/spi-original.bin) is the image it writes. Use that document to put the chip back. This file keeps the earlier limits: FEL, a programmer, and the MCU choice.
 
 ## Current recovery position
 
-Two copies of this unit's SPI chip exist outside this repository. They match. SHA-256 is `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. The files are not committed. JEDEC `0x0017701C` is one 8 MB part, and the factory script has one chip select, so the two files are two reads of that chip. The earlier hash `c9f03b0f1ebed1f75fc3cf491ea335b2ff519fcdff5ddeadb127f10d1ac08a84` is the incomplete file. FEL has not been entered. The recovery action from an SD diagnostic is: remove the card and restart. Leave the SPI chip unwritten.
+The committed backup is 8388608 bytes, SHA-256 `0d7c0ed946a45433d37e6fbcc2268e76f07bda5f5859cd3f7415b1dc61121498`. JEDEC `0x0017701C` is one 8 MB part, and the factory script has one chip select, so the two reads that produced this hash are two reads of that chip. The earlier hash `c9f03b0f1ebed1f75fc3cf491ea335b2ff519fcdff5ddeadb127f10d1ac08a84` is the incomplete file. FEL has not been entered.
+
+A diagnostic card that only ran a SRAM program is still recovered by removing the card and restarting. That is not the recovery for a chip that was erased. A black screen after an interrupted update is the SPI recovery in `SPI_RECOVERY.md`. Do not open FW Update to write `spi-original.bin`. That file is not an update package.
 
 Removing the head unit to hang a programmer on the SPI chip is the fallback after the SD experiment, not the next step. A March 2026 repair of a related board used a CH341A in 3.3 V mode and NeoProgrammer to read a 25QH64. That worked as a read. The same thread also shows that writing someone else's file did not restore a working radio. A programmer is a way to read and to restore a **known-good image of this unit**. It is not a reason to try a donor file.
 
@@ -38,9 +40,9 @@ DRAM is not readable until a DRAM init payload has run. The first identification
 
 FEL on this ROM is full speed. A multi-megabyte read will be slow. Slow is acceptable. A second tool writing the chip at the same time is not.
 
-## If the two matching reads are still incomplete
+## What stays closed
 
-No SPI write, no MCU update, and no "compatible" MP5 package. The front slot is already SDC0. A Linux port that only lives on the SD card leaves SPI in place. The two matching reads already exist and stay outside git. An image that programs SPI still waits.
+No donor image, no remont-aud dump, and no MCU update. The front slot is already SDC0. A Linux port that only lives on the SD card is a different experiment. The only image this recovery programs is `backups/spi-original.bin`.
 
 ## MCU
 

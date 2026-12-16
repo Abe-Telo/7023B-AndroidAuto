@@ -120,4 +120,4 @@ The SD-boot path is attractive because the original SPI firmware remains the sof
 
 No engineering menu has been found. The confirmed password behavior is in `DEVICE_PROFILE.md`. Further four-digit guesses are not a useful test: Factory Default is a reset, and unrelated factory passwords from other builds have already failed visibly.
 
-Feature flags for Android Auto, if they exist, would be in the MP5 image. They are not something the settings UI exposes. A SPI read exists outside this repository. The factory FEX in it is ZCD7106, and the bytes stay out of git. A string in that file is not a feature.
+Feature flags for Android Auto, if they exist, would be in the MP5 image. They are not something the settings UI exposes. The SPI image is `backups/spi-original.bin`. The factory FEX in it is ZCD7106. An extracted FEX file stays out of git. A string in that file is not a feature.

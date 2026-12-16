@@ -1,6 +1,6 @@
 # Test results
 
-Experiments are recorded whether they change the radio or only change the plan. The radio has not been plugged into a computer. Diagnostic cards were written after SD-01. The hardware results are in HW-01 and HW-02. The SPI image and the factory FEX body stay out of git.
+Experiments are recorded whether they change the radio or only change the plan. The radio has not been plugged into a computer. Diagnostic cards were written after SD-01. The hardware results are in HW-01 and HW-02. The factory FEX body stays out of git. The SPI image that restored the radio is `backups/spi-original.bin`. The procedure is `SPI_RECOVERY.md`.
 
 ## USB-00 — Can the front USB-A port be connected to a PC?
 
@@ -76,7 +76,7 @@ The laptop's USB controllers are dual-role. That does not create a safe way to p
 
 ## HW-01 — SRAM boot, SPI-A, and DRAM training
 
-Recorded 15 Dec 2026 (America/New_York) from the laptop notes and the verified SPI-A read. The image bytes stay out of git. This entry has no credentials and no factory script.
+Recorded 15 Dec 2026 (America/New_York) from the laptop notes and the verified SPI-A read. This entry has no credentials and no factory script. The completed image is now `backups/spi-original.bin`.
 
 - **Purpose.** Record what the SRAM diagnostics and the factory FEX already showed.
 - **RAW01 and RAW02.** Proved SRAM SD boot and raw writes. The front slot is SDC0.
@@ -91,7 +91,7 @@ Recorded 15 Dec 2026 (America/New_York) from the laptop notes and the verified S
 
 ## HW-02 — DRAM success, the SPI pair, and the panel through DRM28
 
-Recorded from the car reads through 5:16 AM Eastern (America/New_York), 16 Dec 2026. Every image ran from the microSD boot slot. Removing the card and restarting returns the radio to the SPI firmware. None of these images programmed or erased the SPI chip or the MCU. The SPI bytes and the factory FEX body stay out of git.
+Recorded from the car reads through 5:16 AM Eastern (America/New_York), 16 Dec 2026. Every image in this section ran from the microSD boot slot. Removing the card and restarting returns the radio to the SPI firmware. None of these images programmed or erased the SPI chip or the MCU. An extracted FEX file stays out of git. The later restore of the chip is SPI-REC, below.
 
 ### DRAM
 
@@ -198,6 +198,16 @@ The first sample of the boot was clear. About 100 ms later the flag was set, and
 
 The same boot enabled the key ADC with control word `0x02000141` and, for about 40 seconds, read that result and the data registers of ports A, B, C, E, and F. No pin was muxed for the watch. Port D is the panel bus. Sector 1795 showed no change on those ports. The ADC code moved 39, 40, 39. The codec, amplifier, LEDs, touchscreen, USB, UART, and MCU were not driven.
 
-- **Risk level.** The published record is these measurements and the SPI hash. The chip was read. It was not erased or programmed.
+- **Risk level.** The published record through DRM28 is these measurements and the SPI hash. Through DRM28 the chip was read. It was not erased or programmed.
 - **Recovery.** Remove the diagnostic card and restart the car.
 - **Next action.** The framebuffer is correct in DRAM and the locked clock is known. The glass still smears that frame, and the FIFO underflow flag sets after the panel is armed. This note does not write the card, the SPI chip, or the MCU.
+
+## SPI-REC — original image written back
+
+- **Purpose.** Put the original 8 MB image back on the SPI chip after an interrupted firmware update left the screen black.
+- **Commands.** `sdcard/diag/sram-spirec/build-inner.sh` on Ubuntu 24.04, then `sdcard/diag/Install-SpiRecovery.ps1`. The card was Disk 1, the Realtek reader, 127865454592 bytes. Disk 0 was not written.
+- **Expected result.** The flasher hashes the card copy, requires JEDEC `1C 70 17`, erases, programs, and halts at stage 15 with SHA-256 `0d7c0ed946a45433d37e6fbcc2268e76f07bda5f5859cd3f7415b1dc61121498`.
+- **Actual result.** The card was written and ejected on 16 Dec 2026. The boot image was 21504 bytes, eGON checksum `DEB13102`, sectors 16 through 57. The 8 MB file was at LBA 58440 for 16384 sectors, and a raw read of those sectors matched the backup. The loader was 7489 bytes with `ORIGEXT1` at offset 7349. Abe reported the radio back up the same day. Sector 2000, read before that boot slot was later cleared, was stage 15: JEDEC `1C 70 17`, `first` `FFFFFFFF`, and that SHA-256. The MCU was not written.
+- **Risk level.** The chip was erased and programmed with its own backup. A power cut during the erase or the program leaves the chip incomplete. The same card is the way to finish the write.
+- **Recovery.** [SPI_RECOVERY.md](SPI_RECOVERY.md).
+- **Next action.** After the radio was up, the boot slot was cleared and an MP5 package was put on the FAT volumes so the menu update could be tried. That package is not this backup, and it is not in git. Choosing MCU is still closed.

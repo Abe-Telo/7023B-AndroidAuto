@@ -1,8 +1,8 @@
 # 7023B Android Auto
 
-Investigation workspace for a 7023B head unit, platform `ZCD7106-6925C-V2.0`, MCU `V129.49`, build `2021.10.22 19:35:21`. The aim is genuine Android Auto on this radio, with the original SPI firmware left unwritten.
+Investigation workspace for a 7023B head unit, platform `ZCD7106-6925C-V2.0`, MCU `V129.49`, build `2021.10.22 19:35:21`. The aim is genuine Android Auto on this radio. On 16 Dec 2026 the original SPI image was written back after an interrupted update. [SPI_RECOVERY.md](SPI_RECOVERY.md) is that procedure, and the image is [backups/spi-original.bin](backups/spi-original.bin).
 
-The front microSD slot is BootROM SDC0. RAW01 and RAW02 ran from SRAM. RAW03 read ARM926 MIDR `0x41069265` and SPI JEDEC `1C 70 17` (8 MB). DRM04 initialized DRAM: 64 MB, DDR, memory check matched. Both copies of the one 8 MiB SPI chip match. [TEST_RESULTS.md](TEST_RESULTS.md) identifies that pair as SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. The bytes stay out of git. The panel clock that held a steady picture is PLL `0x81002C03`, divider 8, vertical `0x042A0021`. Later images, through DRM28, put the right pixels in DRAM. The glass smeared them or set the FIFO underflow flag. DRM25 showed a clean white field after the second stage was entered at its real start.
+The front microSD slot is BootROM SDC0. RAW01 and RAW02 ran from SRAM. RAW03 read ARM926 MIDR `0x41069265` and SPI JEDEC `1C 70 17` (8 MB). DRM04 initialized DRAM: 64 MB, DDR, memory check matched. Both copies of the one 8 MiB SPI chip match. [TEST_RESULTS.md](TEST_RESULTS.md) identifies that pair as SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. That file is now [backups/spi-original.bin](backups/spi-original.bin). The factory FEX body stays out of git. The panel clock that held a steady picture is PLL `0x81002C03`, divider 8, vertical `0x042A0021`. Later images, through DRM28, put the right pixels in DRAM. The glass smeared them or set the FIFO underflow flag. DRM25 showed a clean white field after the second stage was entered at its real start.
 
 ## Cable
 
@@ -18,7 +18,8 @@ That socket is a USB host. It supplies 5 V so a phone or a USB stick can plug in
 | [RESEARCH.md](RESEARCH.md) | USB role, BootROM, P-Link, firmware files, Android Auto on F1C200S |
 | [TEST_RESULTS.md](TEST_RESULTS.md) | Experiments, including DRAM, the SPI pair, and DRM04–DRM28 |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | Which Android Auto approaches can run on this board |
-| [RECOVERY_PLAN.md](RECOVERY_PLAN.md) | How to get back, and what is forbidden until a backup exists |
+| [SPI_RECOVERY.md](SPI_RECOVERY.md) | The 16 Dec 2026 restore: backup, card writer, car steps, sector 2000 |
+| [RECOVERY_PLAN.md](RECOVERY_PLAN.md) | Earlier plan: FEL, a programmer, and the MCU choice that stays closed |
 | [NEXT_STEPS.md](NEXT_STEPS.md) | Locked panel clock, and the smear that is still open |
 | [sdcard/FEL_SD_BOOT.md](sdcard/FEL_SD_BOOT.md) | The 8 KB FEL stub and the rules for a later card write |
 | [references/SOURCES.md](references/SOURCES.md) | Primary links |
@@ -51,8 +52,8 @@ The classifier hashes and labels a file. It does not write the radio, and a keyw
 ```text
 scripts/          Windows USB monitor, firmware classifier
 tools/            Notes on sunxi-fel and the drivers that are not installed
-firmware/         original, research, experimental (binaries gitignored)
-backups/          Local-only reads
+firmware/         original, research, experimental (those binaries stay gitignored)
+backups/          spi-original.bin, the image the recovery writes
 logs/             Local USB captures
 analysis/         Classifier reports
 sdcard/           fel-sdboot.sunxi and the write plan
@@ -61,4 +62,4 @@ references/       Source list
 
 ## Rules that already apply
 
-No flash write, no chip erase, no MCU update, no donor firmware, no overwrite of a backup, no disk format, no USB driver install, and no development-board image in the radio. Physical checks happen with the vehicle parked.
+No MCU update, no donor firmware, no overwrite of `backups/spi-original.bin`, no disk format, no USB driver install, and no development-board image in the radio. The one SPI write this repo documents is [SPI_RECOVERY.md](SPI_RECOVERY.md): the card programs that backup, and only after the hash and JEDEC `1C7017` both match. Physical checks happen with the vehicle parked.
