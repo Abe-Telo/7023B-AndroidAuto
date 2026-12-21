@@ -1,0 +1,1 @@
+This radio's spi0 part is 8 MB NOR. The kernel and U-Boot must not probe it as SPI NAND.

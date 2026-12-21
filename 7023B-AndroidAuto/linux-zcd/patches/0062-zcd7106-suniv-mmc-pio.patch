@@ -1,0 +1,269 @@
+zcd7106: read SD sectors with the CPU FIFO on suniv
+
+Linux finishes SD init with 8-byte and 64-byte data reads, then the
+partition scan is the first 512-byte read. This radio created mmcblk0
+and no partitions. Linux sunxi-mmc moves every data transfer with IDMA.
+U-Boot reads the same card through the FIFO at 0x200 and loaded the
+kernel from partition 2. The 25 MHz cap left the IDMA path unchanged.
+Use the CPU FIFO path on suniv so the sector reads match U-Boot.
+
+--- a/drivers/mmc/host/sunxi-mmc.c
++++ b/drivers/mmc/host/sunxi-mmc.c
+@@ -35,6 +35,7 @@
+ #include <linux/reset.h>
+ #include <linux/scatterlist.h>
+ #include <linux/slab.h>
++#include <linux/string.h>
+ #include <linux/spinlock.h>
+ 
+ /* register offset definitions */
+@@ -66,6 +67,7 @@
+ #define SDXC_REG_IDIE	(0x8C) /* SMC IDMAC Interrupt Enable Register */
+ #define SDXC_REG_CHDA	(0x90)
+ #define SDXC_REG_CBDA	(0x94)
++#define SDXC_REG_FIFO	(0x200) /* suniv FIFO access */
+ 
+ /* New registers introduced in A64 */
+ #define SDXC_REG_A12A		0x058 /* SMC Auto Command 12 Register */
+@@ -264,6 +266,9 @@
+ 
+ 	/* clock hardware can switch between old and new timing modes */
+ 	bool ccu_has_timings_switch;
++
++	/* suniv: move FIFO data with the CPU, the same path U-Boot uses */
++	bool suniv_pio;
+ };
+ 
+ struct sunxi_mmc_host {
+@@ -292,6 +297,11 @@
+ 	void		*sg_cpu;
+ 	bool		wait_dma;
+ 
++	/* suniv PIO */
++	struct sg_mapping_iter pio_miter;
++	unsigned int	pio_bytes;
++	bool		pio_mapped;
++
+ 	struct mmc_request *mrq;
+ 	struct mmc_request *manual_stop_mrq;
+ 	int		ferror;
+@@ -420,6 +430,81 @@
+ 	return 0;
+ }
+ 
++static void sunxi_mmc_pio_stop(struct sunxi_mmc_host *host)
++{
++	if (!host->pio_mapped)
++		return;
++	sg_miter_stop(&host->pio_miter);
++	host->pio_mapped = false;
++}
++
++/* Called with host->lock held, from request or IRQ context. */
++static void sunxi_mmc_pio_xfer(struct sunxi_mmc_host *host)
++{
++	struct mmc_data *data;
++	bool reading;
++	unsigned int total;
++
++	if (!host->mrq || !host->mrq->data || !host->cfg->suniv_pio)
++		return;
++
++	data = host->mrq->data;
++	reading = !(data->flags & MMC_DATA_WRITE);
++	total = data->blksz * data->blocks;
++
++	while (host->pio_bytes + 4 <= total) {
++		u32 status = mmc_readl(host, REG_STAS);
++		u32 word;
++		u8 *dst;
++
++		if (reading) {
++			if (status & SDXC_FIFO_EMPTY)
++				break;
++		} else if (status & SDXC_FIFO_FULL) {
++			break;
++		}
++
++		if (!host->pio_mapped ||
++		    host->pio_miter.consumed + 4 > host->pio_miter.length) {
++			if (!sg_miter_next(&host->pio_miter))
++				break;
++			host->pio_mapped = true;
++			host->pio_miter.consumed = 0;
++		}
++
++		dst = (u8 *)host->pio_miter.addr + host->pio_miter.consumed;
++		if (reading) {
++			word = readl(host->reg_base + SDXC_REG_FIFO);
++			memcpy(dst, &word, 4);
++		} else {
++			memcpy(&word, dst, 4);
++			writel(word, host->reg_base + SDXC_REG_FIFO);
++		}
++		host->pio_miter.consumed += 4;
++		host->pio_bytes += 4;
++	}
++}
++
++static void sunxi_mmc_start_pio(struct sunxi_mmc_host *host,
++				struct mmc_data *data)
++{
++	u32 rval;
++	unsigned int flags = SG_MITER_ATOMIC;
++
++	flags |= (data->flags & MMC_DATA_WRITE) ? SG_MITER_FROM_SG :
++						  SG_MITER_TO_SG;
++	sg_miter_start(&host->pio_miter, data->sg, data->sg_len, flags);
++	host->pio_mapped = false;
++	host->pio_bytes = 0;
++
++	rval = mmc_readl(host, REG_GCTRL);
++	rval |= SDXC_ACCESS_BY_AHB;
++	rval &= ~SDXC_DMA_ENABLE_BIT;
++	mmc_writel(host, REG_GCTRL, rval);
++	rval |= SDXC_FIFO_RESET;
++	mmc_writel(host, REG_GCTRL, rval);
++}
++
+ static void sunxi_mmc_start_dma(struct sunxi_mmc_host *host,
+ 				struct mmc_data *data)
+ {
+@@ -543,17 +628,26 @@
+ 	}
+ 
+ 	if (data) {
+-		mmc_writel(host, REG_IDST, 0x337);
+-		mmc_writel(host, REG_DMAC, 0);
+-		rval = mmc_readl(host, REG_GCTRL);
+-		rval |= SDXC_DMA_RESET;
+-		mmc_writel(host, REG_GCTRL, rval);
+-		rval &= ~SDXC_DMA_ENABLE_BIT;
+-		mmc_writel(host, REG_GCTRL, rval);
+-		rval |= SDXC_FIFO_RESET;
+-		mmc_writel(host, REG_GCTRL, rval);
+-		dma_unmap_sg(mmc_dev(host->mmc), data->sg, data->sg_len,
+-			     mmc_get_dma_dir(data));
++		if (host->cfg->suniv_pio) {
++			sunxi_mmc_pio_stop(host);
++			rval = mmc_readl(host, REG_GCTRL);
++			rval &= ~SDXC_ACCESS_BY_AHB;
++			mmc_writel(host, REG_GCTRL, rval);
++			rval |= SDXC_FIFO_RESET;
++			mmc_writel(host, REG_GCTRL, rval);
++		} else {
++			mmc_writel(host, REG_IDST, 0x337);
++			mmc_writel(host, REG_DMAC, 0);
++			rval = mmc_readl(host, REG_GCTRL);
++			rval |= SDXC_DMA_RESET;
++			mmc_writel(host, REG_GCTRL, rval);
++			rval &= ~SDXC_DMA_ENABLE_BIT;
++			mmc_writel(host, REG_GCTRL, rval);
++			rval |= SDXC_FIFO_RESET;
++			mmc_writel(host, REG_GCTRL, rval);
++			dma_unmap_sg(mmc_dev(host->mmc), data->sg, data->sg_len,
++				     mmc_get_dma_dir(data));
++		}
+ 	}
+ 
+ 	mmc_writel(host, REG_RINTR, 0xffff);
+@@ -584,11 +678,21 @@
+ 
+ 	mrq = host->mrq;
+ 	if (mrq) {
++		if (host->cfg->suniv_pio && mrq->data)
++			sunxi_mmc_pio_xfer(host);
++
+ 		if (idma_int & SDXC_IDMAC_RECEIVE_INTERRUPT)
+ 			host->wait_dma = false;
+ 
+ 		host->int_sum |= msk_int;
+ 
++		if (host->cfg->suniv_pio && mrq->data &&
++		    (host->int_sum & (SDXC_DATA_OVER | SDXC_AUTO_COMMAND_DONE))) {
++			sunxi_mmc_pio_xfer(host);
++			if (host->pio_bytes != mrq->data->blksz * mrq->data->blocks)
++				host->int_sum |= SDXC_DATA_CRC_ERROR;
++		}
++
+ 		/* Wait for COMMAND_DONE on RESPONSE_TIMEOUT before finalize */
+ 		if ((host->int_sum & SDXC_RESP_TIMEOUT) &&
+ 				!(host->int_sum & SDXC_COMMAND_DONE))
+@@ -1024,7 +1128,7 @@
+ 		return;
+ 	}
+ 
+-	if (data) {
++	if (data && !host->cfg->suniv_pio) {
+ 		ret = sunxi_mmc_map_dma(host, data);
+ 		if (ret < 0) {
+ 			dev_err(mmc_dev(mmc), "map DMA failed\n");
+@@ -1059,8 +1163,15 @@
+ 
+ 			if (cmd->data->flags & MMC_DATA_WRITE)
+ 				cmd_val |= SDXC_WRITE;
+-			else
++			else if (!host->cfg->suniv_pio)
+ 				wait_dma = true;
++
++			if (host->cfg->suniv_pio) {
++				if (cmd->data->flags & MMC_DATA_WRITE)
++					imask |= SDXC_TX_DATA_REQUEST;
++				else
++					imask |= SDXC_RX_DATA_REQUEST;
++			}
+ 		} else {
+ 			imask |= SDXC_COMMAND_DONE;
+ 		}
+@@ -1077,7 +1188,7 @@
+ 	if (host->mrq || host->manual_stop_mrq) {
+ 		spin_unlock_irqrestore(&host->lock, iflags);
+ 
+-		if (data)
++		if (data && !host->cfg->suniv_pio)
+ 			dma_unmap_sg(mmc_dev(mmc), data->sg, data->sg_len,
+ 				     mmc_get_dma_dir(data));
+ 
+@@ -1090,7 +1201,10 @@
+ 	if (data) {
+ 		mmc_writel(host, REG_BLKSZ, data->blksz);
+ 		mmc_writel(host, REG_BCNTR, data->blksz * data->blocks);
+-		sunxi_mmc_start_dma(host, data);
++		if (host->cfg->suniv_pio)
++			sunxi_mmc_start_pio(host, data);
++		else
++			sunxi_mmc_start_dma(host, data);
+ 	}
+ 
+ 	host->mrq = mrq;
+@@ -1098,6 +1212,8 @@
+ 	mmc_writel(host, REG_IMASK, host->sdio_imask | imask);
+ 	mmc_writel(host, REG_CARG, cmd->arg);
+ 	mmc_writel(host, REG_CMDR, cmd_val);
++	if (data && host->cfg->suniv_pio && (data->flags & MMC_DATA_WRITE))
++		sunxi_mmc_pio_xfer(host);
+ 
+ 	spin_unlock_irqrestore(&host->lock, iflags);
+ }
+@@ -1155,6 +1271,13 @@
+ 	.can_calibrate = false,
+ };
+ 
++static const struct sunxi_mmc_cfg suniv_f1c100s_cfg = {
++	.idma_des_size_bits = 13,
++	.clk_delays = sunxi_mmc_clk_delays,
++	.can_calibrate = false,
++	.suniv_pio = true,
++};
++
+ static const struct sunxi_mmc_cfg sun8i_a83t_emmc_cfg = {
+ 	.idma_des_size_bits = 16,
+ 	.clk_delays = sunxi_mmc_clk_delays,
+@@ -1210,6 +1333,7 @@
+ static const struct of_device_id sunxi_mmc_of_match[] = {
+ 	{ .compatible = "allwinner,sun4i-a10-mmc", .data = &sun4i_a10_cfg },
+ 	{ .compatible = "allwinner,sun5i-a13-mmc", .data = &sun5i_a13_cfg },
++	{ .compatible = "allwinner,suniv-f1c100s-mmc", .data = &suniv_f1c100s_cfg },
+ 	{ .compatible = "allwinner,sun7i-a20-mmc", .data = &sun7i_a20_cfg },
+ 	{ .compatible = "allwinner,sun8i-a83t-emmc", .data = &sun8i_a83t_emmc_cfg },
+ 	{ .compatible = "allwinner,sun9i-a80-mmc", .data = &sun9i_a80_cfg },

@@ -1,0 +1,6 @@
+# Diagnostic console for this glass. The appliance image leaves VT and
+# FRAMEBUFFER_CONSOLE off, so a kernel panic is invisible here. This fragment
+# is last, after linux.fragment turns those symbols off.
+CONFIG_VT=y
+CONFIG_VT_CONSOLE=y
+CONFIG_FRAMEBUFFER_CONSOLE=y

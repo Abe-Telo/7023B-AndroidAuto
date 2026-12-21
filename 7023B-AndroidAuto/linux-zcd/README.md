@@ -1,0 +1,45 @@
+# ZCD7106 Linux bring-up
+
+This folder is the Linux/Buildroot work for the 7023B radio, board `ZCD7106-6925C-V2.0`, Allwinner F1C100s/F1C200s.
+
+The earlier SRAM, DRAM, SPI, and glass notes stay in the parent folder. The SPI backup stays `../backups/spi-original.bin`. Do not write that chip from these images.
+
+## Current images
+
+| Build | Role | SHA-256 |
+| --- | --- | --- |
+| `ZCD7106-20261221-0074` | Full LEHU image | `7580E60F12668E6D2247320CB445F269B22F0B73ED884D3B187CFF2B7F71C4EE` |
+| `ZCD7106-20261221-0075` | Listen-only pin-and-bus diagnostic | `763CBC1A367D905A075CCB8F3D2900A3971FA4EA2AD75275B76618D5812E31A4` |
+
+Both images are 612893184 bytes. They are listed in [images/README.md](images/README.md). Git cannot hold them.
+
+## What 0074 showed
+
+- Kernel and root mounted in about 7 s. LEHU started at 569 s. The SD card is still 400 kHz, 1-bit.
+- Touch works and is slow. Settings open/back took 1–2 minutes.
+- Both rotary knob devices registered. PE knob IRQs counted. PF knob IRQs stayed 0.
+- During the 8 s tone the codec headphone path was powered and unmuted (`OM_DACA=0xCCE0803A`). The cabin stayed silent.
+- UART2 streamed MCU frames. UART0 stayed silent.
+- KEYADC `DATA0` stayed `0x20`.
+- ADB does not apply. This image is Linux, not Android.
+
+## What 0075 does
+
+0075 skips LEHU, swap, udev settle, maps, mixer writes, and the tone. After boot it dumps every GPIO bank, KEYADC, codec registers, UART0/UART2 receive bytes, reverse pin PE11, and touch/knob events. UART is listen-only. It does not send MCU, amplifier, or codec commands. It does not download MCU firmware. It does not write the SPI chip.
+
+The 0075 card was written on 21 Dec 2026. The radio boot of that card is the next evidence.
+
+## Layout
+
+- `patches/` — ZCD7106 kernel patches from the Linux tree
+- `overlay/` — diagnostic and board init scripts used by 0075
+- `board/` — ZCD7106 kernel fragments
+- `logs/` — extracted 0072–0074 card logs
+- `images/README.md` — image sizes and hashes
+
+## Safety
+
+- Write only Disk 1, the Realtek card reader. Never write Disk 0.
+- Leave the front USB-A port unplugged from the PC until VBUS is measured.
+- Do not flash MCU firmware.
+- Do not send unverified MCU, amplifier, or codec commands.

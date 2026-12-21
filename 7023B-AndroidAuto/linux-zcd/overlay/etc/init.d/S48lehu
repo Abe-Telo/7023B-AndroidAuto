@@ -1,0 +1,33 @@
+#!/bin/sh
+# Start the head unit without a serial login. On this radio UART1 is off,
+# so a getty on ttyS0 would open a factory UART and eat its bytes.
+# LEHU still needs the real-time limit that the old serial login raised.
+
+case "$1" in
+start)
+	if [ -f /etc/zcd-diag ]; then
+		echo "diag: skip lehu"
+		exit 0
+	fi
+	# USB reconnect messages are info-level. Keep them off the glass so
+	# the head unit can own the screen.
+	echo 3 > /proc/sys/kernel/printk 2>/dev/null || true
+	(
+		ulimit -r 50
+		echo "$(cut -d. -f1 /proc/uptime)s: starting lehu" >> /var/log/lehu.log
+		HOME=/home/f1c
+		USER=f1c
+		LOGNAME=f1c
+		export HOME USER LOGNAME
+		cd /home/f1c || exit 0
+		start-stop-daemon -S -b -c f1c -x /usr/bin/lehu >> /var/log/lehu.log 2>&1
+		echo "$(cut -d. -f1 /proc/uptime)s: lehu start rc=$?" >> /var/log/lehu.log
+	) &
+	;;
+stop)
+	killall lehu 2>/dev/null || true
+	;;
+*)
+	echo "usage: $0 {start|stop}"
+	;;
+esac

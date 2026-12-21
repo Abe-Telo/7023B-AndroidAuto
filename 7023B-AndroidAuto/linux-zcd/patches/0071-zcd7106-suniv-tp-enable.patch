@@ -1,0 +1,97 @@
+zcd7106: enable the F1C200s touch controller
+
+The F1C200s TP_CTRL1 layout is not the A10 layout. Bit 5 is TP_EN and
+defaults to off. Bit 4 is TP_MODE_SELECT, where 1 means auxiliary ADC.
+The sun4i driver sets bit 4 and leaves bit 5 clear, so the panel never
+raises a touch interrupt. This chip also has no temperature registers
+at 0x18 and 0x20.
+
+--- a/drivers/input/touchscreen/sun4i-ts.c
++++ b/drivers/input/touchscreen/sun4i-ts.c
+@@ -62,6 +62,9 @@
+ #define STYLUS_UP_DEBOUN(x)	((x) << 12) /* 8 bits */
+ #define STYLUS_UP_DEBOUN_EN(x)	((x) << 9)
+ #define TOUCH_PAN_CALI_EN(x)	((x) << 6)
++#define SUNIV_TP_EN(x)		((x) << 5)
+ #define TP_DUAL_EN(x)		((x) << 5)
+ #define TP_MODE_EN(x)		((x) << 4)
+ #define TP_ADC_SELECT(x)	((x) << 3)
+@@ -110,6 +113,7 @@
+ 	void __iomem *base;
+ 	unsigned int irq;
+ 	bool ignore_fifo_data;
++	bool suniv;
+ 	int temp_data;
+ 	int temp_offset;
+ 	int temp_step;
+@@ -151,8 +155,9 @@
+ 
+ 	reg_val  = readl(ts->base + TP_INT_FIFOS);
+ 
+-	if (reg_val & TEMP_DATA_PENDING)
++	if (!ts->suniv && (reg_val & TEMP_DATA_PENDING))
+ 		ts->temp_data = readl(ts->base + TEMP_DATA);
+@@ -167,8 +172,13 @@
+ 	struct sun4i_ts_data *ts = input_get_drvdata(dev);
+ 
+ 	/* Flush, set trig level to 1, enable temp, data and up irqs */
+-	writel(TEMP_IRQ_EN(1) | DATA_IRQ_EN(1) | FIFO_TRIG(1) | FIFO_FLUSH(1) |
+-		TP_UP_IRQ_EN(1), ts->base + TP_INT_FIFOC);
++	if (ts->suniv)
++		writel(DATA_IRQ_EN(1) | FIFO_TRIG(1) | FIFO_FLUSH(1) |
++			TP_UP_IRQ_EN(1), ts->base + TP_INT_FIFOC);
++	else
++		writel(TEMP_IRQ_EN(1) | DATA_IRQ_EN(1) | FIFO_TRIG(1) |
++			FIFO_FLUSH(1) | TP_UP_IRQ_EN(1),
++			ts->base + TP_INT_FIFOC);
+ 
+ 	return 0;
+ }
+@@ -251,6 +261,7 @@
+ 	ts->dev = dev;
+ 	ts->ignore_fifo_data = true;
+ 	ts->temp_data = -1;
++	ts->suniv = of_device_is_compatible(np, "allwinner,suniv-f1c100s-ts");
+ 	if (of_device_is_compatible(np, "allwinner,sun6i-a31-ts")) {
+ 		/* Allwinner SDK has temperature (C) = (value / 6) - 271 */
+ 		ts->temp_offset = 271000;
+@@ -333,8 +344,10 @@
+ 	writel(FILTER_EN(1) | FILTER_TYPE(filter_type), ts->base + TP_CTRL3);
+ 
+ 	/* Enable temperature measurement, period 1953 (2 seconds) */
+-	writel(TEMP_ENABLE(1) | TEMP_PERIOD(1953), ts->base + TP_TPR);
++	if (!ts->suniv)
++		writel(TEMP_ENABLE(1) | TEMP_PERIOD(1953), ts->base + TP_TPR);
+ 
+ 	/*
+ 	 * Set stylus up debounce to aprox 10 ms, enable debounce, and
+@@ -342,9 +355,12 @@
+ 	 */
+ 	reg = STYLUS_UP_DEBOUN(5) | STYLUS_UP_DEBOUN_EN(1);
+-	if (of_device_is_compatible(np, "allwinner,sun6i-a31-ts"))
++	if (ts->suniv)
++		/* Bit 5 is TP_EN. Bit 4 stays clear so the block stays in TP mode. */
++		reg |= SUNIV_TP_EN(1);
++	else if (of_device_is_compatible(np, "allwinner,sun6i-a31-ts"))
+ 		reg |= SUN6I_TP_MODE_EN(1);
+ 	else
+ 		reg |= TP_MODE_EN(1);
+@@ -388,6 +404,7 @@
+ 
+ static const struct of_device_id sun4i_ts_of_match[] = {
++	{ .compatible = "allwinner,suniv-f1c100s-ts", },
+ 	{ .compatible = "allwinner,sun4i-a10-ts", },
+ 	{ .compatible = "allwinner,sun5i-a13-ts", },
+ 	{ .compatible = "allwinner,sun6i-a31-ts", },
+--- a/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
++++ b/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
+@@ -234,7 +234,8 @@
+ 
+  &{/soc} {
+ 	rtp: rtp@1c24800 {
+-		compatible = "allwinner,sun4i-a10-ts";
++		compatible = "allwinner,suniv-f1c100s-ts",
++			     "allwinner,sun4i-a10-ts";
+ 		reg = <0x01c24800 0x100>;
+ 		interrupts = <20>;
+ 		pinctrl-names = "default";

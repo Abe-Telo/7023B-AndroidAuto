@@ -1,0 +1,49 @@
+zcd7106: free the touch and factory UART pins
+
+This radio has no ESP32. SPI1 currently claims PE7-PE10, which the
+factory pin table uses for UART2 (PE7/PE8) and the volume knob
+(PE9/PE10). UART1 claims PA2/PA3, and the factory touch table uses
+PA2 as the touch reset. Leave those pins unclaimed so the next boot
+can scan I2C and listen on the factory UARTs.
+
+--- a/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
++++ b/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
+@@ -137,7 +137,7 @@
+ 	dmas = <&dma SUN4I_DMA_NORMAL 5>,
+ 	       <&dma SUN4I_DMA_NORMAL 5>;
+ 	dma-names = "rx", "tx";
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &uart0 {
+@@ -149,7 +149,14 @@
+ &uart1 {
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&uart1_pa_pins>;
+-	status = "okay";
++	/* PA2 is the factory touch reset. Do not mux it as UART RX. */
++	status = "disabled";
++};
++
++&uart2 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&uart2_pe_pins>;
++	status = "okay";
+ };
+ 
+ /*
+@@ -199,8 +206,13 @@
+ 		pins = "PE7", "PE8", "PE9", "PE10";
+ 		function = "spi1";
+ 	};
+ 
++	uart2_pe_pins: uart2-pe-pins {
++		pins = "PE7", "PE8";
++		function = "uart2";
++	};
++
+ 	pwm0_pe12_pin: pwm0-pe12-pin {
+ 		pins = "PE12";
+ 		function = "pwm0";
+ 	};

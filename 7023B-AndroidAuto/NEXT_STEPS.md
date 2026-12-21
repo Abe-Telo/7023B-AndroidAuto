@@ -25,13 +25,13 @@ Leave the factory FEX body out of git. Leave JSON snapshots that can contain dev
 - FEL USB observation, only with a separate VBUS decision. The front USB-A stays unplugged until that decision names a cable.
 - `sunxi-fel version` and `sid`, only after `1F3A:EFE8` is actually visible and a WinUSB install has been approved.
 - A programmer read of the SPI chip. The SD read already produced two matching copies. A programmer is the fallback if that pair has to be checked again.
-- A board port of LEHU, only from SD, after the glass follows the framebuffer. Touch, audio routing, and the MCU link are still open.
+- Linux from SD is already running. 0074 brought up LEHU, touch, and both knob devices. Cabin audio, buttons, and a faster SD clock are still open. The notes are in [linux-zcd](linux-zcd/README.md).
 - Opening the dash, only if the flash still has to be read by a programmer. The front slot can already boot.
 
 ## Will not be done on the evidence so far
 
 - Flashing any 7012B, 7018B, or 7023B file because the model number is close.
 - MCU update.
-- Writing `f1c200s-linux` `sdcard.img` into this radio.
+- Writing an unverified donor `sdcard.img`. The ZCD7106 Linux images in `linux-zcd` are the ones that have been booted on this radio.
 - Publishing the factory FEX body. The SPI backup is already in `backups/spi-original.bin`.
 - More password guesses without a specific code and a specific menu to look for.

@@ -1,0 +1,20 @@
+zcd7106: keep SDC0 at 25 MHz so Linux can read the partition table
+
+Linux switches the card to 4-bit high-speed, up to 50 MHz, before the
+block driver reads sector 0. On this radio that scan created mmcblk0 and
+no partitions. U-Boot had already read the same card. Cap the host at the
+default 25 MHz speed so the partition read uses the slower sample timing.
+The panel timing is unchanged.
+
+--- a/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
++++ b/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
+@@ -69,6 +69,8 @@
+ &mmc0 {
+ 	broken-cd;
+ 	bus-width = <4>;
++	/* Partition scan runs after the high-speed switch. Stay at 25 MHz. */
++	max-frequency = <25000000>;
+ 	disable-wp;
+ 	vmmc-supply = <&reg_vcc3v3>;
+ 	status = "okay";
+ };

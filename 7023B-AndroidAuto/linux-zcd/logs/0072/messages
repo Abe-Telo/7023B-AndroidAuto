@@ -1,0 +1,176 @@
+Jan  1 01:02:22 zcd7106 syslog.info syslogd started: BusyBox v1.38.0
+Jan  1 01:02:22 zcd7106 kern.notice kernel: klogd started: BusyBox v1.38.0 (2026-12-18 02:57:11 UTC)
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] Booting Linux on physical CPU 0x0
+Jan  1 01:02:22 zcd7106 kern.notice kernel: [    0.000000] Linux version 6.18.42 (root@764a34cdb74b) (arm-buildroot-linux-gnueabi-gcc.br_real (Buildroot 2026.05-dirty) 14.3.0, GNU ld (GNU Binutils) 2.45.1) #13 Mon Dec 21 02:03:26 UTC 2026
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] CPU: ARM926EJ-S [41069265] revision 5 (ARMv5TEJ), cr=0005317f
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] CPU: VIVT data cache, VIVT instruction cache
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] OF: fdt: Machine model: Lctech Pi F1C200s
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] Memory policy: Data cache writeback
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] cma: Reserved 28 MiB at 0x82400000
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] Zone ranges:
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000]   Normal   [mem 0x0000000080000000-0x0000000083ffffff]
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] Movable zone start for each node
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] Early memory node ranges
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000]   node   0: [mem 0x0000000080000000-0x0000000083ffffff]
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] Initmem setup node 0 [mem 0x0000000080000000-0x0000000083ffffff]
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] OF: reserved mem: Reserved memory: No reserved-memory node in the DT
+Jan  1 01:02:22 zcd7106 kern.debug kernel: [    0.000000] pcpu-alloc: s0 r0 d32768 u32768 alloc=1*32768
+Jan  1 01:02:22 zcd7106 kern.debug kernel: [    0.000000] pcpu-alloc: [0] 0 
+Jan  1 01:02:22 zcd7106 kern.notice kernel: [    0.000000] Kernel command line: console=ttyS0,115200 console=tty0 panic=30 rootwait root=/dev/mmcblk0p2 rw rootfstype=ext4 musb_hdrc.use_dma=0 snd_soc_core.prealloc_buffer_size_kbytes=64 cma=28M init=/ostree/boot.1/buildroot
+Jan  1 01:02:22 zcd7106 kern.notice kernel: [    0.000000] Unknown kernel command line parameters "ostree=/ostree/boot.1/buildroot/aea8902bef17a77abe0e4b94af2a2304572a8bc04d45cf3c0ce6316c13213295/0", will be passed to user space.
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] printk: log buffer data + meta data: 16384 + 51200 = 67584 bytes
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] Dentry cache hash table entries: 4096 (order: 2, 16384 bytes, linear)
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] Inode-cache hash table entries: 2048 (order: 1, 8192 bytes, linear)
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 16384
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] SLUB: HWalign=32, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] NR_IRQS: 16, nr_irqs: 16, preallocated irqs: 16
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000016] sched_clock: 32 bits at 24MHz, resolution 41ns, wraps every 89478484971ns
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.000172] clocksource: timer: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 79635851949 ns
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.001289] Console: colour dummy device 80x30
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.001371] printk: legacy console [tty0] enabled
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.003236] Calibrating delay loop... 203.16 BogoMIPS (lpj=1015808)
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.070458] CPU: Testing write buffer coherency: ok
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.070972] pid_max: default: 32768 minimum: 301
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.071701] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.071967] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.081513] Setting up static identity map for 0x80008400 - 0x8000843c
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.083534] Memory: 26728K/65536K available (6222K kernel code, 311K rwdata, 1972K rodata, 288K init, 92K bss, 9812K reserved, 28672K cma-reserved)
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.085983] devtmpfs: initialized
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.100991] VFP support v0.3: not present
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.101990] posixtimers hash table entries: 512 (order: 0, 2048 bytes, linear)
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.102290] futex hash table entries: 256 (4096 bytes on 1 NUMA nodes, total 4 KiB, linear).
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.106888] pinctrl core: initialized pinctrl subsystem
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.112015] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.116998] DMA: preallocated 256 KiB pool for atomic coherent allocations
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.132784] /soc/lcd-controller@1c0c000: Fixed dependency cycle(s) with /soc/display-backend@1e60000
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.133175] /soc/display-frontend@1e00000: Fixed dependency cycle(s) with /soc/display-backend@1e60000
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.133440] /soc/display-backend@1e60000: Fixed dependency cycle(s) with /soc/lcd-controller@1c0c000
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.133645] /soc/display-backend@1e60000: Fixed dependency cycle(s) with /soc/display-frontend@1e00000
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.148561] /soc/lcd-controller@1c0c000: Fixed dependency cycle(s) with /soc/display-backend@1e60000
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.150547] /soc/display-frontend@1e00000: Fixed dependency cycle(s) with /soc/display-backend@1e60000
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.152026] /soc/display-frontend@1e00000: Fixed dependency cycle(s) with /soc/display-backend@1e60000
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.152750] /soc/lcd-controller@1c0c000: Fixed dependency cycle(s) with /soc/display-backend@1e60000
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.153381] /soc/display-backend@1e60000: Fixed dependency cycle(s) with /soc/lcd-controller@1c0c000
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.154196] /soc/display-backend@1e60000: Fixed dependency cycle(s) with /soc/display-frontend@1e00000
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.160055] /soc/lcd-controller@1c0c000: Fixed dependency cycle(s) with /panel
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.161064] /panel: Fixed dependency cycle(s) with /soc/lcd-controller@1c0c000
+Jan  1 01:02:22 zcd7106 kern.notice kernel: [    0.172061] SCSI subsystem initialized
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.172942] usbcore: registered new interface driver usbfs
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.173346] usbcore: registered new interface driver hub
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.173698] usbcore: registered new device driver usb
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.174724] mc: Linux media interface: v0.10
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.175127] videodev: Linux video capture interface: v2.00
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.175585] pps_core: LinuxPPS API ver. 1 registered
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.175724] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+Jan  1 01:02:22 zcd7106 kern.info kernel: [    0.175955] PTP clock support registered
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.177054] Advanced Linux Sound Architecture Driver Initialized.
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.186395] clocksource: Switched to clocksource timer
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.255815] NET: Registered PF_INET protocol family
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.256992] IP idents hash table entries: 2048 (order: 2, 16384 bytes, linear)
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.259505] tcp_listen_portaddr_hash hash table entries: 1024 (order: 0, 4096 bytes, linear)
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.259833] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.260031] TCP established hash table entries: 1024 (order: 0, 4096 bytes, linear)
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.260229] TCP bind hash table entries: 1024 (order: 1, 8192 bytes, linear)
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.260422] TCP: Hash tables configured (established 1024 bind 1024)
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.260889] UDP hash table entries: 256 (order: 1, 8192 bytes, linear)
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.261114] UDP-Lite hash table entries: 256 (order: 1, 8192 bytes, linear)
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.261894] NET: Registered PF_UNIX/PF_LOCAL protocol family
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.267230] workingset: timestamp_bits=30 max_order=14 bucket_order=0
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.268992] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.270118] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 247)
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.270349] io scheduler mq-deadline registered
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.270473] io scheduler kyber registered
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.270738] io scheduler bfq registered
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.312356] Serial: 8250/16550 driver, 8 ports, IRQ sharing disabled
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.356702] CAN device driver interface
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.357150] usbcore: registered new interface driver cdc_ether
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.357547] usbcore: registered new interface driver ipheth
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.357907] usbcore: registered new interface driver cdc_ncm
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.358265] usbcore: registered new interface driver r8153_ecm
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.358674] usbcore: registered new interface driver usb-storage
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.363481] i2c_dev: i2c /dev entries driver
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.369861] sunxi-wdt 1c20ca0.watchdog: Watchdog enabled (timeout=16 sec, nowayout=0)
+Jan  1 01:02:23 zcd7106 kern.err kernel: [    0.382195] sun4i-codec 1c23c00.codec: ASoC: driver name too long 'F1C100s Audio Codec' -> 'F1C100s_Audio_C'
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.389261] NET: Registered PF_INET6 protocol family
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.394614] Segment Routing with IPv6
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.395098] In-situ OAM (IOAM) with IPv6
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.395596] sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.398572] NET: Registered PF_PACKET protocol family
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.398770] can: controller area network core
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.399065] NET: Registered PF_CAN protocol family
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.399210] can: raw protocol
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.399402] can: broadcast manager protocol
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.399575] can: netlink gateway - max_hops=1
+Jan  1 01:02:23 zcd7106 kern.notice kernel: [    0.399848] Key type dns_resolver registered
+Jan  1 01:02:23 zcd7106 kern.warn kernel: [    0.446915] gpio gpiochip0: Static allocation of GPIO base is deprecated, use dynamic allocation.
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.466901] suniv-f1c100s-pinctrl 1c20800.pinctrl: initialized sunXi PIO driver
+Jan  1 01:02:23 zcd7106 kern.warn kernel: [    0.470379] suniv-f1c100s-pinctrl 1c20800.pinctrl: supply vcc-pe not found, using dummy regulator
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.498989] 1c25000.serial: ttyS1 at MMIO 0x1c25000 (irq = 117, base_baud = 6250000) is a 16550A
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.525864] 1c25800.serial: ttyS2 at MMIO 0x1c25800 (irq = 118, base_baud = 6250000) is a 16550A
+Jan  1 01:02:23 zcd7106 kern.warn kernel: [    0.529390] suniv-f1c100s-pinctrl 1c20800.pinctrl: supply vcc-pd not found, using dummy regulator
+Jan  1 01:02:23 zcd7106 kern.warn kernel: [    0.533167] panel-simple panel: Specify missing bus_flags
+Jan  1 01:02:23 zcd7106 kern.warn kernel: [    0.536195] suniv-f1c100s-pinctrl 1c20800.pinctrl: supply vcc-pc not found, using dummy regulator
+Jan  1 01:02:23 zcd7106 kern.warn kernel: [    0.538216] sun6i-spi 1c05000.spi: Failed to request TX DMA channel
+Jan  1 01:02:23 zcd7106 kern.warn kernel: [    0.538432] sun6i-spi 1c05000.spi: Failed to request RX DMA channel
+Jan  1 01:02:23 zcd7106 kern.warn kernel: [    0.543542] usb_phy_generic usb_phy_generic.0.auto: dummy supplies not allowed for exclusive requests (id=vbus)
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.545681] musb-hdrc musb-hdrc.1.auto: MUSB HDRC host driver
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.545991] musb-hdrc musb-hdrc.1.auto: new USB bus registered, assigned bus number 1
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.550782] hub 1-0:1.0: USB hub found
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.551309] hub 1-0:1.0: 1 port detected
+Jan  1 01:02:23 zcd7106 kern.warn kernel: [    0.555793] suniv-f1c100s-pinctrl 1c20800.pinctrl: supply vcc-pa not found, using dummy regulator
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.558310] input: 1c24800.rtp as /devices/platform/soc/1c24800.rtp/input/input0
+Jan  1 01:02:23 zcd7106 kern.warn kernel: [    0.562015] suniv-f1c100s-pinctrl 1c20800.pinctrl: supply vcc-pd not found, using dummy regulator
+Jan  1 01:02:23 zcd7106 kern.warn kernel: [    0.573224] suniv-f1c100s-pinctrl 1c20800.pinctrl: supply vcc-pf not found, using dummy regulator
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.579590] sun4i-frontend 1e00000.display-frontend: memory-to-memory scaler as /dev/video0
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.579848] sun4i-drm soc:display-engine: bound 1e00000.display-frontend (ops 0xc0773364)
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.580937] sun4i-drm soc:display-engine: bound 1e60000.display-backend (ops 0xc0772ac0)
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.583133] sun4i-drm soc:display-engine: bound 1c0c000.lcd-controller (ops 0xc07719c0)
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.586843] [drm] Initialized sun4i-drm 1.0.0 for soc:display-engine on minor 0
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.606680] sunxi-mmc 1c0f000.mmc: initialized, max. request size: 16 KB
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.648193] Console: switching to colour frame buffer device 100x30
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.687288] sun4i-drm soc:display-engine: [drm] fb0: sun4i-drmdrmfb frame buffer device
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.704057] clk: Disabling unused clocks
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.715720] ALSA device list:
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.726872]   #0: F1C100s Audio Codec
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.746549] mmc0: new high speed SDXC card at address aaaa
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.761465] mmcblk0: mmc0:aaaa SD128 119 GiB
+Jan  1 01:02:23 zcd7106 kern.warn kernel: [    0.773388] check access for rdinit=/init failed: -2, ignoring
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    0.964336]  mmcblk0: p1 p2 p3 p4 < p5 >
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    6.788258] EXT4-fs (mmcblk0p2): mounted filesystem 0d68d52f-76bc-4986-920b-bb0a9a48a987 r/w with ordered data mode. Quota mode: disabled.
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    6.810890] VFS: Mounted root (ext4 filesystem) on device 179:2.
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    6.912395] devtmpfs: mounted
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    6.926251] Freeing unused kernel image (initmem) memory: 288K
+Jan  1 01:02:23 zcd7106 kern.warn kernel: [    6.937387] Kernel memory protection not selected by kernel config.
+Jan  1 01:02:23 zcd7106 kern.info kernel: [    6.948439] Run /ostree/boot.1/buildroot/aea8902bef17a77abe0e4b94af2a2304572a8bc04d45cf3c0ce6316c13213295/0/usr/lib/ostree/ostree-prepare-root as init process
+Jan  1 01:02:23 zcd7106 kern.debug kernel: [    6.970636]   with arguments:
+Jan  1 01:02:23 zcd7106 kern.debug kernel: [    6.970686]     /ostree/boot.1/buildroot/aea8902bef17a77abe0e4b94af2a2304572a8bc04d45cf3c0ce6316c13213295/0/usr/lib/ostree/ostree-prepare-root
+Jan  1 01:02:23 zcd7106 kern.debug kernel: [    6.970734]   with environment:
+Jan  1 01:02:23 zcd7106 kern.debug kernel: [    6.970759]     HOME=/
+Jan  1 01:02:23 zcd7106 kern.debug kernel: [    6.970786]     TERM=linux
+Jan  1 01:02:23 zcd7106 kern.debug kernel: [    6.970812]     ostree=/ostree/boot.1/buildroot/aea8902bef17a77abe0e4b94af2a2304572a8bc04d45cf3c0ce6316c13213295/0
+Jan  1 01:02:23 zcd7106 kern.info kernel: [   31.574022] usb 1-1: new high-speed USB device number 2 using musb-hdrc
+Jan  1 01:02:23 zcd7106 kern.info kernel: [  104.931912] EXT4-fs (mmcblk0p2): re-mounted 0d68d52f-76bc-4986-920b-bb0a9a48a987.
+Jan  1 01:02:23 zcd7106 kern.info kernel: [  108.624916] EXT4-fs (mmcblk0p3): mounted filesystem cc604df3-cc16-4731-bf1e-c3ec85489f18 r/w with ordered data mode. Quota mode: disabled.
+Jan  1 01:02:23 zcd7106 kern.err kernel: [  128.991911] LABEL=LEHU-MAPS: Can't lookup blockdev
+Jan  1 01:04:19 zcd7106 kern.info kernel: [  259.623565] usb 1-1: USB disconnect, device number 2
+Jan  1 01:05:54 zcd7106 kern.info sysctl: * Applying /etc/sysctl.conf ...
+Jan  1 01:05:56 zcd7106 kern.info sysctl: vm.swappiness = 10
+Jan  1 01:05:56 zcd7106 kern.info sysctl: vm.page-cluster = 0
+Jan  1 01:05:56 zcd7106 kern.info kernel: [  356.851774] Adding 65532k swap on /dev/mmcblk0p5.  Priority:10 extents:1 across:65532k SS
+Jan  1 01:06:58 zcd7106 kern.notice kernel: [  417.812048] random: crng init done
+Jan  1 01:07:16 zcd7106 daemon.info kernel: [  436.364349] udevd[194]: starting version 3.2.14
+Jan  1 01:07:27 zcd7106 daemon.info kernel: [  447.834612] udevd[194]: starting eudev-3.2.14
+Jan  1 01:07:42 zcd7106 kern.info kernel: [  462.568310] sun4i-tvd 1c0b000.video-decoder: registered video1, module clock 27000000 Hz
+Jan  1 01:07:50 zcd7106 kern.warn kernel: [  470.910987] sunxi_cedrus: module is from the staging directory, the quality is unknown, you have been warned.
+Jan  1 01:07:50 zcd7106 kern.info kernel: [  470.947890] cedrus 1c0e000.video-codec: Device registered as /dev/video2
+Jan  1 01:07:53 zcd7106 kern.info kernel: [  470.957420] cedrus 1c0e000.video-codec: JPEG encoder registered as /dev/video3
+Jan  1 01:08:02 zcd7106 kern.info kernel: [  482.602862] suniv-di 1e70000.deinterlace: Device registered as /dev/video4
+Jan  1 01:09:24 zcd7106 daemon.warn kernel: [  564.503286] udevd[194]: worker [200] /devices/platform/soc/1c0f000.mmc/mmc_host/mmc0/mmc0:aaaa/block/mmcblk0/mmcblk0p6 is taking a long time
+Jan  1 01:09:24 zcd7106 daemon.warn kernel: [  564.503581] udevd[194]: worker [203] /devices/platform/soc/1c0f000.mmc/mmc_host/mmc0/mmc0:aaaa/block/mmcblk0/mmcblk0p7 is taking a long time
+Jan  1 01:09:32 zcd7106 cron.info crond[289]: crond (busybox 1.38.0) started, log level 8
+Jan  1 01:14:51 zcd7106 kern.warn kernel: [  891.787743] musb_handle_intr_disconnect 980: unhandled DISCONNECT transition (a_wait_bcon)
+Jan  1 01:14:57 zcd7106 kern.info kernel: [  897.546555] usb 1-1: new high-speed USB device number 3 using musb-hdrc
+Jan  1 01:15:02 zcd7106 kern.info kernel: [  902.644386] usb 1-1: USB disconnect, device number 3
+Jan  1 01:15:03 zcd7106 kern.info kernel: [  903.296563] usb 1-1: new high-speed USB device number 4 using musb-hdrc
