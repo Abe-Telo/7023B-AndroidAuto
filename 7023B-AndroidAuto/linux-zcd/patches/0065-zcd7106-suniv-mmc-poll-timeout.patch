@@ -1,0 +1,112 @@
+zcd7106: let a suniv SD read finish at 400 kHz
+
+The 400 kHz kernel lists mmcblk0 partitions, then the FIFO poll
+gives up after 2 seconds and the stop command fails. A 4 KiB
+partition read finishes at that clock. The default readahead is
+128 KiB, which takes about 2.6 seconds at 400 kHz and 1-bit.
+Scale the poll timeout with the transfer size, and keep each
+suniv request at 16 KiB. If the stop command fails, reset the
+controller so the next request can run. The panel timing stays.
+
+--- a/drivers/mmc/host/sunxi-mmc.c	2026-12-19 23:41:00.402891205 +0000
++++ b/drivers/mmc/host/sunxi-mmc.c	2026-12-19 23:41:00.403819482 +0000
+@@ -487,6 +487,8 @@
+ }
+ 
+ static irqreturn_t sunxi_mmc_handle_manual_stop(int irq, void *dev_id);
++static int sunxi_mmc_clk_set_rate(struct sunxi_mmc_host *host,
++				  struct mmc_ios *ios);
+ 
+ /* Called with host->lock held. U-Boot polls here instead of waiting for IRQ. */
+ static int sunxi_mmc_pio_poll(struct sunxi_mmc_host *host)
+@@ -500,7 +502,25 @@
+ 
+ 	data = host->mrq->data;
+ 	total = data->blksz * data->blocks;
+-	deadline = ktime_add_ms(ktime_get(), 2000);
++	{
++		unsigned int clock = host->mmc->ios.clock;
++		unsigned int timeout_ms;
++		unsigned int wire_ms;
++
++		/* 400 kHz, 1-bit: 128 KiB of readahead takes about 2.6 s.
++		 * A flat 2 s poll then reports a data error while the card
++		 * is still sending. Scale the wait with the byte count.
++		 */
++		if (clock < 400000)
++			clock = 400000;
++		wire_ms = (total * 8) / (clock / 1000);
++		timeout_ms = 500 + wire_ms * 4;
++		if (timeout_ms < 2000)
++			timeout_ms = 2000;
++		if (timeout_ms > 60000)
++			timeout_ms = 60000;
++		deadline = ktime_add_ms(ktime_get(), timeout_ms);
++	}
+ 
+ 	while (host->pio_bytes < total) {
+ 		u32 rint = mmc_readl(host, REG_RINTR);
+@@ -590,7 +610,7 @@
+ 		   SDXC_IDMAC_FIX_BURST | SDXC_IDMAC_IDMA_ON);
+ }
+ 
+-static void sunxi_mmc_send_manual_stop(struct sunxi_mmc_host *host,
++static int sunxi_mmc_send_manual_stop(struct sunxi_mmc_host *host,
+ 				       struct mmc_request *req)
+ {
+ 	u32 arg, cmd_val, ri;
+@@ -626,6 +646,9 @@
+ 	}
+ 
+ 	mmc_writel(host, REG_RINTR, 0xffff);
++	if (!(ri & SDXC_COMMAND_DONE) || (ri & SDXC_INTERRUPT_ERROR_BIT))
++		return -ETIMEDOUT;
++	return 0;
+ }
+ 
+ static void sunxi_mmc_dump_errinfo(struct sunxi_mmc_host *host)
+@@ -814,7 +837,14 @@
+ 	 * Additionally we have wait states within this function
+ 	 * so having it in a lock is a very bad idea.
+ 	 */
+-	sunxi_mmc_send_manual_stop(host, mrq);
++	if (sunxi_mmc_send_manual_stop(host, mrq)) {
++		/* The card can stay in data state after a failed stop.
++		 * Reset the controller and put the clock back so the
++		 * next request is not stuck behind this one.
++		 */
++		sunxi_mmc_init_host(host);
++		sunxi_mmc_clk_set_rate(host, &host->mmc->ios);
++	}
+ 
+ 	spin_lock_irqsave(&host->lock, iflags);
+ 	host->manual_stop_mrq = NULL;
+@@ -1281,6 +1311,11 @@
+ 		if (pio_err) {
+ 			irqreturn_t irqret;
+ 
++			dev_err(mmc_dev(mmc),
++				"pio %d bytes %u/%u blocks %u rint %08x clk %u\n",
++				pio_err, host->pio_bytes, data->blksz * data->blocks,
++				data->blocks, mmc_readl(host, REG_RINTR),
++				host->mmc->ios.clock);
+ 			host->int_sum |= SDXC_DATA_TIMEOUT;
+ 			irqret = sunxi_mmc_finalize_request(host);
+ 			spin_unlock_irqrestore(&host->lock, iflags);
+@@ -1621,6 +1656,16 @@
+ 	mmc->max_segs		= PAGE_SIZE / sizeof(struct sunxi_idma_des);
+ 	mmc->max_seg_size	= (1 << host->cfg->idma_des_size_bits);
+ 	mmc->max_req_size	= mmc->max_seg_size * mmc->max_segs;
++	if (host->cfg->suniv_pio) {
++		/* Partition reads are one 4 KiB page and they finish.
++		 * Keep suniv PIO requests at 16 KiB so a 128 KiB
++		 * readahead cannot outrun the FIFO poll.
++		 */
++		if (mmc->max_req_size > 16 * 1024)
++			mmc->max_req_size = 16 * 1024;
++		if (mmc->max_blk_count > 32)
++			mmc->max_blk_count = 32;
++	}
+ 	/* 400kHz ~ 52MHz */
+ 	mmc->f_min		=   400000;
+ 	mmc->f_max		= 52000000;

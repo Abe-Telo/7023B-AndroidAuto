@@ -1,0 +1,94 @@
+zcd7106: 33.75 MHz panel, PE12 backlight, touch off
+
+This radio's working picture uses a 33.75 MHz pixel clock and the porch
+totals from the TCON registers that held a steady 800x480 field. The
+lamp is PE12 as PWM. PE6 is the Lctech board's backlight and is left
+alone. The verified RGB565 pins are PD1-PD11 and PD13-PD19. The Goodix
+node is removed so it cannot claim PE12.
+--- a/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
++++ b/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
+@@ -185,7 +185,7 @@
+ 		pins = "PD1", "PD2", "PD3", "PD4", "PD5",
+ 		       "PD6", "PD7", "PD8", "PD9", "PD10", "PD11",
+ 		       "PD13", "PD14", "PD15", "PD16", "PD17",
+-		       "PD18", "PD19", "PD20", "PD21";
++		       "PD18", "PD19";
+ 		function = "lcd";
+ 	};
+ 
+@@ -194,15 +194,15 @@
+ 		function = "spi1";
+ 	};
+ 
+-	pwm1_pe6_pin: pwm1-pe6-pin {
+-		pins = "PE6";
+-		function = "pwm1";
++	pwm0_pe12_pin: pwm0-pe12-pin {
++		pins = "PE12";
++		function = "pwm0";
+ 	};
+ };
+ 
+ &pwm {
+ 	pinctrl-names = "default";
+-	pinctrl-0 = <&pwm1_pe6_pin>;
++	pinctrl-0 = <&pwm0_pe12_pin>;
+ 	status = "okay";
+ };
+ 
+@@ -335,9 +335,8 @@
+ / {
+ 	backlight: backlight {
+ 		compatible = "pwm-backlight";
+-		/* PE6 = backlight enable, muxed to PWM1: 40 us period (25 kHz,
+-		 * above audible). 0 = full off (PWM disabled, pin low). */
+-		pwms = <&pwm 1 40000 0>;
++		/* PE12 is this radio's lamp (PWM0). 40 us period. */
++		pwms = <&pwm 0 40000 0>;
+ 		power-supply = <&reg_vcc3v3>;
+ 		/* roughly perceptual (duty doubles per step) */
+ 		brightness-levels = <0 4 8 16 32 64 128 192 255>;
+@@ -369,18 +368,6 @@
+ 	pinctrl-0 = <&i2c0_pd_pins>;
+ 	clock-frequency = <100000>;	/* 100 kHz: tolerant of weak pull-ups */
+ 	status = "okay";
+-
+-	touchscreen@5d {
+-		compatible = "goodix,gt911";
+-		reg = <0x5d>;
+-		interrupt-parent = <&pio>;
+-		interrupts = <4 12 2>;			/* PE12, IRQ_TYPE_EDGE_FALLING */
+-		irq-gpios   = <&pio 4 12 GPIO_ACTIVE_HIGH>;	/* PE12 */
+-		reset-gpios = <&pio 0 0  GPIO_ACTIVE_HIGH>;	/* PA0 */
+-		AVDD28-supply = <&reg_vcc3v3>;
+-		touchscreen-size-x = <800>;
+-		touchscreen-size-y = <480>;
+-	};
+ };
+ 
+ /* ===== Video Engine (mainline cedrus, blob-free) + SRAM-C ===== */
+--- a/drivers/gpu/drm/panel/panel-simple.c
++++ b/drivers/gpu/drm/panel/panel-simple.c
+@@ -4035,15 +4035,15 @@
+ };
+ 
+ static const struct drm_display_mode er_tft050_6_mode = {
+-	.clock = 25000,
++	.clock = 33750,
+ 	.hdisplay = 800,
+-	.hsync_start = 800 + 8,
+-	.hsync_end = 800 + 8 + 4,
+-	.htotal = 800 + 8 + 4 + 8,
++	.hsync_start = 800 + 39,
++	.hsync_end = 800 + 39 + 1,
++	.htotal = 800 + 39 + 1 + 215,
+ 	.vdisplay = 480,
+-	.vsync_start = 480 + 16,
+-	.vsync_end = 480 + 16 + 4,
+-	.vtotal = 480 + 16 + 4 + 8,
++	.vsync_start = 480 + 18,
++	.vsync_end = 480 + 18 + 1,
++	.vtotal = 480 + 18 + 1 + 34,
+ };
+ 
+ static const struct panel_desc er_tft050_6 = {

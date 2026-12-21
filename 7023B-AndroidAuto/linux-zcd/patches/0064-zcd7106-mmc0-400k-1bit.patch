@@ -1,0 +1,78 @@
+zcd7106: keep the SD partition scan at 400 kHz and 1-bit
+
+The 20261218E kernel is on partition 2, and that kernel still created
+mmcblk0 with no mmcblk0p2. Patch 0063 polls the suniv FIFO until the
+transfer finishes. Card init still succeeds: the SCR, SD status, and
+switch-status reads are 8 bytes and 64 bytes, and they run at the
+default 400 kHz and 1-bit width. Linux then raises SDC0 to 25 MHz and
+4-bit. The partition scan is the first sector read after that change.
+Keep mmc0 at 400 kHz and 1-bit so the scan uses the mode those init
+reads already used. Also wait for FIFO reset to clear before the
+command, and wait for DATA_OVER after the poll, the same order U-Boot
+uses. The poll path stays. The panel timing is unchanged.
+
+--- a/drivers/mmc/host/sunxi-mmc.c
++++ b/drivers/mmc/host/sunxi-mmc.c
+@@ -515,6 +515,23 @@
+ 		cpu_relax();
+ 	}
+ 
++	/* U-Boot waits for DATA_OVER after the FIFO is empty. Do the same
++	 * before the request path returns, and fail the read on CRC.
++	 */
++	deadline = ktime_add_ms(ktime_get(), 2000);
++	while (1) {
++		u32 rint = mmc_readl(host, REG_RINTR);
++		u32 done = data->stop ? SDXC_AUTO_COMMAND_DONE : SDXC_DATA_OVER;
++
++		if (rint & SDXC_INTERRUPT_ERROR_BIT)
++			return -EIO;
++		if (rint & done)
++			break;
++		if (ktime_compare(ktime_get(), deadline) > 0)
++			return -ETIMEDOUT;
++		cpu_relax();
++	}
++
+ 	return 0;
+ }
+ 
+@@ -536,6 +553,19 @@
+ 	mmc_writel(host, REG_GCTRL, rval);
+ 	rval |= SDXC_FIFO_RESET;
+ 	mmc_writel(host, REG_GCTRL, rval);
++	/* FIFO_RESET is self-clearing. A 512-byte read at 25 MHz can start
++	 * before that bit clears. The 8-byte and 64-byte init reads are slow
++	 * enough that the reset finishes first.
++	 */
++	{
++		ktime_t reset_deadline = ktime_add_ms(ktime_get(), 250);
++
++		while (mmc_readl(host, REG_GCTRL) & SDXC_FIFO_RESET) {
++			if (ktime_compare(ktime_get(), reset_deadline) > 0)
++				break;
++			cpu_relax();
++		}
++	}
+ }
+ 
+ static void sunxi_mmc_start_dma(struct sunxi_mmc_host *host,
+--- a/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
++++ b/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
+@@ -68,9 +68,13 @@
+ 
+ &mmc0 {
+ 	broken-cd;
+-	bus-width = <4>;
+-	/* Partition scan runs after the high-speed switch. Stay at 25 MHz. */
+-	max-frequency = <25000000>;
++	/* Init reads that create mmcblk0 run at 400 kHz and 1-bit.
++	 * The partition scan is the first sector read after Linux raises
++	 * the clock and switches to 4-bit. Keep that scan in the mode
++	 * those init reads already used.
++	 */
++	bus-width = <1>;
++	max-frequency = <400000>;
+ 	disable-wp;
+ 	vmmc-supply = <&reg_vcc3v3>;
+ 	status = "okay";

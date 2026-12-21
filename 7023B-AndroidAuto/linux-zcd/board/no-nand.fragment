@@ -1,0 +1,3 @@
+# The factory image lives in an 8 MB SPI NOR on spi0. Do not bind the
+# Lctech SPI-NAND driver to it.
+# CONFIG_MTD_SPI_NAND is not set

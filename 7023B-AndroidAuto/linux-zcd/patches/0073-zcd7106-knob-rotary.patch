@@ -1,0 +1,77 @@
+zcd7106: bind the factory volume knobs as rotary encoders
+
+The factory pin table names two quadrature pairs: KNOB_RIGHT/LEFT on
+PF4/PF5 and DIRECT_KNOB_RIGHT/LEFT on PE10/PE9. Both report REL_WHEEL
+so the head unit can treat a turn as its knob. mmc0 stays 1-bit, so
+PF4 and PF5 are released from the SD pin group.
+
+--- a/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
++++ b/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
+@@ -10,6 +10,7 @@
+ #include "suniv-f1c100s.dtsi"
+ 
+ #include <dt-bindings/gpio/gpio.h>
++#include <dt-bindings/input/linux-event-codes.h>
+ 
+ / {
+ 	model = "Lctech Pi F1C200s";
+@@ -70,6 +71,8 @@
+ 
+ &mmc0 {
+ 	broken-cd;
++	pinctrl-names = "default";
++	pinctrl-0 = <&mmc0_1bit_pins>;
+ 	/* Init reads that create mmcblk0 run at 400 kHz and 1-bit.
+ 	 * The partition scan is the first sector read after Linux raises
+ 	 * the clock and switches to 4-bit. Keep that scan in the mode
+@@ -218,7 +221,25 @@
+ 		function = "rtp";
+ 	};
+ 
++	mmc0_1bit_pins: mmc0-1bit-pins {
++		pins = "PF0", "PF1", "PF2", "PF3";
++		function = "mmc0";
++		drive-strength = <30>;
++	};
++
++	knob_pf_pins: knob-pf-pins {
++		pins = "PF4", "PF5";
++		function = "gpio_in";
++		bias-pull-up;
++	};
++
++	knob_pe_pins: knob-pe-pins {
++		pins = "PE9", "PE10";
++		function = "gpio_in";
++		bias-pull-up;
++	};
++
+ 	pwm0_pe12_pin: pwm0-pe12-pin {
+ 		pins = "PE12";
+ 		function = "pwm0";
+ 	};
+@@ -244,6 +265,24 @@
+ 		status = "okay";
+ 	};
+ 
++	knob_pf {
++		compatible = "rotary-encoder";
++		pinctrl-names = "default";
++		pinctrl-0 = <&knob_pf_pins>;
++		gpios = <&pio 5 4 GPIO_ACTIVE_HIGH>, <&pio 5 5 GPIO_ACTIVE_HIGH>;
++		linux,axis = <REL_WHEEL>;
++		rotary-encoder,relative-axis;
++	};
++
++	knob_pe {
++		compatible = "rotary-encoder";
++		pinctrl-names = "default";
++		pinctrl-0 = <&knob_pe_pins>;
++		gpios = <&pio 4 10 GPIO_ACTIVE_HIGH>, <&pio 4 9 GPIO_ACTIVE_HIGH>;
++		linux,axis = <REL_WHEEL>;
++		rotary-encoder,relative-axis;
++	};
++
+ 	tcon0: lcd-controller@1c0c000 {
+ 		compatible = "allwinner,suniv-f1c100s-tcon",
+ 			     "allwinner,sun4i-a10-tcon";

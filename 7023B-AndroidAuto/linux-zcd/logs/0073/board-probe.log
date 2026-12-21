@@ -1,0 +1,192 @@
+--- 568s: board probe ---
+input:
+I: Bus=0019 Vendor=0001 Product=0001 Version=0100
+N: Name="1c24800.rtp"
+P: Phys=sun4i_ts/input0
+S: Sysfs=/devices/platform/soc/1c24800.rtp/input/input0
+U: Uniq=
+H: Handlers=event0 
+B: PROP=0
+B: EV=b
+B: KEY=400 0 0 0 0 0 0 0 0 0 0
+B: ABS=3
+
+interrupts before:
+121:          0 sun4i_irq  20 Edge      sun4i-ts
+gpio:
+PF_DAT=0x00000000
+PE_DAT=0x00001200
+PF_CFG0=0x00002222
+PE_CFG1=0x00047003
+keyadc:
+CTRL=0x02000141
+INTS=0x00000003
+DATA0=0x00000027
+mixer:
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               58 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               On, On
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      2 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            On
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+beep:
+playing '/usr/share/sounds/zcd-beep.wav': 2 ch, 48000 hz, 16 bit
+watch 45s: touch the screen, press buttons, turn the knob
+gpio:
+PF_DAT=0x00000000
+PE_DAT=0x00001200
+PF_CFG0=0x00002222
+PE_CFG1=0x00047003
+keyadc:
+CTRL=0x02000141
+INTS=0x00000003
+DATA0=0x00000027
+121:          0 sun4i_irq  20 Edge      sun4i-ts
+gpio:
+PF_DAT=0x00000000
+PE_DAT=0x00001200
+PF_CFG0=0x00002222
+PE_CFG1=0x00047003
+keyadc:
+CTRL=0x02000141
+INTS=0x00000003
+DATA0=0x00000027
+121:          0 sun4i_irq  20 Edge      sun4i-ts
+gpio:
+PF_DAT=0x00000000
+PE_DAT=0x00001200
+PF_CFG0=0x00002222
+PE_CFG1=0x00047003
+keyadc:
+CTRL=0x02000141
+INTS=0x00000003
+DATA0=0x00000027
+121:          0 sun4i_irq  20 Edge      sun4i-ts
+gpio:
+PF_DAT=0x00000000
+PE_DAT=0x00001200
+PF_CFG0=0x00002222
+PE_CFG1=0x00047003
+keyadc:
+CTRL=0x02000141
+INTS=0x00000003
+DATA0=0x00000027
+121:          0 sun4i_irq  20 Edge      sun4i-ts
+gpio:
+PF_DAT=0x00000000
+PE_DAT=0x00001200
+PF_CFG0=0x00002222
+PE_CFG1=0x00047003
+keyadc:
+CTRL=0x02000141
+INTS=0x00000003
+DATA0=0x00000027
+121:          0 sun4i_irq  20 Edge      sun4i-ts
+gpio:
+PF_DAT=0x00000000
+PE_DAT=0x00001200
+PF_CFG0=0x00002222
+PE_CFG1=0x00047003
+keyadc:
+CTRL=0x02000141
+INTS=0x00000003
+DATA0=0x00000027
+121:          0 sun4i_irq  20 Edge      sun4i-ts
+gpio:
+PF_DAT=0x00000000
+PE_DAT=0x00001200
+PF_CFG0=0x00002222
+PE_CFG1=0x00047003
+keyadc:
+CTRL=0x02000141
+INTS=0x00000003
+DATA0=0x00000027
+121:          0 sun4i_irq  20 Edge      sun4i-ts
+uart0 115200 bytes=0
+uart2 115200 bytes=634
+00000000  e3 64 a2 fb e2 64 22 fb  e3 64 22 fe e3 44 22 fe  |.d...d"..d"..D".|
+00000010  52 0a dc e3 64 22 fe e3  64 22 fe e3 64 22 fb e3  |R...d"..d"..d"..|
+00000020  64 a2 fe e3 3c 21 f8 e2  64 a2 fb e3 64 a2 fe e3  |d...<!..d...d...|
+00000030  64 a2 f9 e3 64 a2 f9 d2  53 72 e3 64 22 fe e3 64  |d...d...Sr.d"..d|
+00000040  22 fe e3 64 22 fe e3 44  22 fe e3 27 a1 f9 e2 64  |"..d"..D"..'...d|
+00000050  22 f9 e3 64 a2 fe e3 64  a2 fb e3 64 a2 fe e3 6f  |"..d...d...d...o|
+00000060  10 fc e2 64 a2 fb 88 6f  90 fd e3 64 a2 f7 e3 64  |...d...o...d...d|
+00000070  22 fb e3 6f 10 fc e3 64  22 fc e3 64 22 fc e3 64  |"..o...d"..d"..d|
+00000080  a2 fd e3 64 22 fc 72 15  21 f9 e3 64 a2 fb e3 64  |...d".r.!..d...d|
+00000090  a2 fb e3 44 a2 f1 e3 64  a2 fc 63 4c d2 fc e3 64  |...D...d..cL...d|
+000000a0  a2 f9 e3 64 22 ff e3 64  72 e4 e3 64 22 ff 4f 1d  |...d"..dr..d".O.|
+000000b0  a1 fc e3 64 22 fe e3 64  22 fe e3 64 72 fa e2 64  |...d"..d"..dr..d|
+000000c0  a2 fe 33 08 a8 f8 e3 64  a2 fe e3 44 a2 fd e3 64  |..3....d...D...d|
+000000d0  4e e8 e3 64 a2 fd e3 64  a2 fd e3 64 22 fd e2 64  |N..d...d...d"..d|
+000000e0  22 fd e3 64 26 f6 e3 64  22 fc cb 6f 90 fb e3 64  |"..d&..d"..o...d|
+000000f0  22 fc e3 64 a2 fc e3 64  a2 fc e3 64 a2 fc e3 04  |"..d...d...d....|
+00000100  a2 fc e3 64 a2 fd e3 64  a2 fd c4 6f d2 fd e3 64  |...d...d...o...d|
+00000110  22 fd e3 64 22 fd e3 64  22 fd e3 64 22 fc e3 e4  |"..d"..d"..d"...|
+00000120  a1 f1 e3 64 22 fc e3 64  22 fc e3 64 a2 fc e3 64  |...d"..d"..d...d|
+00000130  a2 fc e3 e4 21 f1 e3 64  a2 fd e2 64 a2 fd e3 64  |....!..d...d...d|
+00000140  a2 fd e3 64 22 fd e3 64  22 fb e3 64 22 fd e3 64  |...d"..d"..d"..d|
+00000150  22 fd e3 64 22 fc e3 64  22 fc e3 3c a1 f1 e3 64  |"..d"..d"..<...d|
+00000160  a2 fc e3 64 a2 fc e3 64  a2 f3 e3 64 a2 fd e3 bf  |...d...d...d....|
+00000170  a1 f5 e3 64 a2 fd e3 64  a2 fd e3 64 22 fd e3 64  |...d...d...d"..d|
+00000180  22 fd c4 27 21 f4 e3 64  22 fc e3 64 22 fc e3 64  |"..'!..d"..d"..d|
+00000190  a2 fe e3 64 a2 fc e3 47  10 f8 e3 64 a2 fc e3 64  |...d...G...d...d|
+000001a0  a2 fc e3 64 a2 f4 e3 64  a2 fd e3 6f 90 fd e3 64  |...d...d...o...d|
+000001b0  22 fd e3 64 22 fd e3 64  b2 ee e3 64 22 fc e3 45  |"..d"..d...d"..E|
+000001c0  d2 fe e3 64 22 fc e2 64  22 fc e2 64 b2 f7 e3 64  |...d"..d"..d...d|
+000001d0  a2 fc e3 6c 22 fc e3 64  a2 fd e3 44 a2 fd e3 64  |...l"..d...D...d|
+000001e0  56 fd e3 64 22 fd 33 4c  52 fd e3 64 22 fd e3 64  |V..d".3LR..d"..d|
+000001f0  22 fd e3 64 56 fa e3 64  22 fc 0f bd 21 f1 e3 64  |"..dV..d"...!..d|
+00000200  a2 fc e3 64 a2 fc e3 64  52 fe e3 64 a2 fd ab 6f  |...d...dR..d...o|
+00000210  80 fd e3 64 a2 fd e3 64  a2 fd e3 64 42 fc e3 64  |...d...d...dB..d|
+00000220  22 fc 83 47 10 f9 e3 64  22 fc e3 64 22 fc e3 64  |"..G...d"..d"..d|
+00000230  22 fc e3 64 a2 fb e3 64  a2 fb e3 64 a2 fa e3 64  |"..d...d...d...d|
+00000240  a2 fe e3 e4 e1 fc e3 64  a2 fe e3 64 a2 fb e2 64  |.......d...d...d|
+00000250  22 fb e3 64 22 fa e3 64  20 fb e3 64 22 fe e3 04  |"..d"..d ..d"...|
+00000260  22 fe e3 64 22 fe e3 64  22 fa e3 8c e1 fc e3 64  |"..d"..d"......d|
+00000270  a2 fe e3 64 a2 fe e3 64  a2 fb                    |...d...d..|
+0000027a
+interrupts after:
+121:          0 sun4i_irq  20 Edge      sun4i-ts
+gpio:
+PF_DAT=0x00000000
+PE_DAT=0x00001200
+PF_CFG0=0x00002222
+PE_CFG1=0x00047003
+keyadc:
+CTRL=0x02000141
+INTS=0x00000003
+DATA0=0x00000027
+input after:
+I: Bus=0019 Vendor=0001 Product=0001 Version=0100
+N: Name="1c24800.rtp"
+P: Phys=sun4i_ts/input0
+S: Sysfs=/devices/platform/soc/1c24800.rtp/input/input0
+U: Uniq=
+H: Handlers=event0 
+B: PROP=0
+B: EV=b
+B: KEY=400 0 0 0 0 0 0 0 0 0 0
+B: ABS=3
+
+--- 637s: board probe done ---

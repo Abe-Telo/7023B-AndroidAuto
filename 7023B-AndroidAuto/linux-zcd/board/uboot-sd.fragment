@@ -1,0 +1,14 @@
+# This radio: 33.75 MHz, back porch 215, front porch 39, vsync field from
+# the TCON registers that held a steady 800x480 picture. Lamp enable is PE12.
+CONFIG_VIDEO_LCD_MODE="x:800,y:480,depth:16,pclk_khz:33750,le:215,ri:39,up:34,lo:18,hs:1,vs:1,sync:0,vmode:0"
+CONFIG_VIDEO_LCD_BL_EN="PE12"
+
+# Diagnostic bootargs. tty0 is last so the panic line lands on this glass.
+# panic=30 leaves that line up long enough to read. Serial stays first.
+CONFIG_BOOTARGS="console=ttyS0,115200 console=tty0 panic=30 rootwait root=/dev/mmcblk0p2 rw rootfstype=ext4 musb_hdrc.use_dma=0 snd_soc_core.prealloc_buffer_size_kbytes=64 cma=28M"
+
+# SD only. Do not probe or read spi0. That chip is the factory NOR image.
+CONFIG_BOOTCOMMAND="run sd_boot"
+# CONFIG_DM_MTD is not set
+# CONFIG_MTD_SPI_NAND is not set
+# CONFIG_CMD_MTD is not set

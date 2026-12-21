@@ -1,0 +1,28 @@
+zcd7106: let the rotary driver claim the knob GPIOs
+
+0073 muxed PF4/PF5 and PE9/PE10 as GPIO inputs, then also put those
+pins in the rotary nodes' pinctrl. The pin controller then refused the
+GPIO request, and neither knob registered. Keep the GPIO mux groups,
+and let the rotary driver request the pins itself.
+
+--- a/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
++++ b/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
+@@ -267,16 +267,12 @@
+ 
+ 	knob_pf {
+ 		compatible = "rotary-encoder";
+-		pinctrl-names = "default";
+-		pinctrl-0 = <&knob_pf_pins>;
+ 		gpios = <&pio 5 4 GPIO_ACTIVE_HIGH>, <&pio 5 5 GPIO_ACTIVE_HIGH>;
+ 		linux,axis = <REL_WHEEL>;
+ 		rotary-encoder,relative-axis;
+ 	};
+ 
+ 	knob_pe {
+ 		compatible = "rotary-encoder";
+-		pinctrl-names = "default";
+-		pinctrl-0 = <&knob_pe_pins>;
+ 		gpios = <&pio 4 10 GPIO_ACTIVE_HIGH>, <&pio 4 9 GPIO_ACTIVE_HIGH>;
+ 		linux,axis = <REL_WHEEL>;
+ 		rotary-encoder,relative-axis;
+ 	};

@@ -1,0 +1,116 @@
+zcd7106: wait for the SD card to finish a write
+
+The 400 kHz kernel boots and mounts root, then SD writes fail.
+A multi-block write stops after 644 bytes, one 512-byte block
+plus the 128-byte FIFO. A write that does fill the FIFO still
+returns before DATA_OVER, with the card holding DAT0 busy.
+The poll treats that busy wait as a 2 second stall, the stop
+command then fails, and later writes hit the same wall. The
+failed writes leave the root and log filesystems unreadable
+on the next boot. Wait while the card is busy, and give the
+completion the same budget. Before the stop command, wait for
+the card to release the bus. The panel timing stays.
+
+--- a/drivers/mmc/host/sunxi-mmc.c
++++ b/drivers/mmc/host/sunxi-mmc.c
+@@ -495,6 +495,7 @@
+ {
+ 	struct mmc_data *data;
+ 	unsigned int total;
++	unsigned int timeout_ms;
+ 	ktime_t deadline;
+ 
+ 	if (!host->mrq || !host->mrq->data || !host->cfg->suniv_pio)
+@@ -504,7 +505,6 @@
+ 	total = data->blksz * data->blocks;
+ 	{
+ 		unsigned int clock = host->mmc->ios.clock;
+-		unsigned int timeout_ms;
+ 		unsigned int wire_ms;
+ 
+ 		/* 400 kHz, 1-bit: 128 KiB of readahead takes about 2.6 s.
+@@ -524,28 +524,48 @@
+ 
+ 	while (host->pio_bytes < total) {
+ 		u32 rint = mmc_readl(host, REG_RINTR);
++		u32 status;
+ 
++		/* A write holds DAT0 busy while the card programs the block.
++		 * The FIFO stays full until that finishes. Keep waiting.
++		 */
+ 		sunxi_mmc_pio_xfer(host);
+ 		if (host->pio_bytes >= total)
+ 			break;
+ 		if (rint & SDXC_INTERRUPT_ERROR_BIT)
+ 			return -EIO;
+-		if (ktime_compare(ktime_get(), deadline) > 0)
+-			return -ETIMEDOUT;
++		if (ktime_compare(ktime_get(), deadline) > 0) {
++			status = mmc_readl(host, REG_STAS);
++			if ((data->flags & MMC_DATA_WRITE) &&
++			    (status & SDXC_CARD_DATA_BUSY) &&
++			    timeout_ms < 15000) {
++				timeout_ms += 500;
++				deadline = ktime_add_ms(ktime_get(), 500);
++			} else {
++				return -ETIMEDOUT;
++			}
++		}
+ 		cpu_relax();
+ 	}
+ 
+ 	/* U-Boot waits for DATA_OVER after the FIFO is empty. Do the same
+ 	 * before the request path returns, and fail the read on CRC.
++	 * A write is not finished when the FIFO accepts the last word.
++	 * The card still has to release DAT0, and a multi-block write
++	 * still has to finish the auto stop.
+ 	 */
+-	deadline = ktime_add_ms(ktime_get(), 2000);
++	deadline = ktime_add_ms(ktime_get(),
++				(data->flags & MMC_DATA_WRITE) ? 5000 : 2000);
+ 	while (1) {
+ 		u32 rint = mmc_readl(host, REG_RINTR);
+ 		u32 done = data->stop ? SDXC_AUTO_COMMAND_DONE : SDXC_DATA_OVER;
++		u32 status = mmc_readl(host, REG_STAS);
+ 
+ 		if (rint & SDXC_INTERRUPT_ERROR_BIT)
+ 			return -EIO;
+-		if (rint & done)
++		if ((rint & done) &&
++		    !((data->flags & MMC_DATA_WRITE) &&
++		      (status & SDXC_CARD_DATA_BUSY)))
+ 			break;
+ 		if (ktime_compare(ktime_get(), deadline) > 0)
+ 			return -ETIMEDOUT;
+@@ -616,6 +636,19 @@
+ 	u32 arg, cmd_val, ri;
+ 	unsigned long expire = jiffies + msecs_to_jiffies(1000);
+ 
++	/* CMD12 while DAT0 is busy is ignored, and the next write then
++	 * stalls with the FIFO full. Wait for the card to release it.
++	 */
++	{
++		ktime_t busy_deadline = ktime_add_ms(ktime_get(), 2000);
++
++		while (mmc_readl(host, REG_STAS) & SDXC_CARD_DATA_BUSY) {
++			if (ktime_compare(ktime_get(), busy_deadline) > 0)
++				break;
++			cpu_relax();
++		}
++	}
++
+ 	cmd_val = SDXC_START | SDXC_RESP_EXPIRE |
+ 		  SDXC_STOP_ABORT_CMD | SDXC_CHECK_RESPONSE_CRC;
+ 
+@@ -1312,9 +1345,10 @@
+ 			irqreturn_t irqret;
+ 
+ 			dev_err(mmc_dev(mmc),
+-				"pio %d bytes %u/%u blocks %u rint %08x clk %u\n",
++				"pio %d bytes %u/%u blocks %u rint %08x stas %08x clk %u\n",
+ 				pio_err, host->pio_bytes, data->blksz * data->blocks,
+ 				data->blocks, mmc_readl(host, REG_RINTR),
++				mmc_readl(host, REG_STAS),
+ 				host->mmc->ios.clock);
+ 			host->int_sum |= SDXC_DATA_TIMEOUT;
+ 			irqret = sunxi_mmc_finalize_request(host);

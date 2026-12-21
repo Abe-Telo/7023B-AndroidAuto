@@ -1,0 +1,23 @@
+zcd7106: leave the touch interrupt off until the panel is opened
+
+The 0070 boot enabled the touch controller and then the root
+filesystem came back with bad inode checksums. The sun4i driver
+turns the temperature interrupt on during probe, before userspace
+has finished its first writes. Keep the interrupt mask clear until
+the input device is opened.
+
+--- a/drivers/input/touchscreen/sun4i-ts.c
++++ b/drivers/input/touchscreen/sun4i-ts.c
+@@ -361,7 +361,11 @@
+ 	    PTR_ERR(thermal) != -ENOTSUPP)
+ 		return PTR_ERR(thermal);
+ 
+-	writel(TEMP_IRQ_EN(1), ts->base + TP_INT_FIFOC);
++	/* Leave the interrupt mask clear until the input device is opened.
++	 * Enabling the temperature IRQ here starts the touch interrupt during
++	 * boot, before the root filesystem has finished its first writes.
++	 */
++	writel(0, ts->base + TP_INT_FIFOC);
+ 
+ 	if (ts_attached) {
+ 		error = input_register_device(ts->input);

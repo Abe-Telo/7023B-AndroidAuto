@@ -1,0 +1,19 @@
+zcd7106: keep factory UART2 off the kernel console
+
+UART1 is disabled so PA2 can stay the touch reset. UART2 has no serial
+alias, and the 8250 driver then gives an unaliased port the first free
+line. With ttyS0 unused, UART2 would become ttyS0 and console=ttyS0
+would print kernel messages onto PE7/PE8. Pin UART2 to ttyS2.
+
+--- a/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
++++ b/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
+@@ -22,6 +22,9 @@
+ 		 * pins, but production boards demonstrably use PA2/PA3, so
+ 		 * PE0/PE1 are free on header P1. */
+ 		serial1 = &uart0;
++		/* ttyS2: factory UART2 on PE7/PE8. UART1 is disabled on this
++		 * radio, and an unaliased UART2 would otherwise become ttyS0. */
++		serial2 = &uart2;
+ 		/* Fixed bus number 1: the esp-hosted-ng driver attaches its
+ 		 * spi_board_info by bus number (spi_busnum_to_master(1)). */
+ 		spi1 = &spi1;

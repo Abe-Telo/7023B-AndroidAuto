@@ -1,0 +1,23 @@
+#!/bin/sh
+# Load the TV decoder (composite video input, sun4i_tvd) at boot.
+#
+# A module, loaded explicitly like cedrus (S20cedrus): no udev/mdev, so DT
+# modalias coldplug does not load it. Loaded after cedrus so the decoder stays
+# /dev/video0 and the camera is /dev/video1 (apps should find the devices by
+# driver name or OUTPUT format rather than rely on the order).
+# Idle cost: the module only; the TVD is clock-gated until the node is opened.
+case "$1" in
+start)
+	if [ -f /etc/zcd-diag ]; then
+		echo "diag: skip tvd"
+		exit 0
+	fi
+	modprobe sun4i_tvd && echo "[tvd] composite video input loaded" > /dev/console
+	;;
+stop)
+	rmmod sun4i_tvd 2>/dev/null
+	;;
+*)
+	echo "usage: $0 {start|stop}"
+	;;
+esac

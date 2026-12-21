@@ -1,0 +1,64 @@
+zcd7106: bind the F1C200s resistive touch controller
+
+The factory config sets touchpanel_type=0, a 4-wire resistive panel.
+The SoC touch block is at 0x01c24800, IRQ 20, on PA0-PA3. Its register
+map matches the sun4i touch driver. UART1 stays off so PA2 and PA3 stay
+with the touch controller. A missing thermal zone must not stop the
+input device from registering.
+
+--- a/drivers/input/touchscreen/sun4i-ts.c
++++ b/drivers/input/touchscreen/sun4i-ts.c
+@@ -358,7 +358,11 @@
+ 
+ 	thermal = devm_thermal_of_zone_register(ts->dev, 0, ts,
+ 						&sun4i_ts_tz_ops);
+-	if (IS_ERR(thermal))
++	/* Touch still works when this kernel has no thermal zone for the
++	 * controller. -ENODEV is a missing zone; -ENOTSUPP is CONFIG_THERMAL=n.
++	 */
++	if (IS_ERR(thermal) && PTR_ERR(thermal) != -ENODEV &&
++	    PTR_ERR(thermal) != -ENOTSUPP)
+ 		return PTR_ERR(thermal);
+ 
+ 	writel(TEMP_IRQ_EN(1), ts->base + TP_INT_FIFOC);
+--- a/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
++++ b/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
+@@ -152,7 +152,7 @@
+ &uart1 {
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&uart1_pa_pins>;
+-	/* PA2 is the factory touch reset. Do not mux it as UART RX. */
++	/* PA2/PA3 are resistive-touch Y1/Y2. Do not mux them as UART1. */
+ 	status = "disabled";
+ };
+ 
+@@ -215,6 +215,11 @@
+ 		function = "uart2";
+ 	};
+ 
++	rtp_pins: rtp-pins {
++		pins = "PA0", "PA1", "PA2", "PA3";
++		function = "rtp";
++	};
++
+ 	pwm0_pe12_pin: pwm0-pe12-pin {
+ 		pins = "PE12";
+ 		function = "pwm0";
+@@ -228,6 +233,17 @@
+ };
+ 
+ &{/soc} {
++	rtp: rtp@1c24800 {
++		compatible = "allwinner,sun4i-a10-ts";
++		reg = <0x01c24800 0x100>;
++		interrupts = <20>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&rtp_pins>;
++		allwinner,ts-attached;
++		#thermal-sensor-cells = <0>;
++		status = "okay";
++	};
++
+ 	tcon0: lcd-controller@1c0c000 {
+ 		compatible = "allwinner,suniv-f1c100s-tcon",
+ 			     "allwinner,sun4i-a10-tcon";

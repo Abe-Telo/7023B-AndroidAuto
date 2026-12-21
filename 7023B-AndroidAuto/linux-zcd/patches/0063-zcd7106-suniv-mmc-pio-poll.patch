@@ -1,0 +1,84 @@
+zcd7106: poll the suniv MMC FIFO until the transfer finishes
+
+The 20261218D kernel is on partition 2, and that kernel still created
+mmcblk0 with no mmcblk0p2. Patch 0062 moved FIFO data with the CPU, but
+it drained the FIFO only from the interrupt handler. Card init reads are
+8 bytes and 64 bytes, which fit in the 128-byte FIFO. The partition scan
+is the first 512-byte read. U-Boot writes the command and then polls the
+FIFO until every word has moved. Do that in the request path as well,
+and keep the 25 MHz cap.
+
+--- a/drivers/mmc/host/sunxi-mmc.c
++++ b/drivers/mmc/host/sunxi-mmc.c
+@@ -33,6 +33,7 @@
+ #include <linux/reset.h>
+ #include <linux/scatterlist.h>
+ #include <linux/slab.h>
++#include <linux/ktime.h>
+ #include <linux/string.h>
+ #include <linux/spinlock.h>
+ 
+@@ -488,6 +489,38 @@
+ 	}
+ }
+ 
++static irqreturn_t sunxi_mmc_handle_manual_stop(int irq, void *dev_id);
++
++/* Called with host->lock held. U-Boot polls here instead of waiting for IRQ. */
++static int sunxi_mmc_pio_poll(struct sunxi_mmc_host *host)
++{
++	struct mmc_data *data;
++	unsigned int total;
++	ktime_t deadline;
++
++	if (!host->mrq || !host->mrq->data || !host->cfg->suniv_pio)
++		return 0;
++
++	data = host->mrq->data;
++	total = data->blksz * data->blocks;
++	deadline = ktime_add_ms(ktime_get(), 2000);
++
++	while (host->pio_bytes < total) {
++		u32 rint = mmc_readl(host, REG_RINTR);
++
++		sunxi_mmc_pio_xfer(host);
++		if (host->pio_bytes >= total)
++			break;
++		if (rint & SDXC_INTERRUPT_ERROR_BIT)
++			return -EIO;
++		if (ktime_compare(ktime_get(), deadline) > 0)
++			return -ETIMEDOUT;
++		cpu_relax();
++	}
++
++	return 0;
++}
++
+ static void sunxi_mmc_start_pio(struct sunxi_mmc_host *host,
+ 				struct mmc_data *data)
+ {
+@@ -1213,8 +1246,22 @@
+ 	mmc_writel(host, REG_IMASK, host->sdio_imask | imask);
+ 	mmc_writel(host, REG_CARG, cmd->arg);
+ 	mmc_writel(host, REG_CMDR, cmd_val);
+-	if (data && host->cfg->suniv_pio && (data->flags & MMC_DATA_WRITE))
+-		sunxi_mmc_pio_xfer(host);
++	if (data && host->cfg->suniv_pio) {
++		int pio_err = sunxi_mmc_pio_poll(host);
++
++		if (pio_err) {
++			irqreturn_t irqret;
++
++			host->int_sum |= SDXC_DATA_TIMEOUT;
++			irqret = sunxi_mmc_finalize_request(host);
++			spin_unlock_irqrestore(&host->lock, iflags);
++			if (irqret == IRQ_WAKE_THREAD)
++				sunxi_mmc_handle_manual_stop(0, host);
++			else if (irqret == IRQ_HANDLED)
++				mmc_request_done(mmc, mrq);
++			return;
++		}
++	}
+ 
+ 	spin_unlock_irqrestore(&host->lock, iflags);
+ }

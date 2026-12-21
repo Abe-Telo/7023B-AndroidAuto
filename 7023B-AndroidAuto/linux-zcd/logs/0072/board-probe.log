@@ -1,0 +1,95 @@
+--- 570s: board probe ---
+input:
+I: Bus=0019 Vendor=0001 Product=0001 Version=0100
+N: Name="1c24800.rtp"
+P: Phys=sun4i_ts/input0
+S: Sysfs=/devices/platform/soc/1c24800.rtp/input/input0
+U: Uniq=
+H: Handlers=event0 
+B: PROP=0
+B: EV=b
+B: KEY=400 0 0 0 0 0 0 0 0 0 0
+B: ABS=3
+
+interrupts before:
+121:          1 sun4i_irq  20 Edge      sun4i-ts
+gpio:
+gpio debugfs missing
+mixer:
+usage: tinymix [options] <command>
+options:
+	-h, --help               : prints this help message and exits
+	-v, --version            : prints this version of tinymix and exits
+	-D, --card NUMBER        : specifies the card number of the mixer
+
+commands:
+	get NAME|ID              : prints the values of a control
+	set NAME|ID VALUE(S) ... : sets the value of a control
+		VALUE(S): integers, percents, and relative values
+			Integers: 0, 100, -100 ...
+			Percents: 0%, 100% ...
+			Relative values: 1+, 1-, 1%+, 2%+ ...
+	controls                 : lists controls of the mixer
+	contents                 : lists controls of the mixer and their contents
+tinymix failed
+beep:
+playing '/usr/share/sounds/zcd-beep.wav': 2 ch, 48000 hz, 16 bit
+watch 30s: touch the screen, press buttons, turn the knob
+uart2 115200 bytes=997
+00000000  e3 64 06 fb 77 32 27 ca  0c ff e3 64 06 fe f7 32  |.d..w2'....d...2|
+00000010  27 ea 0c ff e3 64 06 fe  f7 32 27 ea 0c ff e3 64  |'....d...2'....d|
+00000020  06 f9 77 32 27 ca 0c ff  e3 64 06 fe 77 32 27 ca  |..w2'....d..w2'.|
+00000030  0c ff e3 64 06 fe f7 32  27 ea 0c ff e3 64 86 f9  |...d...2'....d..|
+00000040  76 32 27 ea 0c ff e3 64  86 fe 77 32 27 ca 0c ff  |v2'....d..w2'...|
+00000050  e3 64 86 fe 76 32 2f ea  0c ff e3 64 86 f9 ec 64  |.d..v2/....d...d|
+00000060  5e e3 32 ff e3 64 86 f9  f7 32 27 ea 0c ff e3 64  |^.2..d...2'....d|
+00000070  86 f8 f7 32 27 ea 0c ff  e3 64 06 f9 77 32 27 ca  |...2'....d..w2'.|
+00000080  0c ff e3 64 06 f9 f7 12  27 ea 0c ff 52 4a c2 77  |...d....'...RJ.w|
+00000090  32 27 ca 0c ff e3 64 06  fe 77 32 27 ca 0c ff e3  |2'....d..w2'....|
+000000a0  64 06 fc f7 32 27 ea 0c  ff e3 64 06 fb 77 32 27  |d...2'....d..w2'|
+000000b0  ca 0c ff e3 64 06 fc 77  32 27 ca 0c ff e3 64 86  |....d..w2'....d.|
+000000c0  fc 77 32 27 ca 0c ff e3  64 86 fc 77 32 27 ca 0c  |.w2'....d..w2'..|
+000000d0  ff e3 44 86 fc 77 32 27  ca 0c ff e3 64 86 fc f7  |..D..w2'....d...|
+000000e0  32 27 ea 0c ff e3 64 86  fb f7 32 27 ea 0c ff e2  |2'....d...2'....|
+000000f0  64 86 fb 77 32 27 ee 32  ff e3 64 86 fc f7 32 27  |d..w2'.2..d...2'|
+00000100  ea 0c ff e3 64 06 fc f7  32 27 ea 0c ff e3 64 06  |....d...2'....d.|
+00000110  fc f7 32 27 ea 0c ff e3  64 06 fc f7 32 27 ea 0c  |..2'....d...2'..|
+00000120  ff e3 64 06 fc 77 32 27  ca 0c ff e3 64 06 f9 77  |..d..w2'....d..w|
+00000130  32 27 ca 0c ff e3 64 06  fc 77 32 27 ea 0c ff e3  |2'....d..w2'....|
+00000140  64 86 fc f7 32 27 ea 0c  ff e3 64 86 f8 f7 32 27  |d...2'....d...2'|
+00000150  ea 0c ff e3 64 86 fc 77  32 27 ca 0c ff e3 64 86  |....d..w2'....d.|
+00000160  fc f7 32 27 ea 0c ff e3  64 86 f9 f7 12 27 ea 0c  |..2'....d....'..|
+00000170  ff e3 64 86 f9 f7 32 27  16 c7 e3 64 86 f9 77 32  |..d...2'...d..w2|
+00000180  27 ca 0c ff e3 64 06 f9  77 32 27 ca 0c ff e3 64  |'....d..w2'....d|
+00000190  06 f9 77 32 27 ca 0c ff  e3 64 06 f9 f7 32 27 ea  |..w2'....d...2'.|
+000001a0  0c ff e3 64 06 fe 77 32  27 ca 0c ff e3 64 06 fe  |...d..w2'....d..|
+000001b0  77 32 27 ca 0c ff e3 64  06 fe f7 32 27 ea 0c ff  |w2'....d...2'...|
+000001c0  e3 64 06 fb 77 32 27 ca  0c ff e3 64 86 fb 77 32  |.d..w2'....d..w2|
+000001d0  27 8e 47 ff e3 64 86 fe  77 32 27 ca 0c ff e3 64  |'.G..d..w2'....d|
+000001e0  86 fb f7 32 27 ea 0c ff  e3 64 86 f7 77 32 27 ca  |...2'....d..w2'.|
+000001f0  0c ff e3 64 86 fe c6 c2  ca 2c fc e2 64 86 fb 77  |...d.....,..d..w|
+00000200  32 27 f6 19 e3 64 06 fe  76 32 2f ca 0c ff e3 64  |2'...d..v2/....d|
+00000210  06 fe 77 32 27 ea 0c ff  e3 64 06 fe 77 32 27 ca  |..w2'....d..w2'.|
+00000220  0c ff e3 64 06 fe f7 32  27 0d 82 e3 64 06 ff f7  |...d...2'...d...|
+00000230  32 27 ea 0c ff e3 64 06  ff 77 32 27 72 0b ff e3  |2'....d..w2'r...|
+00000240  04 06 ff f7 32 27 ea 0c  ff e3 64 86 ff 77 32 27  |....2'....d..w2'|
+00000250  ea 0c ff e3 64 86 ff 76  32 27 ea 0c ff e3 64 86  |....d..v2'....d.|
+00000260  ff 77 32 27 06 c1 e3 64  86 fe 76 32 2f ca 0c ff  |.w2'...d..v2/...|
+00000270  e3 64 86 fe 77 32 27 ca  0c ff e3 64 86 fe f7 32  |.d..w2'....d...2|
+interrupts after:
+121:          1 sun4i_irq  20 Edge      sun4i-ts
+gpio:
+gpio debugfs missing
+input after:
+I: Bus=0019 Vendor=0001 Product=0001 Version=0100
+N: Name="1c24800.rtp"
+P: Phys=sun4i_ts/input0
+S: Sysfs=/devices/platform/soc/1c24800.rtp/input/input0
+U: Uniq=
+H: Handlers=event0 
+B: PROP=0
+B: EV=b
+B: KEY=400 0 0 0 0 0 0 0 0 0 0
+B: ABS=3
+
+--- 607s: board probe done ---
