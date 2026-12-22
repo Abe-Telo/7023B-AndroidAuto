@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, and logs on 2026-12-22 after the 4:12 PM ET cabin report and 0085 host development. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, and logs on 2026-12-22 after the 0085 install. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,18 +24,18 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked after the 4:12 PM ET cabin report. The live card still holds 0084. 0085 is host-validated off-card and is not installed. Abe approved 0085 development at 4:12 PM ET. Deployment is not approved.
+Checked after the 0085 install. Abe approved 0085 deployment at 4:22 PM ET. The radio has not booted 0085.
 
 | Item | State |
 |---|---|
-| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0084`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Live p2 after this boot `7AAC75EF715C91985E40F7F1DBA91E44A4B2C348096A881CAF660BA514F17194`. OSTree boot DTB `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE` is 1 MHz / 1-bit. `uEnv.txt` names that p2 file. FAT runner `46A041FD90546E5F5A009E19A53B827C2506E0D86F544C4FB750B180841D087A`. Test list `A389E8BB34A1A83CFBF50C5E1E3BAF4B31A6A7E5A1115FD4FA39F7BAD4D1C07E`. Audio test `D7100FC6EF224B8185365E2D28D72B6F7F37A7927B08FC32B435A736637B1F1C`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted, FAT. Not ejected. |
-| Safe to remove | No. Eject `D:` in Windows first. |
-| Latest physical test | 0084 diagnostic boot read 4:00 PM ET. Abe reported at 4:12 PM ET that neither tone was audible. 1 MHz SD PASS, corrected codec init PASS, AuxDevice PASS, ALSA PASS, cabin sound FAIL. |
-| Latest diagnostic records | `extract-0084-return/`. Return dumps `p2-0084-return.ext4` and `p3-0084-return.ext4`. 0083, 0082, and 0081R1 dumps remain. FAT preserved in `0084-fat-return/`. |
+| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0085`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `0D97EF9C5717BC5E4C4DE246DA3FE46DAA64B0CB9024801C963F814F1707066E`. Live dump matched. OSTree boot DTB `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167` is 4 MHz / 1-bit. `uEnv.txt` names that p2 file. FAT runner `09B7AD7D49BAD241A562A876974FAC445DE89ADDC5DC981A43829A82804AAFB5`. Test list `876492CCDA73D506F94C9A8C0737A8D419DF9B77577F0E1A3E5E26DC57CA6C24`. FM test `AAB4FAAC5694C940049BCE47C728AC77F5FF189D283CF6482EB8323193171EA8`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
+| Card location | Ejected from the PC Realtek reader after the 0085 install. |
+| Safe to remove | Yes. `D:` was ejected after install validation. |
+| Latest physical test | 0084 diagnostic boot read 4:00 PM ET. Abe reported at 4:12 PM ET that neither tone was audible. 1 MHz SD PASS, corrected codec init PASS, AuxDevice PASS, ALSA PASS, cabin sound FAIL. 0085 has not booted. |
+| Latest diagnostic records | `extract-0084-return/`. Return dumps `p2-0084-return.ext4` and `p3-0084-return.ext4`. Installed dump `p2-0085-live.ext4`. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 3:58 PM ET 0084 return dump. FAT `zImage` hash unchanged. |
-| MP5 backup | Present. Rechecked 3:58 PM ET. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0085 install. FAT `zImage` hash unchanged. |
+| MP5 backup | Present. Rechecked after the 0085 write. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
 Disk 0 is the NVMe boot drive `SDDPTQD-1T00-1124-WD`. Never write it.
@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `a0338db` | Tracks origin after the 0085 development publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `c1c6291` | Tracks origin after the 0085 development publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |
@@ -108,17 +108,17 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 
 ## Currently being developed
 
-Nothing is running on the radio. 0084 cabin sound FAIL is recorded. 0085 is host-validated off-card: 4 MHz OSTree DTB candidate and factory FM listen test. The live card still holds 0084. Deployment is not approved. 1 MHz remains the verified production clock candidate. 4 MHz stays diagnostic until a radio boot validates it. Unresolved audio and MCU work does not stop that production clock work. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A.
+Nothing is running on the radio. 0084 cabin sound FAIL is recorded. 0085 is installed: 4 MHz OSTree DTB and factory FM listen test. The radio has not booted 0085. 1 MHz remains the verified production clock candidate. 4 MHz stays diagnostic until a radio boot validates it. Unresolved audio and MCU work does not stop that production clock work. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A.
 
 ## Outstanding technical problems
 
 1. No MCU firmware backup.
 2. Linux UART2 captures have no factory `55 AA` frames. `e3 66` frames are not that protocol and are not button ids.
 3. Front buttons, second knob, reverse PE11, and steering-wheel movement did not appear on watched SoC pins.
-4. Cabin audio stayed silent on 0074, 0082, and 0084. 0084 held factory analog state on the second tone and the cabin stayed silent. MCU `0x83`/`0x84` were not sent. The amplifier chip is unconfirmed. No factory PA GPIO was found. The next audio test is factory FM reception, not another DAC tone.
+4. Cabin audio stayed silent on 0074, 0082, and 0084. 0084 held factory analog state on the second tone and the cabin stayed silent. MCU `0x83`/`0x84` were not sent. The amplifier chip is unconfirmed. No factory PA GPIO was found. 0085 is the factory FM reception test. If FM reception is not established, cabin silence is not a confirmed amplifier failure.
 5. Linux saw no HCI Bluetooth controller. CAR-KIT was still available during SD boot.
 6. Camera hsync-lock status disagrees with the visible 0080 picture.
-7. 0084 verified 1 MHz, 1-bit. Uncached p2 reads were 119156 bytes/s. 0085 stages a 4 MHz DTB off-card. Do not deploy it until Abe approves. Do not advance beyond 4 MHz until that boot is validated.
+7. 0084 verified 1 MHz, 1-bit. Uncached p2 reads were 119156 bytes/s. 0085 installed the 4 MHz DTB on the p2 OSTree boot path. Do not advance beyond 4 MHz until that boot is validated.
 8. Front USB-A cannot be joined to the PC. VBUS unmeasured.
 9. Saved Linux logs still show no completed AOAP session. Abe stated at 2:19 AM ET that Android Auto, Waze, and touch previously worked. Remaining goals are performance, hardware integration, and reliability.
 10. SoC package, MCU chip, amplifier chips, and board silk are unphotographed.
@@ -144,10 +144,10 @@ Nothing is running on the radio. 0084 cabin sound FAIL is recorded. 0085 is host
 ## Exact next engineering steps
 
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
-2. Card is in the reader. `D:` is mounted. Safe to remove: no. Do not rewrite the card.
+2. After eject, the card is ready for the 0085 radio test. Do not rewrite the card.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
-4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, 0083, or 0084.
-5. Wait for Abe's 0084 cabin listen report. Do not raise volume. Do not send guessed I2C, tuner, codec, or MCU commands. Do not deploy another revision until Abe approves it.
+4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, 0083, or 0084. Do not replay the 0084 tones.
+5. Run the installed 0085 test once. Do not raise volume. Do not send MCU `0x83`/`0x84`. If FM reception is not established, do not classify cabin silence as a confirmed amplifier failure.
 6. Validate drivers on the diagnostic track before putting them in the production image.
 7. Software MCU extraction remains open. Motherboard extraction stays postponed.
 8. Preserve original firmware and all existing diagnostics. Update `PROJECT_STATE.md`, this file, and `TEST_HISTORY.md` after any new finding.
@@ -214,4 +214,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-0084 completed. Live DTB limit is 1 MHz. Uncached throughput is 119156 bytes/s. Factory analog init ran. Cabin sound waits on Abe's listen report. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, 0082 dumps, 0083 dumps, 0084 dumps, and all existing diagnostics. Do not rewrite the card until Abe approves another revision.
+0085 is installed. The p2 OSTree DTB is 4 MHz / 1-bit. 1 MHz and 400 kHz recovery DTBs remain on FAT and off-card. The radio has not booted 0085. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, 0082 dumps, 0083 dumps, 0084 dumps, and all existing diagnostics.

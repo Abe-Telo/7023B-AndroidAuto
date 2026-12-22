@@ -330,6 +330,31 @@ mmc_observe() {
 	_t1=$(cut -d' ' -f1 /proc/uptime 2>/dev/null || echo 0)
 	echo "mmc throughput read $_src bytes=1048576 start=$_t0 end=$_t1"
 	echo "mmc throughput is a timed SD device read, not a cached rootfs file"
+	_mf=
+	for _dt in /proc/device-tree/soc/mmc@1c0f000 \
+		/sys/firmware/devicetree/base/soc/mmc@1c0f000; do
+		[ -r "$_dt/max-frequency" ] || continue
+		_mf=$(dt_u32 "$_dt/max-frequency" || true)
+		break
+	done
+	if [ "${_mf:-}" != 4000000 ]; then
+		echo "mmc integrity FAIL active boot max-frequency=${_mf:-missing}"
+		return 1
+	fi
+	echo "mmc integrity active boot max-frequency=4000000"
+	if dmesg 2>/dev/null | grep -E 'mmc0:.*(error|timeout|CRC)' >/dev/null; then
+		echo "mmc integrity FAIL dmesg reported an mmc0 error"
+		return 1
+	fi
+	echo "mmc integrity no mmc0 error in dmesg"
+	_sum1=$(dd if="$_src" bs=65536 count=16 iflag=direct 2>/dev/null | cksum | awk '{print $1}')
+	_sum2=$(dd if="$_src" bs=65536 count=16 iflag=direct 2>/dev/null | cksum | awk '{print $1}')
+	echo "mmc integrity read1=$_sum1 read2=$_sum2"
+	if [ -z "$_sum1" ] || [ "$_sum1" != "$_sum2" ]; then
+		echo "mmc integrity FAIL repeated reads differ"
+		return 1
+	fi
+	echo "mmc integrity repeated reads match"
 }
 
 mem_observe() {
@@ -653,7 +678,8 @@ Starting"
 	echo "--- $(stamp): DIAG DONE $REV ---"
 	screen "DIAG DONE
 $REV
-Listen for FM audio
+LISTEN
+WLTW 106.7 FM
 Take out the SD card"
 	sync
 }

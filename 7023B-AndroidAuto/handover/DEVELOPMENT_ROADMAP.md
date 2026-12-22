@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-22 4:12 PM ET, 0084 cabin sound FAIL is recorded. 1 MHz SD performance passed. 0085 development is approved. Deployment is not approved. 0081R1 remains the known-working fallback. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, or 0084. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0084 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
+As of 2026-12-22 after the 0085 install, 0084 cabin sound FAIL is recorded. 1 MHz SD performance passed. 0085 is installed. The radio has not booted it. 0081R1 remains the known-working fallback. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, or 0084. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0084 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
 
 ## Priority order
 
@@ -59,7 +59,7 @@ Do not write the card without approval. Do not repeat 0074, 0082, or 0084. Do no
 
 Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path.
 
-Next: Do not replay 0084. 0085 uses factory FM reception as the independent cabin test. Proposed tuner writes are documented and have not been executed. MCU `0x83`/`0x84` stay unsent. Integrate the verified 1 MHz clock into production source. Keep 4 MHz on the diagnostic track until it is validated.
+Next: Do not replay 0084. 0085 uses factory FM reception as the independent cabin test. Deployed tuner writes are limited to volatile operating registers and have not been executed on the radio. MCU `0x83`/`0x84` stay unsent. If FM reception is not established, cabin silence is not a confirmed amplifier failure. Integrate the verified 1 MHz clock into production source. Keep 4 MHz on the diagnostic track until it is validated.
 
 ### 5. Physical controls
 
@@ -101,7 +101,7 @@ Continue LEHU and wired AOAP work on the production track, with performance, har
 
 Original 0081 mounted root in about 7 s. The failed post-install boot needed journal recovery and mounted p2 at 65 s. 0081R1 mounted p2 at 6.83 s, remounted p2 at 114.31 s, mounted p3 at 121.55 s, started the launcher at 154 s, and reached `DIAG DONE` at 326 s. The largest pre-test cost is userspace on 400 kHz / 1-bit SD. SD is still 400 kHz, 1-bit. 25 MHz / 4-bit failed partition scan.
 
-0084 reached `DIAG DONE` at 141 s. Live DTB limit is 1 MHz. Uncached `/dev/mmcblk0p2` reads were 119156 bytes/s, versus 47227 bytes/s on 0083. Do not advance to 4 MHz or 12 MHz without approval.
+0084 reached `DIAG DONE` at 141 s. Live DTB limit is 1 MHz. Uncached `/dev/mmcblk0p2` reads were 119156 bytes/s, versus 47227 bytes/s on 0083. 0085 installed the 4 MHz DTB. Do not advance beyond 4 MHz until that boot is validated.
 
 ### 11. Reliable recovery
 

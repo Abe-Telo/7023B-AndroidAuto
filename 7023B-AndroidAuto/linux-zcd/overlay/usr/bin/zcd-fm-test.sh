@@ -1,10 +1,12 @@
 #!/bin/sh
 # Controlled ZCD7106 FM reception and cabin listen test for 0085.
-# Uses factory fm.drv writes at slave 0x10, factory audio.drv FM analog bits,
-# and AuxDevice source 0x42. Starts muted. Restores mute and tuner standby
-# on exit, failure, or timeout. Does not replay the 0084 tones. Does not
-# send MCU 0x83/0x84. Does not raise AuxDevice volume above UI 5.
-# RSSI and ALSA/codec state are not cabin sound.
+# Tunes QN8035 slave 0x10 to WLTW 106.7 MHz using volatile operating
+# registers only. Applies factory audio.drv FM analog bits and AuxDevice
+# source 0x42. Starts muted. Restores mute and tuner standby on exit,
+# failure, or timeout. Does not replay the 0084 tones. Does not send
+# MCU 0x83/0x84. Does not raise AuxDevice volume above UI 5.
+# RSSI and codec state are not cabin sound. If reception is not
+# established, cabin silence is not a confirmed amplifier failure.
 
 REV=${ZCD_FM_REV:-ZCD7106-20261222-0085}
 LOGROOT=${ZCD_LOGROOT:-/var/log/$REV}
@@ -138,30 +140,23 @@ restore_mute() {
 	log "restore mute done"
 }
 
-pick_freq() {
-	_best=10110
-	_best_rssi=-1
-	for _freq in 10110 8810 9810 10790; do
-		fm_run tune --freq "$_freq" || return 1
-		fm_run rx || return 1
-		if [ "$HOST" = 1 ]; then
-			log "host-test rssi freq=$_freq"
-			continue
-		fi
-		sleep 1
-		_line=$(ZCD_FM_EXECUTE=1 "$(find_fm)" rssi --execute | tee -a "$CMDLOG" | grep 'fm rssi=')
-		_rssi=$(printf '%s\n' "$_line" | sed -n 's/.*rssi=0x\([0-9a-fA-F]*\).*/\1/p')
-		_rssi_n=$((0x${_rssi:-0}))
-		log "channel freq_10k=$_freq rssi=$_rssi_n"
-		if [ "$_rssi_n" -gt "$_best_rssi" ]; then
-			_best_rssi=$_rssi_n
-			_best=$_freq
-		fi
-	done
-	log "selected freq_10k=$_best rssi=$_best_rssi"
-	fm_run tune --freq "$_best" || return 1
+tune_station() {
+	fm_run identify || return 1
+	fm_run tune --freq 10670 || return 1
 	fm_run rx || return 1
-	echo "$_best"
+	if [ "$HOST" = 1 ]; then
+		log "host-test status WLTW 106.7"
+		log "fm reception host-test"
+		return 0
+	fi
+	sleep 1
+	ZCD_FM_EXECUTE=1 "$(find_fm)" status --execute | tee -a "$CMDLOG"
+	if grep -q 'fm reception established' "$CMDLOG"; then
+		log "FM reception established on WLTW 106.7"
+	else
+		log "FM reception not established"
+		log "cabin silence is not a confirmed amplifier failure"
+	fi
 }
 
 trap restore_mute EXIT INT TERM
@@ -179,9 +174,8 @@ if [ "$HOST" != 1 ]; then
 	tinymix -D 0 set "Headphone Playback Volume" 0 >/dev/null 2>&1 || true
 fi
 
-fm_run init || exit 1
-_sel=$(pick_freq) || exit 1
-log "listen freq_10k=$_sel"
+tune_station || exit 1
+log "listen station=WLTW freq_mhz=106.7"
 
 if [ "$HOST" != 1 ]; then
 	tinymix -D 0 set "Headphone Source Playback Route" Mixer >/dev/null 2>&1 || true
@@ -202,11 +196,12 @@ apply_factory_fm_analog || exit 1
 dump_codec "during FM listen"
 
 screen "ZCD7106 DIAG $REV
-LISTEN FM
-freq $_sel
+LISTEN
+WLTW 106.7 FM
 UI volume 5
-Cabin sound is Abe's observation"
-log "FM listen start freq_10k=$_sel seconds=$LISTEN"
+Listen at the cabin speakers
+Reception indicators are in the log"
+log "FM listen start station=WLTW freq_mhz=106.7 seconds=$LISTEN"
 if [ "$HOST" = 1 ]; then
 	echo "host-test FM listen"
 else
@@ -214,6 +209,13 @@ else
 fi
 log "FM listen done"
 dump_codec "after FM listen"
+if [ "$HOST" != 1 ]; then
+	ZCD_FM_EXECUTE=1 "$(find_fm)" status --execute | tee -a "$CMDLOG" || true
+fi
+if [ "$HOST" != 1 ] && ! grep -q 'fm reception established' "$CMDLOG"; then
+	log "FM reception not established"
+	log "cabin silence is not a confirmed amplifier failure"
+fi
 log "cabin sound: software cannot observe the speakers"
 log "fm test complete"
 exit 0

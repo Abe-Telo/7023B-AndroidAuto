@@ -73,6 +73,9 @@ grep -q 'audio restore mute requested' "$WORK/log/board-probe.log"
 grep -q 'host-test FM listen' "$WORK/log/board-probe.log"
 grep -q 'host-test factory FM analog' "$WORK/log/board-probe.log"
 grep -q 'during FM listen' "$WORK/log/fm-commands.log"
+grep -q 'WLTW 106.7' "$WORK/log/screen.log"
+grep -q 'LISTEN' "$WORK/log/screen.log"
+grep -q 'host-test status WLTW 106.7' "$WORK/log/fm-commands.log"
 if grep -q 'host-test tinyplay' "$WORK/log/board-probe.log"; then
 	echo "FAIL 0085 replayed the 0084 tones"
 	exit 1

@@ -196,10 +196,21 @@ def test_runner_extends_0081() -> None:
         fail("0085 FM test does not log mixer and codec during listen")
     if "UI volume 5" not in fm:
         fail("0085 FM test does not keep UI volume 5")
+    if "WLTW 106.7" not in fm or "LISTEN" not in fm:
+        fail("0085 FM test does not name the listen station")
+    if "cabin silence is not a confirmed amplifier failure" not in fm:
+        fail("0085 FM test does not keep the reception classification rule")
     if "0x83" not in fm or "not sent" not in fm:
         fail("0085 FM test does not keep MCU commands unsent")
+    helper = (ROOT / "tools" / "fm" / "zcd-fm.c").read_text()
+    if "allowed_write" not in helper or "reg == 0x00" not in helper:
+        fail("0085 FM helper does not limit writes to operating registers")
+    if "0x15" in helper and "fm_write(0x15" in helper:
+        fail("0085 FM helper still writes a crystal register")
     if "/dev/mmcblk0p2" not in runner:
         fail("0085 runner does not time a read of the SD device")
+    if "mmc integrity" not in runner:
+        fail("0085 runner does not check storage integrity")
     if "boot dt selected 4 MHz" not in runner:
         fail("0085 runner does not record a 4 MHz boot DTB")
     if "boot dt selected 1 MHz" not in runner or "boot dt selected 400 kHz" not in runner:
