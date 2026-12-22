@@ -1,9 +1,10 @@
 #!/bin/sh
-# ZCD7106 listen-only diagnostic runner.
+# ZCD7106 diagnostic runner.
 # Loaded from the FAT boot partition by the p2 launcher.
-# Does not send UART bytes. Does not write amplifier, codec, MCU, or SPI.
-# A failed step is recorded and the next independent step still runs.
-# Previous 0081 logs under /var/log are left in place.
+# Does not send UART bytes. Does not write MCU or SPI.
+# The audio step runs the approved factory AuxDevice and codec sequence,
+# then restores mute. A failed step is recorded and the next independent
+# step still runs. Previous 0081 logs under /var/log are left in place.
 
 REV=ZCD7106-20261222-0082
 BOOTMNT=/mnt/zcd-boot
@@ -165,6 +166,46 @@ fm_observe() {
 	if [ -n "$_fm" ]; then
 		"$_fm" || echo "zcd-fm-plan failed"
 	fi
+	_id=$(helper_path zcd-fm-identify.sh)
+	if [ -n "$_id" ]; then
+		run_limited 15 /bin/sh "$_id" || echo "fm identify failed"
+	else
+		echo "zcd-fm-identify missing"
+	fi
+}
+
+audio_restore() {
+	_aux=$(helper_path zcd-aux.bin)
+	if [ -n "$_aux" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
+		ZCD_AUX_EXECUTE=1 "$_aux" plan-mute --execute || echo "audio restore mute failed"
+		tinymix -D 0 set "Headphone Playback Switch" 0 0 >/dev/null 2>&1 || true
+		tinymix -D 0 set "Headphone Playback Volume" 0 >/dev/null 2>&1 || true
+	fi
+	echo "audio restore mute requested"
+}
+
+audio_playback() {
+	echo "audio playback controlled:"
+	_test=$(helper_path zcd-audio-test.sh)
+	if [ -z "$_test" ]; then
+		echo "zcd-audio-test missing"
+		audio_restore
+		return 1
+	fi
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		ZCD_HOST_TEST=1 ZCD_LOGROOT="$LOGROOT" /bin/sh "$_test" || {
+			echo "audio test failed"
+			audio_restore
+			return 1
+		}
+		echo "note: ALSA success is not cabin sound"
+		return 0
+	fi
+	run_limited 40 /bin/sh "$_test"
+	_rc=$?
+	audio_restore
+	echo "note: ALSA success is not cabin sound"
+	return $_rc
 }
 
 dt_u32() {
@@ -283,6 +324,7 @@ write_report() {
 		mmc_observe
 		mem_observe
 		audio_observe
+		echo "cabin sound: report whether the tones were heard"
 		echo "DIAG DONE $REV"
 	} > "$REPORT"
 	echo "report $REPORT"
@@ -382,8 +424,12 @@ run_step() {
 		;;
 	audio)
 		audio_observe
+		audio_playback
+		_arc=$?
 		countdown "$_prompt"
 		audio_observe
+		audio_restore
+		return $_arc
 		;;
 	fm)
 		fm_observe
@@ -523,6 +569,7 @@ Starting"
 	[ -n "${P2:-}" ] && kill "$P2" 2>/dev/null
 	wait 2>/dev/null || true
 
+	audio_restore
 	write_report
 	echo "DONE $REV $(stamp)" > "$LOGROOT/DONE"
 	rm -f "$LOGROOT/RUNNING"
@@ -530,6 +577,8 @@ Starting"
 	echo "--- $(stamp): DIAG DONE $REV ---"
 	screen "DIAG DONE
 $REV
+Note if cabin tones were heard
+ALSA success is not cabin sound
 Take out the SD card"
 	sync
 }

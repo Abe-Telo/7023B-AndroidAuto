@@ -13,4 +13,4 @@ A later approved image may raise only the 1-bit clock. Do not retry 4-bit until 
 
 `max-frequency` is the device-tree limit. The actual clock is the host `ios` rate, which this kernel cannot show while `CONFIG_DEBUG_FS` is off. Throughput is a timed read, not the DTB number.
 
-Do not write these stages onto the current 0081R1 card.
+0082 keeps the boot DTB at 400 kHz / 1-bit. The 1 MHz DTB is prepared as a separate file and is not selected. Do not advance to 4 MHz or 12 MHz until 1 MHz has booted.

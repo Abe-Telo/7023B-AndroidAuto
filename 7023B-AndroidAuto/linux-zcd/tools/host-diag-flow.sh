@@ -6,34 +6,47 @@ ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 WORK=${TMPDIR:-/tmp}/zcd-diag-flow
 rm -rf "$WORK"
 mkdir -p "$WORK/boot" "$WORK/log" "$WORK/bin"
-cp "$ROOT/diag-fat/zcd-runner.sh" "$WORK/boot/zcd-runner.sh"
-cp "$ROOT/overlay/etc/zcd-tests.conf" "$WORK/boot/zcd-tests.conf"
-cp "$ROOT/overlay/usr/bin/usb-observe" "$WORK/boot/usb-observe"
-cp "$ROOT/overlay/usr/bin/zcd-aux" "$WORK/boot/zcd-aux"
-cp "$ROOT/overlay/usr/bin/zcd-fm-plan" "$WORK/boot/zcd-fm-plan"
-cp "$ROOT/overlay/etc/init.d/S47board-probe" "$WORK/launcher"
+cp "$ROOT/output/diag-fat/zcd-runner.sh" "$WORK/boot/zcd-runner.sh"
+cp "$ROOT/rootfs-overlay/etc/zcd-tests.conf" "$WORK/boot/zcd-tests.conf"
+cp "$ROOT/rootfs-overlay/usr/bin/usb-observe" "$WORK/boot/usb-observe"
+cp "$ROOT/rootfs-overlay/usr/bin/zcd-aux" "$WORK/boot/zcd-aux"
+cp "$ROOT/rootfs-overlay/usr/bin/zcd-fm-plan" "$WORK/boot/zcd-fm-plan"
+cp "$ROOT/rootfs-overlay/usr/bin/zcd-fm-identify.sh" "$WORK/boot/zcd-fm-identify.sh"
+cp "$ROOT/rootfs-overlay/usr/bin/zcd-audio-test.sh" "$WORK/boot/zcd-audio-test.sh"
+cp "$ROOT/tools/audio/zcd-aux" "$WORK/boot/zcd-aux.bin"
+cp "$ROOT/rootfs-overlay/usr/share/sounds/zcd-tone-low.wav" "$WORK/boot/zcd-tone-low.wav"
+cp "$ROOT/rootfs-overlay/etc/init.d/S47board-probe" "$WORK/launcher"
+# Keep a fake previous 0081 log in the host log root's parent sense by
+# checking the runner does not require deleting /var/log files.
 printf 'old-0081\n' > "$WORK/old-board-probe.log"
 
+# Missing parser and a failing helper must not stop later steps.
 cat > "$WORK/boot/usb-observe" <<'EOF'
 #!/bin/sh
 echo "usb observe forced failure"
 exit 7
 EOF
-chmod 755 "$WORK/boot/zcd-runner.sh" "$WORK/boot/usb-observe" "$WORK/launcher"
+chmod 755 "$WORK/boot/zcd-runner.sh" "$WORK/boot/usb-observe" "$WORK/launcher" \
+	"$WORK/boot/zcd-aux.bin" "$WORK/boot/zcd-audio-test.sh" "$WORK/boot/zcd-fm-identify.sh"
 
+# Syntax
 sh -n "$WORK/launcher"
 sh -n "$WORK/boot/zcd-runner.sh"
-sh -n "$ROOT/overlay/usr/bin/usb-observe"
-sh -n "$ROOT/overlay/usr/bin/zcd-hw-observe"
-sh -n "$ROOT/overlay/usr/bin/zcd-aux"
-sh -n "$ROOT/overlay/usr/bin/zcd-fm-plan"
-sh -n "$ROOT/overlay/etc/init.d/S00ostree"
-sh -n "$ROOT/overlay/usr/bin/bt"
-sh -n "$ROOT/overlay/usr/bin/wifi"
-sh -n "$ROOT/overlay/etc/init.d/S48lehu"
-sh -n "$ROOT/overlay/etc/init.d/S41audio"
-sh -n "$ROOT/overlay/etc/init.d/S43wifi"
+sh -n "$ROOT/rootfs-overlay/usr/bin/usb-observe"
+sh -n "$ROOT/rootfs-overlay/usr/bin/zcd-hw-observe"
+sh -n "$ROOT/rootfs-overlay/usr/bin/zcd-aux"
+sh -n "$ROOT/rootfs-overlay/usr/bin/zcd-fm-plan"
+sh -n "$ROOT/rootfs-overlay/usr/bin/zcd-fm-identify.sh"
+sh -n "$ROOT/rootfs-overlay/usr/bin/zcd-audio-test.sh"
+sh -n "$ROOT/rootfs-overlay/etc/init.d/S00ostree"
+sh -n "$ROOT/rootfs-overlay/usr/bin/bt"
+sh -n "$ROOT/rootfs-overlay/usr/bin/wifi"
+sh -n "$ROOT/rootfs-overlay/etc/init.d/S48lehu"
+sh -n "$ROOT/rootfs-overlay/etc/init.d/S41audio"
+sh -n "$ROOT/rootfs-overlay/etc/init.d/S43wifi"
 
+# Launcher refuses to invent a runner when FAT is absent. Host test only
+# checks syntax and the diagnostic-image guard.
 if grep -q 'zcd-runner.sh' "$WORK/launcher" && grep -q 'ZCD7106-20261222-0082' "$WORK/launcher"; then
 	echo "PASS launcher_revision"
 else
@@ -54,6 +67,8 @@ grep -q 'STEP OK wait' "$WORK/log/step-results.log"
 grep -q 'STEP OK uart' "$WORK/log/step-results.log"
 grep -q 'STEP OK mcu' "$WORK/log/step-results.log"
 grep -q 'STEP OK audio' "$WORK/log/step-results.log"
+grep -q 'audio restore mute requested' "$WORK/log/board-probe.log"
+grep -q 'cabin sound: report whether the tones were heard' "$WORK/log/diag-report.txt"
 grep -q 'STEP OK fm' "$WORK/log/step-results.log"
 grep -q 'STEP OK mmc' "$WORK/log/step-results.log"
 grep -q 'STEP OK mem' "$WORK/log/step-results.log"
@@ -61,6 +76,7 @@ grep -q 'STEP OK bt' "$WORK/log/step-results.log"
 grep -q 'STEP OK report' "$WORK/log/step-results.log"
 grep -q 'mcu parser missing' "$WORK/log/board-probe.log"
 grep -q 'old-0081' "$WORK/old-board-probe.log"
+# The prepared list must still be the preserved observe list.
 grep -q 'step wait Baseline idle capture' "$WORK/boot/zcd-tests.conf"
 grep -q 'step report Write diagnostic report' "$WORK/boot/zcd-tests.conf"
 if grep -q 'step buttons' "$WORK/boot/zcd-tests.conf"; then

@@ -226,7 +226,7 @@ Tone, right-wheel, and the gap before camera ran longer than 5 seconds. DIAG DON
 
 ## Current card
 
-Checked 2026-12-22 1:43 PM ET. Card is in the Realtek reader. `D:` mounted. Kernel and DTB still match 0081. Diagnostic revision is `ZCD7106-20261222-0081R1`. FAT runner still `14AE71D426DA0060DD587A85D0D664F3657E620574759263496691C4F60DD8F6`. Test list still `F13191F618B4ABED1F677BF258D8788C09C64708038FF6CFA3F39D9F6C04D717`. Card was not rewritten. Card is not ejected. Safe to remove: no. See `PROJECT_STATE.md`.
+Checked 2026-12-22 2:22 PM ET. Diagnostic revision is `ZCD7106-20261222-0082`. Kernel and boot DTB still match 0081. FAT runner `1BABE0A5FA551BDBF5C53B8EED7B9BDF02F1DBD9BD6C06E15A5E7CCFABA1BF94`. Test list `595EA717513A280E8957826B97AE55E2F29B901975B750BA1E44F456CE45BBAD`. Installed p2 `74DDC3A727267991294B671C8BD583A7BC75FF9A517EBD95802B92ECBF0B5500`. `D:` ejected. Disk 1 is no longer listed. Safe to remove: yes. Radio has not booted 0082. See `PROJECT_STATE.md`.
 
 ## Offline MCU decode, 22 Dec 2026
 
@@ -311,5 +311,12 @@ Checked 2026-12-22 1:43 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 
 - Purpose: implement the Linux AuxDevice replacement, recover factory init bytes, prepare a controlled low-volume cabin test, stage SD clock work, remove diagnostic countdowns, and prepare source revision 0082. Do not write the card. Do not send I2C, codec, UART, SPI, or MCU bytes.
 - Actual: Packed `AuxDevice.drv` defaults are volume 20, balance 15, fader 15, and the 40-byte volume table. Factory init writes `0x49 0x49 0x80 0xC0 0xA0 0xE0 0x67 0x77 0x13 0x67 0x77`. Low-volume test plan uses UI volume 5, chip `0x31`, after mute bytes `0x3F 0x9F 0xBF 0xDF 0xFF`. `zcd-aux` host tests passed. `--execute` refused without `ZCD_AUX_EXECUTE=1`. ARM helper built as ELF32 ARM. 0082 runner host flow and timeout tests passed. Countdown is 0. Baud windows are not repeated. Card hashes rechecked 1:56 PM ET and still match 0081R1. SPI hash unchanged. No bytes were sent. No car trip.
-- Repeat: host tests after driver or runner changes. Do not install 0082 or run the playback bytes until Abe reviews the documented command list. Do not rerun 0081R1.
+- Repeat: host tests after driver or runner changes. Abe later approved the verified 0082 bytes at 2:01 PM ET. Do not rerun 0081R1.
 - Evidence: `f1c200s-linux-zcd/tools/audio/`, `f1c200s-linux-zcd/docs/zcd7106-0082-audio-playback.md`, `f1c200s-linux-zcd/patches/linux-lctech/0082-zcd7106-mmc0-1bit-clock-stages.md`.
+
+### INSTALL-0082-20261222
+
+- Purpose: build, validate, and install diagnostic revision 0082 after Abe approved the factory-derived audio bytes at 2:01 PM ET. Preserve 0081R1. Do not write SPI or MCU. Do not select the 1 MHz DTB.
+- Actual: Factory volume table, init order, mute bytes, and this radio's mixer names were rechecked. Host proto, flow, timeout, and host-tests passed. Pre-install p2 hash `D6718C89D47FFF922DC8D0827546AAEC2601C4140F41BCEE910214A4AD8939C0`. Installed p2 hash `74DDC3A727267991294B671C8BD583A7BC75FF9A517EBD95802B92ECBF0B5500`. FAT runner `1BABE0A5FA551BDBF5C53B8EED7B9BDF02F1DBD9BD6C06E15A5E7CCFABA1BF94`. Boot `zImage` and 400 kHz DTB unchanged. Boot magic `eGON.BT0`. SPI hash unchanged. 0081R1 FAT files preserved. `D:` ejected at 2:22 PM ET. Radio has not booted 0082.
+- Repeat: no for this install. The next physical test is the 0082 radio boot. Do not rerun 0081R1.
+- Evidence: `f1c200s-linux-zcd/output/install-0082.log`, `p2-0082.ext4`, `p2-0082-pre.ext4`, `0081r1-fat-preserve/`.

@@ -1,7 +1,7 @@
 /* Userspace AuxDevice helper for ZCD7106.
  * Default is dry-run: print the factory-derived bytes and exit.
  * I2C writes happen only with --execute and ZCD_AUX_EXECUTE=1.
- * Hardware execution still needs a later named approval of those bytes.
+ * Approved 0082 bytes are the factory AuxDevice.drv protocol.
  */
 #include "zcd_aux_proto.h"
 
@@ -44,11 +44,12 @@ static int apply_seq(const uint8_t *seq, int n)
 	}
 	for (i = 0; i < n; i++) {
 		if (write(fd, &seq[i], 1) != 1) {
-			fprintf(stderr, "write 0x%02x failed: %s\n", seq[i],
-				strerror(errno));
+			fprintf(stderr, "nack i2c 0x%02x cmd 0x%02x: %s\n",
+				ZCD_AUX_SLAVE, seq[i], strerror(errno));
 			close(fd);
 			return 1;
 		}
+		printf("ack i2c 0x%02x cmd 0x%02x\n", ZCD_AUX_SLAVE, seq[i]);
 	}
 	close(fd);
 	return 0;
@@ -65,12 +66,15 @@ int main(int argc, char **argv)
 	uint8_t seq[ZCD_AUX_MAX_CMDS];
 	int n = 0;
 	int execute = 0;
+	int ui_vol = ZCD_AUX_FACTORY_VOL;
 	const char *mode = "plan-factory";
 	int i;
 
 	for (i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "--execute") == 0)
 			execute = 1;
+		else if (strcmp(argv[i], "--vol") == 0 && i + 1 < argc)
+			ui_vol = atoi(argv[++i]);
 		else
 			mode = argv[i];
 	}
@@ -82,8 +86,12 @@ int main(int argc, char **argv)
 		n = zcd_aux_low_test(seq, ZCD_AUX_MAX_CMDS);
 	else if (strcmp(mode, "plan-mute") == 0)
 		n = zcd_aux_mute(seq, ZCD_AUX_MAX_CMDS);
+	else if (strcmp(mode, "plan-vol") == 0)
+		n = zcd_aux_factory_init(ZCD_AUX_FACTORY_SRC, ui_vol, seq,
+					 ZCD_AUX_MAX_CMDS);
 	else {
-		fprintf(stderr, "usage: zcd-aux [plan-factory|plan-low|plan-mute] [--execute]\n");
+		fprintf(stderr,
+			"usage: zcd-aux [plan-factory|plan-low|plan-mute|plan-vol --vol N] [--execute]\n");
 		return 2;
 	}
 

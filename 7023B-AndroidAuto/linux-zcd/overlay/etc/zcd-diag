@@ -1,3 +1,4 @@
 ZCD7106-20261222-0082
-source revision: dry-run AuxDevice plan, no countdowns, SD throughput observe
-0081R1 remains the known-working fallback on the current card
+controlled cabin audio, FM identify reads, SD throughput, no countdowns
+0081R1 remains the known-working fallback
+boot DTB stays 400 kHz 1-bit; 1 MHz DTB is prepared and not selected

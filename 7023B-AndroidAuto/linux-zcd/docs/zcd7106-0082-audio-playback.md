@@ -1,6 +1,6 @@
 # ZCD7106 controlled cabin playback test
 
-This is a prepared command list. It has not been executed. Hardware I2C, codec, and playback writes still need a later named approval of these exact bytes.
+Abe approved these factory-derived volatile bytes on 2026-12-22 2:01 PM ET, subject to verification. The bytes below were rechecked against packed `AuxDevice.drv`, the PT2313/TDA7313 command map, and this radio's mixer names. 0082 is installed and runs them on the radio. They have not yet been executed on hardware.
 
 Objective: audible cabin sound. ALSA success or an I2C ACK is not that result.
 
@@ -31,7 +31,7 @@ Factory init order from `AuxDevice.drv` `0xf20`:
 
 ## Proposed low-volume sequence
 
-Do not run this until Abe names these bytes and the later approval is recorded.
+0082 starts muted, plays a short low-amplitude tone at UI volume 5, then a second controlled tone at factory UI volume 20. Codec levels stay at 20/20. Mute is restored on completion, failure, or timeout. Volume does not jump above the factory default.
 
 Mute first:
 
@@ -52,10 +52,20 @@ tinymix -D 0 set "Headphone Source Playback Route" DAC
 tinymix -D 0 set "DAC Playback Volume" 20
 tinymix -D 0 set "Headphone Playback Volume" 20
 tinymix -D 0 set "Headphone Playback Switch" 1 1
-tinyplay -D 0 /usr/share/sounds/zcd-tone.wav
+tinyplay /mnt/zcd-boot/zcd-tone-low.wav
 ```
 
 Then mute again with the mute bytes above, and turn the headphone switch off.
+
+Second controlled tone at factory UI volume 20:
+
+```
+i2c slave 0x44: 0x49 0x49 0x80 0xc0 0xa0 0xe0 0x67 0x77 0x13 0x67 0x77
+tinymix -D 0 set "Headphone Playback Switch" 1 1
+tinyplay /mnt/zcd-boot/zcd-tone-low.wav
+```
+
+Then mute and restore the headphone switch off.
 
 The helper `zcd-aux plan-low` prints this processor sequence and does not send it. `zcd-aux plan-low --execute` still refuses unless `ZCD_AUX_EXECUTE=1`.
 

@@ -2,10 +2,10 @@
 # Host timeout test for the diagnostic runner. Does not write the SD card.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
-WORK=${ZCD_TIMEOUT_WORK:-$ROOT/host-diag-timeout}
+WORK=${ZCD_TIMEOUT_WORK:-$ROOT/output/host-diag-timeout}
 rm -rf "$WORK"
 mkdir -p "$WORK/boot" "$WORK/log"
-cp "$ROOT/diag-fat/zcd-runner.sh" "$WORK/boot/zcd-runner.sh"
+cp "$ROOT/output/diag-fat/zcd-runner.sh" "$WORK/boot/zcd-runner.sh"
 # A hanging usb helper must time out. Later independent steps still run.
 cat > "$WORK/boot/zcd-tests.conf" <<'EOF'
 countdown 5

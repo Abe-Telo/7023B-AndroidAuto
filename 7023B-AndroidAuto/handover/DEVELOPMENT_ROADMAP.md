@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-22 1:56 PM ET, 0081R1 is the known-working diagnostic baseline on the card. Source revision 0082 is host-tested and not installed. The launcher survived, all observe steps recorded `STEP OK`, and `DIAG DONE` appeared at 326 s. Offline firmware decode found factory AuxDevice I2C `0x44` and factory FM I2C `0x10`. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, or 0081R1. Do not request another physical visit until there is a meaningful technical improvement. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0081R1 boot had no phone connected, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
+As of 2026-12-22 2:22 PM ET, 0082 is installed on the card and has not been booted. 0081R1 remains the known-working fallback. The launcher survived, all observe steps recorded `STEP OK`, and `DIAG DONE` appeared at 326 s. Offline firmware decode found factory AuxDevice I2C `0x44` and factory FM I2C `0x10`. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, or 0081R1. The next physical test is the installed 0082 boot. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0081R1 boot had no phone connected, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
 
 ## Priority order
 
@@ -53,13 +53,13 @@ Validate new drivers on the 0081 diagnostic track before integrating them into t
 
 Factory playback is the internal codec. `MInit` stores interface 1. IIS is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD pins while the panel is on. Do not enable I2S on those pins.
 
-Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip is unconfirmed. Packed defaults are volume 20, balance 15, fader 15, source `0x49`. Linux helper `zcd-aux` encodes the factory init and stays dry-run. Do not send those bytes until Abe names them.
+Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip is unconfirmed. Packed defaults are volume 20, balance 15, fader 15, source `0x49`. Abe approved the verified 0082 audio bytes at 2:01 PM ET. 0082 runs those bytes on the radio and restores mute afterward.
 
 Do not write the card without approval. Do not repeat 0074.
 
 Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path.
 
-Next: keep 0082 audio dry-run until the documented low-volume cabin test is approved. Distinguish electrical audio output from codec register configuration. No codec, amplifier, processor, or MCU writes without technical verification and approval.
+Next: boot 0082 once and record whether the cabin heard the tones. Distinguish electrical audio output from codec register configuration. No MCU writes. No guessed amplifier commands.
 
 ### 5. Physical controls
 
@@ -81,7 +81,7 @@ The runner accepts usb, uart, mcu, baud, audio, fm, mmc, mem, and report. The pr
 
 A FAT-only change cannot power the 0081 headphone path. `S41audio` skips mixer writes on diagnostic images, and the runner ignores `tinymix set` lines. The corrected audio diagnostic is in `internal/zcd7106-corrected-audio-diag.md`.
 
-Do not create another diagnostic framework. 0081R1 boot is done. Do not rewrite the card. Do not rerun 0081R1.
+Do not create another diagnostic framework. 0082 is installed. Do not rerun 0081R1. The next physical test is the 0082 boot.
 
 ### 8. Direct computer communication
 
@@ -119,7 +119,7 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 - Unnecessary physical trips
 - Repeated SD card rewrites
 - Repeating 0080, 0081, or 0081R1
-- Requesting another physical visit before a meaningful technical improvement
+- Requesting extra physical visits beyond the installed 0082 boot
 - Sending guessed I2C commands to `0x10` or `0x44`
 - Writing Disk 0
 - Writing SPI or MCU
@@ -129,10 +129,10 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. Leave the SD card in the reader until Abe ejects `D:`. Safe to remove: no. Do not rewrite the card.
-3. Continue both tracks offline from the 0081R1 logs. Production LEHU/Android Auto work continues in source.
+2. 0082 is installed and `D:` is ejected. Safe to remove: yes. Do not rewrite the card before the 0082 boot.
+3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.
 6. Motherboard inspection stays postponed. Software MCU extraction stays open. 0081R1 UART2 still has 0 `55 AA` frames.
-7. Do not rerun 0081R1. Use the saved logs. Do not install 0082 or run the cabin playback bytes until Abe reviews the documented command list.
+7. Do not rerun 0081R1. The next physical test is one 0082 boot. Listen for the two tones and keep ALSA logs separate from cabin sound.
 8. Preserve original firmware and all existing diagnostics. Update these handover documents after any new finding.

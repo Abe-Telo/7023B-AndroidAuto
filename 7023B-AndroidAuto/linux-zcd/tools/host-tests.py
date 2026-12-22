@@ -11,12 +11,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXTRACT_0081 = ROOT / "logs" / "0081-ext"
+EXTRACT_0081 = ROOT / "output" / "card-read" / "extract-0081"
 PARSER = Path(__file__).resolve().parent / "mcu" / "zcd-mcu-parse"
 TEST_BIN = Path(__file__).resolve().parent / "mcu" / "test_zcd_mcu_frame"
-CONF = ROOT / "overlay" / "etc" / "zcd-tests.conf"
-OVERLAY = ROOT / "overlay"
-RUNNER = ROOT / "diag-fat" / "zcd-runner.sh"
+CONF = ROOT / "rootfs-overlay" / "etc" / "zcd-tests.conf"
 
 
 def fail(msg: str) -> None:
@@ -32,9 +30,6 @@ def run(cmd: list[str]) -> str:
 
 
 def test_parser_unit() -> None:
-    if not TEST_BIN.is_file():
-        print("SKIP parser_unit missing host binary")
-        return
     out = run([str(TEST_BIN)])
     if "all tests passed" not in out:
         fail("unit tests did not pass")
@@ -44,9 +39,8 @@ def test_parser_unit() -> None:
 def test_saved_uart() -> None:
     uart2 = EXTRACT_0081 / "uart2-raw.bin"
     uart0 = EXTRACT_0081 / "uart0-raw.bin"
-    if not uart2.is_file() or not uart0.is_file() or not PARSER.is_file():
-        print("SKIP saved_uart_0081 published tree has no UART binaries")
-        return
+    if not uart2.is_file() or not uart0.is_file():
+        fail("0081 UART captures missing")
     out2 = run([str(PARSER), str(uart2)])
     out0 = run([str(PARSER), str(uart0)])
     if "checksum_ok 0" not in out2 or "55AA candidates 0" not in out2:
@@ -131,11 +125,11 @@ def test_conf_listen_only() -> None:
 
 
 def test_production_gates() -> None:
-    bt = (OVERLAY / "usr" / "bin" / "bt").read_text()
-    wifi = (OVERLAY / "usr" / "bin" / "wifi").read_text()
-    s43 = (OVERLAY / "etc" / "init.d" / "S43wifi").read_text()
-    rules = (OVERLAY / "etc" / "udev" / "rules.d" / "99-lehu.rules").read_text()
-    observe = (OVERLAY / "usr" / "bin" / "zcd-hw-observe").read_text()
+    bt = (ROOT / "rootfs-overlay" / "usr" / "bin" / "bt").read_text()
+    wifi = (ROOT / "rootfs-overlay" / "usr" / "bin" / "wifi").read_text()
+    s43 = (ROOT / "rootfs-overlay" / "etc" / "init.d" / "S43wifi").read_text()
+    rules = (ROOT / "rootfs-overlay" / "etc" / "udev" / "rules.d" / "99-lehu.rules").read_text()
+    observe = (ROOT / "rootfs-overlay" / "usr" / "bin" / "zcd-hw-observe").read_text()
     if "this radio has no ESP32 HCI path" not in bt:
         fail("bt on is not gated for this radio")
     if "this radio has no ESP32" not in wifi:
@@ -148,16 +142,16 @@ def test_production_gates() -> None:
         fail("shared hardware observe is not listen-only")
     if "mmc0 dt" not in observe:
         fail("shared hardware observe still depends only on debugfs ios")
-    usb = (OVERLAY / "usr" / "bin" / "usb-observe").read_text()
+    usb = (ROOT / "rootfs-overlay" / "usr" / "bin" / "usb-observe").read_text()
     if "speed=" not in usb or "manufacturer=" not in usb:
         fail("usb-observe does not record speed and manufacturer")
-    lehu = (OVERLAY / "etc" / "init.d" / "S48lehu").read_text()
+    lehu = (ROOT / "rootfs-overlay" / "etc" / "init.d" / "S48lehu").read_text()
     if "usb after lehu" not in lehu:
         fail("production LEHU start does not take a second USB sample")
-    aux = (OVERLAY / "usr" / "bin" / "zcd-aux").read_text()
+    aux = (ROOT / "rootfs-overlay" / "usr" / "bin" / "zcd-aux").read_text()
     if "dry-run: no I2C bytes sent" not in aux:
         fail("zcd-aux is not dry-run")
-    audio = (OVERLAY / "etc" / "init.d" / "S41audio").read_text()
+    audio = (ROOT / "rootfs-overlay" / "etc" / "init.d" / "S41audio").read_text()
     if "zcd-aux plan-factory" not in audio:
         fail("production audio does not share the AuxDevice planner")
     print("PASS production_gates")
@@ -170,8 +164,8 @@ def test_aux_proto() -> None:
 
 
 def test_runner_extends_0081() -> None:
-    launcher = (OVERLAY / "etc" / "init.d" / "S47board-probe").read_text()
-    runner = RUNNER.read_text()
+    launcher = (ROOT / "rootfs-overlay" / "etc" / "init.d" / "S47board-probe").read_text()
+    runner = (ROOT / "output" / "diag-fat" / "zcd-runner.sh").read_text()
     if "ZCD7106-20261222-0082" not in launcher:
         fail("launcher missing revision id")
     if "zcd-runner.sh" not in launcher:
@@ -183,6 +177,12 @@ def test_runner_extends_0081() -> None:
             fail(f"runner missing {kind}")
     if "zcd-aux" not in runner or "mmc throughput" not in runner:
         fail("runner missing AuxDevice plan or SD throughput observe")
+    if "audio_restore" not in runner or "zcd-audio-test.sh" not in runner:
+        fail("runner missing mute restore or cabin playback test")
+    if "zcd-fm-identify.sh" not in runner:
+        fail("runner missing FM identify reads")
+    if "ALSA success is not cabin sound" not in runner:
+        fail("runner does not distinguish playback from cabin sound")
     if "DIAG DONE" not in runner:
         fail("runner lost completion indicator")
     if "STEP FAIL" not in runner:
