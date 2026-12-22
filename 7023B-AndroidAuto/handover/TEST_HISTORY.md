@@ -355,3 +355,10 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: Host flow, timeout, and host-tests passed. Pre-install p2 hash `AC23D36C4E43FCB7B4985472CF368F24AB7A613A1C642E145B17061DB6FBA1C2`. Installed p2 hash `5DE7806A1F32F7F3DAF33862C221DAB8A002A4ADE3E0C49728EE3C12CB5EFE16`. Live dump matched. `uEnv.txt` `fdt_file` still names p2 `devicetree-6.18.42`. That file is now `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`, `bus-width=1`, `max-frequency=1000000`. FAT runner `46A041FD90546E5F5A009E19A53B827C2506E0D86F544C4FB750B180841D087A`. Audio test `D7100FC6EF224B8185365E2D28D72B6F7F37A7927B08FC32B435A736637B1F1C`. Test list `A389E8BB34A1A83CFBF50C5E1E3BAF4B31A6A7E5A1115FD4FA39F7BAD4D1C07E`. 400 kHz rollback `E385CBD3…` remains on FAT and off-card. `zImage` unchanged. Boot magic `eGON.BT0`. SPI hash unchanged. `D:` ejected at 3:45 PM ET. Radio has not booted 0084.
 - Repeat: no for this install. Do not rerun 0081R1, 0082, or 0083. Do not raise volume. Do not advance SD clocks until 1 MHz is verified.
 - Evidence: `f1c200s-linux-zcd/output/install-0084.log`, `p2-0084.ext4`, `p2-0084-live.ext4`, `docs/zcd7106-0084-audio-sd.md`.
+
+### BOOT-0084-20261222
+
+- Purpose: run the installed 0084 diagnostic once. Factory analog playback, OSTree 1 MHz DTB, uncached SD throughput. Listen-only. No SPI or MCU writes. Do not raise volume.
+- Actual: Card returned 3:58 PM ET. 0084 executed. All 7 steps `STEP OK`. `DONE` at 139 s. `DIAG DONE` at 141 s. Live DTB `max-frequency=1000000`. Uncached `/dev/mmcblk0p2` reads 119156 bytes/s. Factory analog init wrote `OM_DACA=0xCC068614`. First tone playback left `0xCCE68614`. Second tone held `0xCC068614`. AuxDevice ACKs and ALSA `rc=0`. Mute restored. OnePlus 12 enumerated. Android Auto was not tested. Cabin sound is unknown until Abe reports whether the tones were heard.
+- Repeat: no. Do not rerun 0084. Do not raise volume. Do not rewrite the card until Abe approves another revision. Do not advance to 4 MHz automatically.
+- Evidence: `f1c200s-linux-zcd/output/card-read/extract-0084-return/ANALYSIS.md`.

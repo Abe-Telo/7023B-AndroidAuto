@@ -62,3 +62,11 @@ If 1 MHz fails to boot or the card is unreadable in the radio:
 5. Do not replace only the FAT DTB. OSTree does not load the FAT DTB.
 
 Do not advance to 4 MHz or 12 MHz until 1 MHz is verified on the radio.
+
+## Radio boot, read 2026-12-22 4:00 PM ET
+
+0084 executed. Live DTB `max-frequency=1000000`. That value is the configured limit. `mmc0 ios` was missing. Uncached `/dev/mmcblk0p2` reads were 119156 bytes/s, versus 47227 bytes/s on 0083. `DIAG DONE` at 141 s.
+
+Factory analog init wrote `OM_DACA=0xCC068614`. First-tone playback left `0xCCE68614`. Second-tone playback held `0xCC068614`. AuxDevice ACKs and ALSA `rc=0`. Mute restored to `0xC0068600`. Cabin sound is unknown until Abe reports whether the tones were heard.
+
+Do not rewrite the card until Abe approves another revision. Do not advance to 4 MHz automatically.
