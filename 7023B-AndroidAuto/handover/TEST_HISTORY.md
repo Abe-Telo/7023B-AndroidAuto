@@ -409,5 +409,12 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 
 - Purpose: read the returned 0086 card without writing. Preserve results, analyze the boot, and report. Do not classify cabin sound until Abe reports what he heard.
 - Actual: Disk 0 and Disk 1 confirmed. This read did not write the card. FAT hashes still match the 0086 install. SPI hash unchanged. Boot magic `eGON.BT0`. Return p2 hash `5905221C5200FA58197F40DEA9ACA3F703F7EA034A71A44FADEA00EC6C2C3410`. Return p3 hash `73F9B6DACD7199E503B590968195E72AFCF1AEADE2E692834589141B3AF27F1B`. Journal replay was done only on copies. Revision `ZCD7106-20261222-0086`. All 7 steps `STEP OK`. `STARTED` 7 s. `DONE` 76 s. `DIAG DONE` 76 s. Live DTB `5363CB7E…`, `bus-width=1`, `max-frequency=12000000`. Uncached p2 reads 1139757 bytes/s. Storage integrity passed. Phase 1 factory init established WLTW 106.7 reception: RSSI 104, SNR 35, FSM RECEIVING, stereo locked. Phase 2 did not run. Both cabin listen windows ran at UI volume 5, first analog gain 3, then gain 7. Mute restored. The later status RSSI 0 / FSM STBY is after standby restore, not the reception result. Cabin sound is UNKNOWN. Abe has not yet reported what he heard. MCU `0x83`/`0x84` were not sent. 0084 tones were not replayed. `D:` remains mounted.
-- Repeat: no. Do not rerun 0086. Do not rewrite the card until Abe reports the cabin result.
+- Repeat: no. Do not rerun 0086. Do not rewrite the card until a later named approval.
 - Evidence: `f1c200s-linux-zcd/output/card-read/extract-0086-return/ANALYSIS.md`, `dump-0086-return.log`, `p2-0086-return.ext4`, `p3-0086-return.ext4`.
+
+### BASELINE-0086-20261222
+
+- Purpose: record Abe's 5:53 PM ET classification and start the next hardware-integration work without writing the card.
+- Actual: Abe classified 0086 as successfully establishing 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0086 is preserved as a verified hardware baseline. Cabin sound remains UNKNOWN. A RAM-resident finish helper was written and host-validated. It uses `pivot_root`, not `switch_root`. Factory Bluetooth command table started. No UART bytes were transmitted. Live card still holds 0086. `D:` remains mounted.
+- Repeat: no. Do not deploy the finish helper until Abe approves that write.
+- Evidence: `f1c200s-linux-zcd/docs/zcd7106-0087-safe-reboot.md`, `docs/zcd7106-bluetooth-command-table.md`, `tools/ram/zcd-ram-finish.c`.

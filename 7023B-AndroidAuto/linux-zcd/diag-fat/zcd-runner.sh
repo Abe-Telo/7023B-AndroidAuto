@@ -680,10 +680,45 @@ Starting"
 	echo "--- $(stamp): DIAG DONE $REV ---"
 	screen "DIAG DONE
 $REV
-LISTEN
-WLTW 106.7 FM
-Take out the SD card"
+Saving results"
 	sync
+	finish_safe
+}
+
+finish_safe() {
+	_finish=$(helper_path zcd-ram-finish.bin)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		echo "ram finish host-test"
+		if [ -n "$_finish" ]; then
+			"$_finish" --host-test || echo "ram finish host-test failed"
+		else
+			echo "ram finish helper missing"
+		fi
+		echo "SAFE TO REMOVE only after RAM detach"
+		return 0
+	fi
+	if [ -z "$_finish" ]; then
+		echo "ram finish helper missing"
+		screen "DIAG DONE
+$REV
+POWER OFF THE RADIO
+DO NOT REMOVE THE SD CARD"
+		return 0
+	fi
+	mkdir -p /ram/finish
+	if ! mount -t tmpfs -o size=4M,mode=0755 tmpfs /ram/finish; then
+		echo "ram finish tmpfs failed"
+		screen "DIAG DONE
+$REV
+POWER OFF THE RADIO
+DO NOT REMOVE THE SD CARD"
+		return 0
+	fi
+	cp "$_finish" /ram/finish/zcd-ram-finish
+	chmod 755 /ram/finish/zcd-ram-finish
+	sync
+	echo "ram finish exec from tmpfs"
+	exec /ram/finish/zcd-ram-finish
 }
 
 case "$1" in

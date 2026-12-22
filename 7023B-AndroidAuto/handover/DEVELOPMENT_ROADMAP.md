@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-22 after 0086 return, 12 MHz SD throughput and storage integrity passed. FM reception was established on WLTW 106.7. Both cabin listen windows ran. Cabin sound is UNKNOWN until Abe reports what he heard. 0081R1 remains the known-working fallback. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, or 0086. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0086 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
+As of 2026-12-22 after Abe's 5:53 PM ET priorities update, 0086 is the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. Cabin sound is still UNKNOWN. Prioritize complete original hardware integration over another full Android Auto test. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, or 0086. Do not require another Android Auto test yet.
 
 ## Priority order
 
@@ -129,10 +129,10 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. Wait for Abe to report whether either 0086 LISTEN window was audible. Do not rewrite the card. Do not rerun 0086.
+2. Preserve 0086. Finish the RAM-resident safe-remove and reboot path offline. Do not rewrite the card. Do not rerun 0086.
 3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.
 6. Motherboard inspection stays postponed. Software MCU extraction stays open. 0082 UART2 still has 0 `55 AA` frames.
-7. Do not rerun 0081R1, 0082, 0083, 0084, 0085, or 0086. 0086 booted. Cabin sound is UNKNOWN until Abe reports what he heard.
+7. Do not rerun 0081R1, 0082, 0083, 0084, 0085, or 0086. 0086 is the verified hardware baseline. Continue Bluetooth, amplifier, MCU, buttons, FM controls, and the safe reboot path in parallel.
 8. Preserve original firmware and all existing diagnostics. Update these handover documents after any new finding.

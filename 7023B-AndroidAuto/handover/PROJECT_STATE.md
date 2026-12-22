@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-22 after 0086 return. The live card holds 0086. The radio booted 0086.
+Current subsystem state, verified 2026-12-22 after Abe's 5:53 PM ET priorities update. The live card holds 0086. 0086 is the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -13,12 +13,12 @@ A register write or a successful function return is not enough to mark a cabin o
 | Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261222-0086`. Live p2 after this boot `5905221C5200FA58197F40DEA9ACA3F703F7EA034A71A44FADEA00EC6C2C3410`. FAT runner `00CD68A43C72D900CAFF17F663B9446CEF40D3CF398E5027BE1764597D9C7285`. Test list `F8291A4BC7AD0E577CE674B5E43B9CD42B9B3ED6D21E9ACC0BD824D839F8816C`. FM test `4BAB503821FB003B5256481F6F82F589D5CB1AB0D37EEAA1438D2BE1783A54C8`. FM helper `708B8759DBF61347CD78DD824B8590DAE22519851A6E7063678F8DC59DFA487A`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
 | Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted, FAT. Not ejected. |
 | Card safe to remove | No. Eject `D:` in Windows first. |
-| Latest completed physical test | 0086 diagnostic boot, read 5:31 PM ET. All 7 steps `STEP OK`. `DONE` at 76 s. `DIAG DONE` at 76 s. Live DTB `max-frequency=12000000`. Uncached p2 reads 1139757 bytes/s. Storage integrity passed. FM reception established on WLTW 106.7: RSSI 104, SNR 35, FSM RECEIVING, stereo locked. Phase 2 did not run. Both cabin listen windows ran. Cabin sound is UNKNOWN until Abe reports what he heard. |
+| Latest completed physical test | 0086 diagnostic boot, read 5:31 PM ET. Abe classified 0086 at 5:53 PM ET as successfully establishing 12 MHz SD performance, storage integrity, FM reception, and stereo lock. All 7 steps `STEP OK`. `DIAG DONE` at 76 s. Uncached p2 reads 1139757 bytes/s. WLTW 106.7: RSSI 104, SNR 35, FSM RECEIVING, stereo locked. Cabin sound is still UNKNOWN. |
 | Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0086-return/`. Return dumps `p2-0086-return.ext4` and `p3-0086-return.ext4`. 0085, 0084, 0083, 0082, and 0081R1 dumps remain. FAT preserved in `0086-fat-return/`. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0086 return dump. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked on the 0086 return. |
-| Prepared next revision | 0086 booted. Do not rewrite the card until Abe reports the cabin result. Do not rerun 0086. |
+| Prepared next revision | 0086 is the verified hardware baseline. A RAM-resident finish helper is host-validated and not installed. Do not rewrite the card. Do not rerun 0086. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -120,7 +120,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: Product Info, Abe 0081 report, 0081 logs, extracted `desktop.mod`, `internal/zcd7106-mcu-offline-decode.md`
 - Build: 0081
 - Blocker: Linux has no HCI path. The Bluetooth processor operates independently of Linux HCI. The module is not an ESP32. `aa-stack` stayed skipped.
-- Next: Do not treat missing Linux HCI as missing Bluetooth. Production source now refuses `bt on`, which would have attached HCI on ttyS1. Factory Bluetooth stays on `UART_COM`. Those production gates are not on the current diagnostic card.
+- Next: Prioritize factory Bluetooth reverse engineering. Command table: `f1c200s-linux-zcd/docs/zcd7106-bluetooth-command-table.md`. Do not transmit unverified commands. Production source now refuses `bt on`. Factory Bluetooth stays on `UART_COM`.
 
 ### USB
 
@@ -138,7 +138,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: extracted `fm.drv`, `extract-0086-return/r86/fm-commands.log`, QN8035 datasheet Rev 0.08
 - Build: 0086
 - Blocker: Tuner chip is unphotographed. Linux has no FM driver for this radio.
-- Next: Do not rerun 0086. Phase 1 reception succeeded, so the complete factory station-set path was not required on this boot. Seek helpers were not used.
+- Next: Preserve the 0086 QN8035 implementation. Develop frequency selection, station scanning, and radio controls from verified factory operations. Do not rerun 0086. Seek helpers stay unused until a later approved test.
 
 ### Reverse detection
 
@@ -165,7 +165,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `COMPATIBILITY.md`, 0074 LEHU start at 569 s, Abe 2:19 AM ET statement, `extract-0081-ext/messages`
 - Build: 0074 started LEHU; later diagnostic images skip LEHU
 - Blocker: MCU, audio, buttons, and a slow SD clock. Genuine Android Auto is not a hidden factory checkbox. Saved logs still do not show a completed AOAP session.
-- Next: Continue LEHU and wired AOAP work on the production track. Host-side LEHU cannot run here: `/usr/bin/lehu` is an ARM binary. Diagnostic images skip LEHU. Production source now refuses ESP32 `bt on` and `wifi on`, adds LEHU USB udev rules, records USB ids, speed, and manufacturer at LEHU start, and takes a second USB sample 8 s later. Production source also has the verified 4 MHz SD limit. Those source changes are not on the diagnostic card. The 0086 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. A future full Android Auto performance test is documented and not scheduled. 0086 recorded FM reception. Do not start that visit until Abe approves it.
+- Next: Android Auto and Waze were previously demonstrated. Do not require another full Android Auto test yet. Production optimization continues independently. Diagnostic images still skip LEHU.
 
 ### Linux performance and startup time
 

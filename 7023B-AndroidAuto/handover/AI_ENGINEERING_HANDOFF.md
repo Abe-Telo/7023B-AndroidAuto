@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, and logs on 2026-12-22 after 0086 return. The live card holds 0086. The radio booted 0086. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, and logs on 2026-12-22 after Abe's 5:53 PM ET priorities update. The live card holds 0086. 0086 is the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -31,7 +31,7 @@ Checked after the 0086 return on 2026-12-22. The radio booted 0086.
 | SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0086`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Live p2 after this boot `5905221C5200FA58197F40DEA9ACA3F703F7EA034A71A44FADEA00EC6C2C3410`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. FAT runner `00CD68A43C72D900CAFF17F663B9446CEF40D3CF398E5027BE1764597D9C7285`. Test list `F8291A4BC7AD0E577CE674B5E43B9CD42B9B3ED6D21E9ACC0BD824D839F8816C`. FM test `4BAB503821FB003B5256481F6F82F589D5CB1AB0D37EEAA1438D2BE1783A54C8`. |
 | Card location | In the PC Realtek reader. `D:` mounted. Not ejected. |
 | Safe to remove | No. Eject `D:` in Windows first. |
-| Latest physical test | 0086 diagnostic boot read 5:31 PM ET. 12 MHz SD throughput PASS. Storage integrity PASS. FM reception established on WLTW 106.7: RSSI 104, SNR 35, FSM RECEIVING, stereo locked. Both cabin listen windows ran. Cabin sound is UNKNOWN until Abe reports what he heard. |
+| Latest physical test | 0086 diagnostic boot read 5:31 PM ET. Abe classified 0086 at 5:53 PM ET as 12 MHz SD PASS, storage integrity PASS, FM reception PASS, stereo lock PASS. Cabin sound is still UNKNOWN. |
 | Latest diagnostic records | `extract-0086-return/`. Return dumps `p2-0086-return.ext4` and `p3-0086-return.ext4`. 0085 dumps remain. |
 | Operations running | No SPI write, no MCU operation. No card write on this return. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0086 return dump. FAT `zImage` hash unchanged. |
@@ -108,7 +108,7 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 
 ## Currently being developed
 
-Nothing is running on the radio. 0086 booted. 12 MHz diagnostic throughput passed. Production source keeps the verified 4 MHz limit. Cabin sound is UNKNOWN until Abe reports what he heard. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A.
+Nothing is running on the radio. 0086 is the verified hardware baseline. A RAM-resident finish helper is host-validated and not installed. Factory Bluetooth decode is in progress. Cabin sound is still UNKNOWN. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A. Do not require another Android Auto test yet.
 
 ## Outstanding technical problems
 
@@ -144,7 +144,7 @@ Nothing is running on the radio. 0086 booted. 12 MHz diagnostic throughput passe
 ## Exact next engineering steps
 
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
-2. The card is in the PC reader. `D:` is mounted. Safe to remove is No until eject. Wait for Abe to report the 0086 cabin result. Do not rewrite the card. Do not rerun 0086.
+2. The card is in the PC reader. `D:` is mounted. Safe to remove is No until eject. Do not rewrite the card. Do not rerun 0086. Finish the RAM-resident detach path, factory Bluetooth table, and hardware integration offline.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
 4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, 0083, 0084, 0085, or 0086.
 5. Do not raise volume. Do not send MCU `0x83`/`0x84`. Do not add undocumented tuner writes.
@@ -214,4 +214,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-0086 booted. Live p2 after this boot `5905221C5200FA58197F40DEA9ACA3F703F7EA034A71A44FADEA00EC6C2C3410`. OSTree DTB is the 12 MHz file. FM reception was established. Cabin sound is UNKNOWN until Abe reports what he heard. Do not rewrite the card. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, and all existing diagnostics.
+0086 is the verified hardware baseline. Live p2 after that boot `5905221C5200FA58197F40DEA9ACA3F703F7EA034A71A44FADEA00EC6C2C3410`. OSTree DTB is the 12 MHz file. Cabin sound is still UNKNOWN. The RAM-resident finish helper is not installed. Do not rewrite the card. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, and all existing diagnostics.

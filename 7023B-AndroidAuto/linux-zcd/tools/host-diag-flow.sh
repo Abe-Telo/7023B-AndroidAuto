@@ -16,6 +16,8 @@ cp "$ROOT/rootfs-overlay/usr/bin/zcd-audio-test.sh" "$WORK/boot/zcd-audio-test.s
 cp "$ROOT/rootfs-overlay/usr/bin/zcd-fm-test.sh" "$WORK/boot/zcd-fm-test.sh"
 cp "$ROOT/tools/audio/zcd-aux" "$WORK/boot/zcd-aux.bin"
 cp "$ROOT/tools/fm/zcd-fm" "$WORK/boot/zcd-fm.bin"
+make -C "$ROOT/tools/ram" all
+cp "$ROOT/tools/ram/zcd-ram-finish" "$WORK/boot/zcd-ram-finish.bin"
 cp "$ROOT/rootfs-overlay/usr/share/sounds/zcd-tone-low.wav" "$WORK/boot/zcd-tone-low.wav"
 cp "$ROOT/rootfs-overlay/etc/init.d/S47board-probe" "$WORK/launcher"
 # Keep a fake previous 0081 log in the host log root's parent sense by
@@ -30,7 +32,8 @@ exit 7
 EOF
 chmod 755 "$WORK/boot/zcd-runner.sh" "$WORK/boot/usb-observe" "$WORK/launcher" \
 	"$WORK/boot/zcd-aux.bin" "$WORK/boot/zcd-fm.bin" "$WORK/boot/zcd-audio-test.sh" \
-	"$WORK/boot/zcd-fm-test.sh" "$WORK/boot/zcd-fm-identify.sh"
+	"$WORK/boot/zcd-fm-test.sh" "$WORK/boot/zcd-fm-identify.sh" \
+	"$WORK/boot/zcd-ram-finish.bin"
 
 # Syntax
 sh -n "$WORK/launcher"
@@ -98,6 +101,9 @@ grep -q 'STEP OK mem' "$WORK/log/step-results.log"
 grep -q 'STEP OK bt' "$WORK/log/step-results.log"
 grep -q 'STEP OK report' "$WORK/log/step-results.log"
 grep -q 'uart capture skipped' "$WORK/log/board-probe.log"
+grep -q 'ram finish host-test' "$WORK/log/board-probe.log"
+grep -q 'SAFE TO REMOVE only after RAM detach' "$WORK/log/board-probe.log"
+grep -q 'switch_root is not used' "$WORK/log/board-probe.log"
 grep -q 'old-0081' "$WORK/old-board-probe.log"
 # The prepared list must still be the preserved observe list.
 grep -q 'step wait Baseline idle capture' "$WORK/boot/zcd-tests.conf"

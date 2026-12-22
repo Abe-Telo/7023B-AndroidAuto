@@ -249,6 +249,19 @@ def test_runner_extends_0081() -> None:
         fail("0086 runner lost the 1 MHz and 400 kHz DTB records")
     if "DIAG DONE" not in runner:
         fail("runner lost completion indicator")
+    if "finish_safe" not in runner or "zcd-ram-finish.bin" not in runner:
+        fail("runner does not start the RAM-resident finish helper")
+    if "switch_root" in runner:
+        fail("runner uses switch_root")
+    ram = (ROOT / "tools" / "ram" / "zcd-ram-finish.c").read_text()
+    if "SYS_pivot_root" not in ram:
+        fail("RAM finish helper does not use pivot_root")
+    if "switch_root(" in ram:
+        fail("RAM finish helper calls switch_root")
+    if "SAFE TO REMOVE SD CARD" not in ram:
+        fail("RAM finish helper does not name the safe-remove screen")
+    if "DO NOT REMOVE THE SD CARD" not in ram:
+        fail("RAM finish helper does not keep the power-off path")
     if "STEP FAIL" not in runner:
         fail("runner does not isolate failed steps")
     if "mmc0 dt" not in runner or "dt_u32" not in runner:

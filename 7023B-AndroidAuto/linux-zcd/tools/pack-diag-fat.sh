@@ -31,10 +31,14 @@ fi
 if [ -f "$HERE/tools/fm/zcd-fm.arm" ]; then
 	cp "$HERE/tools/fm/zcd-fm.arm" "$OUT/zcd-fm.bin"
 fi
+if [ -f "$HERE/tools/ram/zcd-ram-finish.arm" ]; then
+	cp "$HERE/tools/ram/zcd-ram-finish.arm" "$OUT/zcd-ram-finish.bin"
+fi
 chmod 0755 "$OUT/usb-observe" "$OUT/zcd-hw-observe" "$OUT/zcd-runner.sh" \
 	"$OUT/zcd-aux" "$OUT/zcd-fm-plan" "$OUT/zcd-fm-identify.sh" \
 	"$OUT/zcd-audio-test.sh" "$OUT/zcd-fm-test.sh" 2>/dev/null || true
-chmod 0755 "$OUT/zcd-mcu-parse" "$OUT/zcd-aux.bin" "$OUT/zcd-fm.bin" 2>/dev/null || true
+chmod 0755 "$OUT/zcd-mcu-parse" "$OUT/zcd-aux.bin" "$OUT/zcd-fm.bin" \
+	"$OUT/zcd-ram-finish.bin" 2>/dev/null || true
 if [ -f "$HERE/rootfs-overlay/usr/share/sounds/zcd-tone-low.wav" ]; then
 	cp "$HERE/rootfs-overlay/usr/share/sounds/zcd-tone-low.wav" "$OUT/zcd-tone-low.wav"
 fi

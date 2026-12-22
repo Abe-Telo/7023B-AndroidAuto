@@ -97,7 +97,7 @@ Factory `cvbs_para` channel 1, `kernel_cvbs_para` `cvbs_enable=1`, `select_tvd_u
 
 - Factory Bluetooth name CAR-KIT, PIN 0000.
 - Abe confirmed CAR-KIT Bluetooth was available during SD boot.
-- Factory `dsk_bluetooth.c` opens `b:\USER\UART_COM`. It does not open an HCI device.
+- Factory `dsk_bluetooth.c` opens `b:\USER\UART_COM`. It does not open an HCI device. Command table: `f1c200s-linux-zcd/docs/zcd7106-bluetooth-command-table.md`. Host Bluetooth command payloads remain unrecovered. Do not transmit them.
 - 0081 Linux observe step found no Bluetooth controller. That Linux result does not mean the Bluetooth processor was off.
 - UART0 stayed silent except two zero bytes.
 - ESP32 `bt on` is the Lctech/LEHU path and does not match this radio. Production source now refuses `bt on` so it cannot attach HCI on ttyS1.

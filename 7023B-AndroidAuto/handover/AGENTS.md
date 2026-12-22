@@ -84,12 +84,12 @@ Forward-only deploy rules from other products do not apply to this radio. Do not
 
 ## Current standing limits
 
-As of 2026-12-22 after 0086 return:
+As of 2026-12-22 after Abe's 5:53 PM ET priorities update:
 
 - Software development has resumed. Motherboard inspection is a future task. It is not a prerequisite for software work.
 - Postpone only operations that need physical access to the motherboard: pad photographs, analyzer clips, electrical-level checks on the open board, and hardware MCU extraction.
 - Coding, offline research, compilation, and host-side testing are authorized.
-- Obtain approval before deploying another SD image. 0086 booted. 12 MHz SD throughput and storage integrity passed. FM reception was established on WLTW 106.7. Both cabin listen windows ran. Cabin sound is UNKNOWN until Abe reports what he heard. 0081R1 remains the known-working fallback. 0082, 0083, 0084, 0085, and 0086 dumps are preserved. Do not rewrite the card until Abe reports the cabin result. Do not rerun 0086.
+- Obtain approval before deploying another SD image. Abe classified 0086 as successfully establishing 12 MHz SD performance, storage integrity, FM reception, and stereo lock. Preserve 0086 as a verified hardware baseline. Cabin sound is still UNKNOWN. 0081R1 remains the known-working fallback. 0082, 0083, 0084, 0085, and 0086 dumps are preserved. Do not rerun 0086. Do not rewrite the card until a later named approval.
 - Listen-only UART remains in force.
 - MCU update stays closed.
 - Do not write internal SPI flash or MCU firmware.
@@ -111,5 +111,5 @@ As of 2026-12-22 after 0086 return:
 - I2C `0x44` is a live slave. Factory `AuxDevice.drv` uses that address with PT2313/TDA7313 command bytes. The chip is unconfirmed. Abe approved the verified factory-derived 0082 audio bytes at 2:01 PM ET. Do not send guessed I2C commands.
 - Factory `fm.drv` uses slave `0x10` with random register access. That does not match RDA5807 sequential protocol. 0082 read CID2 `0x84`, matching QN8035. The chip mark is still unread.
 - Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, and documentation. Abe approved 0085 deployment at 4:22 PM ET. Abe approved 0086 development at 4:50 PM ET, including the factory clock writes `0x15=0xDC`, `0x16=0x02`, and `0x17=0x54`. At 5:05 PM ET he approved `0x54=0x47`, `0x2D=0xD6`, and `0x43=0x10`. At 5:12 PM ET he approved the remaining documented factory runtime operations and 0086 deployment. Do not publish proprietary firmware binaries or sensitive information.
-- Abe stated that Android Auto, Waze, and touchscreen interaction previously worked. Remaining goals are performance, hardware integration, and reliability. Saved Linux logs still do not show a completed AOAP session.
+- Abe stated that Android Auto, Waze, and touchscreen interaction previously worked. For now, prioritize complete original hardware integration over another full Android Auto test. Saved Linux logs still do not show a completed AOAP session. Do not require another Android Auto test yet.
 - Validate a hardware driver on the diagnostic track before integrating it into the production image.
