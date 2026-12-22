@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-22 2:22 PM ET, 0082 is installed on the card and has not been booted. 0081R1 remains the known-working fallback. The launcher survived, all observe steps recorded `STEP OK`, and `DIAG DONE` appeared at 326 s. Offline firmware decode found factory AuxDevice I2C `0x44` and factory FM I2C `0x10`. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, or 0081R1. The next physical test is the installed 0082 boot. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0081R1 boot had no phone connected, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
+As of 2026-12-22 2:29 PM ET, 0082 completed `DIAG DONE` at 208 s. All 10 steps recorded `STEP OK`. 0081R1 remains the known-working fallback. AuxDevice bytes ACKed. FM CID2 read `0x84`. Cabin sound is not yet recorded. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, or 0082. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0082 boot had no phone connected, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
 
 ## Priority order
 
@@ -59,7 +59,7 @@ Do not write the card without approval. Do not repeat 0074.
 
 Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path.
 
-Next: boot 0082 once and record whether the cabin heard the tones. Distinguish electrical audio output from codec register configuration. No MCU writes. No guessed amplifier commands.
+Next: record whether the cabin heard the 0082 tones. Distinguish electrical audio output from codec register configuration. No MCU writes. No guessed amplifier commands. Do not raise volume until that observation is recorded.
 
 ### 5. Physical controls
 
@@ -81,7 +81,7 @@ The runner accepts usb, uart, mcu, baud, audio, fm, mmc, mem, and report. The pr
 
 A FAT-only change cannot power the 0081 headphone path. `S41audio` skips mixer writes on diagnostic images, and the runner ignores `tinymix set` lines. The corrected audio diagnostic is in `internal/zcd7106-corrected-audio-diag.md`.
 
-Do not create another diagnostic framework. 0082 is installed. Do not rerun 0081R1. The next physical test is the 0082 boot.
+Do not create another diagnostic framework. 0082 boot is done. Do not rerun 0081R1 or 0082.
 
 ### 8. Direct computer communication
 
@@ -101,7 +101,7 @@ Continue LEHU and wired AOAP work on the production track, with performance, har
 
 Original 0081 mounted root in about 7 s. The failed post-install boot needed journal recovery and mounted p2 at 65 s. 0081R1 mounted p2 at 6.83 s, remounted p2 at 114.31 s, mounted p3 at 121.55 s, started the launcher at 154 s, and reached `DIAG DONE` at 326 s. The largest pre-test cost is userspace on 400 kHz / 1-bit SD. SD is still 400 kHz, 1-bit. 25 MHz / 4-bit failed partition scan.
 
-The 0081 card DTB caps mmc0 at 400 kHz and 1-bit. `CONFIG_DEBUG_FS` is off, so `mmc0 ios` cannot be read. Source observe reads the device tree and, in 0082, a timed read. Staged 1-bit clocks 1 MHz, 4 MHz, and 12 MHz are prepared with 400 kHz as rollback. Keep 400 kHz / 1-bit on the current card. Do not rewrite the card only to retest boot.
+0082 reached `DIAG DONE` at 208 s on 400 kHz / 1-bit. The 0081R1 time was 326 s. `CONFIG_DEBUG_FS` is off, so `mmc0 ios` cannot be read. The 0082 timed busybox read was a cache hit. Staged 1-bit clocks 1 MHz, 4 MHz, and 12 MHz remain prepared with 400 kHz as rollback. Keep 400 kHz / 1-bit on the current card. Do not advance to 1 MHz until that stage is separately approved.
 
 ### 11. Reliable recovery
 
@@ -129,10 +129,10 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. 0082 is installed and `D:` is ejected. Safe to remove: yes. Do not rewrite the card before the 0082 boot.
-3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
+2. Leave the SD card in the reader until Abe ejects `D:`. Safe to remove: no. Do not rewrite the card.
+3. Continue both tracks offline from the 0082 logs. Production LEHU/Android Auto work continues in source.
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.
-6. Motherboard inspection stays postponed. Software MCU extraction stays open. 0081R1 UART2 still has 0 `55 AA` frames.
-7. Do not rerun 0081R1. The next physical test is one 0082 boot. Listen for the two tones and keep ALSA logs separate from cabin sound.
+6. Motherboard inspection stays postponed. Software MCU extraction stays open. 0082 UART2 still has 0 `55 AA` frames.
+7. Do not rerun 0081R1 or 0082. Record Abe's cabin-sound observation separately from the ALSA logs.
 8. Preserve original firmware and all existing diagnostics. Update these handover documents after any new finding.

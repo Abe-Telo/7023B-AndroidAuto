@@ -1,0 +1,134 @@
+audio test start ZCD7106-20261222-0082
+aux /mnt/zcd-boot/zcd-aux.bin plan-mute  --execute
+aux result rc=0 plan-mute
+codec tinymix -D 0 set Headphone Playback Switch 0 0
+codec result rc=0 Headphone Playback Switch 0 0
+Off, Off
+codec tinymix -D 0 set Headphone Playback Volume 0
+codec result rc=0 Headphone Playback Volume 0
+0 (range 0->63)
+codec tinymix -D 0 set Headphone Source Playback Route DAC
+codec result rc=0 Headphone Source Playback Route DAC
+> DAC, Mixer, , > DAC, Mixer, 
+codec tinymix -D 0 set DAC Playback Volume 20
+codec result rc=0 DAC Playback Volume 20
+20 (range 0->63)
+codec tinymix -D 0 set Headphone Playback Volume 20
+codec result rc=0 Headphone Playback Volume 20
+20 (range 0->63)
+aux /mnt/zcd-boot/zcd-aux.bin plan-vol --vol 5 --execute
+aux result rc=0 plan-vol
+codec tinymix -D 0 set Headphone Playback Switch 1 1
+codec result rc=0 Headphone Playback Switch 1 1
+On, On
+playback low tone UI volume 5 chip 0x31 file=/mnt/zcd-boot/zcd-tone-low.wav
+playback result rc=0
+DAC_DPC=0x8002B000
+OM_DACA=0xCCE08014
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     20 (range 0->63)
+1	INT	1	Headphone Playback Volume               20 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               On, On
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+note: playback result is ALSA/codec state, not cabin sound
+aux /mnt/zcd-boot/zcd-aux.bin plan-mute  --execute
+aux result rc=0 plan-mute
+codec tinymix -D 0 set Headphone Playback Switch 0 0
+codec result rc=0 Headphone Playback Switch 0 0
+Off, Off
+aux /mnt/zcd-boot/zcd-aux.bin plan-vol --vol 20 --execute
+aux result rc=0 plan-vol
+codec tinymix -D 0 set Headphone Playback Switch 1 1
+codec result rc=0 Headphone Playback Switch 1 1
+On, On
+playback factory UI volume 20 chip 0x13 file=/mnt/zcd-boot/zcd-tone-low.wav
+playback result rc=0
+DAC_DPC=0x8002B000
+OM_DACA=0xCCE08014
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     20 (range 0->63)
+1	INT	1	Headphone Playback Volume               20 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               On, On
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+note: playback result is ALSA/codec state, not cabin sound
+cabin sound: software cannot observe the speakers
+audio test complete
+restore mute start
+aux /mnt/zcd-boot/zcd-aux.bin plan-mute  --execute
+aux result rc=0 plan-mute
+codec restore Headphone Playback Switch 0 0
+codec restore Headphone Playback Volume 0
+DAC_DPC=0x8002B000
+OM_DACA=0xC0E08000
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     20 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+restore mute done

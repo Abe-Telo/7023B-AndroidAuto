@@ -2,7 +2,7 @@
 
 This folder is the Linux/Buildroot work for the 7023B radio, board `ZCD7106-6925C-V2.0`, Allwinner F1C100s/F1C200s.
 
-Current handover documents are in `../handover/`. The 2026-12-22 post-install card read is in `logs/0081-ext/ANALYSIS.md`. That boot ran the 0081 kernel. Journal recovery truncated the p2 runner, so the extended observe list did not run. The later journal-safe repair installed diagnostic revision `ZCD7106-20261222-0081R1`. The 1:19 PM ET return of that boot is in `logs/0081r1/ANALYSIS.md`. 0081R1 is the known-working diagnostic baseline. Revision 0082 is installed on the card and has not been booted. It runs the approved factory AuxDevice and codec sequence, restores mute, identifies FM registers, removes diagnostic countdowns, and keeps the boot DTB at 400 kHz / 1-bit. The 1 MHz DTB is prepared and not selected.
+Current handover documents are in `../handover/`. The 2026-12-22 post-install card read is in `logs/0081-ext/ANALYSIS.md`. That boot ran the 0081 kernel. Journal recovery truncated the p2 runner, so the extended observe list did not run. The later journal-safe repair installed diagnostic revision `ZCD7106-20261222-0081R1`. The 1:19 PM ET return of that boot is in `logs/0081r1/ANALYSIS.md`. 0081R1 is the known-working diagnostic baseline. The 2:29 PM ET return of the 0082 boot is in `logs/0082/ANALYSIS.md`. 0082 completed `DIAG DONE` at 208 s. AuxDevice bytes ACKed, both tones played through ALSA, and mute was restored. Cabin sound is not yet recorded. FM register `0x06` read `0x84`.
 
 The earlier SRAM, DRAM, SPI, and glass notes stay in the parent folder. The SPI backup stays `../backups/spi-original.bin`. Do not write that chip from these images.
 

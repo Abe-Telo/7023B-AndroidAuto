@@ -226,7 +226,7 @@ Tone, right-wheel, and the gap before camera ran longer than 5 seconds. DIAG DON
 
 ## Current card
 
-Checked 2026-12-22 2:22 PM ET. Diagnostic revision is `ZCD7106-20261222-0082`. Kernel and boot DTB still match 0081. FAT runner `1BABE0A5FA551BDBF5C53B8EED7B9BDF02F1DBD9BD6C06E15A5E7CCFABA1BF94`. Test list `595EA717513A280E8957826B97AE55E2F29B901975B750BA1E44F456CE45BBAD`. Installed p2 `74DDC3A727267991294B671C8BD583A7BC75FF9A517EBD95802B92ECBF0B5500`. `D:` ejected. Disk 1 is no longer listed. Safe to remove: yes. Radio has not booted 0082. See `PROJECT_STATE.md`.
+Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kernel and boot DTB still match 0081. Diagnostic revision is `ZCD7106-20261222-0082`. FAT runner still `1BABE0A5FA551BDBF5C53B8EED7B9BDF02F1DBD9BD6C06E15A5E7CCFABA1BF94`. Live p2 after the boot `880653085CDB57561F24B2E2F14BAF80A72E82BE2689315B55BF08CE25585934`. Card was not rewritten. Card is not ejected. Safe to remove: no. See `PROJECT_STATE.md`.
 
 ## Offline MCU decode, 22 Dec 2026
 
@@ -318,5 +318,12 @@ Checked 2026-12-22 2:22 PM ET. Diagnostic revision is `ZCD7106-20261222-0082`. K
 
 - Purpose: build, validate, and install diagnostic revision 0082 after Abe approved the factory-derived audio bytes at 2:01 PM ET. Preserve 0081R1. Do not write SPI or MCU. Do not select the 1 MHz DTB.
 - Actual: Factory volume table, init order, mute bytes, and this radio's mixer names were rechecked. Host proto, flow, timeout, and host-tests passed. Pre-install p2 hash `D6718C89D47FFF922DC8D0827546AAEC2601C4140F41BCEE910214A4AD8939C0`. Installed p2 hash `74DDC3A727267991294B671C8BD583A7BC75FF9A517EBD95802B92ECBF0B5500`. FAT runner `1BABE0A5FA551BDBF5C53B8EED7B9BDF02F1DBD9BD6C06E15A5E7CCFABA1BF94`. Boot `zImage` and 400 kHz DTB unchanged. Boot magic `eGON.BT0`. SPI hash unchanged. 0081R1 FAT files preserved. `D:` ejected at 2:22 PM ET. Radio has not booted 0082.
-- Repeat: no for this install. The next physical test is the 0082 radio boot. Do not rerun 0081R1.
+- Repeat: no for this install. Do not rerun 0081R1.
 - Evidence: `f1c200s-linux-zcd/output/install-0082.log`, `p2-0082.ext4`, `p2-0082-pre.ext4`, `0081r1-fat-preserve/`.
+
+### BOOT-0082-20261222
+
+- Purpose: run the installed 0082 diagnostic once. Controlled cabin playback, FM identify reads, startup and SD observe. Listen-only UART. No SPI or MCU writes.
+- Actual: Card returned 2:27 PM ET. 0082 executed. All 10 steps `STEP OK`. `DIAG DONE` at 208 s. AuxDevice bytes ACKed. Both tones played through ALSA. Codec path was on during playback and muted afterward. FM register `0x06` read `0x84` and `0x07` read `0x30`, matching QN8035 defaults. UART2 1063 bytes, 0 `55 AA`, 234 `e3 66`. Timed busybox read was 0 s and is not SD throughput. Cabin sound is not yet recorded.
+- Repeat: no, unless a new fact changes the test. Do not rerun 0082 only to collect cabin sound if Abe can report what he heard.
+- Evidence: `f1c200s-linux-zcd/output/card-read/extract-0082-return/ANALYSIS.md`.

@@ -1,0 +1,987 @@
+--- diag start rev=ZCD7106-20261222-0082 105s Thu Jan  1 01:01:45 CET 1970 ---
+cmdline: console=ttyS0,115200 console=tty0 panic=30 rootwait root=/dev/mmcblk0p2 rw rootfstype=ext4 musb_hdrc.use_dma=0 snd_soc_core.prealloc_buffer_size_kbytes=64 cma=28M init=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0/usr/lib/ostree/ostree-prepare-root ostree=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0 musb_hdrc.use_dma=0 consoleblank=0
+preserved /var/log/board-probe.log 74109
+preserved /var/log/uart2-raw.bin 7956
+fat boot already mounted
+gpio:
+PA_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+audio observe read-only:
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+DAC_DPC=0x00000000
+OM_DACA=0x00000000
+note: mixer values are codec configuration, not cabin electrical audio
+zcd-aux dry-run slave=0x44 write=0x88
+factory defaults: src=0x49 vol=20 chip=0x13 bal=15 fad=15
+low test vol=5 chip=0x31
+plan-mute:
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+plan-factory:
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x13
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+plan-low:
+  mute then factory init with vol chip 0x31
+dry-run: no I2C bytes sent
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+bt observe:
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+bluetooth sys:
+no bluetooth class
+fat boot already mounted
+test file /mnt/zcd-boot/zcd-tests.conf
+loaded tests:
+countdown 0
+step wait Baseline idle capture
+step usb Observe USB devices
+step uart Scan UART captures
+step mcu Scan MCU frames
+step audio Controlled cabin playback
+step fm Identify FM tuner registers
+step mmc Read SD clock and throughput
+step mem Read memory
+step bt Observe Bluetooth
+step report Write diagnostic report
+countdown 0
+STEP wait Baseline idle capture
+MARK 125 phase Baseline idle capture
+COUNT Baseline idle capture 0
+MARK 127 phase done Baseline idle capture
+STEP usb Observe USB devices
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+MARK 129 phase Observe USB devices
+COUNT Observe USB devices 0
+MARK 130 phase done Observe USB devices
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+STEP uart Scan UART captures
+uart/mcu observe listen-only:
+file /var/log/ZCD7106-20261222-0082/uart2-raw.bin
+bytes 237
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 52
+file /var/log/ZCD7106-20261222-0082/uart0-raw.bin
+bytes 2
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+MARK 144 phase Scan UART captures
+COUNT Scan UART captures 0
+MARK 145 phase done Scan UART captures
+file /var/log/ZCD7106-20261222-0082/uart2-raw.bin
+bytes 297
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 66
+file /var/log/ZCD7106-20261222-0082/uart0-raw.bin
+bytes 2
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+STEP mcu Scan MCU frames
+uart/mcu observe listen-only:
+file /var/log/ZCD7106-20261222-0082/uart2-raw.bin
+bytes 327
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 71
+file /var/log/ZCD7106-20261222-0082/uart0-raw.bin
+bytes 2
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+MARK 151 phase Scan MCU frames
+COUNT Scan MCU frames 0
+MARK 152 phase done Scan MCU frames
+file /var/log/ZCD7106-20261222-0082/uart2-raw.bin
+bytes 385
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 83
+file /var/log/ZCD7106-20261222-0082/uart0-raw.bin
+bytes 2
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+STEP audio Controlled cabin playback
+audio observe read-only:
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+DAC_DPC=0x00000000
+OM_DACA=0x00000000
+note: mixer values are codec configuration, not cabin electrical audio
+zcd-aux dry-run slave=0x44 write=0x88
+factory defaults: src=0x49 vol=20 chip=0x13 bal=15 fad=15
+low test vol=5 chip=0x31
+plan-mute:
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+plan-factory:
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x13
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+plan-low:
+  mute then factory init with vol chip 0x31
+dry-run: no I2C bytes sent
+audio playback controlled:
+audio test start ZCD7106-20261222-0082
+aux /mnt/zcd-boot/zcd-aux.bin plan-mute  --execute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+aux result rc=0 plan-mute
+codec tinymix -D 0 set Headphone Playback Switch 0 0
+codec result rc=0 Headphone Playback Switch 0 0
+Off, Off
+codec tinymix -D 0 set Headphone Playback Volume 0
+codec result rc=0 Headphone Playback Volume 0
+0 (range 0->63)
+codec tinymix -D 0 set Headphone Source Playback Route DAC
+codec result rc=0 Headphone Source Playback Route DAC
+> DAC, Mixer, , > DAC, Mixer, 
+codec tinymix -D 0 set DAC Playback Volume 20
+codec result rc=0 DAC Playback Volume 20
+20 (range 0->63)
+codec tinymix -D 0 set Headphone Playback Volume 20
+codec result rc=0 Headphone Playback Volume 20
+20 (range 0->63)
+aux /mnt/zcd-boot/zcd-aux.bin plan-vol --vol 5 --execute
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x31
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x31
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+aux result rc=0 plan-vol
+codec tinymix -D 0 set Headphone Playback Switch 1 1
+codec result rc=0 Headphone Playback Switch 1 1
+On, On
+playback low tone UI volume 5 chip 0x31 file=/mnt/zcd-boot/zcd-tone-low.wav
+playing '/mnt/zcd-boot/zcd-tone-low.wav': 2 ch, 48000 hz, 16 bit
+playback result rc=0
+DAC_DPC=0x8002B000
+OM_DACA=0xCCE08014
+note: playback result is ALSA/codec state, not cabin sound
+aux /mnt/zcd-boot/zcd-aux.bin plan-mute  --execute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+aux result rc=0 plan-mute
+codec tinymix -D 0 set Headphone Playback Switch 0 0
+codec result rc=0 Headphone Playback Switch 0 0
+Off, Off
+aux /mnt/zcd-boot/zcd-aux.bin plan-vol --vol 20 --execute
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x13
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x13
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+aux result rc=0 plan-vol
+codec tinymix -D 0 set Headphone Playback Switch 1 1
+codec result rc=0 Headphone Playback Switch 1 1
+On, On
+playback factory UI volume 20 chip 0x13 file=/mnt/zcd-boot/zcd-tone-low.wav
+playing '/mnt/zcd-boot/zcd-tone-low.wav': 2 ch, 48000 hz, 16 bit
+playback result rc=0
+DAC_DPC=0x8002B000
+OM_DACA=0xCCE08014
+note: playback result is ALSA/codec state, not cabin sound
+cabin sound: software cannot observe the speakers
+audio test complete
+restore mute start
+aux /mnt/zcd-boot/zcd-aux.bin plan-mute  --execute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+aux result rc=0 plan-mute
+codec restore Headphone Playback Switch 0 0
+codec restore Headphone Playback Volume 0
+DAC_DPC=0x8002B000
+OM_DACA=0xC0E08000
+restore mute done
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+audio restore mute requested
+note: ALSA success is not cabin sound
+MARK 175 phase Controlled cabin playback
+COUNT Controlled cabin playback 0
+MARK 177 phase done Controlled cabin playback
+audio observe read-only:
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     20 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+DAC_DPC=0x8002B000
+OM_DACA=0xC0E08000
+note: mixer values are codec configuration, not cabin electrical audio
+zcd-aux dry-run slave=0x44 write=0x88
+factory defaults: src=0x49 vol=20 chip=0x13 bal=15 fad=15
+low test vol=5 chip=0x31
+plan-mute:
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+plan-factory:
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x13
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+plan-low:
+  mute then factory init with vol chip 0x31
+dry-run: no I2C bytes sent
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+audio restore mute requested
+STEP fm Identify FM tuner registers
+fm observe read-only:
+     0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
+00:          -- -- -- -- -- -- -- -- -- -- -- -- -- 
+10: 10 -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+20: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+30: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+40: -- -- -- -- 44 -- -- -- -- -- -- -- -- -- -- -- 
+50: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+60: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+70: -- -- -- -- -- -- -- --                         
+i2c-0
+zcd-fm-plan slave=0x10
+factory write helper sends register then value
+factory read helper writes register then reads
+candidate registers: 0x00 0x01 0x06 0x07 0x14 0x1b
+do not use RDA5807 sequential writes from 0x02
+dry-run: no I2C bytes sent
+fm identify slave=0x10
+i2cget -y 0 0x10 0x00
+0x21
+i2cget -y 0 0x10 0x06
+0x84
+i2cget -y 0 0x10 0x07
+0x30
+i2cget -y 0 0x10 0x0a
+0x7a
+i2cget -y 0 0x10 0x14
+0x47
+i2cget -y 0 0x10 0x1b
+0x70
+note: register values identify the tuner class. They are not a chip photo.
+MARK 180 phase Identify FM tuner registers
+COUNT Identify FM tuner registers 0
+MARK 182 phase done Identify FM tuner registers
+fm observe read-only:
+     0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
+00:          -- -- -- -- -- -- -- -- -- -- -- -- -- 
+10: 10 -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+20: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+30: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+40: -- -- -- -- 44 -- -- -- -- -- -- -- -- -- -- -- 
+50: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+60: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+70: -- -- -- -- -- -- -- --                         
+i2c-0
+zcd-fm-plan slave=0x10
+factory write helper sends register then value
+factory read helper writes register then reads
+candidate registers: 0x00 0x01 0x06 0x07 0x14 0x1b
+do not use RDA5807 sequential writes from 0x02
+dry-run: no I2C bytes sent
+fm identify slave=0x10
+i2cget -y 0 0x10 0x00
+0x21
+i2cget -y 0 0x10 0x06
+0x84
+i2cget -y 0 0x10 0x07
+0x30
+i2cget -y 0 0x10 0x0a
+0x7a
+i2cget -y 0 0x10 0x14
+0x47
+i2cget -y 0 0x10 0x1b
+0x70
+note: register values identify the tuner class. They are not a chip photo.
+STEP mmc Read SD clock and throughput
+mmc observe read-only:
+[    0.000000] Kernel command line: console=ttyS0,115200 console=tty0 panic=30 rootwait root=/dev/mmcblk0p2 rw rootfstype=ext4 musb_hdrc.use_dma=0 snd_soc_core.prealloc_buffer_size_kbytes=64 cma=28M init=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0/usr/lib/ostree/ostree-prepare-root ostree=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0 musb_hdrc.use_dma=0 consoleblank=0
+[    0.644244] sunxi-mmc 1c0f000.mmc: initialized, max. request size: 16 KB
+[    0.784662] mmc0: new high speed SDXC card at address aaaa
+[    0.799757] mmcblk0: mmc0:aaaa SD128 119 GiB
+[    1.003156]  mmcblk0: p1 p2 p3 p4 < p5 >
+[    6.829883] EXT4-fs (mmcblk0p2): mounted filesystem 1969ff59-86eb-44c9-9145-96bcc414efc8 r/w with ordered data mode. Quota mode: disabled.
+[   71.318950] EXT4-fs (mmcblk0p2): re-mounted 1969ff59-86eb-44c9-9145-96bcc414efc8.
+[   84.515924] EXT4-fs (mmcblk0p3): recovery complete
+[   84.550927] EXT4-fs (mmcblk0p3): mounted filesystem 7bf902a8-3947-4d4b-b323-fa61aa987fc0 r/w with ordered data mode. Quota mode: disabled.
+mmc0 dt /proc/device-tree/soc/mmc@1c0f000
+mmc0 dt bus-width=1
+mmc0 dt max-frequency=400000
+debugfs absent
+mmc0 ios missing
+mmc0 dt max-frequency is the configured limit, not the measured clock
+mmc throughput read /bin/busybox seconds=0
+MARK 186 phase Read SD clock and throughput
+COUNT Read SD clock and throughput 0
+MARK 188 phase done Read SD clock and throughput
+STEP mem Read memory
+mem observe:
+MemTotal:          55976 kB
+MemFree:           38124 kB
+MemAvailable:      42520 kB
+Buffers:            1788 kB
+Cached:             5072 kB
+SwapCached:            0 kB
+Active:             4908 kB
+Inactive:           2604 kB
+Active(anon):        660 kB
+Inactive(anon):        0 kB
+Active(file):       4248 kB
+Inactive(file):     2604 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+Dirty:                16 kB
+Writeback:             0 kB
+AnonPages:           700 kB
+Mapped:             2556 kB
+Shmem:                 8 kB
+KReclaimable:        492 kB
+Slab:               6264 kB
+SReclaimable:        492 kB
+SUnreclaim:         5772 kB
+KernelStack:         408 kB
+PageTables:          280 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:       27988 kB
+Committed_AS:       2980 kB
+VmallocTotal:     966656 kB
+VmallocUsed:         460 kB
+VmallocChunk:          0 kB
+Percpu:               32 kB
+CmaTotal:          28672 kB
+CmaFree:           20232 kB
+Balloon:               0 kB
+uptime 189
+MARK 189 phase Read memory
+COUNT Read memory 0
+MARK 190 phase done Read memory
+mem observe:
+MemTotal:          55976 kB
+MemFree:           38124 kB
+MemAvailable:      42552 kB
+Buffers:            1820 kB
+Cached:             5072 kB
+SwapCached:            0 kB
+Active:             4900 kB
+Inactive:           2636 kB
+Active(anon):        652 kB
+Inactive(anon):        0 kB
+Active(file):       4248 kB
+Inactive(file):     2636 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+Dirty:                12 kB
+Writeback:             0 kB
+AnonPages:           712 kB
+Mapped:             2564 kB
+Shmem:                 8 kB
+KReclaimable:        492 kB
+Slab:               6264 kB
+SReclaimable:        492 kB
+SUnreclaim:         5772 kB
+KernelStack:         408 kB
+PageTables:          276 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:       27988 kB
+Committed_AS:       2980 kB
+VmallocTotal:     966656 kB
+VmallocUsed:         460 kB
+VmallocChunk:          0 kB
+Percpu:               32 kB
+CmaTotal:          28672 kB
+CmaFree:           20232 kB
+Balloon:               0 kB
+uptime 191
+STEP bt Observe Bluetooth
+bt observe:
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+bluetooth sys:
+no bluetooth class
+MARK 193 phase Observe Bluetooth
+COUNT Observe Bluetooth 0
+MARK 194 phase done Observe Bluetooth
+bt observe:
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+bluetooth sys:
+no bluetooth class
+STEP report Write diagnostic report
+report /var/log/ZCD7106-20261222-0082/diag-report.txt
+ZCD7106 diagnostic report
+revision ZCD7106-20261222-0082
+start 105s Thu Jan  1 01:01:45 CET 1970
+now 196s Thu Jan  1 01:03:16 CET 1970
+uptime 196
+build ZCD7106-20261222-0082
+test file /var/log/ZCD7106-20261222-0082/zcd-tests.loaded
+uart2 bytes 959
+uart0 bytes 2
+step results:
+STEP OK wait
+STEP OK usb
+STEP OK uart
+STEP OK mcu
+STEP OK audio
+STEP OK fm
+STEP OK mmc
+STEP OK mem
+STEP OK bt
+marks:
+MARK 125 phase Baseline idle capture
+MARK 127 phase done Baseline idle capture
+MARK 129 phase Observe USB devices
+MARK 130 phase done Observe USB devices
+MARK 144 phase Scan UART captures
+MARK 145 phase done Scan UART captures
+MARK 151 phase Scan MCU frames
+MARK 152 phase done Scan MCU frames
+MARK 175 phase Controlled cabin playback
+MARK 177 phase done Controlled cabin playback
+MARK 180 phase Identify FM tuner registers
+MARK 182 phase done Identify FM tuner registers
+MARK 186 phase Read SD clock and throughput
+MARK 188 phase done Read SD clock and throughput
+MARK 189 phase Read memory
+MARK 190 phase done Read memory
+MARK 193 phase Observe Bluetooth
+MARK 194 phase done Observe Bluetooth
+usb:
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+mcu uart2:
+file /var/log/ZCD7106-20261222-0082/uart2-raw.bin
+bytes 975
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 214
+mcu uart0:
+file /var/log/ZCD7106-20261222-0082/uart0-raw.bin
+bytes 2
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+mmc observe read-only:
+[    0.000000] Kernel command line: console=ttyS0,115200 console=tty0 panic=30 rootwait root=/dev/mmcblk0p2 rw rootfstype=ext4 musb_hdrc.use_dma=0 snd_soc_core.prealloc_buffer_size_kbytes=64 cma=28M init=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0/usr/lib/ostree/ostree-prepare-root ostree=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0 musb_hdrc.use_dma=0 consoleblank=0
+[    0.644244] sunxi-mmc 1c0f000.mmc: initialized, max. request size: 16 KB
+[    0.784662] mmc0: new high speed SDXC card at address aaaa
+[    0.799757] mmcblk0: mmc0:aaaa SD128 119 GiB
+[    1.003156]  mmcblk0: p1 p2 p3 p4 < p5 >
+[    6.829883] EXT4-fs (mmcblk0p2): mounted filesystem 1969ff59-86eb-44c9-9145-96bcc414efc8 r/w with ordered data mode. Quota mode: disabled.
+[   71.318950] EXT4-fs (mmcblk0p2): re-mounted 1969ff59-86eb-44c9-9145-96bcc414efc8.
+[   84.515924] EXT4-fs (mmcblk0p3): recovery complete
+[   84.550927] EXT4-fs (mmcblk0p3): mounted filesystem 7bf902a8-3947-4d4b-b323-fa61aa987fc0 r/w with ordered data mode. Quota mode: disabled.
+mmc0 dt /proc/device-tree/soc/mmc@1c0f000
+mmc0 dt bus-width=1
+mmc0 dt max-frequency=400000
+debugfs absent
+mmc0 ios missing
+mmc0 dt max-frequency is the configured limit, not the measured clock
+mmc throughput read /bin/busybox seconds=0
+mem observe:
+MemTotal:          55976 kB
+MemFree:           37956 kB
+MemAvailable:      42448 kB
+Buffers:            1868 kB
+Cached:             5084 kB
+SwapCached:            0 kB
+Active:             4952 kB
+Inactive:           2696 kB
+Active(anon):        704 kB
+Inactive(anon):        0 kB
+Active(file):       4248 kB
+Inactive(file):     2696 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+Dirty:                44 kB
+Writeback:             0 kB
+AnonPages:           744 kB
+Mapped:             2572 kB
+Shmem:                 8 kB
+KReclaimable:        500 kB
+Slab:               6272 kB
+SReclaimable:        500 kB
+SUnreclaim:         5772 kB
+KernelStack:         408 kB
+PageTables:          280 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:       27988 kB
+Committed_AS:       2980 kB
+VmallocTotal:     966656 kB
+VmallocUsed:         468 kB
+VmallocChunk:          0 kB
+Percpu:               32 kB
+CmaTotal:          28672 kB
+CmaFree:           20064 kB
+Balloon:               0 kB
+uptime 201
+audio observe read-only:
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     20 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+DAC_DPC=0x0002B000
+OM_DACA=0x00000000
+note: mixer values are codec configuration, not cabin electrical audio
+zcd-aux dry-run slave=0x44 write=0x88
+factory defaults: src=0x49 vol=20 chip=0x13 bal=15 fad=15
+low test vol=5 chip=0x31
+plan-mute:
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+plan-factory:
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x13
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+plan-low:
+  mute then factory init with vol chip 0x31
+dry-run: no I2C bytes sent
+cabin sound: report whether the tones were heard
+DIAG DONE ZCD7106-20261222-0082
+MARK 201 phase Write diagnostic report
+COUNT Write diagnostic report 0
+MARK 203 phase done Write diagnostic report
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+audio restore mute requested
+report /var/log/ZCD7106-20261222-0082/diag-report.txt
+ZCD7106 diagnostic report
+revision ZCD7106-20261222-0082
+start 105s Thu Jan  1 01:01:45 CET 1970
+now 204s Thu Jan  1 01:03:24 CET 1970
+uptime 204
+build ZCD7106-20261222-0082
+test file /var/log/ZCD7106-20261222-0082/zcd-tests.loaded
+uart2 bytes 1063
+uart0 bytes 2
+step results:
+STEP OK wait
+STEP OK usb
+STEP OK uart
+STEP OK mcu
+STEP OK audio
+STEP OK fm
+STEP OK mmc
+STEP OK mem
+STEP OK bt
+STEP OK report
+marks:
+MARK 125 phase Baseline idle capture
+MARK 127 phase done Baseline idle capture
+MARK 129 phase Observe USB devices
+MARK 130 phase done Observe USB devices
+MARK 144 phase Scan UART captures
+MARK 145 phase done Scan UART captures
+MARK 151 phase Scan MCU frames
+MARK 152 phase done Scan MCU frames
+MARK 175 phase Controlled cabin playback
+MARK 177 phase done Controlled cabin playback
+MARK 180 phase Identify FM tuner registers
+MARK 182 phase done Identify FM tuner registers
+MARK 186 phase Read SD clock and throughput
+MARK 188 phase done Read SD clock and throughput
+MARK 189 phase Read memory
+MARK 190 phase done Read memory
+MARK 193 phase Observe Bluetooth
+MARK 194 phase done Observe Bluetooth
+MARK 201 phase Write diagnostic report
+MARK 203 phase done Write diagnostic report
+usb:
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+mcu uart2:
+file /var/log/ZCD7106-20261222-0082/uart2-raw.bin
+bytes 1063
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 234
+mcu uart0:
+file /var/log/ZCD7106-20261222-0082/uart0-raw.bin
+bytes 2
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+mmc observe read-only:
+[    0.000000] Kernel command line: console=ttyS0,115200 console=tty0 panic=30 rootwait root=/dev/mmcblk0p2 rw rootfstype=ext4 musb_hdrc.use_dma=0 snd_soc_core.prealloc_buffer_size_kbytes=64 cma=28M init=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0/usr/lib/ostree/ostree-prepare-root ostree=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0 musb_hdrc.use_dma=0 consoleblank=0
+[    0.644244] sunxi-mmc 1c0f000.mmc: initialized, max. request size: 16 KB
+[    0.784662] mmc0: new high speed SDXC card at address aaaa
+[    0.799757] mmcblk0: mmc0:aaaa SD128 119 GiB
+[    1.003156]  mmcblk0: p1 p2 p3 p4 < p5 >
+[    6.829883] EXT4-fs (mmcblk0p2): mounted filesystem 1969ff59-86eb-44c9-9145-96bcc414efc8 r/w with ordered data mode. Quota mode: disabled.
+[   71.318950] EXT4-fs (mmcblk0p2): re-mounted 1969ff59-86eb-44c9-9145-96bcc414efc8.
+[   84.515924] EXT4-fs (mmcblk0p3): recovery complete
+[   84.550927] EXT4-fs (mmcblk0p3): mounted filesystem 7bf902a8-3947-4d4b-b323-fa61aa987fc0 r/w with ordered data mode. Quota mode: disabled.
+mmc0 dt /proc/device-tree/soc/mmc@1c0f000
+mmc0 dt bus-width=1
+mmc0 dt max-frequency=400000
+debugfs absent
+mmc0 ios missing
+mmc0 dt max-frequency is the configured limit, not the measured clock
+mmc throughput read /bin/busybox seconds=0
+mem observe:
+MemTotal:          55976 kB
+MemFree:           37956 kB
+MemAvailable:      42492 kB
+Buffers:            1908 kB
+Cached:             5088 kB
+SwapCached:            0 kB
+Active:             4780 kB
+Inactive:           2740 kB
+Active(anon):        532 kB
+Inactive(anon):        0 kB
+Active(file):       4248 kB
+Inactive(file):     2740 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+Dirty:                20 kB
+Writeback:             0 kB
+AnonPages:           564 kB
+Mapped:             2120 kB
+Shmem:                 8 kB
+KReclaimable:        504 kB
+Slab:               6276 kB
+SReclaimable:        504 kB
+SUnreclaim:         5772 kB
+KernelStack:         384 kB
+PageTables:          208 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:       27988 kB
+Committed_AS:       2036 kB
+VmallocTotal:     966656 kB
+VmallocUsed:         420 kB
+VmallocChunk:          0 kB
+Percpu:               32 kB
+CmaTotal:          28672 kB
+CmaFree:           20064 kB
+Balloon:               0 kB
+uptime 208
+audio observe read-only:
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     20 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+DAC_DPC=0x0002B000
+OM_DACA=0x00000000
+note: mixer values are codec configuration, not cabin electrical audio
+zcd-aux dry-run slave=0x44 write=0x88
+factory defaults: src=0x49 vol=20 chip=0x13 bal=15 fad=15
+low test vol=5 chip=0x31
+plan-mute:
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+plan-factory:
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x13
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+plan-low:
+  mute then factory init with vol chip 0x31
+dry-run: no I2C bytes sent
+cabin sound: report whether the tones were heard
+DIAG DONE ZCD7106-20261222-0082
+--- 210s Thu Jan  1 01:03:30 CET 1970: DIAG DONE ZCD7106-20261222-0082 ---

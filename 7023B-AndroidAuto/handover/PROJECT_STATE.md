@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-22 2:22 PM ET.
+Current subsystem state, verified 2026-12-22 2:29 PM ET.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -10,14 +10,14 @@ A register write or a successful function return is not enough to mark a cabin o
 
 | Item | State |
 |---|---|
-| Image on the SD card | Kernel and boot DTB remain `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`, boot DTB `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE` still 400 kHz / 1-bit. Diagnostic revision `ZCD7106-20261222-0082`. Installed p2 `74DDC3A727267991294B671C8BD583A7BC75FF9A517EBD95802B92ECBF0B5500`. FAT runner `1BABE0A5FA551BDBF5C53B8EED7B9BDF02F1DBD9BD6C06E15A5E7CCFABA1BF94`. Test list `595EA717513A280E8957826B97AE55E2F29B901975B750BA1E44F456CE45BBAD`. 1 MHz DTB is on FAT as `suniv-f1c200s-lctech-pi-1mhz.dtb` hash `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE` and is not the boot DTB. 0081R1 FAT copies are preserved in `f1c200s-linux-zcd/output/card-read/0081r1-fat-preserve/`. Pre-install p2 dump `p2-0082-pre.ext4` hash `D6718C89D47FFF922DC8D0827546AAEC2601C4140F41BCEE910214A4AD8939C0`. |
-| Card location | Windows ejected `D:` at 2:22 PM ET. Disk 1 is no longer listed. The card may still be in the reader until Abe removes it. Not in the radio. |
-| Card safe to remove | Yes. `D:` was ejected after the 0082 install hashes matched. |
-| Latest completed physical test | 0081R1 observe boot, read 1:19 PM ET. 0082 is installed and has not been booted in the radio. |
-| Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0081r1-return/`. Return dumps `p2-0081r1-return.ext4` and `p3-0081r1-return.ext4`. Morning repair dumps and original 0081 extract remain. |
+| Image on the SD card | Kernel and boot DTB remain `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`, boot DTB `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE` still 400 kHz / 1-bit. Diagnostic revision `ZCD7106-20261222-0082`. Live p2 after this boot `880653085CDB57561F24B2E2F14BAF80A72E82BE2689315B55BF08CE25585934`. FAT runner `1BABE0A5FA551BDBF5C53B8EED7B9BDF02F1DBD9BD6C06E15A5E7CCFABA1BF94`. Test list `595EA717513A280E8957826B97AE55E2F29B901975B750BA1E44F456CE45BBAD`. 1 MHz DTB is on FAT and is not the boot DTB. |
+| Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted, FAT. Not in the radio. Not ejected. |
+| Card safe to remove | No. Eject `D:` in Windows first. |
+| Latest completed physical test | 0082 diagnostic boot, read 2:29 PM ET. All 10 steps `STEP OK`. `DIAG DONE` at 208 s. Cabin sound is not yet recorded. |
+| Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0082-return/`. Return dumps `p2-0082-return.ext4` and `p3-0082-return.ext4`. 0081R1 dumps remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | Install log recorded `eGON.BT0` before and after the 0082 p2 write. FAT `zImage` and boot DTB hashes were unchanged at install. Disk 1 was no longer listed at 2:22 PM ET, so the card was not re-read after eject. |
-| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked 2:22 PM ET. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read 2:28 PM ET. FAT `zImage` and boot DTB hashes unchanged. |
+| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked 2:27 PM ET. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -106,11 +106,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Audio codec and amplifier
 
 - Status: PARTIAL
-- Latest measurement: 0074 tone powered the SoC headphone path, `OM_DACA=0xCCE0803A`, and the cabin stayed silent. 0081 `tinyplay` ran into a disabled headphone path: Headphone Playback Volume 0, Headphone Playback Switch Off, mixer DAC switches Off, `OM_DACA=0x00000000`. Abe heard no tone. 0081 audio is inconclusive. 0081R1 read the same mixer state: headphone volume 0, switch Off, `OM_DACA=0`. That observe is codec configuration, not cabin electrical audio.
-- Evidence: 0073, 0074, 0081 logs; `internal/zcd7106-corrected-audio-diag.md`; `docs/audio.md` is the Lctech board, not this radio
-- Build: 0074, 0081
+- Latest measurement: 0082 ACKed every AuxDevice byte at `0x44`, played both tones through ALSA, powered the codec (`OM_DACA=0xCCE08014`, headphone volume 20, switch On), and restored mute. Cabin sound is not yet recorded. 0074 powered the codec and the cabin stayed silent. 0081 left the headphone path off and Abe heard no tone.
+- Evidence: `extract-0082-return/r82/audio-commands.log`, `extract-0082-return/r82/board-probe.log`, 0074 and 0081 logs
+- Build: 0082
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. Linux never initializes that processor. An uninitialized PT2313/TDA7313-class processor can leave cabin speakers muted or attenuated even if the codec path is on. 0074 powered the codec and the cabin stayed silent. 0081 and 0081R1 left the headphone path off, so those runs do not retest the cabin.
-- Next: Abe approved the factory-derived volatile audio bytes at 2:01 PM ET after verification. 0082 starts muted, initializes AuxDevice and the codec, plays a 1 s low-amplitude tone at UI volume 5, then a second controlled tone at factory UI volume 20, and restores mute on completion, failure, or timeout. Codec levels stay at 20/20. Cabin sound is Abe's observation. ALSA success is not that result. The radio has not yet run 0082.
+- Next: 0082 ran the approved sequence. Every AuxDevice byte ACKed at `0x44`. Both `tinyplay` calls returned 0. During playback the codec was on: DAC 20, headphone volume 20, switch On, `OM_DACA=0xCCE08014`. Mute was restored. Cabin sound is still Abe's observation. Do not treat ALSA success as cabin sound. Do not raise volume until that observation is recorded.
 
 ### Bluetooth
 
@@ -133,11 +133,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### FM radio
 
 - Status: PARTIAL. Linux observe ran. No FM driver.
-- Latest measurement: 0081R1 `i2cdetect -y 0` saw slaves `0x10` and `0x44`. 0071 saw only `0x10`. Extracted `fm.drv` opens `b:\BUS\TWI0` and uses 7-bit slave `0x10`. Write helper `0x358` sends a register number then a value. Read helper `0x3d8` writes the register number then reads. Init writes 8-bit registers including `0x14`, `0x15`/`0x16`/`0x17`, `0x19`, `0x1B`, `0x1D`, `0x2C`, `0x34`/`0x35`/`0x36`, `0x41`, `0x43`, and `0x4C`. That is random register access. RDA5807 sequential mode at `0x10` writes from register `0x02` and reads from `0x0A`. Address `0x10` is shared by RDA5807 and QN8035. The factory driver matches the QN8035-style register map, not the RDA5807 sequential protocol. Chip marks unread. `0x44` is the AuxDevice slave, not the FM tuner.
-- Evidence: home screen, extracted `fm.drv`, 0071 scan, `extract-0081r1-return/r1/board-probe.log`
-- Build: 0081R1 observe
+- Latest measurement: 0082 `i2cdetect -y 0` saw slaves `0x10` and `0x44`. Identify reads at `0x10`: `0x00=0x21`, `0x06=0x84`, `0x07=0x30`, `0x0A=0x7A`, `0x14=0x47`, `0x1B=0x70`. QN8035 datasheet CID2 register `0x06` default is `0x84` and channel register `0x07` default is `0x30`. Those two reads match QN8035. Chip mark unread. No tuner configuration was written. `0x44` is the AuxDevice slave, not the FM tuner.
+- Evidence: extracted `fm.drv`, `extract-0082-return/r82/board-probe.log`, QN8035 datasheet Rev 0.08
+- Build: 0082 identify
 - Blocker: Tuner chip is unphotographed. Linux has no FM driver for this radio.
-- Next: 0082 reads factory registers `0x00 0x06 0x07 0x0A 0x14 0x1B` at slave `0x10` and does not write tuner configuration. QN8035 remains a candidate, not a confirmed chip. A Linux tuner driver waits until those reads return and the chip is verified.
+- Next: Treat QN8035 as the working tuner identity from the CID2 read, still unconfirmed by a chip photo. A Linux tuner driver can be prepared from the factory register map. Do not write tuner configuration until that driver is reviewed.
 
 ### Reverse detection
 
@@ -169,11 +169,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Linux performance and startup time
 
 - Status: PARTIAL
-- Latest measurement: 0081R1 kernel start 0.00 s. sunxi-mmc init 0.64 s. SDXC card 0.78 s. Partitions 1.00 s. p2 mounted 6.83 s. ostree-prepare-root 6.99 s. p2 remount 114.31 s. p3 recovery complete 121.52 s and mounted 121.55 s. `LABEL=LEHU-MAPS` lookup fail 140.99 s. Launcher start 154 s. Runner `STARTED` 160 s. First test mark 181 s. Report done 319 s. `DIAG DONE` 326 s. crng 333.8 s. Original 0081 mounted p2 at 6.8 s. The failed post-install boot mounted p2 at 65.7 s. 0081 DIAG DONE was 555 s. SD remains 400 kHz, 1-bit.
-- Evidence: `extract-0081r1-return/`, 0074, 0075, 0081 logs
-- Build: 0074–0081, diagnostic revision 0081R1
-- Blocker: Slow SD clock and full LEHU boot time. The largest pre-test cost is 7–114 s of userspace, OSTree, and init on 400 kHz / 1-bit SD. p3 journal recovery took about 7.2 s. The observe tests themselves ran about 145 s, of which about 55 s is 11 five-second countdowns plus baud windows.
-- Next: 0082 removes diagnostic countdowns, skips the OSTree factory `/var` copy, and removes the unused `LEHU-MAPS` fstab lookup. Boot remains 400 kHz / 1-bit. The 1 MHz DTB is prepared and not selected. Do not advance to 4 MHz or 12 MHz until 1 MHz has booted. Measure startup and throughput from the 0082 logs. The 30 s startup target is not expected on this 400 kHz boot.
+- Latest measurement: 0082 kernel start 0.00 s. p2 mounted 6.83 s. p2 remount 71.32 s. p3 mounted 84.55 s. No `LEHU-MAPS` lookup. Launcher start 99 s. Runner `STARTED` 105 s. Tests 125–203 s. `DIAG DONE` 208 s. crng 270.8 s. 0081R1 `DIAG DONE` was 326 s. SD remains 400 kHz, 1-bit. Timed `/bin/busybox` read reported 0 s and is not SD throughput.
+- Evidence: `extract-0082-return/`, `extract-0081r1-return/`
+- Build: diagnostic revision 0082
+- Blocker: Slow SD clock. The timed read hit cache. Actual clock `ios` is still unavailable.
+- Next: Keep 400 kHz until a later approved 1 MHz boot. Do not advance to 4 MHz or 12 MHz until 1 MHz has booted. A later throughput measure must read the SD device, not a cached rootfs file.
 
 ### Direct computer communication
 
