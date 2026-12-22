@@ -105,7 +105,7 @@ Factory `cvbs_para` channel 1, `kernel_cvbs_para` `cvbs_enable=1`, `select_tvd_u
 
 ## Passive capture pins
 
-A later original-firmware capture can watch UART0 PE0/PE1, UART2 PE7/PE8, TWI0 PD12/PD0, and PD7–PD11 after photographs confirm the pads. On PD7–PD11 expect LCD activity. I2S clocks would be new evidence. PF4 debug TX is listen-only and shares the volume knob. Motherboard capture stays postponed. The 0081 through 0082 card DTB had node `mmc@1c0f000`, `bus-width = <1>`, and `max-frequency = <400000>`. Installed 0083 selects the 1 MHz / 1-bit boot DTB, hash `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`, `max-frequency = <0xf4240>`. The 400 kHz rollback remains on FAT. 1 MHz has not booted on the radio yet. The 0081R1 boot still printed `mmc0: new high speed SDXC card`; that names the card type. `mmc0 ios` was missing because the 0081 kernel has `CONFIG_DEBUG_FS` off.
+A later original-firmware capture can watch UART0 PE0/PE1, UART2 PE7/PE8, TWI0 PD12/PD0, and PD7–PD11 after photographs confirm the pads. On PD7–PD11 expect LCD activity. I2S clocks would be new evidence. PF4 debug TX is listen-only and shares the volume knob. Motherboard capture stays postponed. The live 0083 boot used p2 OSTree `devicetree-6.18.42`, hash `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`, node `mmc@1c0f000`, `bus-width = <1>`, `max-frequency = <400000>`. FAT also holds the unused 1 MHz DTB `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. OSTree loads the DTB from p2. The 0083 boot printed `mmc0: new high speed SDXC card`; that names the card type. `mmc0 ios` was missing because the 0081 kernel has `CONFIG_DEBUG_FS` off.
 
 ## Source files
 

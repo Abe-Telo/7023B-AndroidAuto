@@ -58,4 +58,4 @@ FM is an independent analog path: QN8035 ALO/ARO, codec FMIN, mixer, HPOUT, AuxD
 
 ## 0083 image
 
-0083 observes analog registers, prints the FM plan, and times a read of `/dev/mmcblk0p2`. It does not replay 0082. The 1 MHz DTB is validated: hash `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`, `bus-width = <1>`, `max-frequency = <0xf4240>`. The 400 kHz rollback hash remains `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. Abe approved the Disk 1 write at 2:52 PM ET. 0083 is installed. The radio has not booted it.
+0083 observes analog registers, prints the FM plan, and times a read of `/dev/mmcblk0p2`. It does not replay 0082. The 1 MHz DTB is validated: hash `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`, `bus-width = <1>`, `max-frequency = <0xf4240>`. The 400 kHz rollback hash remains `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. Abe approved the Disk 1 write at 2:52 PM ET. 0083 booted. The 3:24 PM ET return showed analog observe only. Live SD stayed 400 kHz because OSTree loads the p2 DTB, not the FAT 1 MHz file.

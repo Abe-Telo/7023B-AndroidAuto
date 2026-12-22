@@ -341,3 +341,10 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: Disk 0 and Disk 1 confirmed. Pre-install p2 hash `880653085CDB57561F24B2E2F14BAF80A72E82BE2689315B55BF08CE25585934`. Installed p2 hash `60B86E95B95350CFB5DE2BECC56D3EA3C4106FD23A37FAB759AB0EF9071B42BC`. FAT runner `C409D9616FF8665BB9299F70BCD265135B641EE93C4A866FA070846960475493`. Test list `23C8EB74719C9D35C3717D9B4263FAF602A7E2683E64CBC7C8FD12C13C2C3DBE`. Boot DTB `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. `zImage` unchanged. Boot magic `eGON.BT0` re-read 3:07 PM ET. SPI hash unchanged. 0082 FAT preserved. `D:` ejected at 3:08 PM ET. Radio has not booted 0083.
 - Repeat: no for this install. Do not rerun 0081R1 or 0082. Do not replay 0082 tones.
 - Evidence: `f1c200s-linux-zcd/output/install-0083.log`, `p2-0083.ext4`, `p2-0083-pre.ext4`, `0082-fat-preserve-pre-0083/`.
+
+### BOOT-0083-20261222
+
+- Purpose: run the installed 0083 diagnostic once. Analog observe, FM identify and factory plan, SD device throughput, 1 MHz boot. Listen-only UART. No SPI or MCU writes. Do not replay 0082 tones.
+- Actual: Card returned 3:22 PM ET. 0083 executed. All 10 steps `STEP OK`. `DONE` at 321 s. Live device tree `max-frequency=400000`. p2 OSTree DTB still `E385CBD3…`. FAT 1 MHz DTB unused. Timed `/dev/mmcblk0p2` reads about 47 KB/s. Codec stayed off. FM CID2 `0x84` repeated. UART2 2792 bytes, 0 `55 AA`, 0 `e3 66`. OnePlus 12 enumerated. Android Auto was not tested. Cabin sound was not retested.
+- Repeat: no. Do not rerun 0083. Do not replay 0082 tones.
+- Evidence: `f1c200s-linux-zcd/output/card-read/extract-0083-return/ANALYSIS.md`.
