@@ -116,11 +116,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Bluetooth
 
 - Status: PARTIAL
-- Latest measurement: Factory name CAR-KIT, PIN 0000. Abe confirmed CAR-KIT Bluetooth was available during SD boot. Bluetooth company id `0x05D6` is JieLi. 0081 and 0081R1 Linux observe saw only USB host `1d6b:0002` and no HCI device. Factory `dsk_bluetooth.c` opens `b:\USER\UART_COM`. Ioctl 9 returns the mode byte written by receive `0x14`. Ioctl 10 returns the 30-byte buffer filled by receive `0x15`. Ioctl 11 uses the second 30-byte buffer filled by receive `0x19`. `key_ic` prints `open bt file` when that same UART handle fails.
+- Latest measurement: Factory name CAR-KIT, PIN 0000. Abe confirmed CAR-KIT Bluetooth was available during SD boot. Bluetooth company id `0x05D6` is JieLi. 0081 and 0081R1 Linux observe saw only USB host `1d6b:0002` and no HCI device. Factory `dsk_bluetooth.c` opens `b:\USER\UART_COM`. Ioctl 9 returns the mode byte written by receive `0x14`. Ioctl 10 returns the 30-byte buffer filled by receive `0x15`. Ioctl 11 uses the second 30-byte buffer filled by receive `0x19`. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. `key_ic` prints `open bt file` when that same UART handle fails.
 - Evidence: Product Info, Abe 0081 report, 0081 logs, extracted `desktop.mod`, `internal/zcd7106-mcu-offline-decode.md`
 - Build: 0081
 - Blocker: Linux has no HCI path. The Bluetooth processor operates independently of Linux HCI. The module is not an ESP32. `aa-stack` stayed skipped.
-- Next: Prioritize factory Bluetooth reverse engineering. Command table: `f1c200s-linux-zcd/docs/zcd7106-bluetooth-command-table.md`. Do not transmit unverified commands. Production source now refuses `bt on`. Factory Bluetooth stays on `UART_COM`.
+- Next: Factory Bluetooth command table now records exact payload-0 frames, the `0x95` name send, the `0x8C` keypad send, and desktop export slots. Meanings other than the name send and keypad send stay UNKNOWN. Do not transmit unverified commands. Production source now refuses `bt on`. Factory Bluetooth stays on `UART_COM`.
 
 ### USB
 

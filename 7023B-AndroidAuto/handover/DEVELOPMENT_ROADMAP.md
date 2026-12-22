@@ -57,7 +57,7 @@ Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command byte
 
 Do not write the card without approval. Do not repeat 0074, 0082, or 0084. Do not raise volume.
 
-Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path.
+Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Other Bluetooth command meanings stay UNKNOWN. Do not transmit them.
 
 Next: Do not rerun 0086. FM reception was established. Cabin sound is UNKNOWN until Abe reports what he heard. MCU `0x83`/`0x84` stay unsent. Production source uses the verified 4 MHz limit. 12 MHz diagnostic throughput passed. Do not rewrite the card until Abe reports the cabin result.
 

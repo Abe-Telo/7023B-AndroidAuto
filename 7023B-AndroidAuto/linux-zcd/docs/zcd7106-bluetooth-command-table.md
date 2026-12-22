@@ -1,12 +1,17 @@
 # Factory Bluetooth command table
 
-Read-only decode, 2026-12-22. No UART bytes were transmitted. Factory Bluetooth is the CAR-KIT module on `UART_COM`. It is not an ESP32 and not a Linux HCI controller.
+Read-only decode, 2026-12-22 evening ET. No UART bytes were transmitted. Factory Bluetooth is the CAR-KIT module on `UART_COM`. It is not an ESP32 and not a Linux HCI controller.
 
 Sources:
 
-- `firmware/extracted/mod/desktop.mod.sec0.dec`, `dsk_bluetooth.c` string at `0x890c`
-- `uart_com.drv`
-- `MCU_REVERSE_ENGINEERING.md`
+- `wt-drm29-da59/7023B-AndroidAuto/firmware/extracted/mod/desktop.mod.sec0.dec`
+- `wt-drm29-da59/7023B-AndroidAuto/firmware/extracted/apps/app_root.axf.sec0.dec`
+- `wt-drm29-da59/7023B-AndroidAuto/firmware/extracted/apps/lang.bin`
+- `wt-drm29-da59/7023B-AndroidAuto/firmware/extracted/apps/theme.bin`
+- `f1c200s-linux-zcd/output/mcu-re/uart_com/uart_com.drv`
+- `app_config.fex`
+
+Desktop Bluetooth wrappers are exported at `desktop.mod` slots `0x67c` through `0x70c`. `app_root` `app_bt.c` and `app_root_scene.c` call those slots.
 
 ## Link
 
@@ -16,65 +21,102 @@ Sources:
 | Open failure string | `open bt file handle failed!` | VERIFIED. `0x8940` |
 | Frame | `55 AA \| length \| command \| payload \| checksum` | VERIFIED from `uart_com.drv` |
 | Checksum | two's complement of the sum from `length` through payload | VERIFIED from `uart_com.drv` |
-| Default baud when open argument is 0 | 115200 | VERIFIED. `uart_com` literal `0xE2800E20` |
-| UART index | UART0, UART1, or UART2 from `MOpen` port argument | PARTIAL. Userspace does not pass the index. Factory open constant unrecovered. |
+| `MOpen` | `0xE2800F24`. `r2` port: 0=`b:\BUS\UART0`, 1=`b:\BUS\UART1`, 2=`b:\BUS\UART2`. `r3` baud. | VERIFIED |
+| Default baud when `r3` is 0 | 115200 | VERIFIED. literal `0xE2800E20` |
+| UART index used at factory open | unrecovered | Userspace opens pass name and mode only. |
 | Pins | UART0 PE0/PE1; UART2 PE7/PE8 | VERIFIED as SoC pinmux. Which UART `UART_COM` opens is unrecovered. |
 | Linux HCI | none | VERIFIED. 0081 observe saw no HCI device. |
-| Name / PIN | CAR-KIT, PIN 0000 | VERIFIED. Product Info. Pairing command bytes unrecovered. |
+| Name / PIN | `bt_name=CAR-KIT`, `bt_pw=0000` | VERIFIED. `app_config.fex`, Product Info strings, and `app_root` fallbacks. |
 
-## Receive path used by `dsk_bluetooth.c`
+## Initialization sequence recovered so far
 
-| Ioctl | Site | What the driver returns | Confidence |
+1. `app_root_scene.c` reads `product_para` / `bt_name`. On failure it uses the literal `CAR-KIT`.
+2. It sends host `0x95` with that name string. Desktop slot `0x6d0`, wrapper `0x8bfc`.
+3. It reads the mode byte with ioctl 9.
+4. A second path reads `bt_para` / `bt_name` and sends host `0x95` again.
+5. A later config path at `0x8fd64` reads `bt_pw` and falls back to `0000`. That window stores the PIN locally. The UART command that applies the PIN is unrecovered.
+
+Confidence: STRONG for the name send. PIN apply remains UNKNOWN.
+
+## Generic send format
+
+Most Bluetooth host commands use desktop helper `0xD00C`, which opens `UART_COM` and calls ioctl 2.
+
+Ioctl 2, `uart_com` `0xE28019B8`:
+
+- `r2` is the command byte.
+- `r3` is a pointer. If `r3` is 0, the payload byte is 0. Otherwise the driver uses the first payload byte, except for the counted builders below.
+- Commands other than `0x81`, `0x8D`, `0x95`, `0x9B`, `0x9D`, and `0x9F` use the generic builder `0xE2801564`.
+- That builder writes `55 AA 01 | cmd | payload | checksum`.
+
+Special builders:
+
+| Command | Builder | Payload | Confidence |
 |---|---|---|---|
-| 8 | `0x873c` | source byte written by receive `0x14` | STRONG |
-| 9 | `0x87b4` | mode byte written by receive `0x14` | VERIFIED |
-| 10 | `0x8830` | 30-byte buffer filled by receive `0x15` | VERIFIED |
-| 11 | `0x88ac` | second 30-byte buffer filled by receive `0x19` | VERIFIED |
+| `0x8D` | `0xE2801314` | up to 30 bytes from the caller pointer | VERIFIED as counted send |
+| `0x95` | `0xE28013B8` | string length from the caller pointer, max 20 | VERIFIED as counted send |
+| `0x81` | `0xE2801310` | ioctl 2 returns without a send | VERIFIED |
 
-Receive `0x14`: if mode is 3, the driver can send host `0x94`. Confidence STRONG. Meaning of mode 3 is not named.
+## Host commands
 
-Receive `0x1F`: driver string `CMD_BT_MAC_ADDR`. Confidence VERIFIED as a MAC report. Payload layout is six printed bytes.
-
-## Host commands named in earlier `dsk_bluetooth.c` decode
-
-These command bytes are present in the factory Bluetooth path. Exact payloads and meanings are not yet recovered from the send sites. Do not transmit them.
+Computed frames below were not transmitted. Payload-0 frames use length 1 and payload byte `00`.
 
 | Direction | Command | Payload | Frame | Source | Meaning | Confidence |
 |---|---|---|---|---|---|---|
-| host to MCU | `0x85` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG that the byte is used |
-| host to MCU | `0x86` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG |
-| host to MCU | `0x87` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG |
-| host to MCU | `0x88` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG |
-| host to MCU | `0x8A` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG |
-| host to MCU | `0x8B` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG |
-| host to MCU | `0x8C` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG |
-| host to MCU | `0x8D` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG |
-| host to MCU | `0x8F` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG |
-| host to MCU | `0x90` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG |
-| host to MCU | `0x91` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG |
-| host to MCU | `0x92` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG |
-| host to MCU | `0x93` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG |
-| host to MCU | `0x94` | unrecovered | not computed | `uart_com` receive `0x14` path | UNKNOWN | STRONG |
-| host to MCU | `0x95` | unrecovered | not computed | `dsk_bluetooth.c` | UNKNOWN | STRONG |
-| MCU to host | `0x14` | source, mode | n/a | `uart_com` `0xE280082C` | status/mode report | STRONG |
-| MCU to host | `0x15` | up to 30 bytes | n/a | `uart_com` `0xE280089C` | status buffer | STRONG |
-| MCU to host | `0x19` | up to 30 bytes | n/a | `uart_com` `0xE2800AD8` | second status buffer | STRONG |
-| MCU to host | `0x1F` | 6 bytes | n/a | `uart_com` string `CMD_BT_MAC_ADDR` | MAC address | VERIFIED as named |
+| host to MCU | `0x85` | `00` | `55 AA 01 85 00 7A` | desktop `0x8994`, slot `0x688` | UNKNOWN. UI sends it when a local state is 5 or 6. | STRONG that the bytes are used |
+| host to MCU | `0x86` | `00` | `55 AA 01 86 00 79` | desktop `0x89b4`, slot `0x68c` | UNKNOWN. UI sends it when a local state is 4 or 7. | STRONG |
+| host to MCU | `0x87` | `00` | `55 AA 01 87 00 78` | desktop `0x8974`, slot `0x684` | UNKNOWN. UI sends it when a local state is 4 or 7. | STRONG |
+| host to MCU | `0x88` | `00` | `55 AA 01 88 00 77` | desktop `0x8b28` if mode != 5; `0x8b68` if mode == 5 | UNKNOWN. Mode-gated pair. Theme has play/pause art. That mapping is not proven. | STRONG that the bytes are used |
+| host to MCU | `0x8A` | `00` | `55 AA 01 8A 00 75` | desktop `0x8bc8`, slot `0x6c8` | UNKNOWN. UI handler requires local state 4. Theme has hangup art. That mapping is not proven. | STRONG |
+| host to MCU | `0x8B` | `00` | `55 AA 01 8B 00 74` | desktop `0x8ba8`, slot `0x6c4` | UNKNOWN. UI handler requires local state 4. Theme has answer art. That mapping is not proven. | STRONG |
+| host to MCU | `0x8C` | one keypad byte | `55 AA 01 8C 31 42` for ASCII `1` | desktop `0x8a14`, slot `0x694`; keypad handlers `0x164f4` through `0x17108` | Send one keypad character. Handlers store `0`-`9`, `+`, `#`, `*` into buffer `0xd3250`, then send `0x8C`. Mode 7 is required. | STRONG as keypad send. Hands-free DTMF use is PARTIAL. |
+| host to MCU | `0x8D` | caller buffer, max 30 | not a fixed frame | desktop `0x89f4`, slot `0x690`; helper `0x127c0`; list handlers `0x17e18` / `0x17fa4` | Counted string send. List handlers copy a selected item, then send `0x8D`. | STRONG as counted send. Dial-from-list use is PARTIAL. |
+| host to MCU | `0x8F` | `00` | `55 AA 01 8F 00 70` | desktop `0x89d4`, slot `0x698`; helper `0x127c0` | UNKNOWN. Sent when two local flags are 0. | STRONG |
+| host to MCU | `0x90` | `00` | `55 AA 01 90 00 6F` | desktop `0x8a74`, slot `0x6a4` | UNKNOWN. Sent when mode is at least 2. | STRONG |
+| host to MCU | `0x91` | `00` | `55 AA 01 91 00 6E` | desktop `0x8ab4` / `0x8ad4` / `0x8af4` | UNKNOWN. Three wrappers selected by a local byte 0, 1, or 2. Theme has previous/next art. That mapping is not proven. | STRONG |
+| host to MCU | `0x92` | `00` | `55 AA 01 92 00 6D` | desktop `0x8a94`, slot `0x6a8` | UNKNOWN. `app_bt` sends it near a `%02d` timer display. | STRONG |
+| host to MCU | `0x93` | `00` | `55 AA 01 93 00 6C` | desktop `0x8a34` / `0x8a54` | UNKNOWN. Two wrappers. | STRONG |
+| host to MCU | `0x94` | `00` | `55 AA 01 94 00 6B` | `uart_com` receive `0x14` | UNKNOWN. Driver sends this when receive mode is 3. | STRONG |
+| host to MCU | `0x95` | name string | `55 AA 07 95 43 41 52 2D 4B 49 54 79` for `CAR-KIT` | desktop `0x8bfc`, `app_root` `0xbc2c` / `0xbd74` / `0xbdf0` / `0xbe04` | Set Bluetooth name | VERIFIED as the name send |
+| host to MCU | `0x83` | `00` | `55 AA 01 83 00 7C` | `dsk_volume.c` `0xD8FC` | mute or zero candidate | STRONG indication. Behavior not established. Do not transmit. |
+| host to MCU | `0x84` | `00` | `55 AA 01 84 00 7B` | `dsk_volume.c` `0xD8FC` | unmute candidate | STRONG indication. Behavior not established. Do not transmit. |
 
-## Volume and mute
+Sample `0x8C` frames, not transmitted:
 
-`dsk_volume.c` string `bt_volume` is at `0xc138`. Factory `app_config` has `bt_volume=25`. That is a stored setting. The UART command that applies Bluetooth volume is unrecovered.
+| Key | Frame |
+|---|---|
+| `0` | `55 AA 01 8C 30 43` |
+| `1` | `55 AA 01 8C 31 42` |
+| `#` | `55 AA 01 8C 23 50` |
+| `*` | `55 AA 01 8C 2A 49` |
+| `+` | `55 AA 01 8C 2B 48` |
 
-Host `0x83` and `0x84` are volume mute/unmute candidates on the same `UART_COM` link. Behavior is not established. Do not transmit them.
+## Receive path
+
+Receive buffer layout after `55 AA`: `[0]=length`, `[1]=command`, `[2]=payload[0]`. Confidence VERIFIED from the `uart_com` parser.
+
+| Receive | Handler | What the code does | Confidence |
+|---|---|---|---|
+| `0x14` | `0xE280082C` | payload[0] is source, ioctl 8. payload[1] is mode, ioctl 9. If mode is 3, send host `0x94` payload 0. Mode 4 skips clearing the 30-byte buffer. | VERIFIED |
+| `0x15` | `0xE280089C` | copy up to 30 bytes into the first status buffer, ioctl 10 | VERIFIED |
+| `0x19` | `0xE2800AD8` | copy up to 30 payload bytes into the second status buffer, ioctl 11 | VERIFIED |
+| `0x1D` | `0xE2800B68` | copy 6 payload bytes. ioctl 14 later returns 6 bytes. | VERIFIED as a 6-byte report |
+| `0x1F` | `0xE2800BEC` | print six payload bytes. Driver string `CMD_BT_MAC_ADDR`. Store the same six bytes. | VERIFIED as MAC report |
+
+`app_bt` compares the ioctl 9 mode byte with 1, 2, 3, 4, 5, 6, and 7. Factory English strings include `No Connection`, `Connection`, `Play`, `Call In`, `Call Out`, and `Speaking`. Those numeric modes are not yet named.
+
+## Volume, mute, and pairing UI
+
+`lang.bin` has `bt name:`, `bt password:`, `Bluetooth volume`, and `BT volume`. Factory `app_config` has `bt_volume=25`. `init` reads `bt_min` and `bt_max`. Those are stored settings and UI labels. The UART command that applies Bluetooth volume is unrecovered. The UART command that applies the PIN is unrecovered.
+
+Host `0x83` and `0x84` remain unsent.
 
 ## Still UNKNOWN
 
-- Initialization sequence after `UART_COM` open
-- Pairing, connect, and disconnect command payloads
-- A2DP routing and playback control
-- Hands-free call control
-- AVRCP media controls
-- Bluetooth volume and mute command bytes
 - Factory UART index
+- PIN apply command
+- Named meanings for connect, disconnect, A2DP play/pause, AVRCP next/previous, and hands-free answer/hangup
+- Bluetooth volume command
+- Numeric mode names
 
-A later decode pass is still required before any Bluetooth command can be approved for transmit.
+Do not transmit any command from this table until Abe names the exact bytes and those bytes are technically verified.

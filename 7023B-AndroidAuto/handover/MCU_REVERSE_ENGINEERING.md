@@ -102,7 +102,7 @@ Userspace:
 - `UART_COM_CMD_GET_SYS_STATE_P` is printed after callback `+0x704` on global `0xE1F00000`. Both `app_root` `0xB9EC` and `init` `0x8C84` use that callback. `init` stores a word on success. No `STR [Rn,#0x704]` was found in the extracted apps and modules. The function that fills `+0x704` is still unnamed. The ioctl number inside the callback is still unnamed.
 - `init` also uses ioctl 4 when a compared value equals 100. Ioctl 4 copies 4 status bytes. That path is separate from GET_SYS_STATE.
 - `desktop.mod` `dsk_volume.c` helper `0xD00C` uses ioctl 2. Argument 0 sends host `0x83`. The later path sends host `0x84`. Both use payload 0. A later volume helper opens `UART_COM` and uses ioctl 14, which copies 6 bytes.
-- `desktop.mod` `dsk_bluetooth.c` opens `b:\USER\UART_COM`. Open failure prints `open bt file handle failed!`. Ioctl 9 at `0x87AC` returns the mode byte written by receive `0x14`. Ioctl 10 at `0x8828` copies the 30-byte buffer filled by receive `0x15`. Ioctl 11 at `0x88A4` uses the second 30-byte buffer filled by receive `0x19`. It also sends host `0x85`, `0x86`, `0x87`, `0x88`, `0x8A`, `0x8B`, `0x8C`, `0x8D`, `0x8F`, `0x90`, `0x91`, `0x92`, `0x93`, and `0x95`.
+- `desktop.mod` `dsk_bluetooth.c` opens `b:\USER\UART_COM`. Open failure prints `open bt file handle failed!`. Ioctl 9 at `0x87AC` returns the mode byte written by receive `0x14`. Ioctl 10 at `0x8828` copies the 30-byte buffer filled by receive `0x15`. Ioctl 11 at `0x88A4` uses the second 30-byte buffer filled by receive `0x19`. It also sends host `0x85`, `0x86`, `0x87`, `0x88`, `0x8A`, `0x8B`, `0x8C`, `0x8D`, `0x8F`, `0x90`, `0x91`, `0x92`, `0x93`, and `0x95`. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Other Bluetooth meanings stay UNKNOWN. Do not transmit them.
 - Earlier notes said ioctl 8 and 9 read `+0x278` and `+0x27c`. Those offsets came from reading literal-pool words as instructions. Ioctl 8 returns the source byte at `0xE2802F9E`. Ioctl 9 returns the mode byte at `0xE2802F9F`.
 - `key_ic` opens the same `UART_COM` path and prints `open bt file` on failure. Factory firmware treats that handle as the Bluetooth/MCU link.
 - Strings include `UART_COM_CMD_GET_SYS_STATE_P failed`, `app root mcu_ver=0x%x`, and `CMD_BT_MAC_ADDR`.
@@ -268,7 +268,7 @@ An SD extraction utility was not prepared. The factory update path does not dump
 - Front USB-A cannot be used as a PC link.
 - Listen-only rule still forbids sending MCU bytes.
 - Software extraction is still open.
-- Factory Bluetooth is `UART_COM`, not HCI. The chip that runs CAR-KIT is still unidentified.
+- Factory Bluetooth is `UART_COM`, not HCI. The chip that runs CAR-KIT is still unidentified. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Other Bluetooth host commands have recovered payloads and unrecovered meanings. Do not transmit them.
 
 ## Left untouched
 

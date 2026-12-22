@@ -415,6 +415,6 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 ### BASELINE-0086-20261222
 
 - Purpose: record Abe's 5:53 PM ET classification and start the next hardware-integration work without writing the card.
-- Actual: Abe classified 0086 as successfully establishing 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0086 is preserved as a verified hardware baseline. Cabin sound remains UNKNOWN. A RAM-resident finish helper was written and host-validated. It uses `pivot_root`, not `switch_root`. Factory Bluetooth command table started. No UART bytes were transmitted. Live card still holds 0086. `D:` remains mounted.
+- Actual: Abe classified 0086 as successfully establishing 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0086 is preserved as a verified hardware baseline. Cabin sound remains UNKNOWN. A RAM-resident finish helper was written and host-validated. It uses `pivot_root`, not `switch_root`. Factory Bluetooth decode recovered payload-0 frames, desktop export slots, host `0x95` as the name send, and host `0x8C` as the keypad send. No UART bytes were transmitted. Live card still holds 0086. `D:` remains mounted.
 - Repeat: no. Do not deploy the finish helper until Abe approves that write.
 - Evidence: `f1c200s-linux-zcd/docs/zcd7106-0087-safe-reboot.md`, `docs/zcd7106-bluetooth-command-table.md`, `tools/ram/zcd-ram-finish.c`.

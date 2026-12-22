@@ -96,7 +96,7 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 - Listen-only classifier `f1c200s-linux-zcd/tools/uart-listen-decode.py` reports 0 `55 AA` and 0 `AA 55` in saved UART2 captures.
 - Listen-only parser `f1c200s-linux-zcd/tools/mcu/zcd-mcu-parse` rechecked 0081 UART2 at 1:40 AM ET: 0 factory frames, 819 `e3 66` pairs.
 - Userspace `UART_COM` opens pass name and mode only. `MOpen` takes port in `r2` and baud in `r3`. Default baud is 115200. The factory UART index is still unrecovered.
-- Bluetooth ioctl 9 returns the receive `0x14` mode byte. Ioctl 10 and 11 use the 30-byte buffers filled by receive `0x15` and `0x19`.
+- Bluetooth ioctl 9 returns the receive `0x14` mode byte. Ioctl 10 and 11 use the 30-byte buffers filled by receive `0x15` and `0x19`. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Other Bluetooth host payloads are recovered. Their meanings stay UNKNOWN. Do not transmit them.
 - Factory `init` loads `audio.drv`, opens `b:\AUDIO\CTRL`, and uses ioctl `0x2D` `CLOSE_DEV`.
 - Factory playback default is codec interface 1. Ioctl `0x29` is `CHANGE_IF`. Ioctl `0x5C` is `GET_INTERFACE`.
 - PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on. IIS mux 3 on those pins conflicts with the LCD. IIS pin request runs only if CHANGE_IF selects IIS.
@@ -108,7 +108,7 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 
 ## Currently being developed
 
-Nothing is running on the radio. 0086 is the verified hardware baseline. A RAM-resident finish helper is host-validated and not installed. Factory Bluetooth decode is in progress. Cabin sound is still UNKNOWN. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A. Do not require another Android Auto test yet.
+Nothing is running on the radio. 0086 is the verified hardware baseline. A RAM-resident finish helper is host-validated and not installed. Factory Bluetooth payloads are recovered. Meanings other than the `0x95` name send and the `0x8C` keypad send stay UNKNOWN. Cabin sound is still UNKNOWN. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A. Do not require another Android Auto test yet.
 
 ## Outstanding technical problems
 
