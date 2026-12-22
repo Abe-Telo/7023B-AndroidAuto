@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `88b8c58` | Tracks origin. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`, behind origin by 1. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `1faf306` | Tracks origin after the 2:23 AM ET publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |
@@ -58,7 +58,7 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 
 ## Uncommitted work
 
-- Workspace-root handover documents created 2026-12-22: `AGENTS.md`, this file, `PROJECT_STATE.md`, `HARDWARE_MAP.md`, `TEST_HISTORY.md`, `DEVELOPMENT_ROADMAP.md`, `MCU_REVERSE_ENGINEERING.md`. Uncommitted, as Abe required.
+- Workspace-root handover documents live at `C:\Users\School\Documents\Android-auto`. Copies were published to `Abe-Telo/7023B-AndroidAuto` under `7023B-AndroidAuto/handover/` in commit `1faf306`.
 - `f1c200s-linux-zcd` has the live Linux port and 0081 runner sources, mostly uncommitted.
 - `wt-drm29-da59` has untracked SRAM diagnostic scripts, FEL/BT/DRM leftovers, and listen scripts.
 
