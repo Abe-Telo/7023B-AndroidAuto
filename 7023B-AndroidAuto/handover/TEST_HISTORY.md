@@ -226,7 +226,7 @@ Tone, right-wheel, and the gap before camera ran longer than 5 seconds. DIAG DON
 
 ## Current card
 
-Checked 2026-12-22 2:51 AM ET after the 0081R1 repair. Card is in the Realtek reader. `D:` mounted. Kernel and DTB still match 0081. Diagnostic revision is `ZCD7106-20261222-0081R1`. Live p2 hash `0B2E8389301795ED3BEC47556F56C78942F3259D7934157CAFAA899269918E3B`. Test list hash unchanged. p3 hash unchanged. Card is not ejected. Safe to remove: no. See `PROJECT_STATE.md`.
+Checked 2026-12-22 1:19 PM ET after the 0081R1 radio boot. Card is in the Realtek reader. `D:` mounted. Kernel and DTB still match 0081. Diagnostic revision is `ZCD7106-20261222-0081R1`. Live p2 hash `D6718C89D47FFF922DC8D0827546AAEC2601C4140F41BCEE910214A4AD8939C0`. p3 hash `95E6C4DCE0FE2FCF650038A3E1A8DF0AE431B92F0B4BBBB96B812226F649E252`. Launcher survived. Card was not rewritten. Card is not ejected. Safe to remove: no. See `PROJECT_STATE.md`.
 
 ## Offline MCU decode, 22 Dec 2026
 
@@ -290,5 +290,12 @@ Checked 2026-12-22 2:51 AM ET after the 0081R1 repair. Card is in the Realtek re
 
 - Purpose: repair the 0081 deployment failure with a clean ext4 journal, a FAT launcher, and computer-side validation. Preserve the test list and previous results. Do not write SPI or MCU.
 - Actual: Abe approved the repair at 2:30 AM ET. Pre-repair p2 hash `7ADDE53188A6C3224115BB7ABE640F2CA9539E57EF249575C10FAA6F638EB4FC`. Offline repair used `e2fsck`, a real mount, unmount, and a second check. Installed revision `ZCD7106-20261222-0081R1`. Live p2 hash `0B2E8389301795ED3BEC47556F56C78942F3259D7934157CAFAA899269918E3B`. Launcher 1157 bytes, hash `946F82D2BD1AB6B782B1C17D533A5EE8F4FD4FDF7F6AF14D30D281C9039F4391`. FAT runner hash `14AE71D426DA0060DD587A85D0D664F3657E620574759263496691C4F60DD8F6`. Test list hash unchanged `F13191F618B4ABED1F677BF258D8788C09C64708038FF6CFA3F39D9F6C04D717`. p3 hash unchanged `F068A7BA2ECF6EA2FBBDB6F70ED26BD885BD3B3CFF72A09FF05A723A55965D13`. `zImage` and DTB unchanged. Forced journal replay kept the launcher. Host flow, timeout, and isolation tests passed. SPI hash unchanged. No bytes were sent. Radio has not booted 0081R1.
-- Repeat: no for this install. The next radio boot of 0081R1 is a new diagnostic run. Do not rerun 0080 or 0081.
+- Repeat: no for this install. Do not rerun 0080 or 0081.
 - Evidence: `f1c200s-linux-zcd/output/install-0081r1.log`, `p2-0081r1-live.ext4`, `p3-0081r1-live.ext4`, `tools/host-diag-flow.sh`, `tools/host-diag-timeout.sh`.
+
+### RUN-0081R1-20261222
+
+- Purpose: read the card after the 0081R1 radio boot. Preserve results. Do not rewrite the card.
+- Actual: Kernel `#16` and OSTree `d1b98793…` booted. p2 mounted at 6.83 s. Launcher started at 154 s and executed the FAT runner. All 11 observe steps recorded `STEP OK`. `DIAG DONE ZCD7106-20261222-0081R1` at 326 s. Launcher still 1157 bytes and syntax-clean. Original 0081 logs unchanged. UART2 1811 bytes, 0 `55 AA`, 390 `e3 66`. UART0 two zero bytes. USB only root hub `1d6b:0002`. I2C bus 0 saw `0x10` and `0x44`. Headphone path still off, `OM_DACA=0`. `mmc0 ios missing`. No Linux HCI class. SPI hash unchanged. Card was not written. Abe's screen observation was not separately recorded.
+- Repeat: no. Do not rerun 0080, 0081, or 0081R1.
+- Evidence: `f1c200s-linux-zcd/output/card-read/extract-0081r1-return/ANALYSIS.md`, `p2-0081r1-return.ext4`, `p3-0081r1-return.ext4`.

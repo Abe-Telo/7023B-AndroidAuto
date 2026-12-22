@@ -55,7 +55,7 @@ Linux notes in this project already use `ttyS1` as UART0 on PE0/PE1 and `ttyS2` 
 | Audio processor / amp | TM2313 plus TDA7388 or YD7388 | Related ZCD7106 listings. PAM8301 is the Lctech Pi, not this radio. 0081 did not power the headphone path, so that test does not identify the amplifier. |
 | Second knob | PE9/PE10 in the factory script | Those pins never moved in Linux watches. `key_ic` reads `key_ic_para` knob pins. |
 | Reverse | PE11 in the factory script, plus firmware names `reverse_det` and `back_io` | PE11 stayed 0 during reverse steps. No named MCU reverse UART command was found. |
-| FM tuner | TWI0, candidate slave `0x10` | `fm.drv` opens `b:\BUS\TWI0`. 0071 I2C scan saw `0x10`. Chip mark unread. |
+| FM tuner | TWI0, candidate slave `0x10` | `fm.drv` opens `b:\BUS\TWI0`. 0071 I2C scan saw `0x10`. 0081R1 saw `0x10` and `0x44`. Chip marks unread. `0x44` is an address only. |
 | `key_ic` PE0 | Firmware string `set PE0 as input` | PE0 is UART0 RX in `sys_config`. Board use is unconfirmed. |
 | Camera | CVBS / TVD channel 1 | 0080 showed a picture. hsync lock was still reported missing. |
 | Front USB VBUS | Radio sources 5 V | Socket is USB-A host. Voltage not measured. |
@@ -67,7 +67,7 @@ Linux notes in this project already use `ttyS1` as UART0 on PE0/PE1 and `ttyS2` 
 - Linux listen-only captures used 115200 on UART2.
 - Saved UART2 streams are dominated by `e3 66` frames. Factory `55 AA` frames were not present in 0075, 0079, 0080, or 0081 captures. Offline decode on 2026-12-22 found that `e3 66` is not the factory header under invert, bit-reverse, nibble swap, or XOR `0x55`/`0xAA`.
 - Factory `sys_config` enables `uart_para0` used=1 port 0 type 2, and `uart_para2` used=1 port 2 type 2. `uart_com` `MOpen` can open UART0, UART1, or UART2 from the port argument. Userspace does not pass that argument. Default baud is 115200. The factory open constant is still unrecovered.
-- Linux UART2 captures contain `e3 66` and zero `55 AA` or `AA 55` headers. UART0 stayed `00 00` on 0081. The post-install boot did not rewrite those captures. UART2 remains 7956 bytes, 0 `55 AA`, 819 `e3 66`. UART0 remains two zero bytes.
+- Linux UART2 captures contain `e3 66` and zero `55 AA` or `AA 55` headers. UART0 stayed `00 00` on 0081. Original 0081 UART2 remains 7956 bytes, 0 `55 AA`, 819 `e3 66`. 0081R1 wrote a new UART2 capture: 1811 bytes, 0 `55 AA`, 390 `e3 66`. UART0 remains two zero bytes.
 - Factory `iis_para` names IIS_MCLK PD7, IIS_BCLK PD8, IIS_LRCK PD9, IIS_DI PD10, IIS_DO0 PD11, mux 3.
 - Factory `lcd0_para` names `lcdd11`–`lcdd15` as PD7–PD11 mux 2. F1C200S PD7 mux 2 is LCD_D11 and mux 3 is DA_MCLK. The same conflict exists on PD8–PD11. The panel works on original firmware, so LCD mux 2 is the live assignment while the panel is on.
 - Debug UART TX is PF4 mux 3. `debugenable=0`. PF4 is also the volume knob.
@@ -105,7 +105,7 @@ Factory `cvbs_para` channel 1, `kernel_cvbs_para` `cvbs_enable=1`, `select_tvd_u
 
 ## Passive capture pins
 
-A later original-firmware capture can watch UART0 PE0/PE1, UART2 PE7/PE8, TWI0 PD12/PD0, and PD7–PD11 after photographs confirm the pads. On PD7–PD11 expect LCD activity. I2S clocks would be new evidence. PF4 debug TX is listen-only and shares the volume knob. Motherboard capture stays postponed. The 0081 card DTB, still on the card at 2:52 AM ET, has mmc0 `bus-width = <1>` and `max-frequency = <400000>`. The post-install boot still printed `mmc0: new high speed SDXC card`; that names the card type. The 0081R1 repair did not change the DTB.
+A later original-firmware capture can watch UART0 PE0/PE1, UART2 PE7/PE8, TWI0 PD12/PD0, and PD7–PD11 after photographs confirm the pads. On PD7–PD11 expect LCD activity. I2S clocks would be new evidence. PF4 debug TX is listen-only and shares the volume knob. Motherboard capture stays postponed. The 0081 card DTB, still on the card at 1:19 PM ET, has mmc0 `bus-width = <1>` and `max-frequency = <400000>`. The 0081R1 boot still printed `mmc0: new high speed SDXC card`; that names the card type. `mmc0 ios` was missing because debugfs was not mounted.
 
 ## Source files
 

@@ -1,0 +1,146 @@
+ZCD7106 diagnostic report
+revision ZCD7106-20261222-0081R1
+start 160s Thu Jan  1 01:02:40 CET 1970
+now 320s Thu Jan  1 01:05:20 CET 1970
+uptime 320
+build ZCD7106-20261222-0081R1
+test file /var/log/ZCD7106-20261222-0081R1/zcd-tests.loaded
+uart2 bytes 1811
+uart0 bytes 2
+step results:
+STEP OK wait
+STEP OK usb
+STEP OK uart
+STEP OK mcu
+STEP OK baud
+STEP OK audio
+STEP OK fm
+STEP OK mmc
+STEP OK mem
+STEP OK bt
+STEP OK report
+marks:
+MARK 181 phase Baseline idle capture
+MARK 188 phase done Baseline idle capture
+MARK 190 phase Observe USB devices
+MARK 198 phase done Observe USB devices
+MARK 212 phase Scan UART captures
+MARK 219 phase done Scan UART captures
+MARK 225 phase Scan MCU frames
+MARK 232 phase done Scan MCU frames
+MARK 251 phase Listen UART2 at several bauds
+MARK 259 phase done Listen UART2 at several bauds
+MARK 260 phase Read codec mixer
+MARK 267 phase done Read codec mixer
+MARK 270 phase Scan FM I2C bus
+MARK 277 phase done Scan FM I2C bus
+MARK 279 phase Read SD clock
+MARK 287 phase done Read SD clock
+MARK 288 phase Read memory
+MARK 295 phase done Read memory
+MARK 297 phase Observe Bluetooth
+MARK 305 phase done Observe Bluetooth
+MARK 311 phase Write diagnostic report
+MARK 319 phase done Write diagnostic report
+usb:
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 product=MUSB HDRC host driver
+mcu uart2:
+file /var/log/ZCD7106-20261222-0081R1/uart2-raw.bin
+bytes 1811
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 390
+mcu uart0:
+file /var/log/ZCD7106-20261222-0081R1/uart0-raw.bin
+bytes 2
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+mmc observe read-only:
+[    0.000000] Kernel command line: console=ttyS0,115200 console=tty0 panic=30 rootwait root=/dev/mmcblk0p2 rw rootfstype=ext4 musb_hdrc.use_dma=0 snd_soc_core.prealloc_buffer_size_kbytes=64 cma=28M init=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0/usr/lib/ostree/ostree-prepare-root ostree=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0 musb_hdrc.use_dma=0 consoleblank=0
+[    0.644154] sunxi-mmc 1c0f000.mmc: initialized, max. request size: 16 KB
+[    0.784607] mmc0: new high speed SDXC card at address aaaa
+[    0.799613] mmcblk0: mmc0:aaaa SD128 119 GiB
+[    1.003084]  mmcblk0: p1 p2 p3 p4 < p5 >
+[    6.827675] EXT4-fs (mmcblk0p2): mounted filesystem 1969ff59-86eb-44c9-9145-96bcc414efc8 r/w with ordered data mode. Quota mode: disabled.
+[  114.314648] EXT4-fs (mmcblk0p2): re-mounted 1969ff59-86eb-44c9-9145-96bcc414efc8.
+[  121.516047] EXT4-fs (mmcblk0p3): recovery complete
+[  121.551910] EXT4-fs (mmcblk0p3): mounted filesystem 7bf902a8-3947-4d4b-b323-fa61aa987fc0 r/w with ordered data mode. Quota mode: disabled.
+mmc0 ios missing
+mem observe:
+MemTotal:          55976 kB
+MemFree:           38556 kB
+MemAvailable:      42688 kB
+Buffers:            2084 kB
+Cached:             4504 kB
+SwapCached:            0 kB
+Active:             4284 kB
+Inactive:           2784 kB
+Active(anon):        488 kB
+Inactive(anon):        0 kB
+Active(file):       3796 kB
+Inactive(file):     2784 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+Dirty:                16 kB
+Writeback:             0 kB
+AnonPages:           548 kB
+Mapped:             1960 kB
+Shmem:                 8 kB
+KReclaimable:        508 kB
+Slab:               6328 kB
+SReclaimable:        508 kB
+SUnreclaim:         5820 kB
+KernelStack:         360 kB
+PageTables:          208 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:       27988 kB
+Committed_AS:       2036 kB
+VmallocTotal:     966656 kB
+VmallocUsed:         472 kB
+VmallocChunk:          0 kB
+Percpu:               32 kB
+CmaTotal:          28672 kB
+CmaFree:           20916 kB
+Balloon:               0 kB
+uptime 324
+audio observe read-only:
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+DAC_DPC=0x00000000
+OM_DACA=0x00000000
+note: mixer values are codec configuration, not cabin electrical audio
+DIAG DONE ZCD7106-20261222-0081R1

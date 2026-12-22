@@ -84,7 +84,7 @@ Forward-only deploy rules from other products do not apply to this radio. Do not
 
 ## Current standing limits
 
-As of 2026-12-22 2:52 AM ET:
+As of 2026-12-22 1:25 PM ET:
 
 - Software development has resumed. Motherboard inspection is a future task. It is not a prerequisite for software work.
 - Postpone only operations that need physical access to the motherboard: pad photographs, analyzer clips, electrical-level checks on the open board, and hardware MCU extraction.
@@ -107,7 +107,7 @@ As of 2026-12-22 2:52 AM ET:
 - Extend the existing 0081 diagnostic application. Do not create another diagnostic framework.
 - Preserve the `zcd-tests.conf` system. Add new hardware tests to that runner.
 - Prefer updating individual scripts, binaries, and the FAT test list over rewriting the whole SD image. 0081R1 starts the FAT runner from a 1157-byte p2 launcher.
-- The 0081R1 repair passed computer-side validation. A radio boot of that revision is a new diagnostic run, not a rerun of 0080 or 0081.
+- The 0081R1 radio boot finished at 1:19 PM ET. Do not rerun 0080, 0081, or 0081R1.
 - Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, and documentation. Do not publish proprietary firmware binaries or sensitive information.
 - Abe stated that Android Auto, Waze, and touchscreen interaction previously worked. Remaining goals are performance, hardware integration, and reliability. Saved Linux logs still do not show a completed AOAP session.
 - Validate a hardware driver on the diagnostic track before integrating it into the production image.

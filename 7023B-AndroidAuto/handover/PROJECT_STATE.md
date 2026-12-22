@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-22 2:52 AM ET.
+Current subsystem state, verified 2026-12-22 1:25 PM ET.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -10,14 +10,14 @@ A register write or a successful function return is not enough to mark a cabin o
 
 | Item | State |
 |---|---|
-| Image on the SD card | Kernel and DTB remain `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`, DTB `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. Diagnostic revision is now `ZCD7106-20261222-0081R1`. Live p2 SHA-256 `0B2E8389301795ED3BEC47556F56C78942F3259D7934157CAFAA899269918E3B`. p2 `S47board-probe` is the 1157-byte FAT launcher, hash `946F82D2BD1AB6B782B1C17D533A5EE8F4FD4FDF7F6AF14D30D281C9039F4391`. FAT `zcd-runner.sh` hash `14AE71D426DA0060DD587A85D0D664F3657E620574759263496691C4F60DD8F6`. Preserved `zcd-tests.conf` hash `F13191F618B4ABED1F677BF258D8788C09C64708038FF6CFA3F39D9F6C04D717`. `usb-observe` `703B011D1A84DE3568FEC78E0C181C227A368278C5BDCD0EC3031E518C0FF4A9`. `zcd-mcu-parse` `3EE7E55F26443839A22514043EFC9E42168C22985595582DEC72CD59E7BCA914`. p3 remains `F068A7BA2ECF6EA2FBBDB6F70ED26BD885BD3B3CFF72A09FF05A723A55965D13`. Previous 0081 logs were left in place. |
+| Image on the SD card | Kernel and DTB remain `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`, DTB `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. Diagnostic revision `ZCD7106-20261222-0081R1`. After this boot, live p2 is `D6718C89D47FFF922DC8D0827546AAEC2601C4140F41BCEE910214A4AD8939C0`. p2 launcher still 1157 bytes, hash `946F82D2BD1AB6B782B1C17D533A5EE8F4FD4FDF7F6AF14D30D281C9039F4391`. FAT runner `14AE71D426DA0060DD587A85D0D664F3657E620574759263496691C4F60DD8F6`. Test list `F13191F618B4ABED1F677BF258D8788C09C64708038FF6CFA3F39D9F6C04D717`. p3 is `95E6C4DCE0FE2FCF650038A3E1A8DF0AE431B92F0B4BBBB96B812226F649E252`. Previous 0081 logs remain in place. |
 | Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted, FAT. Windows reports volume size 8357888 bytes. Not in the radio. |
-| Card safe to remove | No. `D:` is mounted. Eject in Windows first. Journal-safe repair finished 2:52 AM ET. |
-| Latest completed physical test | Post-install 0081 boot, read 2:23 AM ET. That boot was a deployment failure: journal replay truncated the p2 runner. Original 0081 car run remains the last completed diagnostic sequence. 0081R1 has not been booted in the radio. |
-| Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0081-ext/`. Pre-repair dumps `p2-0081-pre-repair.ext4` and `p3-0081-pre-repair.ext4`. Live post-repair dumps `p2-0081r1-live.ext4` and `p3-0081r1-live.ext4`. Original 0081 extract remains in `extract-0081/`. |
+| Card safe to remove | No. `D:` is mounted. Eject in Windows first. Results read 1:19 PM ET. Card was not rewritten. |
+| Latest completed physical test | 0081R1 observe boot, read 1:19 PM ET. Launcher survived. All 11 steps recorded `STEP OK`. `DIAG DONE` at 326 s. |
+| Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0081r1-return/`. Return dumps `p2-0081r1-return.ext4` and `p3-0081r1-return.ext4`. Morning repair dumps and original 0081 extract remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | Install log recorded `eGON.BT0` after the 0081R1 write. FAT `zImage` and DTB hashes rechecked 2:47 AM ET and unchanged. |
-| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked 2:47 AM ET. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read 1:19 PM ET. FAT `zImage` and DTB hashes unchanged. |
+| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked 1:19 PM ET. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -29,7 +29,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `DEVICE_PROFILE.md`, `RESEARCH.md`, 0081 logs
 - Build: RAW01, later Linux 0074 through 0081
 - Blocker: SD still runs 400 kHz, 1-bit. 25 MHz / 4-bit failed partition scan. The 0081 card DTB has `bus-width = <1>` and `max-frequency = <400000>`. 0081 dmesg says `mmc0: new high speed SDXC card`; that names the card type. Clock sysfs was not saved.
-- Next: Keep the slow card clock until a later approved speed test. The 2:23 AM ET boot's `mmc` step did not run. Journal recovery delayed that p2 mount to 65 s. The 0081R1 repair committed a clean p2 journal. Do not rewrite the card again for this repair.
+- Next: Keep the slow card clock until a later approved speed test. 0081R1 mounted p2 at 6.83 s. The `mmc` step ran and reported `mmc0 ios missing` because debugfs was not mounted. Clock sysfs was not saved.
 
 ### CPU, clocks, timer, and DRAM
 
@@ -106,7 +106,7 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Audio codec and amplifier
 
 - Status: PARTIAL
-- Latest measurement: 0074 tone powered the SoC headphone path, `OM_DACA=0xCCE0803A`, and the cabin stayed silent. 0081 `tinyplay` ran into a disabled headphone path: Headphone Playback Volume 0, Headphone Playback Switch Off, mixer DAC switches Off, `OM_DACA=0x00000000`. Abe heard no tone. 0081 audio is inconclusive. It is not an external amplifier or MCU failure.
+- Latest measurement: 0074 tone powered the SoC headphone path, `OM_DACA=0xCCE0803A`, and the cabin stayed silent. 0081 `tinyplay` ran into a disabled headphone path: Headphone Playback Volume 0, Headphone Playback Switch Off, mixer DAC switches Off, `OM_DACA=0x00000000`. Abe heard no tone. 0081 audio is inconclusive. 0081R1 read the same mixer state: headphone volume 0, switch Off, `OM_DACA=0`. That observe is codec configuration, not cabin electrical audio.
 - Evidence: 0073, 0074, 0081 logs; `internal/zcd7106-corrected-audio-diag.md`; `docs/audio.md` is the Lctech board, not this radio
 - Build: 0074, 0081
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio.
@@ -115,7 +115,7 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Bluetooth
 
 - Status: PARTIAL
-- Latest measurement: Factory name CAR-KIT, PIN 0000. Abe confirmed CAR-KIT Bluetooth was available during SD boot. Bluetooth company id `0x05D6` is JieLi. 0081 Linux observe step saw only USB host `1d6b:0002` and no HCI device. Factory `dsk_bluetooth.c` opens `b:\USER\UART_COM`. Ioctl 9 returns the mode byte written by receive `0x14`. Ioctl 10 returns the 30-byte buffer filled by receive `0x15`. Ioctl 11 uses the second 30-byte buffer filled by receive `0x19`. `key_ic` prints `open bt file` when that same UART handle fails.
+- Latest measurement: Factory name CAR-KIT, PIN 0000. Abe confirmed CAR-KIT Bluetooth was available during SD boot. Bluetooth company id `0x05D6` is JieLi. 0081 and 0081R1 Linux observe saw only USB host `1d6b:0002` and no HCI device. Factory `dsk_bluetooth.c` opens `b:\USER\UART_COM`. Ioctl 9 returns the mode byte written by receive `0x14`. Ioctl 10 returns the 30-byte buffer filled by receive `0x15`. Ioctl 11 uses the second 30-byte buffer filled by receive `0x19`. `key_ic` prints `open bt file` when that same UART handle fails.
 - Evidence: Product Info, Abe 0081 report, 0081 logs, extracted `desktop.mod`, `internal/zcd7106-mcu-offline-decode.md`
 - Build: 0081
 - Blocker: Linux has no HCI path. The Bluetooth processor operates independently of Linux HCI. The module is not an ESP32. `aa-stack` stayed skipped.
@@ -124,20 +124,20 @@ A register write or a successful function return is not enough to mark a cabin o
 ### USB
 
 - Status: PARTIAL
-- Latest measurement: Front socket is USB-A host. 0074 saw a phone connect, then babble and disconnects. The post-install boot enumerated high-speed USB device 2 at 242 s and device 3 at 283 s, then both disconnected. The saved log has no VID/PID and no babble line. Factory `usb_port_type=2`. VBUS unmeasured.
-- Evidence: `RESEARCH.md`, 0074 logs, `extract-0081-ext/messages`
-- Build: 0074, and the 0081 kernel on the post-install boot
-- Blocker: Front USB-A must stay unplugged from the PC. Phone AOAP is not started. This boot did not record an AOAP id.
-- Next: Keep the port for a later phone test. Do not plug it into the laptop. The truncated p2 runner never ran the `usb` observe step. 0081R1 can run that observe step. Production source now ships LEHU udev rules for plugdev USB access, and `S48lehu` records USB ids through `usb-observe` when that helper is present. Those production source changes are not on the diagnostic card.
+- Latest measurement: Front socket is USB-A host. 0074 saw a phone connect, then babble and disconnects. The post-install boot enumerated high-speed USB device 2 at 242 s and device 3 at 283 s, then both disconnected. 0081R1 USB observe saw only root hub `1d6b:0002`. No AOAP id. Factory `usb_port_type=2`. VBUS unmeasured.
+- Evidence: `RESEARCH.md`, 0074 logs, `extract-0081-ext/messages`, `extract-0081r1-return/`
+- Build: 0074, and the 0081 kernel on the 0081R1 boot
+- Blocker: Front USB-A must stay unplugged from the PC. Phone AOAP is not started. 0081R1 did not record an AOAP id.
+- Next: Keep the port for a later phone test. Do not plug it into the laptop. Production source ships LEHU udev rules and records USB ids at LEHU start. Those production source changes are not on the diagnostic card.
 
 ### FM radio
 
-- Status: NOT STARTED on Linux. PARTIAL as a factory path.
-- Latest measurement: none on Linux. Extracted `fm.drv` opens `b:\BUS\TWI0` and has no `UART_COM` string. Candidate slave `0x10`. 0071 I2C scan saw `0x10`.
-- Evidence: home screen, extracted `fm.drv`, 0071 scan
-- Build: factory firmware
-- Blocker: Tuner chip is unphotographed. Linux has no FM driver for this radio.
-- Next: The 0081R1 `fm` step runs read-only `i2cdetect -y 0`. Factory `desktop.mod` opens `b:\USER\FM`. Do not send a guessed tuner command.
+- Status: PARTIAL. Linux observe ran. No FM driver.
+- Latest measurement: 0081R1 `i2cdetect -y 0` saw slaves `0x10` and `0x44`. 0071 saw only `0x10`. Extracted `fm.drv` opens `b:\BUS\TWI0`. Chip marks unread.
+- Evidence: home screen, extracted `fm.drv`, 0071 scan, `extract-0081r1-return/r1/board-probe.log`
+- Build: 0081R1 observe
+- Blocker: Tuner chip is unphotographed. Linux has no FM driver for this radio. `0x44` is an address only.
+- Next: Do not send a guessed tuner command. Identify `0x44` only after a board photograph or a verified factory I2C decode.
 
 ### Reverse detection
 
@@ -169,11 +169,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Linux performance and startup time
 
 - Status: PARTIAL
-- Latest measurement: Original 0081 mounted p2 at 6.8 s. The post-install boot needed journal recovery and mounted p2 at 65.7 s, then p3 at 198.9 s. 0075 probe start 144 s, DIAG DONE 246 s. 0081 DIAG DONE 555 s. 0074 LEHU start 569 s. Settings open/back took 1–2 minutes. SD remains 400 kHz, 1-bit.
-- Evidence: 0074, 0075, 0081 logs; `extract-0081-ext/messages`; `linux-zcd/BRINGUP.md`
-- Build: 0074–0081
-- Blocker: Slow SD clock and full LEHU boot time. The 0081R1 repair left p2 clean.
-- Next: Continue startup and memory work on the host and in source. Do not repeat 0081. 0081R1 is the repaired diagnostic deployment.
+- Latest measurement: 0081R1 mounted p2 at 6.83 s. p3 recovery finished at 121.5 s. Launcher start 154 s. `DIAG DONE` 326 s. Original 0081 mounted p2 at 6.8 s. The failed post-install boot mounted p2 at 65.7 s. 0081 DIAG DONE was 555 s. SD remains 400 kHz, 1-bit.
+- Evidence: `extract-0081r1-return/`, 0074, 0075, 0081 logs
+- Build: 0074–0081, diagnostic revision 0081R1
+- Blocker: Slow SD clock and full LEHU boot time. p3 still needed journal recovery on this boot.
+- Next: Continue startup and memory work on the host and in source. Do not repeat 0081 or 0081R1.
 
 ### Direct computer communication
 
