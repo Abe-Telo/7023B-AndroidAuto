@@ -2,12 +2,12 @@
 # ZCD7106 diagnostic runner.
 # Loaded from the FAT boot partition by the p2 launcher.
 # Does not send UART bytes. Does not write MCU or SPI.
-# The audio step plays the controlled tones after factory method=1 analog
-# init. HPVOL stays 20. MCU 0x83/0x84 are not sent. A failed step is
+# The FM step runs factory QN8035 reception and a cabin listen window.
+# 0084 tones are not replayed. MCU 0x83/0x84 are not sent. A failed step is
 # recorded and the next independent step still runs. Previous logs under
 # /var/log are left in place.
 
-REV=ZCD7106-20261222-0084
+REV=ZCD7106-20261222-0085
 BOOTMNT=/mnt/zcd-boot
 COUNTDOWN=0
 STEP_LIMIT=40
@@ -186,7 +186,35 @@ audio_restore() {
 		tinymix -D 0 set "Headphone Playback Switch" 0 0 >/dev/null 2>&1 || true
 		tinymix -D 0 set "Headphone Playback Volume" 0 >/dev/null 2>&1 || true
 	fi
+	_fm=$(helper_path zcd-fm.bin)
+	if [ -n "$_fm" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
+		ZCD_FM_EXECUTE=1 "$_fm" standby --execute || echo "fm restore standby failed"
+	fi
 	echo "audio restore mute requested"
+}
+
+fm_playback() {
+	echo "fm playback controlled:"
+	_test=$(helper_path zcd-fm-test.sh)
+	if [ -z "$_test" ]; then
+		echo "zcd-fm-test missing"
+		audio_restore
+		return 1
+	fi
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		ZCD_HOST_TEST=1 ZCD_LOGROOT="$LOGROOT" /bin/sh "$_test" || {
+			echo "fm test failed"
+			audio_restore
+			return 1
+		}
+		echo "note: FM RSSI is not cabin sound"
+		return 0
+	fi
+	run_limited 55 /bin/sh "$_test"
+	_rc=$?
+	audio_restore
+	echo "note: FM RSSI is not cabin sound"
+	return $_rc
 }
 
 audio_playback() {
@@ -230,7 +258,9 @@ mmc_dt_observe() {
 		_mf=$(dt_u32 "$_dt/max-frequency" || true)
 		[ -n "${_bw:-}" ] && echo "mmc0 dt bus-width=$_bw"
 		[ -n "${_mf:-}" ] && echo "mmc0 dt max-frequency=$_mf"
-		if [ "${_mf:-}" = 1000000 ]; then
+		if [ "${_mf:-}" = 4000000 ]; then
+			echo "boot dt selected 4 MHz"
+		elif [ "${_mf:-}" = 1000000 ]; then
 			echo "boot dt selected 1 MHz"
 		elif [ "${_mf:-}" = 400000 ]; then
 			echo "boot dt selected 400 kHz"
@@ -365,7 +395,8 @@ write_report() {
 		mem_observe
 		audio_observe
 		echo "cabin sound: software cannot observe the speakers"
-		echo "0084 plays controlled tones after factory analog init"
+		echo "0085 plays FM through the factory tuner path"
+		echo "0084 tones are not replayed"
 		echo "DIAG DONE $REV"
 	} > "$REPORT"
 	echo "report $REPORT"
@@ -473,9 +504,11 @@ run_step() {
 		return $_arc
 		;;
 	fm)
-		fm_observe
+		fm_playback
+		_frc=$?
 		countdown "$_prompt"
-		fm_observe
+		audio_restore
+		return $_frc
 		;;
 	mmc)
 		mmc_observe
@@ -567,7 +600,7 @@ Starting"
 	audio_observe
 	usb_observe_step
 	bt_observe
-	echo "uart capture skipped: 0084 does not repeat unchanged UART windows"
+	echo "uart capture skipped: 0085 does not repeat unchanged UART windows"
 	: > "$LOGROOT/uart2-raw.bin"
 	: > "$LOGROOT/uart0-raw.bin"
 	sync
@@ -620,7 +653,7 @@ Starting"
 	echo "--- $(stamp): DIAG DONE $REV ---"
 	screen "DIAG DONE
 $REV
-Listen for the two tones
+Listen for FM audio
 Take out the SD card"
 	sync
 }

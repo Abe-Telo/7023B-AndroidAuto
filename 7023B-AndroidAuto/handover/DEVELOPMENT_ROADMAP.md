@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-22 4:00 PM ET, 0084 completed. Live DTB limit is 1 MHz. Uncached throughput is 119156 bytes/s. Factory analog init ran. Cabin sound is unknown until Abe reports the listen result. 0082 cabin sound FAIL stands. 0081R1 remains the known-working fallback. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, or 0084. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0084 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
+As of 2026-12-22 4:12 PM ET, 0084 cabin sound FAIL is recorded. 1 MHz SD performance passed. 0085 development is approved. Deployment is not approved. 0081R1 remains the known-working fallback. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, or 0084. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0084 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
 
 ## Priority order
 
@@ -59,7 +59,7 @@ Do not write the card without approval. Do not repeat 0074, 0082, or 0084. Do no
 
 Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path.
 
-Next: 0084 played both tones. AuxDevice and ALSA passed. First-tone playback restored HPCOM direct. Cabin sound waits on Abe's listen report. HPVOL stays 20. MCU `0x83`/`0x84` stay unsent. No MCU writes. No guessed amplifier or tuner commands.
+Next: Do not replay 0084. 0085 uses factory FM reception as the independent cabin test. Proposed tuner writes are documented and have not been executed. MCU `0x83`/`0x84` stay unsent. Integrate the verified 1 MHz clock into production source. Keep 4 MHz on the diagnostic track until it is validated.
 
 ### 5. Physical controls
 

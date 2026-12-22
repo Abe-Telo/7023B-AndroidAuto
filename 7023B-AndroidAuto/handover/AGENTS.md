@@ -84,12 +84,12 @@ Forward-only deploy rules from other products do not apply to this radio. Do not
 
 ## Current standing limits
 
-As of 2026-12-22 4:00 PM ET:
+As of 2026-12-22 4:12 PM ET, with 0085 host development after that:
 
 - Software development has resumed. Motherboard inspection is a future task. It is not a prerequisite for software work.
 - Postpone only operations that need physical access to the motherboard: pad photographs, analyzer clips, electrical-level checks on the open board, and hardware MCU extraction.
 - Coding, offline research, compilation, and host-side testing are authorized.
-- Obtain approval before deploying another SD image. Abe approved 0084 at 3:31 PM ET. That image booted. The 4:00 PM ET return is preserved. 0081R1 remains the known-working fallback, preserved off-card. 0082, 0083, and 0084 dumps and FAT files are preserved. A later p2 write must commit the ext4 journal. OSTree boots the p2 DTB, not the FAT DTB. Do not advance to 4 MHz without approval.
+- Obtain approval before deploying another SD image. Abe approved 0085 development and the 4 MHz experiment at 4:12 PM ET. Deployment of 0085 is not approved. The live card still holds 0084. 0081R1 remains the known-working fallback, preserved off-card. 0082, 0083, and 0084 dumps and FAT files are preserved. A later p2 write must commit the ext4 journal. OSTree boots the p2 DTB, not the FAT DTB. Do not advance beyond 4 MHz until 4 MHz is validated.
 - Listen-only UART remains in force.
 - MCU update stays closed.
 - Do not write internal SPI flash or MCU firmware.
@@ -107,7 +107,7 @@ As of 2026-12-22 4:00 PM ET:
 - Extend the existing 0081 diagnostic application. Do not create another diagnostic framework.
 - Preserve the `zcd-tests.conf` system. Add new hardware tests to that runner.
 - Prefer updating individual scripts, binaries, and the FAT test list over rewriting the whole SD image. 0081R1 starts the FAT runner from a 1157-byte p2 launcher.
-- The 0081R1 radio boot finished at 1:19 PM ET. 0081R1 is the known-working diagnostic baseline. The 0082 radio boot finished at 2:27 PM ET. Abe reported at 2:32 PM ET that neither 0082 tone was audible. AuxDevice PASS, codec PASS, ALSA PASS, cabin sound FAIL. The 0083 radio boot finished and the card returned at 3:22 PM ET. The 0084 radio boot finished and the card returned at 3:58 PM ET. Do not rerun 0080, 0081, 0081R1, 0082, 0083, or 0084. Do not replay the 0082 or 0084 tones. Do not raise volume. Cabin sound on 0084 is unknown until Abe reports whether the tones were heard.
+- The 0081R1 radio boot finished at 1:19 PM ET. 0081R1 is the known-working diagnostic baseline. The 0082 radio boot finished at 2:27 PM ET. Abe reported at 2:32 PM ET that neither 0082 tone was audible. AuxDevice PASS, codec PASS, ALSA PASS, cabin sound FAIL. The 0083 radio boot finished and the card returned at 3:22 PM ET. The 0084 radio boot finished and the card returned at 3:58 PM ET. Abe reported at 4:12 PM ET that neither 0084 tone was audible. Complete cabin silence. Record 0084 as 1 MHz SD PASS, corrected codec init PASS, AuxDevice PASS, ALSA PASS, cabin sound FAIL. Do not rerun 0080, 0081, 0081R1, 0082, 0083, or 0084. Do not replay the 0082 or 0084 tones. Do not raise volume. Do not transmit MCU `0x83`/`0x84` until their behavior is established and the exact test is approved.
 - I2C `0x44` is a live slave. Factory `AuxDevice.drv` uses that address with PT2313/TDA7313 command bytes. The chip is unconfirmed. Abe approved the verified factory-derived 0082 audio bytes at 2:01 PM ET. Do not send guessed I2C commands.
 - Factory `fm.drv` uses slave `0x10` with random register access. That does not match RDA5807 sequential protocol. 0082 read CID2 `0x84`, matching QN8035. The chip mark is still unread.
 - Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, and documentation. Do not publish proprietary firmware binaries or sensitive information.

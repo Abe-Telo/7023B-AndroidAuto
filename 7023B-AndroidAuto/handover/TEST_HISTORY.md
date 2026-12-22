@@ -359,6 +359,13 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 ### BOOT-0084-20261222
 
 - Purpose: run the installed 0084 diagnostic once. Factory analog playback, OSTree 1 MHz DTB, uncached SD throughput. Listen-only. No SPI or MCU writes. Do not raise volume.
-- Actual: Card returned 3:58 PM ET. 0084 executed. All 7 steps `STEP OK`. `DONE` at 139 s. `DIAG DONE` at 141 s. Live DTB `max-frequency=1000000`. Uncached `/dev/mmcblk0p2` reads 119156 bytes/s. Factory analog init wrote `OM_DACA=0xCC068614`. First tone playback left `0xCCE68614`. Second tone held `0xCC068614`. AuxDevice ACKs and ALSA `rc=0`. Mute restored. OnePlus 12 enumerated. Android Auto was not tested. Cabin sound is unknown until Abe reports whether the tones were heard.
-- Repeat: no. Do not rerun 0084. Do not raise volume. Do not rewrite the card until Abe approves another revision. Do not advance to 4 MHz automatically.
+- Actual: Card returned 3:58 PM ET. 0084 executed. All 7 steps `STEP OK`. `DONE` at 139 s. `DIAG DONE` at 141 s. Live DTB `max-frequency=1000000`. Uncached `/dev/mmcblk0p2` reads 119156 bytes/s. Factory analog init wrote `OM_DACA=0xCC068614`. First tone playback left `0xCCE68614`. Second tone held `0xCC068614`. AuxDevice ACKs and ALSA `rc=0`. Mute restored. OnePlus 12 enumerated. Android Auto was not tested. Abe reported at 4:12 PM ET that neither tone was audible. Complete cabin silence. Recorded results: 1 MHz SD performance PASS, corrected codec initialization PASS, external audio processor communication PASS, ALSA playback PASS, cabin sound FAIL.
+- Repeat: no. Do not rerun 0084. Do not replay the 0084 tones with only a minor codec adjustment. Do not raise volume. Do not rewrite the card until Abe approves deployment.
 - Evidence: `f1c200s-linux-zcd/output/card-read/extract-0084-return/ANALYSIS.md`.
+
+### DEV-0085-20261222
+
+- Purpose: develop 0085 after Abe approved development at 4:12 PM ET. Activate a 4 MHz / 1-bit DTB on the p2 OSTree boot path in an offline image, preserve the verified 1 MHz and 400 kHz rollbacks, and prepare a factory QN8035 FM reception and cabin listen test. Document tuner writes before any execution. Do not transmit MCU `0x83`/`0x84`. Do not write the card.
+- Actual: Host validation passed. 4 MHz DTB `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`, `bus-width=1`, `max-frequency=4000000`. Offline p2 copy `p2-0085.ext4` hash `08A6228A4FAAFDBFD3F019BB504127AB5FEF447596F8810F6D61AB4D0AB48FFB` holds that DTB on the OSTree boot path. FAT on the live card is still 0084. No tuner write, MCU command, SPI write, or SD write was executed.
+- Repeat: no for this host development. Do not request a car visit until Abe approves deployment of the validated 0085 image.
+- Evidence: `f1c200s-linux-zcd/docs/zcd7106-0085-fm-sd.md`, `output/card-read/p2-0085.ext4`.

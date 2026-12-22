@@ -111,14 +111,16 @@ def test_conf_listen_only() -> None:
             if kind not in ALLOWED:
                 fail(f"unknown step {kind}")
             kinds.append(kind)
-    for needed in ("usb", "audio", "mmc", "mem", "report"):
+    for needed in ("usb", "fm", "mmc", "mem", "report"):
         if needed not in kinds:
             fail(f"extended conf missing {needed}")
     if "countdown 0" not in text:
-        fail("0084 conf does not remove diagnostic countdowns")
+        fail("0085 conf does not remove diagnostic countdowns")
     if "baud" in kinds:
-        fail("0084 conf repeats the finished baud windows")
-    for repeated in ("buttons", "knob2", "sound", "wheel", "reverse", "camera", "uart", "mcu", "fm"):
+        fail("0085 conf repeats the finished baud windows")
+    if "audio" in kinds:
+        fail("0085 conf repeats the 0084 tone step")
+    for repeated in ("buttons", "knob2", "sound", "wheel", "reverse", "camera", "uart", "mcu"):
         if repeated in kinds:
             fail(f"prepared conf repeats finished step {repeated}")
     print("PASS zcd_tests_conf_listen_only")
@@ -166,38 +168,42 @@ def test_aux_proto() -> None:
 def test_runner_extends_0081() -> None:
     launcher = (ROOT / "rootfs-overlay" / "etc" / "init.d" / "S47board-probe").read_text()
     runner = (ROOT / "output" / "diag-fat" / "zcd-runner.sh").read_text()
-    audio = (ROOT / "rootfs-overlay" / "usr" / "bin" / "zcd-audio-test.sh").read_text()
-    if "ZCD7106-20261222-0084" not in launcher:
+    fm = (ROOT / "rootfs-overlay" / "usr" / "bin" / "zcd-fm-test.sh").read_text()
+    if "ZCD7106-20261222-0085" not in launcher:
         fail("launcher missing revision id")
     if "zcd-runner.sh" not in launcher:
         fail("launcher does not load the FAT runner")
     if "zcd-tests.conf" not in runner:
         fail("runner lost FAT zcd-tests.conf loading")
-    for kind in ("usb", "audio", "mmc", "mem", "report"):
+    for kind in ("usb", "fm", "mmc", "mem", "report"):
         if kind not in runner:
             fail(f"runner missing {kind}")
     if "zcd-aux" not in runner or "mmc throughput" not in runner:
         fail("runner missing AuxDevice plan or SD throughput observe")
-    if "audio_restore" not in runner or "zcd-audio-test.sh" not in runner:
-        fail("runner missing audio playback or restore guard")
-    if "ALSA success is not cabin sound" not in runner:
-        fail("runner does not distinguish ALSA success from cabin sound")
+    if "audio_restore" not in runner or "zcd-fm-test.sh" not in runner:
+        fail("runner missing FM playback or restore guard")
+    if "FM RSSI is not cabin sound" not in runner:
+        fail("runner does not distinguish FM RSSI from cabin sound")
     if "tinyplay \"" in runner or "tinyplay /" in runner or "/bin/busybox" in runner:
-        fail("0084 runner plays a tone itself or uses the cached busybox benchmark")
+        fail("0085 runner plays a tone itself or uses the cached busybox benchmark")
     if "*tinyplay*" not in runner:
-        fail("0084 runner lost the tinyplay forbid guard")
-    if "tinyplay" not in audio:
-        fail("0084 audio test does not play the controlled tone")
-    if "0xCC068614" not in audio or "HPCOM floating" not in audio:
-        fail("0084 audio test does not apply factory analog init")
-    if "during playback" not in audio:
-        fail("0084 audio test does not log mixer and codec during playback")
-    if "HPVOL 20" not in audio:
-        fail("0084 audio test does not keep HPVOL 20")
+        fail("0085 runner lost the tinyplay forbid guard")
+    if "tinyplay" in fm:
+        fail("0085 FM test replays the 0084 tones")
+    if "0x42" not in fm or "factory FM analog" not in fm:
+        fail("0085 FM test does not apply factory FM routing")
+    if "during FM listen" not in fm:
+        fail("0085 FM test does not log mixer and codec during listen")
+    if "UI volume 5" not in fm:
+        fail("0085 FM test does not keep UI volume 5")
+    if "0x83" not in fm or "not sent" not in fm:
+        fail("0085 FM test does not keep MCU commands unsent")
     if "/dev/mmcblk0p2" not in runner:
-        fail("0084 runner does not time a read of the SD device")
-    if "boot dt selected" not in runner:
-        fail("0084 runner does not record which boot DTB clock was selected")
+        fail("0085 runner does not time a read of the SD device")
+    if "boot dt selected 4 MHz" not in runner:
+        fail("0085 runner does not record a 4 MHz boot DTB")
+    if "boot dt selected 1 MHz" not in runner or "boot dt selected 400 kHz" not in runner:
+        fail("0085 runner lost the 1 MHz and 400 kHz DTB records")
     if "DIAG DONE" not in runner:
         fail("runner lost completion indicator")
     if "STEP FAIL" not in runner:

@@ -89,9 +89,11 @@ int main(int argc, char **argv)
 	else if (strcmp(mode, "plan-vol") == 0)
 		n = zcd_aux_factory_init(ZCD_AUX_FACTORY_SRC, ui_vol, seq,
 					 ZCD_AUX_MAX_CMDS);
+	else if (strcmp(mode, "plan-fm") == 0)
+		n = zcd_aux_factory_init(0x42, ui_vol, seq, ZCD_AUX_MAX_CMDS);
 	else {
 		fprintf(stderr,
-			"usage: zcd-aux [plan-factory|plan-low|plan-mute|plan-vol --vol N] [--execute]\n");
+			"usage: zcd-aux [plan-factory|plan-low|plan-mute|plan-vol|plan-fm --vol N] [--execute]\n");
 		return 2;
 	}
 

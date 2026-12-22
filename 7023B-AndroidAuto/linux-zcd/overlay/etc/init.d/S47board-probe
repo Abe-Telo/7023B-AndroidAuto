@@ -4,7 +4,7 @@
 # This file does not send UART bytes and does not write amplifier,
 # codec, MCU, or SPI registers.
 
-REV=ZCD7106-20261222-0084
+REV=ZCD7106-20261222-0085
 BOOTMNT=/mnt/zcd-boot
 MARKDIR=/var/log/zcd-diag
 

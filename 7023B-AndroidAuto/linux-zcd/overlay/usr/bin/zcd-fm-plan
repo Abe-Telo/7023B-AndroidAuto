@@ -1,25 +1,31 @@
 #!/bin/sh
 # Factory-derived FM playback plan for ZCD7106.
-# Does not open I2C and does not write tuner registers.
-# Working identity is QN8035 from the 0082 CID2 read. Chip mark unread.
+# Default is dry-run. Tuner writes stay closed unless zcd-fm is asked to
+# execute with ZCD_FM_EXECUTE=1. MCU 0x83/0x84 are not sent.
 
 echo "zcd-fm-plan slave=0x10"
 echo "factory write helper sends register then value"
 echo "factory read helper writes register then reads"
-echo "identify registers: 0x00 0x06 0x07 0x0a 0x14 0x1b"
-echo "do not use RDA5807 sequential writes from 0x02"
-echo "QN8035 analog outputs are ALO and ARO"
 echo "factory fm.drv init 0x8d4:"
 echo "  write 0x00=0x81"
 echo "  delay 10"
 echo "  read CID1 0x05"
-echo "  rmw 0x01 mask 0x80"
+echo "  rmw 0x01 mask 0x80 value 0x00"
 echo "  write 0x15=0xdc 0x16=0x02 0x17=0x54"
 echo "  delay 10"
 echo "  write 0x54=0x47 0x19=0x40 0x2d=0xd6 0x43=0x10"
-echo "factory FM AuxDevice source 0x42 stereo 3"
+echo "factory tune 0x664:"
+echo "  rewrite 0x16 0x17 0x46 from the live reads"
+echo "  rmw 0x00 mask 0x01 value 0x01"
+echo "  channel = (freq_10k - 6000) / 5"
+echo "  write 0x07 = channel[7:0]"
+echo "  rmw 0x0a bits 1:0 = channel[9:8]"
+echo "factory open 0xa58: write 0x00=0x11, volume 8, rmw 0x4a mask 0x20 value 0"
+echo "factory close 0xb58: rmw 0x4a mask 0x20 value 0, volume 0, write 0x00=0x21"
+echo "diagnostic channels freq_10k: 10110 8810 9810 10790"
+echo "factory FM AuxDevice source 0x42 UI volume 5"
 echo "factory FM codec path: FMIN mixer, LHPIS/RHPIS mixer, HPPAEN"
-echo "factory FM start ioctl on b:\\AUDIO\\FM is separate from LINE IN ioctl 1"
+echo "0084 tones are not replayed"
+echo "MCU 0x83/0x84 are not sent"
 echo "dry-run: no I2C bytes sent"
-echo "tuner writes stay closed until those exact bytes are reviewed"
 exit 0

@@ -21,16 +21,20 @@ sed 's/\r$//' "$HERE/rootfs-overlay/usr/bin/zcd-aux" > "$OUT/zcd-aux"
 sed 's/\r$//' "$HERE/rootfs-overlay/usr/bin/zcd-fm-plan" > "$OUT/zcd-fm-plan"
 sed 's/\r$//' "$HERE/rootfs-overlay/usr/bin/zcd-fm-identify.sh" > "$OUT/zcd-fm-identify.sh"
 sed 's/\r$//' "$HERE/rootfs-overlay/usr/bin/zcd-audio-test.sh" > "$OUT/zcd-audio-test.sh"
+sed 's/\r$//' "$HERE/rootfs-overlay/usr/bin/zcd-fm-test.sh" > "$OUT/zcd-fm-test.sh"
 if [ -f "$HERE/tools/mcu/zcd-mcu-parse.arm" ]; then
 	cp "$HERE/tools/mcu/zcd-mcu-parse.arm" "$OUT/zcd-mcu-parse"
 fi
 if [ -f "$HERE/tools/audio/zcd-aux.arm" ]; then
 	cp "$HERE/tools/audio/zcd-aux.arm" "$OUT/zcd-aux.bin"
 fi
+if [ -f "$HERE/tools/fm/zcd-fm.arm" ]; then
+	cp "$HERE/tools/fm/zcd-fm.arm" "$OUT/zcd-fm.bin"
+fi
 chmod 0755 "$OUT/usb-observe" "$OUT/zcd-hw-observe" "$OUT/zcd-runner.sh" \
 	"$OUT/zcd-aux" "$OUT/zcd-fm-plan" "$OUT/zcd-fm-identify.sh" \
-	"$OUT/zcd-audio-test.sh" 2>/dev/null || true
-chmod 0755 "$OUT/zcd-mcu-parse" "$OUT/zcd-aux.bin" 2>/dev/null || true
+	"$OUT/zcd-audio-test.sh" "$OUT/zcd-fm-test.sh" 2>/dev/null || true
+chmod 0755 "$OUT/zcd-mcu-parse" "$OUT/zcd-aux.bin" "$OUT/zcd-fm.bin" 2>/dev/null || true
 if [ -f "$HERE/rootfs-overlay/usr/share/sounds/zcd-tone-low.wav" ]; then
 	cp "$HERE/rootfs-overlay/usr/share/sounds/zcd-tone-low.wav" "$OUT/zcd-tone-low.wav"
 fi
