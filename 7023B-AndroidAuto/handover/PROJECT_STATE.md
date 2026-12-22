@@ -11,8 +11,8 @@ A register write or a successful function return is not enough to mark a cabin o
 | Item | State |
 |---|---|
 | Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261222-0084`. Installed p2 `5DE7806A1F32F7F3DAF33862C221DAB8A002A4ADE3E0C49728EE3C12CB5EFE16`. FAT runner `46A041FD90546E5F5A009E19A53B827C2506E0D86F544C4FB750B180841D087A`. Test list `A389E8BB34A1A83CFBF50C5E1E3BAF4B31A6A7E5A1115FD4FA39F7BAD4D1C07E`. Audio test `D7100FC6EF224B8185365E2D28D72B6F7F37A7927B08FC32B435A736637B1F1C`. OSTree boot DTB on p2 is the 1 MHz file `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. `uEnv.txt` `fdt_file` names that p2 file. 400 kHz rollback remains `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted, FAT. Not ejected. |
-| Card safe to remove | No. Eject `D:` in Windows first. |
+| Card location | Ejected from the PC Realtek reader at 3:45 PM ET. Disk 1 is no longer present. |
+| Card safe to remove | Yes. `D:` was ejected in Windows. |
 | Latest completed physical test | 0083 diagnostic boot, read 3:24 PM ET. All 10 steps `STEP OK`. Observe-only. Live SD stayed 400 kHz because OSTree loaded the p2 400 kHz DTB. 0084 is installed and has not booted. |
 | Latest diagnostic records | 0083 return remains in `extract-0083-return/`. 0084 install dumps `p2-0084-pre.ext4`, `p2-0084.ext4`, `p2-0084-live.ext4`. 0083 FAT preserved in `0083-fat-preserve-pre-0084/`. 0082 and 0081R1 dumps remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |

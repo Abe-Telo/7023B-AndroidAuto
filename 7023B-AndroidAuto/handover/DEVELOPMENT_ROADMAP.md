@@ -129,7 +129,7 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. Leave the SD card in the reader until `D:` is ejected. Safe to remove: no. Do not rewrite the card.
+2. Card is ejected. Safe to remove: yes. Boot 0084 once. Do not rewrite the card.
 3. Continue both tracks offline from the 0082 logs. Production LEHU/Android Auto work continues in source.
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.

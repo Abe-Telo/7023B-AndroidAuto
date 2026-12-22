@@ -29,8 +29,8 @@ Checked 2026-12-22 3:44 PM ET after the 0084 install. 0081R1 remains the known-w
 | Item | State |
 |---|---|
 | SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0084`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `5DE7806A1F32F7F3DAF33862C221DAB8A002A4ADE3E0C49728EE3C12CB5EFE16`. OSTree boot DTB `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE` is 1 MHz / 1-bit. `uEnv.txt` names that p2 file. FAT runner `46A041FD90546E5F5A009E19A53B827C2506E0D86F544C4FB750B180841D087A`. Test list `A389E8BB34A1A83CFBF50C5E1E3BAF4B31A6A7E5A1115FD4FA39F7BAD4D1C07E`. Audio test `D7100FC6EF224B8185365E2D28D72B6F7F37A7927B08FC32B435A736637B1F1C`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted. |
-| Safe to remove | No. Eject `D:` first. |
+| Card location | Ejected from the PC Realtek reader at 3:45 PM ET. Disk 1 is no longer present. |
+| Safe to remove | Yes. `D:` was ejected in Windows. |
 | Latest physical test | 0083 diagnostic boot read 3:24 PM ET. 0084 is installed and has not booted. |
 | Latest diagnostic records | 0083 return remains. 0084 install dumps `p2-0084-pre.ext4`, `p2-0084.ext4`, `p2-0084-live.ext4`. 0083 FAT preserved in `0083-fat-preserve-pre-0084/`. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `235864f` | Tracks origin after the 0084 install publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `4b26377` | Tracks origin after the 0084 install publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |
@@ -144,7 +144,7 @@ Nothing is running on the radio. 0084 is installed. Cabin sound FAIL from 0082 s
 ## Exact next engineering steps
 
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
-2. Eject `D:` before removing the card. After eject, safe to remove: yes.
+2. Card is ejected. Safe to remove: yes. Boot 0084 once.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
 4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, or 0083.
 5. Boot 0084 once. Listen for the two tones. Record live `max-frequency` and uncached throughput. Do not raise volume. Do not send guessed I2C, tuner, codec, or MCU commands.
