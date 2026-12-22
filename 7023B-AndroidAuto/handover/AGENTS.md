@@ -84,16 +84,16 @@ Forward-only deploy rules from other products do not apply to this radio. Do not
 
 ## Current standing limits
 
-As of 2026-12-22 after 0086 install:
+As of 2026-12-22 after 0086 return:
 
 - Software development has resumed. Motherboard inspection is a future task. It is not a prerequisite for software work.
 - Postpone only operations that need physical access to the motherboard: pad photographs, analyzer clips, electrical-level checks on the open board, and hardware MCU extraction.
 - Coding, offline research, compilation, and host-side testing are authorized.
-- Obtain approval before deploying another SD image. 0085 booted. 4 MHz SD performance and storage integrity passed. FM reception was not established. Abe reported no sound. Cabin silence is not a confirmed amplifier failure. Abe approved 0086 completion and deployment at 5:12 PM ET. 0086 is installed. The radio has not booted it yet. 0081R1 remains the known-working fallback. 0082, 0083, 0084, and 0085 dumps are preserved. Do not rewrite the card again for this revision.
+- Obtain approval before deploying another SD image. 0086 booted. 12 MHz SD throughput and storage integrity passed. FM reception was established on WLTW 106.7. Both cabin listen windows ran. Cabin sound is UNKNOWN until Abe reports what he heard. 0081R1 remains the known-working fallback. 0082, 0083, 0084, 0085, and 0086 dumps are preserved. Do not rewrite the card until Abe reports the cabin result. Do not rerun 0086.
 - Listen-only UART remains in force.
 - MCU update stays closed.
 - Do not write internal SPI flash or MCU firmware.
-- The 0081 car test is done. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, or 0085. Do not send Abe back to the car for minor changes.
+- The 0081 car test is done. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, or 0086. Do not send Abe back to the car for minor changes.
 - Abe confirmed that no audible tone was heard during 0081.
 - 0081 audio is inconclusive. Headphone volume was zero, output was disabled, and `OM_DACA` was zero. Do not classify that test as an external amplifier or MCU failure.
 - CAR-KIT Bluetooth was available during SD boot. Linux finding no HCI device does not mean Bluetooth is unavailable.

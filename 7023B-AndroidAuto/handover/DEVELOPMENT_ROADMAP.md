@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-22 after 0086 install, 4 MHz SD performance passed. FM reception was not established. Abe approved 0086 completion and deployment at 5:12 PM ET. 0086 is installed. The radio has not booted it yet. 0081R1 remains the known-working fallback. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, or 0085. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0084 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
+As of 2026-12-22 after 0086 return, 12 MHz SD throughput and storage integrity passed. FM reception was established on WLTW 106.7. Both cabin listen windows ran. Cabin sound is UNKNOWN until Abe reports what he heard. 0081R1 remains the known-working fallback. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, or 0086. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0086 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
 
 ## Priority order
 
@@ -59,7 +59,7 @@ Do not write the card without approval. Do not repeat 0074, 0082, or 0084. Do no
 
 Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path.
 
-Next: Do not rerun 0085. FM reception was not established. MCU `0x83`/`0x84` stay unsent. 0086 is installed with the approved factory runtime operations. Production source uses the verified 4 MHz limit. 12 MHz stays on the diagnostic track until the 0086 radio boot validates it.
+Next: Do not rerun 0086. FM reception was established. Cabin sound is UNKNOWN until Abe reports what he heard. MCU `0x83`/`0x84` stay unsent. Production source uses the verified 4 MHz limit. 12 MHz diagnostic throughput passed. Do not rewrite the card until Abe reports the cabin result.
 
 ### 5. Physical controls
 
@@ -101,7 +101,7 @@ Continue LEHU and wired AOAP work on the production track, with performance, har
 
 Original 0081 mounted root in about 7 s. The failed post-install boot needed journal recovery and mounted p2 at 65 s. 0081R1 mounted p2 at 6.83 s, remounted p2 at 114.31 s, mounted p3 at 121.55 s, started the launcher at 154 s, and reached `DIAG DONE` at 326 s. The largest pre-test cost is userspace on 400 kHz / 1-bit SD. SD is still 400 kHz, 1-bit. 25 MHz / 4-bit failed partition scan.
 
-0085 reached `DIAG DONE` at 87 s. Live DTB limit is 4 MHz. Uncached `/dev/mmcblk0p2` reads were 468114 bytes/s. 0086 installed the 12 MHz DTB on the OSTree boot path. The radio has not measured it yet.
+0086 reached `DIAG DONE` at 76 s. Live DTB limit is 12 MHz. Uncached `/dev/mmcblk0p2` reads were 1139757 bytes/s. Storage integrity passed. Production source keeps the verified 4 MHz limit.
 
 ### 11. Reliable recovery
 
@@ -129,10 +129,10 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. After eject, run the one installed 0086 physical test. Do not rewrite the card again for this revision.
+2. Wait for Abe to report whether either 0086 LISTEN window was audible. Do not rewrite the card. Do not rerun 0086.
 3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.
 6. Motherboard inspection stays postponed. Software MCU extraction stays open. 0082 UART2 still has 0 `55 AA` frames.
-7. Do not rerun 0081R1, 0082, 0083, 0084, or 0085. 0086 is installed. Run that one physical test.
+7. Do not rerun 0081R1, 0082, 0083, 0084, 0085, or 0086. 0086 booted. Cabin sound is UNKNOWN until Abe reports what he heard.
 8. Preserve original firmware and all existing diagnostics. Update these handover documents after any new finding.
