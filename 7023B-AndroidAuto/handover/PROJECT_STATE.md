@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-22 after the 0085 install at 4:36 PM ET.
+Current subsystem state, verified 2026-12-22 after the 0085 return read at 4:42 PM ET.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -10,15 +10,15 @@ A register write or a successful function return is not enough to mark a cabin o
 
 | Item | State |
 |---|---|
-| Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261222-0085`. Installed p2 `0D97EF9C5717BC5E4C4DE246DA3FE46DAA64B0CB9024801C963F814F1707066E`. Live dump matched. FAT runner `09B7AD7D49BAD241A562A876974FAC445DE89ADDC5DC981A43829A82804AAFB5`. Test list `876492CCDA73D506F94C9A8C0737A8D419DF9B77577F0E1A3E5E26DC57CA6C24`. FM test `AAB4FAAC5694C940049BCE47C728AC77F5FF189D283CF6482EB8323193171EA8`. OSTree boot DTB on p2 is the 4 MHz file `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. `uEnv.txt` names that p2 file. FAT boot DTB remains the 1 MHz recovery file `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback remains `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | Ejected from the PC Realtek reader after the 0085 install. |
-| Card safe to remove | Yes. `D:` was ejected after install validation. |
-| Latest completed physical test | 0084 diagnostic boot, read 4:00 PM ET. All 7 steps `STEP OK`. `DONE` at 139 s. `DIAG DONE` at 141 s. Live DTB `max-frequency=1000000`. Uncached p2 reads 119156 bytes/s. Abe reported at 4:12 PM ET that neither tone was audible. 1 MHz SD PASS, corrected codec init PASS, AuxDevice PASS, ALSA PASS, cabin sound FAIL. 0085 has not booted on the radio. |
-| Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0084-return/`. Return dumps `p2-0084-return.ext4` and `p3-0084-return.ext4`. Installed dump `p2-0085-live.ext4`. 0083, 0082, and 0081R1 dumps remain. |
+| Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261222-0085`. Live p2 after this boot `E87763FDD15310CBD3E907BA036043875721957186DEB4423018285089BF8347`. FAT runner `09B7AD7D49BAD241A562A876974FAC445DE89ADDC5DC981A43829A82804AAFB5`. Test list `876492CCDA73D506F94C9A8C0737A8D419DF9B77577F0E1A3E5E26DC57CA6C24`. FM test `AAB4FAAC5694C940049BCE47C728AC77F5FF189D283CF6482EB8323193171EA8`. OSTree boot DTB on p2 is the 4 MHz file `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. `uEnv.txt` names that p2 file. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
+| Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted, FAT. Not ejected. |
+| Card safe to remove | No. Eject `D:` in Windows first. |
+| Latest completed physical test | 0085 diagnostic boot, read 4:42 PM ET. All 7 steps `STEP OK`. `DONE` at 86 s. `DIAG DONE` at 87 s. Live DTB `max-frequency=4000000`. Uncached p2 reads 468114 bytes/s. Storage integrity passed. FM reception not established: RSSI 0, STATUS1 FSM RESET. Abe reported no sound. Cabin silence is not a confirmed amplifier failure. |
+| Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0085-return/`. Return dumps `p2-0085-return.ext4` and `p3-0085-return.ext4`. 0084, 0083, 0082, and 0081R1 dumps remain. FAT preserved in `0085-fat-return/`. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0085 install. FAT `zImage` hash unchanged. |
-| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0085 write. |
-| Prepared next revision | 0085 is installed. Radio boot has not run. Do not advance beyond 4 MHz until that boot validates storage integrity and throughput. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0085 return dump. FAT `zImage` hash unchanged. |
+| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked on the 0085 return. |
+| Prepared next revision | None installed. Do not rewrite the card until Abe approves another revision. Do not advance beyond 4 MHz. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -29,8 +29,8 @@ A register write or a successful function return is not enough to mark a cabin o
 - Latest measurement: Front microSD is BootROM SDC0. RAW01/RAW02 booted from SRAM. Linux images boot from the card before SPI. 0081 reached DIAG DONE.
 - Evidence: `DEVICE_PROFILE.md`, `RESEARCH.md`, 0081 logs
 - Build: RAW01, later Linux 0074 through 0081
-- Blocker: 25 MHz / 4-bit failed partition scan. 0084 live DTB `max-frequency=1000000` is the configured limit. `mmc0 ios` is missing. Uncached p2 reads at 119156 bytes/s match 1 MHz 1-bit. 0081 dmesg `mmc0: new high speed SDXC card` names the card type.
-- Next: 0084 verified 1 MHz by live DTB `max-frequency=1000000` and uncached p2 reads of 119156 bytes/s. 0085 installed the 4 MHz DTB on the p2 OSTree boot path. The radio has not booted 0085. Do not advance beyond 4 MHz until that boot validates storage integrity and throughput.
+- Blocker: 25 MHz / 4-bit failed partition scan. 0085 live DTB `max-frequency=4000000` is the configured limit. `mmc0 ios` is missing. Uncached p2 reads at 468114 bytes/s match 4 MHz 1-bit. 0081 dmesg `mmc0: new high speed SDXC card` names the card type.
+- Next: 0085 verified the 4 MHz DTB on the live boot path. Uncached p2 reads were 468114 bytes/s. Repeated reads matched. Do not advance beyond 4 MHz.
 
 ### CPU, clocks, timer, and DRAM
 
@@ -107,11 +107,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Audio codec and amplifier
 
 - Status: PARTIAL
-- Latest measurement: 0084 ACKed every AuxDevice byte at `0x44`, applied factory analog init `OM_DACA=0xCC068614`, played both tones through ALSA `rc=0`, and restored mute to `OM_DACA=0xC0068600`. First-tone playback left `OM_DACA=0xCCE68614`. Second-tone playback held `0xCC068614`. Abe reported at 4:12 PM ET that neither 0084 tone was audible. Complete cabin silence. 0082 cabin sound FAIL stands.
-- Evidence: `extract-0084-return/r84/audio-commands.log`, `extract-0084-return/r84/board-probe.log`, `extract-0082-return/r82/audio-commands.log`
-- Build: 0084
+- Latest measurement: 0085 ACKed AuxDevice FM source `0x42` at UI volume 5, held factory FM analog `OM_DACA=0x3F048414`, and restored mute to `OM_DACA=0x33048400`. Abe reported no sound. FM reception was not established, so cabin silence is not a confirmed amplifier failure. 0084 cabin sound FAIL stands.
+- Evidence: `extract-0085-return/r85/fm-commands.log`, `extract-0085-return/r85/board-probe.log`, `extract-0084-return/r84/audio-commands.log`
+- Build: 0085
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. Linux never initializes that processor. An uninitialized PT2313/TDA7313-class processor can leave cabin speakers muted or attenuated even if the codec path is on. 0074 powered the codec and the cabin stayed silent. 0081 and 0081R1 left the headphone path off, so those runs do not retest the cabin.
-- Next: Do not replay 0084. 0085 uses factory FM reception as an independent audio-path test. MCU `0x83`/`0x84` remain unsent. No factory PA GPIO was found. Amplifier standby and mute remain unconfirmed. If FM reception is not established, cabin silence is not a confirmed amplifier failure. Do not raise volume.
+- Next: Do not rerun 0085. Do not replay 0084. MCU `0x83`/`0x84` remain unsent. Amplifier standby and mute remain unconfirmed. The 0085 cabin silence is not a confirmed amplifier failure because FM reception was not established. Do not raise volume.
 
 ### Bluetooth
 
@@ -125,7 +125,7 @@ A register write or a successful function return is not enough to mark a cabin o
 ### USB
 
 - Status: PARTIAL
-- Latest measurement: Front socket is USB-A host. 0084 enumerated OnePlus 12 `22d9:2765` high-speed at 33.94 s and kept it through the diagnostic. No AOAP id. Diagnostic skipped LEHU. 0074 saw a phone connect, then babble and disconnects. Factory `usb_port_type=2`. VBUS unmeasured.
+- Latest measurement: Front socket is USB-A host. 0085 enumerated OnePlus 12 `22d9:2765` high-speed at 30.60 s and kept it through the diagnostic. No AOAP id. Diagnostic skipped LEHU. 0074 saw a phone connect, then babble and disconnects. Factory `usb_port_type=2`. VBUS unmeasured.
 - Evidence: `RESEARCH.md`, 0074 logs, `extract-0081-ext/messages`, `extract-0081r1-return/`
 - Build: 0074, and the 0081 kernel on the 0081R1 boot
 - Blocker: Front USB-A must stay unplugged from the PC. Phone AOAP is not started. 0081R1 did not record an AOAP id.
@@ -134,11 +134,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### FM radio
 
 - Status: PARTIAL. Linux observe ran. No FM driver.
-- Latest measurement: 0082 `i2cdetect -y 0` saw slaves `0x10` and `0x44`. Identify reads at `0x10`: `0x00=0x21`, `0x06=0x84`, `0x07=0x30`, `0x0A=0x7A`, `0x14=0x47`, `0x1B=0x70`. QN8035 datasheet CID2 register `0x06` default is `0x84` and channel register `0x07` default is `0x30`. Those two reads match QN8035. Chip mark unread. No tuner configuration was written. `0x44` is the AuxDevice slave, not the FM tuner.
-- Evidence: extracted `fm.drv`, `extract-0082-return/r82/board-probe.log`, QN8035 datasheet Rev 0.08
-- Build: 0082 identify
+- Latest measurement: 0085 identify matched QN8035 CID2 `0x84`. Crystal registers read `0x15=0x01`, `0x16=0x08`, `0x17=0x5C`. Factory init writes `0x15=0xDC`, `0x16=0x02`, `0x17=0x54`. Tune to WLTW 106.7 ACKed. Receive `0x00=0x11` ACKed. RSSI stayed 0. STATUS1 FSM stayed RESET. Reception was not established.
+- Evidence: extracted `fm.drv`, `extract-0085-return/r85/fm-commands.log`, QN8035 datasheet Rev 0.08
+- Build: 0085
 - Blocker: Tuner chip is unphotographed. Linux has no FM driver for this radio.
-- Next: 0085 is installed. The radio test tunes WLTW 106.7 MHz with volatile operating registers only. Crystal and manufacturing registers are not written. Deployed writes are documented in `docs/zcd7106-0085-fm-sd.md`. No tuner write has been executed on the radio yet.
+- Next: Do not rerun 0085. Crystal registers were read and not written. A later FM test needs a named approval and a technical check before any crystal or manufacturing register write.
 
 ### Reverse detection
 
@@ -165,16 +165,16 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `COMPATIBILITY.md`, 0074 LEHU start at 569 s, Abe 2:19 AM ET statement, `extract-0081-ext/messages`
 - Build: 0074 started LEHU; later diagnostic images skip LEHU
 - Blocker: MCU, audio, buttons, and a slow SD clock. Genuine Android Auto is not a hidden factory checkbox. Saved logs still do not show a completed AOAP session.
-- Next: Continue LEHU and wired AOAP work on the production track. Host-side LEHU cannot run here: `/usr/bin/lehu` is an ARM binary. Diagnostic images skip LEHU. Production source now refuses ESP32 `bt on` and `wifi on`, adds LEHU USB udev rules, records USB ids, speed, and manufacturer at LEHU start, and takes a second USB sample 8 s later. Those source changes are not on the diagnostic card. The 0084 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. Do not start another full LEHU car boot for a minor change. Remaining goals are performance, hardware integration, and reliability.
+- Next: Continue LEHU and wired AOAP work on the production track. Host-side LEHU cannot run here: `/usr/bin/lehu` is an ARM binary. Diagnostic images skip LEHU. Production source now refuses ESP32 `bt on` and `wifi on`, adds LEHU USB udev rules, records USB ids, speed, and manufacturer at LEHU start, and takes a second USB sample 8 s later. Those source changes are not on the diagnostic card. The 0085 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. Do not start another full LEHU car boot for a minor change. Remaining goals are performance, hardware integration, and reliability.
 
 ### Linux performance and startup time
 
 - Status: PARTIAL
-- Latest measurement: 0084 kernel start 0.00 s. p2 mounted 3.29 s. p2 remount 28.86 s. p3 mounted 34.49 s. Launcher start 41 s. Runner `STARTED` 44 s. `DONE` 139 s. `DIAG DONE` 141 s. Live DTB `max-frequency=1000000`. Uncached `/dev/mmcblk0p2` 1 MiB reads 119156 bytes/s. 0083 `DIAG DONE` was 326 s.
-- Evidence: `extract-0084-return/`
-- Build: diagnostic revision 0084
-- Blocker: MMC clock register unread because `CONFIG_DEBUG_FS` is off. Throughput matches 1 MHz. Do not advance clocks without approval.
-- Next: Do not rerun 0084. 0085 is the 4 MHz diagnostic boot. Record live `max-frequency`, uncached throughput, and storage integrity from that boot. Do not advance beyond 4 MHz.
+- Latest measurement: 0085 kernel start 0.00 s. p2 mounted 1.51 s. p2 remount 8.27 s. p3 mounted 9.55 s. Launcher start 12 s. Runner `STARTED` 13 s. `DONE` 86 s. `DIAG DONE` 87 s. Live DTB `max-frequency=4000000`. Uncached `/dev/mmcblk0p2` 1 MiB reads 468114 bytes/s.
+- Evidence: `extract-0085-return/`
+- Build: diagnostic revision 0085
+- Blocker: MMC clock register unread because `CONFIG_DEBUG_FS` is off. Throughput matches 4 MHz 1-bit. Do not advance beyond 4 MHz.
+- Next: Do not rerun 0085. 4 MHz throughput and storage integrity passed. Do not advance beyond 4 MHz.
 
 ### Direct computer communication
 

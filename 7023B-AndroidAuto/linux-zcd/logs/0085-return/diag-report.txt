@@ -1,0 +1,184 @@
+ZCD7106 diagnostic report
+revision ZCD7106-20261222-0085
+start 13s Thu Jan  1 01:00:13 CET 1970
+now 73s Thu Jan  1 01:01:13 CET 1970
+uptime 73
+build ZCD7106-20261222-0085
+test file /var/log/ZCD7106-20261222-0085/zcd-tests.loaded
+uart2 bytes 0
+uart0 bytes 0
+step results:
+STEP OK wait
+STEP OK usb
+STEP OK fm
+STEP OK mmc
+STEP OK mem
+STEP OK bt
+STEP OK report
+marks:
+MARK 18 phase Baseline idle capture
+MARK 18 phase done Baseline idle capture
+MARK 19 phase Observe USB devices
+MARK 19 phase done Observe USB devices
+MARK 47 phase FM reception and cabin listen
+MARK 47 phase done FM reception and cabin listen
+MARK 56 phase Read SD clock and device throughput
+MARK 56 phase done Read SD clock and device throughput
+MARK 56 phase Read memory
+MARK 56 phase done Read memory
+MARK 58 phase Observe Bluetooth
+MARK 58 phase done Observe Bluetooth
+MARK 73 phase Write diagnostic report
+MARK 73 phase done Write diagnostic report
+usb:
+usb observe:
+1-0:1.0
+1-1
+1-1:1.0
+1-1:1.1
+usb1
+usb /sys/bus/usb/devices/1-1 vid=22d9 pid=2765 speed=480 manufacturer=OnePlus product=OnePlus 12
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+mcu uart2:
+file /var/log/ZCD7106-20261222-0085/uart2-raw.bin
+bytes 0
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+mcu uart0:
+file /var/log/ZCD7106-20261222-0085/uart0-raw.bin
+bytes 0
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+mmc observe read-only:
+[    0.000000] Kernel command line: console=ttyS0,115200 console=tty0 panic=30 rootwait root=/dev/mmcblk0p2 rw rootfstype=ext4 musb_hdrc.use_dma=0 snd_soc_core.prealloc_buffer_size_kbytes=64 cma=28M init=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0/usr/lib/ostree/ostree-prepare-root ostree=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0 musb_hdrc.use_dma=0 consoleblank=0
+[    0.644372] sunxi-mmc 1c0f000.mmc: initialized, max. request size: 16 KB
+[    0.785078] mmc0: new high speed SDXC card at address aaaa
+[    0.800172] mmcblk0: mmc0:aaaa SD128 119 GiB
+[    0.854227]  mmcblk0: p1 p2 p3 p4 < p5 >
+[    1.509911] EXT4-fs (mmcblk0p2): mounted filesystem 1969ff59-86eb-44c9-9145-96bcc414efc8 r/w with ordered data mode. Quota mode: disabled.
+[    8.266404] EXT4-fs (mmcblk0p2): re-mounted 1969ff59-86eb-44c9-9145-96bcc414efc8.
+[    9.532470] EXT4-fs (mmcblk0p3): recovery complete
+[    9.551813] EXT4-fs (mmcblk0p3): mounted filesystem 7bf902a8-3947-4d4b-b323-fa61aa987fc0 r/w with ordered data mode. Quota mode: disabled.
+mmc0 dt /proc/device-tree/soc/mmc@1c0f000
+mmc0 dt bus-width=1
+mmc0 dt max-frequency=4000000
+boot dt selected 4 MHz
+debugfs absent
+mmc0 ios missing
+mmc0 dt max-frequency is the configured limit, not the measured clock
+mmc clock sources:
+mmc0:aaaa
+clk_summary missing
+mmc throughput read /dev/mmcblk0p2 bytes=1048576 start=78.77 end=81.01
+mmc throughput is a timed SD device read, not a cached rootfs file
+mmc integrity active boot max-frequency=4000000
+mmc integrity no mmc0 error in dmesg
+mmc integrity read1=2723383830 read2=2723383830
+mmc integrity repeated reads match
+mem observe:
+MemTotal:          55976 kB
+MemFree:           40560 kB
+MemAvailable:      40644 kB
+Buffers:             548 kB
+Cached:             2044 kB
+SwapCached:            0 kB
+Active:             2504 kB
+Inactive:            616 kB
+Active(anon):        536 kB
+Inactive(anon):        0 kB
+Active(file):       1968 kB
+Inactive(file):      616 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+Dirty:                16 kB
+Writeback:             0 kB
+AnonPages:           584 kB
+Mapped:             1992 kB
+Shmem:                 8 kB
+KReclaimable:        392 kB
+Slab:               6152 kB
+SReclaimable:        392 kB
+SUnreclaim:         5760 kB
+KernelStack:         376 kB
+PageTables:          200 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:       27988 kB
+Committed_AS:       2036 kB
+VmallocTotal:     966656 kB
+VmallocUsed:         420 kB
+VmallocChunk:          0 kB
+Percpu:               32 kB
+CmaTotal:          28672 kB
+CmaFree:           22272 kB
+Balloon:               0 kB
+uptime 86
+audio observe read-only:
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   4 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        On
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       On
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         DAC, > Mixer, , DAC, > Mixer, 
+DAC_DPC=0x00000000
+OM_DACA=0x33048400
+ADC_MIXER=0x03034044
+factory method=1 analog uses HPCOM floating and mixer DAC+FM bits
+0082 Linux used HPCOM direct, mixer off, HPVOL 20, OM_DACA=0xCCE08014
+0084 target OM_DACA=0xCC068614 HPVOL 20
+note: mixer values are codec configuration, not cabin electrical audio
+zcd-aux dry-run slave=0x44 write=0x88
+factory defaults: src=0x49 vol=20 chip=0x13 bal=15 fad=15
+low test vol=5 chip=0x31
+plan-mute:
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+plan-factory:
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x13
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+plan-low:
+  mute then factory init with vol chip 0x31
+dry-run: no I2C bytes sent
+cabin sound: software cannot observe the speakers
+0085 plays FM through the factory tuner path
+0084 tones are not replayed
+DIAG DONE ZCD7106-20261222-0085

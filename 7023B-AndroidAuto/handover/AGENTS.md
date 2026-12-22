@@ -84,16 +84,16 @@ Forward-only deploy rules from other products do not apply to this radio. Do not
 
 ## Current standing limits
 
-As of 2026-12-22 after the 0085 install:
+As of 2026-12-22 after the 0085 return read:
 
 - Software development has resumed. Motherboard inspection is a future task. It is not a prerequisite for software work.
 - Postpone only operations that need physical access to the motherboard: pad photographs, analyzer clips, electrical-level checks on the open board, and hardware MCU extraction.
 - Coding, offline research, compilation, and host-side testing are authorized.
-- Obtain approval before deploying another SD image. Abe approved 0085 deployment at 4:22 PM ET. 0085 is installed. The radio has not booted it. 0081R1 remains the known-working fallback, preserved off-card. 0082, 0083, and 0084 dumps are preserved. 1 MHz and 400 kHz recovery DTBs remain on FAT and off-card. A later p2 write must commit the ext4 journal. OSTree boots the p2 DTB, not the FAT DTB. Do not advance beyond 4 MHz until 4 MHz is validated.
+- Obtain approval before deploying another SD image. 0085 booted. 4 MHz SD performance and storage integrity passed. FM reception was not established. Abe reported no sound. Cabin silence is not a confirmed amplifier failure. 0081R1 remains the known-working fallback. 0082, 0083, 0084, and 0085 dumps are preserved. Do not rewrite the card until Abe approves another revision. Do not advance beyond 4 MHz.
 - Listen-only UART remains in force.
 - MCU update stays closed.
 - Do not write internal SPI flash or MCU firmware.
-- The 0081 car test is done. Do not send Abe to rerun 0080 or 0081. Do not send Abe back to the car for minor changes.
+- The 0081 car test is done. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, or 0085. Do not send Abe back to the car for minor changes.
 - Abe confirmed that no audible tone was heard during 0081.
 - 0081 audio is inconclusive. Headphone volume was zero, output was disabled, and `OM_DACA` was zero. Do not classify that test as an external amplifier or MCU failure.
 - CAR-KIT Bluetooth was available during SD boot. Linux finding no HCI device does not mean Bluetooth is unavailable.
