@@ -1,7 +1,9 @@
 #!/bin/sh
 # Controlled ZCD7106 FM reception and cabin listen test for 0086.
-# Runs the factory QN8035 user-register init, then tunes WLTW 106.7 MHz.
-# Manufacturing-register writes are identified and not sent.
+# Phase 1 runs the approved factory init, including 0x54=0x47,
+# 0x2D=0xD6, and 0x43=0x10, then tunes WLTW 106.7 MHz.
+# If reception fails, phase 2 records the live 0x46/0x47 values and
+# does not send the remaining unapproved factory writes.
 # Cabin FM audio runs only when reception is established.
 # Starts muted. Restores mute and tuner standby on exit, failure, or timeout.
 # Does not replay the 0084 tones. Does not send MCU 0x83/0x84.
@@ -154,6 +156,13 @@ poll_reception() {
 	return 1
 }
 
+phase2_complete_factory() {
+	log "phase 2 complete factory init requested after phase 1 reception failure"
+	fm_run init-complete || log "phase 2 complete factory init blocked"
+	log "phase 2 complete factory writes were not sent"
+	log "remaining exact approvals are required before complete factory init"
+}
+
 tune_station() {
 	fm_run identify || return 1
 	fm_run init || return 1
@@ -173,7 +182,8 @@ trap restore_mute EXIT INT TERM
 log "fm test start $REV"
 log "0084 tones are not replayed"
 log "MCU 0x83/0x84 are not sent"
-log "manufacturing tuner registers are not written"
+log "approved manufacturing writes 0x54=0x47 0x2d=0xd6 0x43=0x10"
+log "remaining factory tuner writes are not sent"
 screen "ZCD7106 DIAG $REV
 FM test
 Starting muted"
@@ -184,8 +194,12 @@ if [ "$HOST" != 1 ]; then
 	tinymix -D 0 set "Headphone Playback Volume" 0 >/dev/null 2>&1 || true
 fi
 
+log "phase 1 approved factory init"
 tune_station
 _rx=$?
+if [ "$_rx" -ne 0 ]; then
+	phase2_complete_factory
+fi
 log "listen station=WLTW freq_mhz=106.7"
 
 if [ "$_rx" -ne 0 ] && [ "$HOST" != 1 ]; then

@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-22 after 0086 host development. The live card still holds 0085.
+Current subsystem state, verified 2026-12-22 after 0086 remaining-operations review. The live card still holds 0085.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0085 return dump. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked on the 0085 return. |
-| Prepared next revision | 0086 is host-validated off-card. Offline p2 `075A0FAFA2545AA52D8A1BF4EE8A1BBBCF5F6B7706E3E29D6925EF38C62CB66C`. 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. Do not rewrite the card until Abe approves deployment. Manufacturing tuner writes wait for review. |
+| Prepared next revision | 0086 is host-validated off-card. Offline p2 `20723F8A8AF2F3D2BBDCD13ED9B456387B1D5ABC788CEFCF053A5F8C7AD9F921`. 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. Approved init writes now include `0x54=0x47`, `0x2D=0xD6`, and `0x43=0x10`. Remaining factory operations wait for exact approval together. Do not rewrite the card. Do not deploy an incomplete tuner test. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -30,7 +30,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `DEVICE_PROFILE.md`, `RESEARCH.md`, 0081 logs
 - Build: RAW01, later Linux 0074 through 0081
 - Blocker: 25 MHz / 4-bit failed partition scan. 0085 live DTB `max-frequency=4000000` is the configured limit. `mmc0 ios` is missing. Uncached p2 reads at 468114 bytes/s match 4 MHz 1-bit. 0081 dmesg `mmc0: new high speed SDXC card` names the card type.
-- Next: 0085 verified the 4 MHz DTB on the live boot path. Uncached p2 reads were 468114 bytes/s. Repeated reads matched. 0086 prepares a 12 MHz / 1-bit diagnostic DTB off-card. Production source now has the verified 4 MHz limit. Do not write the card until Abe approves 0086 deployment.
+- Next: 0085 verified the 4 MHz DTB on the live boot path. Uncached p2 reads were 468114 bytes/s. Repeated reads matched. 0086 prepares a 12 MHz / 1-bit diagnostic DTB off-card. Production source now has the verified 4 MHz limit. Do not write the card until remaining factory operations are approved together and Abe approves 0086 deployment.
 
 ### CPU, clocks, timer, and DRAM
 
@@ -138,7 +138,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: extracted `fm.drv`, `extract-0085-return/r85/fm-commands.log`, QN8035 datasheet Rev 0.08
 - Build: 0085
 - Blocker: Tuner chip is unphotographed. Linux has no FM driver for this radio.
-- Next: Do not rerun 0085. Abe approved the factory clock writes `0x15=0xDC`, `0x16=0x02`, `0x17=0x54` for 0086 development. Manufacturing writes `0x54`, `0x19`, `0x2D`, `0x43`, `0x47`, `0x46`, and the later RX helper registers are identified and not sent.
+- Next: Do not rerun 0085. Abe approved clock writes `0x15=0xDC`, `0x16=0x02`, `0x17=0x54` and manufacturing writes `0x54=0x47`, `0x2D=0xD6`, `0x43=0x10`. Remaining factory operations, including `0x19=0x40`, CID1-conditional `0x47`, tune `0x46`, and the station-set helpers, are tabulated and not sent.
 
 ### Reverse detection
 

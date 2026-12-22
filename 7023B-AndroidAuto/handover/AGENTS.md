@@ -84,12 +84,12 @@ Forward-only deploy rules from other products do not apply to this radio. Do not
 
 ## Current standing limits
 
-As of 2026-12-22 after 0086 host development:
+As of 2026-12-22 after 0086 remaining-operations review:
 
 - Software development has resumed. Motherboard inspection is a future task. It is not a prerequisite for software work.
 - Postpone only operations that need physical access to the motherboard: pad photographs, analyzer clips, electrical-level checks on the open board, and hardware MCU extraction.
 - Coding, offline research, compilation, and host-side testing are authorized.
-- Obtain approval before deploying another SD image. 0085 booted. 4 MHz SD performance and storage integrity passed. FM reception was not established. Abe reported no sound. Cabin silence is not a confirmed amplifier failure. Abe approved 0086 development and a 12 MHz / 1-bit SD experiment, with 4 MHz, 1 MHz, and 400 kHz fallbacks. 0086 is host-validated off-card. Manufacturing tuner writes wait for review. 0081R1 remains the known-working fallback. 0082, 0083, 0084, and 0085 dumps are preserved. Do not rewrite the card until Abe approves 0086 deployment.
+- Obtain approval before deploying another SD image. 0085 booted. 4 MHz SD performance and storage integrity passed. FM reception was not established. Abe reported no sound. Cabin silence is not a confirmed amplifier failure. Abe approved 0086 preparation and a 12 MHz / 1-bit SD experiment, with 4 MHz, 1 MHz, and 400 kHz fallbacks. At 5:05 PM ET he approved factory writes `0x54=0x47`, `0x2D=0xD6`, and `0x43=0x10`. Remaining factory operations are tabulated and wait for exact approval together. Do not deploy an incomplete tuner test. 0081R1 remains the known-working fallback. 0082, 0083, 0084, and 0085 dumps are preserved. Do not rewrite the card until Abe approves 0086 deployment.
 - Listen-only UART remains in force.
 - MCU update stays closed.
 - Do not write internal SPI flash or MCU firmware.
@@ -110,6 +110,6 @@ As of 2026-12-22 after 0086 host development:
 - The 0081R1 radio boot finished at 1:19 PM ET. 0081R1 is the known-working diagnostic baseline. The 0082 radio boot finished at 2:27 PM ET. Abe reported at 2:32 PM ET that neither 0082 tone was audible. AuxDevice PASS, codec PASS, ALSA PASS, cabin sound FAIL. The 0083 radio boot finished and the card returned at 3:22 PM ET. The 0084 radio boot finished and the card returned at 3:58 PM ET. Abe reported at 4:12 PM ET that neither 0084 tone was audible. Complete cabin silence. Record 0084 as 1 MHz SD PASS, corrected codec init PASS, AuxDevice PASS, ALSA PASS, cabin sound FAIL. Do not rerun 0080, 0081, 0081R1, 0082, 0083, or 0084. Do not replay the 0082 or 0084 tones. Do not raise volume. Do not transmit MCU `0x83`/`0x84` until their behavior is established and the exact test is approved.
 - I2C `0x44` is a live slave. Factory `AuxDevice.drv` uses that address with PT2313/TDA7313 command bytes. The chip is unconfirmed. Abe approved the verified factory-derived 0082 audio bytes at 2:01 PM ET. Do not send guessed I2C commands.
 - Factory `fm.drv` uses slave `0x10` with random register access. That does not match RDA5807 sequential protocol. 0082 read CID2 `0x84`, matching QN8035. The chip mark is still unread.
-- Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, and documentation. Abe approved 0085 deployment at 4:22 PM ET. Abe approved 0086 development at 4:50 PM ET, including the factory clock writes `0x15=0xDC`, `0x16=0x02`, and `0x17=0x54`. Manufacturing tuner writes stay unsent until reviewed. Do not publish proprietary firmware binaries or sensitive information.
+- Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, and documentation. Abe approved 0085 deployment at 4:22 PM ET. Abe approved 0086 development at 4:50 PM ET, including the factory clock writes `0x15=0xDC`, `0x16=0x02`, and `0x17=0x54`. At 5:05 PM ET he approved `0x54=0x47`, `0x2D=0xD6`, and `0x43=0x10`. Remaining factory writes stay unsent until reviewed together. Do not publish proprietary firmware binaries or sensitive information.
 - Abe stated that Android Auto, Waze, and touchscreen interaction previously worked. Remaining goals are performance, hardware integration, and reliability. Saved Linux logs still do not show a completed AOAP session.
 - Validate a hardware driver on the diagnostic track before integrating it into the production image.

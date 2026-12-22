@@ -4,7 +4,7 @@ This procedure is prepared and not scheduled. Do not request a car visit for it 
 
 ## Preconditions
 
-- Diagnostic track has established FM reception or recorded a remaining tuner blocker.
+- Diagnostic track has established FM reception or recorded a remaining tuner blocker. Remaining factory QN8035 operations are tabulated and wait for exact approval together before the next diagnostic boot.
 - Production source uses the verified 4 MHz / 1-bit SD limit.
 - 12 MHz remains diagnostic until a radio boot validates throughput and storage integrity.
 - Phone USB uses the front USB-A host port. Do not join that port to the PC.

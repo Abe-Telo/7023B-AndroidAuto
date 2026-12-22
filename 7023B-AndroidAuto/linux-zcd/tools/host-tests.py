@@ -215,10 +215,16 @@ def test_runner_extends_0081() -> None:
         fail("0086 FM helper does not run factory reset and PLL write")
     if "fm_write(0x00, 0x21)" not in helper:
         fail("0086 FM helper does not leave reset in standby")
-    if "fm_write(0x54" in helper or "fm_write(0x19" in helper or "fm_write(0x2d" in helper:
-        fail("0086 FM helper writes a manufacturing register")
-    if "fm_write(0x43" in helper or "fm_write(0x46" in helper or "fm_write(0x47" in helper:
-        fail("0086 FM helper writes a manufacturing register")
+    if "fm_write(0x54, 0x47)" not in helper or "fm_write(0x2d, 0xd6)" not in helper:
+        fail("0086 FM helper does not write the approved 0x54 and 0x2D registers")
+    if "fm_write(0x43, 0x10)" not in helper:
+        fail("0086 FM helper does not write the approved 0x43 register")
+    if "fm_write(0x19" in helper or "fm_write(0x46" in helper or "fm_write(0x47" in helper:
+        fail("0086 FM helper writes a remaining unapproved manufacturing register")
+    if "fm_rmw(0x47" in helper or "fm_write(0x4a" in helper or "fm_write(0x4f" in helper:
+        fail("0086 FM helper writes a remaining unapproved factory register")
+    if "init-complete" not in helper or "complete factory writes were not sent" not in helper:
+        fail("0086 FM helper does not keep complete factory init blocked")
     if "/dev/mmcblk0p2" not in runner:
         fail("0086 runner does not time a read of the SD device")
     if "mmc integrity" not in runner:

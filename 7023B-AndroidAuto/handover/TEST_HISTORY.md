@@ -390,3 +390,10 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: Host validation passed. 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`, `bus-width=1`, `max-frequency=12000000`. Offline p2 copy `p2-0086.ext4` hash `075A0FAFA2545AA52D8A1BF4EE8A1BBBCF5F6B7706E3E29D6925EF38C62CB66C` holds that DTB on the OSTree boot path. FAT on the live card is still 0085. Manufacturing writes `0x54=0x47`, `0x19=0x40`, `0x2D=0xD6`, `0x43=0x10`, conditional `0x47`, tune `0x46`, and the later RX helper registers are identified and not sent. No tuner write, MCU command, SPI write, or SD write was executed.
 - Repeat: no for this host development. Do not deploy until Abe approves. Do not request a car visit yet.
 - Evidence: `f1c200s-linux-zcd/docs/zcd7106-0086-fm-sd.md`, `output/card-read/p2-0086.ext4`.
+
+### DEV-0086-REMAINING-20261222
+
+- Purpose: after Abe approved `0x54=0x47`, `0x2D=0xD6`, and `0x43=0x10` at 5:05 PM ET, recover every remaining factory `fm.drv` operation from this radio, table exact values, masks, order, delays, and CID1 branches, and prepare 0086 without deploying an incomplete tuner test.
+- Actual: Factory firmware was decoded again. All recovered tuner operations are volatile I2C runtime accesses. No OTP or permanent calibration write was found. Approved writes `0x54=0x47`, `0x2D=0xD6`, and `0x43=0x10` are now in the 0086 helper. Remaining operations stay unsent. Host validation passed. Offline p2 hash `20723F8A8AF2F3D2BBDCD13ED9B456387B1D5ABC788CEFCF053A5F8C7AD9F921`. Live FAT is still 0085. No card write.
+- Repeat: no. Do not deploy until remaining exact approvals are given together. Do not request a car visit yet.
+- Evidence: `f1c200s-linux-zcd/docs/zcd7106-0086-fm-sd.md`.

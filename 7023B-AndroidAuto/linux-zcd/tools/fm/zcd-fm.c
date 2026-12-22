@@ -2,11 +2,12 @@
 /* QN8035 helper for ZCD7106.
  * Default is dry-run: print the factory user-register plan and exit.
  * I2C writes happen only with --execute and ZCD_FM_EXECUTE=1.
- * 0086 writes the verified factory user-register init:
+ * 0086 writes the verified factory init registers approved so far:
  * reset 0x00=0x81, clock source RMW 0x01 bit 7 = 0, clock
- * 0x15=0xDC 0x16=0x02 0x17=0x54, then tune and receive.
- * Manufacturing registers 0x19, 0x2D, 0x43, 0x46, 0x47, and 0x54
- * are identified and not written. MCU 0x83/0x84 are not sent.
+ * 0x15=0xDC 0x16=0x02 0x17=0x54, then approved manufacturing
+ * writes 0x54=0x47, 0x2D=0xD6, 0x43=0x10, then tune and receive.
+ * Remaining factory writes stay identified and unsent until Abe
+ * approves those exact bytes. MCU 0x83/0x84 are not sent.
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -50,7 +51,8 @@ static void dry_init(void)
 static int allowed_write(unsigned reg)
 {
 	return reg == 0x00 || reg == 0x01 || reg == 0x07 || reg == 0x0a ||
-	       reg == 0x14 || reg == 0x15 || reg == 0x16 || reg == 0x17;
+	       reg == 0x14 || reg == 0x15 || reg == 0x16 || reg == 0x17 ||
+	       reg == 0x2d || reg == 0x43 || reg == 0x54;
 }
 
 static int wait_calibration(void);
@@ -220,14 +222,16 @@ static int factory_init(void)
 	unsigned cca = 0;
 	unsigned reg46 = 0;
 
-	/* Factory fm.drv init 0x8d4, user registers only.
+	/* Factory fm.drv init 0x8d4.
 	 * Datasheet 5.13: software reset, clock type, XTAL_DIV, PLL_DLT.
 	 * After reset the chip enters standby and runs its calibration FSM.
 	 * Factory delay argument 10 is two 10 ms ticks.
+	 * Approved manufacturing writes: 0x54=0x47, 0x2D=0xD6, 0x43=0x10.
+	 * 0x19=0x40 and the CID1==2 0x47 RMW stay unsent.
 	 */
-	printf("fm factory init start user registers only\n");
-	printf("fm manufacturing writes identified and not sent: 0x54=0x47 0x19=0x40 0x2d=0xd6 0x43=0x10\n");
-	printf("fm manufacturing rx-init writes identified and not sent: 0x49 0x1b 0x27 0x1d 0x2f 0x37 0x38 0x39 0x3a\n");
+	printf("fm factory init start approved registers\n");
+	printf("fm manufacturing write 0x19=0x40 identified and not sent\n");
+	printf("fm remaining factory writes identified and not sent: 0x46 restore 0x47 rmw 0x4a 0x4c 0x4f 0x49 0x1b 0x1d 0x2c 0x34 0x35 0x36 0x3e 0x40 0x41 0x42 0x45\n");
 	if (fm_write(0x00, 0x81) != 0)
 		return 1;
 	if (g_execute)
@@ -248,6 +252,12 @@ static int factory_init(void)
 		return 1;
 	if (g_execute)
 		usleep(20000);
+	if (fm_write(0x54, 0x47) != 0)
+		return 1;
+	if (fm_write(0x2d, 0xd6) != 0)
+		return 1;
+	if (fm_write(0x43, 0x10) != 0)
+		return 1;
 	if (wait_calibration() != 0)
 		return 1;
 	/* Leave reset. Datasheet: after reset the chip is in standby.
@@ -269,6 +279,30 @@ static int factory_init(void)
 	printf("fm factory clock readback 0x01=0x%02x 0x15=0x%02x 0x16=0x%02x 0x17=0x%02x 0x46=0x%02x\n",
 	       cca, xtal0, xtal1, xtal2, reg46);
 	printf("fm factory init done xtal_div=732 pll_dlt=2688 ref=24MHz\n");
+	printf("fm approved manufacturing writes 0x54=0x47 0x2d=0xd6 0x43=0x10\n");
+	return 0;
+}
+
+static int factory_complete_blocked(void)
+{
+	unsigned cid1 = 0;
+	unsigned reg46 = 0;
+	unsigned reg47 = 0;
+
+	printf("fm complete factory init blocked pending remaining exact approvals\n");
+	if (fm_read(0x05, &cid1) != 0)
+		return 1;
+	if (fm_read(0x46, &reg46) != 0)
+		return 1;
+	if (fm_read(0x47, &reg47) != 0)
+		return 1;
+	printf("fm complete factory live cid1=0x%02x variant=%u 0x46=0x%02x 0x47=0x%02x\n",
+	       cid1, cid1 & 0x03, reg46, reg47);
+	printf("fm remaining exact approvals: 0x19=0x40");
+	if ((cid1 & 0x03) == 2)
+		printf("; rmw 0x47 mask 0x0c val 0x08");
+	printf("; tune restore 0x46; open unmute 0x4a; station-set 0x510/0x49/0x4f/CHSC\n");
+	printf("fm complete factory writes were not sent\n");
 	return 0;
 }
 
@@ -407,7 +441,7 @@ static int standby(void)
 static void usage(void)
 {
 	fprintf(stderr,
-		"usage: zcd-fm [plan|identify|init|tune|rx|status|standby] [--freq 10670] [--execute]\n");
+		"usage: zcd-fm [plan|identify|init|init-complete|tune|rx|status|standby] [--freq 10670] [--execute]\n");
 }
 
 int main(int argc, char **argv)
@@ -427,7 +461,7 @@ int main(int argc, char **argv)
 	}
 
 	printf("zcd-fm slave=0x10 mode=%s execute=%d\n", mode, g_execute);
-	printf("factory user-register init; manufacturing writes are not sent; MCU 0x83/0x84 are not sent\n");
+	printf("approved factory init including 0x54=0x47 0x2d=0xd6 0x43=0x10; remaining factory writes are not sent; MCU 0x83/0x84 are not sent\n");
 	if (g_execute) {
 		const char *gate = getenv("ZCD_FM_EXECUTE");
 
@@ -452,6 +486,8 @@ int main(int argc, char **argv)
 		rc = identify();
 	} else if (strcmp(mode, "init") == 0) {
 		rc = factory_init();
+	} else if (strcmp(mode, "init-complete") == 0) {
+		rc = factory_complete_blocked();
 	} else if (strcmp(mode, "tune") == 0) {
 		rc = tune_station(freq);
 	} else if (strcmp(mode, "rx") == 0) {

@@ -1,7 +1,7 @@
 #!/bin/sh
-# 0086 QN8035 plan. Factory user-register init, then WLTW 106.7.
+# 0086 QN8035 plan. Approved factory init, then WLTW 106.7.
 # Does not open I2C. MCU 0x83/0x84 are not sent.
-# Manufacturing-register writes are identified and not sent.
+# Remaining factory writes are identified and not sent.
 
 echo "zcd-fm-plan slave=0x10"
 echo "station WLTW 106.7 MHz"
@@ -11,6 +11,7 @@ echo "write SYSTEM1 0x00=0x81 software reset"
 echo "write SYSTEM1 0x00=0x21 standby after calibration"
 echo "rmw 0x01 bit 7 = 0 sine-wave clock"
 echo "write 0x15=0xDC 0x16=0x02 0x17=0x54 XTAL_DIV=732 PLL_DLT=2688"
+echo "write 0x54=0x47 0x2d=0xd6 0x43=0x10 approved manufacturing init"
 echo "poll STATUS1 until calibration leaves RESET/CALI/CALIPLL"
 echo "restore 0x16=0x02 0x17=0x54"
 echo "rmw 0x00 CCA_CH_DIS=1"
@@ -23,8 +24,9 @@ echo "STATUS1 FSM 5 means RECEIVING; bit 0 = 0 means stereo"
 echo "reception established only if RECEIVING and RSSI >= 40"
 echo "cabin FM audio only when reception is established"
 echo "standby: rmw 0x14 mute, write SYSTEM1 0x00=0x21"
-echo "manufacturing writes identified and not sent: 0x54=0x47 0x19=0x40 0x2d=0xd6 0x43=0x10 0x46 restore 0x47 rmw"
-echo "manufacturing rx-init writes identified and not sent: 0x49 0x1b 0x27 0x1d 0x2f 0x37 0x38 0x39 0x3a"
+echo "phase 1 uses the approved init; phase 2 complete factory init stays blocked"
+echo "remaining factory writes identified and not sent: 0x19=0x40 0x46 restore 0x47 rmw 0x4a 0x4c 0x4f"
+echo "remaining station-set writes identified and not sent: 0x49 0x1b 0x1d 0x2c 0x34 0x35 0x36 0x3e 0x40 0x41 0x42 0x45"
 echo "factory FM AuxDevice source 0x42 UI volume 5"
 echo "factory FM codec path: FMIN mixer, headphone source Mixer, HPPA"
 echo "0084 tones are not replayed"
