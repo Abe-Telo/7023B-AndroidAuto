@@ -1,14 +1,15 @@
 #!/bin/sh
-# Controlled ZCD7106 FM reception and cabin listen test for 0085.
-# Tunes QN8035 slave 0x10 to WLTW 106.7 MHz using volatile operating
-# registers only. Applies factory audio.drv FM analog bits and AuxDevice
-# source 0x42. Starts muted. Restores mute and tuner standby on exit,
-# failure, or timeout. Does not replay the 0084 tones. Does not send
-# MCU 0x83/0x84. Does not raise AuxDevice volume above UI 5.
+# Controlled ZCD7106 FM reception and cabin listen test for 0086.
+# Runs the factory QN8035 user-register init, then tunes WLTW 106.7 MHz.
+# Manufacturing-register writes are identified and not sent.
+# Cabin FM audio runs only when reception is established.
+# Starts muted. Restores mute and tuner standby on exit, failure, or timeout.
+# Does not replay the 0084 tones. Does not send MCU 0x83/0x84.
+# Does not raise AuxDevice volume above UI 5.
 # RSSI and codec state are not cabin sound. If reception is not
 # established, cabin silence is not a confirmed amplifier failure.
 
-REV=${ZCD_FM_REV:-ZCD7106-20261222-0085}
+REV=${ZCD_FM_REV:-ZCD7106-20261222-0086}
 LOGROOT=${ZCD_LOGROOT:-/var/log/$REV}
 FM=${ZCD_FM_BIN:-}
 AUX=${ZCD_AUX_BIN:-}
@@ -110,9 +111,6 @@ apply_factory_fm_analog() {
 	fi
 	_cur=$(devmem 0x01C23C20 32)
 	log "OM_DACA before FM analog $_cur"
-	# Reproduce factory RMW on codec +0x20:
-	# clear FMIN volume fields, set both to 4, enable mixer FM and HP
-	# mixer source bits, enable HPPA.
 	_val=$(printf '%d' "$_cur")
 	_val=$((_val & ~0x1f00))
 	_val=$((_val & ~0x1f0000))
@@ -140,8 +138,25 @@ restore_mute() {
 	log "restore mute done"
 }
 
+poll_reception() {
+	_n=0
+	while [ "$_n" -lt 8 ]; do
+		ZCD_FM_EXECUTE=1 "$(find_fm)" status --execute | tee -a "$CMDLOG"
+		if grep -q 'fm reception established' "$CMDLOG"; then
+			log "FM reception established on WLTW 106.7"
+			return 0
+		fi
+		_n=$((_n + 1))
+		sleep 1
+	done
+	log "FM reception not established"
+	log "cabin silence is not a confirmed amplifier failure"
+	return 1
+}
+
 tune_station() {
 	fm_run identify || return 1
+	fm_run init || return 1
 	fm_run tune --freq 10670 || return 1
 	fm_run rx || return 1
 	if [ "$HOST" = 1 ]; then
@@ -150,13 +165,7 @@ tune_station() {
 		return 0
 	fi
 	sleep 1
-	ZCD_FM_EXECUTE=1 "$(find_fm)" status --execute | tee -a "$CMDLOG"
-	if grep -q 'fm reception established' "$CMDLOG"; then
-		log "FM reception established on WLTW 106.7"
-	else
-		log "FM reception not established"
-		log "cabin silence is not a confirmed amplifier failure"
-	fi
+	poll_reception
 }
 
 trap restore_mute EXIT INT TERM
@@ -164,6 +173,7 @@ trap restore_mute EXIT INT TERM
 log "fm test start $REV"
 log "0084 tones are not replayed"
 log "MCU 0x83/0x84 are not sent"
+log "manufacturing tuner registers are not written"
 screen "ZCD7106 DIAG $REV
 FM test
 Starting muted"
@@ -174,8 +184,20 @@ if [ "$HOST" != 1 ]; then
 	tinymix -D 0 set "Headphone Playback Volume" 0 >/dev/null 2>&1 || true
 fi
 
-tune_station || exit 1
+tune_station
+_rx=$?
 log "listen station=WLTW freq_mhz=106.7"
+
+if [ "$_rx" -ne 0 ] && [ "$HOST" != 1 ]; then
+	log "FM cabin audio skipped because reception is not established"
+	screen "ZCD7106 DIAG $REV
+FM reception not established
+Cabin audio skipped
+WLTW 106.7"
+	log "cabin sound: software cannot observe the speakers"
+	log "fm test complete"
+	exit 0
+fi
 
 if [ "$HOST" != 1 ]; then
 	tinymix -D 0 set "Headphone Source Playback Route" Mixer >/dev/null 2>&1 || true

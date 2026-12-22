@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-22 after the 0085 return read at 4:42 PM ET.
+Current subsystem state, verified 2026-12-22 after 0086 host development. The live card still holds 0085.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0085 return dump. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked on the 0085 return. |
-| Prepared next revision | None installed. Do not rewrite the card until Abe approves another revision. Do not advance beyond 4 MHz. |
+| Prepared next revision | 0086 is host-validated off-card. Offline p2 `075A0FAFA2545AA52D8A1BF4EE8A1BBBCF5F6B7706E3E29D6925EF38C62CB66C`. 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. Do not rewrite the card until Abe approves deployment. Manufacturing tuner writes wait for review. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -30,7 +30,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `DEVICE_PROFILE.md`, `RESEARCH.md`, 0081 logs
 - Build: RAW01, later Linux 0074 through 0081
 - Blocker: 25 MHz / 4-bit failed partition scan. 0085 live DTB `max-frequency=4000000` is the configured limit. `mmc0 ios` is missing. Uncached p2 reads at 468114 bytes/s match 4 MHz 1-bit. 0081 dmesg `mmc0: new high speed SDXC card` names the card type.
-- Next: 0085 verified the 4 MHz DTB on the live boot path. Uncached p2 reads were 468114 bytes/s. Repeated reads matched. Do not advance beyond 4 MHz.
+- Next: 0085 verified the 4 MHz DTB on the live boot path. Uncached p2 reads were 468114 bytes/s. Repeated reads matched. 0086 prepares a 12 MHz / 1-bit diagnostic DTB off-card. Production source now has the verified 4 MHz limit. Do not write the card until Abe approves 0086 deployment.
 
 ### CPU, clocks, timer, and DRAM
 
@@ -111,7 +111,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `extract-0085-return/r85/fm-commands.log`, `extract-0085-return/r85/board-probe.log`, `extract-0084-return/r84/audio-commands.log`
 - Build: 0085
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. Linux never initializes that processor. An uninitialized PT2313/TDA7313-class processor can leave cabin speakers muted or attenuated even if the codec path is on. 0074 powered the codec and the cabin stayed silent. 0081 and 0081R1 left the headphone path off, so those runs do not retest the cabin.
-- Next: Do not rerun 0085. Do not replay 0084. MCU `0x83`/`0x84` remain unsent. Amplifier standby and mute remain unconfirmed. The 0085 cabin silence is not a confirmed amplifier failure because FM reception was not established. Do not raise volume.
+- Next: Do not rerun 0085. Do not replay 0084. MCU `0x83`/`0x84` remain unsent. Amplifier standby and mute remain unconfirmed. The 0085 cabin silence is not a confirmed amplifier failure because FM reception was not established. 0086 applies cabin FM audio only after reception. Do not raise volume.
 
 ### Bluetooth
 
@@ -138,7 +138,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: extracted `fm.drv`, `extract-0085-return/r85/fm-commands.log`, QN8035 datasheet Rev 0.08
 - Build: 0085
 - Blocker: Tuner chip is unphotographed. Linux has no FM driver for this radio.
-- Next: Do not rerun 0085. Crystal registers were read and not written. A later FM test needs a named approval and a technical check before any crystal or manufacturing register write.
+- Next: Do not rerun 0085. Abe approved the factory clock writes `0x15=0xDC`, `0x16=0x02`, `0x17=0x54` for 0086 development. Manufacturing writes `0x54`, `0x19`, `0x2D`, `0x43`, `0x47`, `0x46`, and the later RX helper registers are identified and not sent.
 
 ### Reverse detection
 
@@ -165,7 +165,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `COMPATIBILITY.md`, 0074 LEHU start at 569 s, Abe 2:19 AM ET statement, `extract-0081-ext/messages`
 - Build: 0074 started LEHU; later diagnostic images skip LEHU
 - Blocker: MCU, audio, buttons, and a slow SD clock. Genuine Android Auto is not a hidden factory checkbox. Saved logs still do not show a completed AOAP session.
-- Next: Continue LEHU and wired AOAP work on the production track. Host-side LEHU cannot run here: `/usr/bin/lehu` is an ARM binary. Diagnostic images skip LEHU. Production source now refuses ESP32 `bt on` and `wifi on`, adds LEHU USB udev rules, records USB ids, speed, and manufacturer at LEHU start, and takes a second USB sample 8 s later. Those source changes are not on the diagnostic card. The 0085 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. Do not start another full LEHU car boot for a minor change. Remaining goals are performance, hardware integration, and reliability.
+- Next: Continue LEHU and wired AOAP work on the production track. Host-side LEHU cannot run here: `/usr/bin/lehu` is an ARM binary. Diagnostic images skip LEHU. Production source now refuses ESP32 `bt on` and `wifi on`, adds LEHU USB udev rules, records USB ids, speed, and manufacturer at LEHU start, and takes a second USB sample 8 s later. Production source also has the verified 4 MHz SD limit. Those source changes are not on the diagnostic card. The 0085 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. A future full Android Auto performance test is documented and not scheduled. Do not start another full LEHU car boot for a minor change. Remaining goals are performance, hardware integration, and reliability.
 
 ### Linux performance and startup time
 
@@ -174,7 +174,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `extract-0085-return/`
 - Build: diagnostic revision 0085
 - Blocker: MMC clock register unread because `CONFIG_DEBUG_FS` is off. Throughput matches 4 MHz 1-bit. Do not advance beyond 4 MHz.
-- Next: Do not rerun 0085. 4 MHz throughput and storage integrity passed. Do not advance beyond 4 MHz.
+- Next: Do not rerun 0085. 4 MHz throughput and storage integrity passed. 0086 prepares the 12 MHz diagnostic experiment off-card, with 4 MHz, 1 MHz, and 400 kHz fallbacks.
 
 ### Direct computer communication
 

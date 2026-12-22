@@ -115,11 +115,11 @@ def test_conf_listen_only() -> None:
         if needed not in kinds:
             fail(f"extended conf missing {needed}")
     if "countdown 0" not in text:
-        fail("0085 conf does not remove diagnostic countdowns")
+        fail("0086 conf does not remove diagnostic countdowns")
     if "baud" in kinds:
-        fail("0085 conf repeats the finished baud windows")
+        fail("0086 conf repeats the finished baud windows")
     if "audio" in kinds:
-        fail("0085 conf repeats the 0084 tone step")
+        fail("0086 conf repeats the 0084 tone step")
     for repeated in ("buttons", "knob2", "sound", "wheel", "reverse", "camera", "uart", "mcu"):
         if repeated in kinds:
             fail(f"prepared conf repeats finished step {repeated}")
@@ -169,7 +169,7 @@ def test_runner_extends_0081() -> None:
     launcher = (ROOT / "rootfs-overlay" / "etc" / "init.d" / "S47board-probe").read_text()
     runner = (ROOT / "output" / "diag-fat" / "zcd-runner.sh").read_text()
     fm = (ROOT / "rootfs-overlay" / "usr" / "bin" / "zcd-fm-test.sh").read_text()
-    if "ZCD7106-20261222-0085" not in launcher:
+    if "ZCD7106-20261222-0086" not in launcher:
         fail("launcher missing revision id")
     if "zcd-runner.sh" not in launcher:
         fail("launcher does not load the FAT runner")
@@ -185,36 +185,50 @@ def test_runner_extends_0081() -> None:
     if "FM RSSI is not cabin sound" not in runner:
         fail("runner does not distinguish FM RSSI from cabin sound")
     if "tinyplay \"" in runner or "tinyplay /" in runner or "/bin/busybox" in runner:
-        fail("0085 runner plays a tone itself or uses the cached busybox benchmark")
+        fail("0086 runner plays a tone itself or uses the cached busybox benchmark")
     if "*tinyplay*" not in runner:
-        fail("0085 runner lost the tinyplay forbid guard")
+        fail("0086 runner lost the tinyplay forbid guard")
     if "tinyplay" in fm:
-        fail("0085 FM test replays the 0084 tones")
+        fail("0086 FM test replays the 0084 tones")
     if "0x42" not in fm or "factory FM analog" not in fm:
-        fail("0085 FM test does not apply factory FM routing")
+        fail("0086 FM test does not apply factory FM routing")
     if "during FM listen" not in fm:
-        fail("0085 FM test does not log mixer and codec during listen")
+        fail("0086 FM test does not log mixer and codec during listen")
     if "UI volume 5" not in fm:
-        fail("0085 FM test does not keep UI volume 5")
+        fail("0086 FM test does not keep UI volume 5")
     if "WLTW 106.7" not in fm or "LISTEN" not in fm:
-        fail("0085 FM test does not name the listen station")
+        fail("0086 FM test does not name the listen station")
     if "cabin silence is not a confirmed amplifier failure" not in fm:
-        fail("0085 FM test does not keep the reception classification rule")
+        fail("0086 FM test does not keep the reception classification rule")
+    if "FM cabin audio skipped because reception is not established" not in fm:
+        fail("0086 FM test does not skip cabin audio when reception fails")
+    if "fm_run init" not in fm:
+        fail("0086 FM test does not run factory tuner init")
     if "0x83" not in fm or "not sent" not in fm:
-        fail("0085 FM test does not keep MCU commands unsent")
+        fail("0086 FM test does not keep MCU commands unsent")
     helper = (ROOT / "tools" / "fm" / "zcd-fm.c").read_text()
     if "allowed_write" not in helper or "reg == 0x00" not in helper:
-        fail("0085 FM helper does not limit writes to operating registers")
-    if "0x15" in helper and "fm_write(0x15" in helper:
-        fail("0085 FM helper still writes a crystal register")
+        fail("0086 FM helper does not limit writes")
+    if "fm_write(0x15, 0xdc)" not in helper or "fm_write(0x16, 0x02)" not in helper:
+        fail("0086 FM helper does not write the approved factory clock registers")
+    if "fm_write(0x17, 0x54)" not in helper or "fm_write(0x00, 0x81)" not in helper:
+        fail("0086 FM helper does not run factory reset and PLL write")
+    if "fm_write(0x00, 0x21)" not in helper:
+        fail("0086 FM helper does not leave reset in standby")
+    if "fm_write(0x54" in helper or "fm_write(0x19" in helper or "fm_write(0x2d" in helper:
+        fail("0086 FM helper writes a manufacturing register")
+    if "fm_write(0x43" in helper or "fm_write(0x46" in helper or "fm_write(0x47" in helper:
+        fail("0086 FM helper writes a manufacturing register")
     if "/dev/mmcblk0p2" not in runner:
-        fail("0085 runner does not time a read of the SD device")
+        fail("0086 runner does not time a read of the SD device")
     if "mmc integrity" not in runner:
-        fail("0085 runner does not check storage integrity")
+        fail("0086 runner does not check storage integrity")
+    if "boot dt selected 12 MHz" not in runner:
+        fail("0086 runner does not record a 12 MHz boot DTB")
     if "boot dt selected 4 MHz" not in runner:
-        fail("0085 runner does not record a 4 MHz boot DTB")
+        fail("0086 runner lost the 4 MHz DTB record")
     if "boot dt selected 1 MHz" not in runner or "boot dt selected 400 kHz" not in runner:
-        fail("0085 runner lost the 1 MHz and 400 kHz DTB records")
+        fail("0086 runner lost the 1 MHz and 400 kHz DTB records")
     if "DIAG DONE" not in runner:
         fail("runner lost completion indicator")
     if "STEP FAIL" not in runner:

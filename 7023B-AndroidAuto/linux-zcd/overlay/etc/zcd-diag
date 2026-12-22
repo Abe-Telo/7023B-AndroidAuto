@@ -1,6 +1,6 @@
-ZCD7106-20261222-0085
-factory FM reception, OSTree 4 MHz DTB, SD device throughput, no countdowns
+ZCD7106-20261222-0086
+factory QN8035 user-register init, OSTree 12 MHz DTB, SD device throughput, no countdowns
 0081R1 remains the known-working fallback
 0082 and 0084 cabin sound FAIL are preserved
-0084 1 MHz PASS is preserved
-4 MHz DTB must be the p2 OSTree boot DTB; 1 MHz and 400 kHz rollbacks remain off-card
+0085 4 MHz PASS and FM reception not established are preserved
+12 MHz DTB must be the p2 OSTree boot DTB; 4 MHz, 1 MHz, and 400 kHz rollbacks remain off-card

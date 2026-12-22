@@ -7,7 +7,7 @@
 # recorded and the next independent step still runs. Previous logs under
 # /var/log are left in place.
 
-REV=ZCD7106-20261222-0085
+REV=ZCD7106-20261222-0086
 BOOTMNT=/mnt/zcd-boot
 COUNTDOWN=0
 STEP_LIMIT=40
@@ -210,7 +210,7 @@ fm_playback() {
 		echo "note: FM RSSI is not cabin sound"
 		return 0
 	fi
-	run_limited 55 /bin/sh "$_test"
+	run_limited 70 /bin/sh "$_test"
 	_rc=$?
 	audio_restore
 	echo "note: FM RSSI is not cabin sound"
@@ -258,7 +258,9 @@ mmc_dt_observe() {
 		_mf=$(dt_u32 "$_dt/max-frequency" || true)
 		[ -n "${_bw:-}" ] && echo "mmc0 dt bus-width=$_bw"
 		[ -n "${_mf:-}" ] && echo "mmc0 dt max-frequency=$_mf"
-		if [ "${_mf:-}" = 4000000 ]; then
+		if [ "${_mf:-}" = 12000000 ]; then
+			echo "boot dt selected 12 MHz"
+		elif [ "${_mf:-}" = 4000000 ]; then
 			echo "boot dt selected 4 MHz"
 		elif [ "${_mf:-}" = 1000000 ]; then
 			echo "boot dt selected 1 MHz"
@@ -337,11 +339,11 @@ mmc_observe() {
 		_mf=$(dt_u32 "$_dt/max-frequency" || true)
 		break
 	done
-	if [ "${_mf:-}" != 4000000 ]; then
+	if [ "${_mf:-}" != 12000000 ]; then
 		echo "mmc integrity FAIL active boot max-frequency=${_mf:-missing}"
 		return 1
 	fi
-	echo "mmc integrity active boot max-frequency=4000000"
+	echo "mmc integrity active boot max-frequency=12000000"
 	if dmesg 2>/dev/null | grep -E 'mmc0:.*(error|timeout|CRC)' >/dev/null; then
 		echo "mmc integrity FAIL dmesg reported an mmc0 error"
 		return 1
@@ -420,7 +422,7 @@ write_report() {
 		mem_observe
 		audio_observe
 		echo "cabin sound: software cannot observe the speakers"
-		echo "0085 plays FM through the factory tuner path"
+		echo "0086 plays FM through the factory tuner path after reception"
 		echo "0084 tones are not replayed"
 		echo "DIAG DONE $REV"
 	} > "$REPORT"
@@ -625,7 +627,7 @@ Starting"
 	audio_observe
 	usb_observe_step
 	bt_observe
-	echo "uart capture skipped: 0085 does not repeat unchanged UART windows"
+	echo "uart capture skipped: 0086 does not repeat unchanged UART windows"
 	: > "$LOGROOT/uart2-raw.bin"
 	: > "$LOGROOT/uart0-raw.bin"
 	sync

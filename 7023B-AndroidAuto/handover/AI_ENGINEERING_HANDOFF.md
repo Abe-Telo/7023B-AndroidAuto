@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, and logs on 2026-12-22 after the 0085 return read. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, and logs on 2026-12-22 after 0086 host development. The live card still holds 0085. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -108,17 +108,17 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 
 ## Currently being developed
 
-Nothing is running on the radio. 0085 booted. 4 MHz SD performance and storage integrity passed. FM reception was not established. Abe reported no sound. Cabin silence is not a confirmed amplifier failure. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A.
+Nothing is running on the radio. 0085 booted. 4 MHz SD performance and storage integrity passed. FM reception was not established. Abe approved 0086 development. 0086 is host-validated off-card. Manufacturing tuner writes wait for review. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A.
 
 ## Outstanding technical problems
 
 1. No MCU firmware backup.
 2. Linux UART2 captures have no factory `55 AA` frames. `e3 66` frames are not that protocol and are not button ids.
 3. Front buttons, second knob, reverse PE11, and steering-wheel movement did not appear on watched SoC pins.
-4. Cabin audio stayed silent on 0074, 0082, 0084, and 0085. 0085 FM reception was not established: RSSI 0, STATUS1 FSM RESET. MCU `0x83`/`0x84` were not sent. The 0085 cabin silence is not a confirmed amplifier failure. Crystal registers read `01 08 5C` and were not written.
+4. Cabin audio stayed silent on 0074, 0082, 0084, and 0085. 0085 FM reception was not established: RSSI 0, STATUS1 FSM RESET. MCU `0x83`/`0x84` were not sent. The 0085 cabin silence is not a confirmed amplifier failure. Crystal registers read `01 08 5C`. 0086 implements factory user-register init and the approved clock writes. Manufacturing writes wait for review.
 5. Linux saw no HCI Bluetooth controller. CAR-KIT was still available during SD boot.
 6. Camera hsync-lock status disagrees with the visible 0080 picture.
-7. 0085 verified 4 MHz, 1-bit. Uncached p2 reads were 468114 bytes/s. Storage integrity passed. Do not advance beyond 4 MHz.
+7. 0085 verified 4 MHz, 1-bit. Uncached p2 reads were 468114 bytes/s. Storage integrity passed. 0086 prepares 12 MHz off-card. Production source uses the verified 4 MHz limit.
 8. Front USB-A cannot be joined to the PC. VBUS unmeasured.
 9. Saved Linux logs still show no completed AOAP session. Abe stated at 2:19 AM ET that Android Auto, Waze, and touch previously worked. Remaining goals are performance, hardware integration, and reliability.
 10. SoC package, MCU chip, amplifier chips, and board silk are unphotographed.
@@ -147,7 +147,7 @@ Nothing is running on the radio. 0085 booted. 4 MHz SD performance and storage i
 2. Card is in the reader. `D:` is mounted. Safe to remove: no. Do not rewrite the card.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
 4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, 0083, 0084, or 0085.
-5. Do not raise volume. Do not send MCU `0x83`/`0x84`. Do not write crystal or manufacturing tuner registers without a later named approval.
+5. Do not raise volume. Do not send MCU `0x83`/`0x84`. Do not write manufacturing tuner registers until Abe reviews those exact bytes. Do not rewrite the card until Abe approves 0086 deployment.
 6. Validate drivers on the diagnostic track before putting them in the production image.
 7. Software MCU extraction remains open. Motherboard extraction stays postponed.
 8. Preserve original firmware and all existing diagnostics. Update `PROJECT_STATE.md`, this file, and `TEST_HISTORY.md` after any new finding.
@@ -214,4 +214,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-0085 completed. Live DTB limit is 4 MHz. Uncached throughput is 468114 bytes/s. FM reception was not established. Abe reported no sound. Cabin silence is not a confirmed amplifier failure. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, and all existing diagnostics. Do not rewrite the card until Abe approves another revision.
+0086 is host-validated off-card. Live card still holds 0085. 4 MHz remains the verified SD result. 12 MHz is prepared and not installed. Factory QN8035 user-register init is implemented. Manufacturing writes wait for review. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, and all existing diagnostics. Do not rewrite the card until Abe approves 0086 deployment. Do not request a car visit yet.

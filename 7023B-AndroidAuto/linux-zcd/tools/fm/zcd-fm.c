@@ -1,10 +1,12 @@
 #define _DEFAULT_SOURCE
 /* QN8035 helper for ZCD7106.
- * Default is dry-run: print the volatile operating-register plan and exit.
+ * Default is dry-run: print the factory user-register plan and exit.
  * I2C writes happen only with --execute and ZCD_FM_EXECUTE=1.
- * Writes are limited to SYSTEM1 0x00, CH 0x07, CH_STEP 0x0A bits 1:0,
- * and VOL_CTL 0x14. Crystal, CCA, and manufacturing registers are read
- * only or left unchanged. MCU 0x83/0x84 are not sent.
+ * 0086 writes the verified factory user-register init:
+ * reset 0x00=0x81, clock source RMW 0x01 bit 7 = 0, clock
+ * 0x15=0xDC 0x16=0x02 0x17=0x54, then tune and receive.
+ * Manufacturing registers 0x19, 0x2D, 0x43, 0x46, 0x47, and 0x54
+ * are identified and not written. MCU 0x83/0x84 are not sent.
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -31,19 +33,27 @@ static void dry_init(void)
 {
 	if (g_dry_ready)
 		return;
-	/* 0082 live snapshot, used only when no I2C read happens. */
+	/* 0085 live snapshot, used only when no I2C read happens. */
 	g_dry[0x00] = 0x21;
+	g_dry[0x01] = 0x00;
+	g_dry[0x05] = 0x42;
 	g_dry[0x06] = 0x84;
 	g_dry[0x07] = 0x30;
 	g_dry[0x0a] = 0x7a;
 	g_dry[0x14] = 0x47;
+	g_dry[0x15] = 0x01;
+	g_dry[0x16] = 0x08;
+	g_dry[0x17] = 0x5c;
 	g_dry_ready = 1;
 }
 
 static int allowed_write(unsigned reg)
 {
-	return reg == 0x00 || reg == 0x07 || reg == 0x0a || reg == 0x14;
+	return reg == 0x00 || reg == 0x01 || reg == 0x07 || reg == 0x0a ||
+	       reg == 0x14 || reg == 0x15 || reg == 0x16 || reg == 0x17;
 }
+
+static int wait_calibration(void);
 
 static void print_write(unsigned reg, unsigned val)
 {
@@ -85,7 +95,7 @@ static void close_bus(void)
 static int fm_write(unsigned reg, unsigned val)
 {
 	if (!allowed_write(reg)) {
-		fprintf(stderr, "refusing non-operating tuner write 0x%02x\n",
+		fprintf(stderr, "refusing unapproved tuner write 0x%02x\n",
 			reg);
 		return 1;
 	}
@@ -193,12 +203,97 @@ static int identify(void)
 		return 1;
 	printf("fm identify cid1=0x%02x cid2=0x%02x sys=0x%02x ch=0x%02x step=0x%02x vol=0x%02x xtal=0x%02x,0x%02x,0x%02x\n",
 	       cid1, cid2, sys, ch, step, vol, xtal0, xtal1, xtal2);
-	printf("fm crystal registers are read only; they are not rewritten\n");
 	if (g_execute && cid2 != 0x84) {
 		fprintf(stderr, "tuner CID2 0x%02x is not the QN8035 value 0x84\n",
 			cid2);
 		return 1;
 	}
+	return 0;
+}
+
+static int factory_init(void)
+{
+	unsigned cid1 = 0;
+	unsigned xtal0 = 0;
+	unsigned xtal1 = 0;
+	unsigned xtal2 = 0;
+	unsigned cca = 0;
+	unsigned reg46 = 0;
+
+	/* Factory fm.drv init 0x8d4, user registers only.
+	 * Datasheet 5.13: software reset, clock type, XTAL_DIV, PLL_DLT.
+	 * After reset the chip enters standby and runs its calibration FSM.
+	 * Factory delay argument 10 is two 10 ms ticks.
+	 */
+	printf("fm factory init start user registers only\n");
+	printf("fm manufacturing writes identified and not sent: 0x54=0x47 0x19=0x40 0x2d=0xd6 0x43=0x10\n");
+	printf("fm manufacturing rx-init writes identified and not sent: 0x49 0x1b 0x27 0x1d 0x2f 0x37 0x38 0x39 0x3a\n");
+	if (fm_write(0x00, 0x81) != 0)
+		return 1;
+	if (g_execute)
+		usleep(20000);
+	if (fm_read(0x05, &cid1) != 0)
+		return 1;
+	printf("fm factory init cid1=0x%02x variant=%u\n", cid1, cid1 & 0x03);
+	if ((cid1 & 0x03) == 2)
+		printf("fm manufacturing rmw 0x47 mask 0x0c val 0x08 identified and not sent\n");
+	/* Factory RMW 0x01 mask 0x80 val 0: XTAL_INJ sine-wave clock. */
+	if (fm_rmw(0x01, 0x80, 0x00) != 0)
+		return 1;
+	if (fm_write(0x15, 0xdc) != 0)
+		return 1;
+	if (fm_write(0x16, 0x02) != 0)
+		return 1;
+	if (fm_write(0x17, 0x54) != 0)
+		return 1;
+	if (g_execute)
+		usleep(20000);
+	if (wait_calibration() != 0)
+		return 1;
+	/* Leave reset. Datasheet: after reset the chip is in standby.
+	 * 0x21 is STNBY | CCA_CH_DIS, the 0085 live snapshot. Do not
+	 * leave SYSTEM1 at 0x81, or a later RMW would rewrite SWRST.
+	 */
+	if (fm_write(0x00, 0x21) != 0)
+		return 1;
+	if (fm_read(0x01, &cca) != 0)
+		return 1;
+	if (fm_read(0x15, &xtal0) != 0)
+		return 1;
+	if (fm_read(0x16, &xtal1) != 0)
+		return 1;
+	if (fm_read(0x17, &xtal2) != 0)
+		return 1;
+	if (fm_read(0x46, &reg46) != 0)
+		return 1;
+	printf("fm factory clock readback 0x01=0x%02x 0x15=0x%02x 0x16=0x%02x 0x17=0x%02x 0x46=0x%02x\n",
+	       cca, xtal0, xtal1, xtal2, reg46);
+	printf("fm factory init done xtal_div=732 pll_dlt=2688 ref=24MHz\n");
+	return 0;
+}
+
+static int wait_calibration(void)
+{
+	unsigned status = 0;
+	unsigned fsm;
+	int n;
+
+	/* Factory init does not write RECAL. After reset the chip enters
+	 * standby and the FSM runs calibration. Datasheet STATUS1 FSM:
+	 * 0 STBY, 1 RESET, 2 CALI, 3 IDLE, 4 CALIPLL, 5 RECEIVING.
+	 */
+	for (n = 0; n < 20; n++) {
+		if (fm_read(0x04, &status) != 0)
+			return 1;
+		fsm = (status >> 4) & 0x07;
+		printf("fm calibration status1=0x%02x fsm=%u\n", status, fsm);
+		if (!g_execute)
+			return 0;
+		if (fsm != 1 && fsm != 2 && fsm != 4)
+			return 0;
+		usleep(20000);
+	}
+	printf("fm calibration still busy status1=0x%02x\n", status);
 	return 0;
 }
 
@@ -208,13 +303,23 @@ static int tune_station(int freq_10k)
 	unsigned ch_hi = 0;
 
 	if (freq_10k != ZCD_FM_STATION_10K) {
-		fprintf(stderr, "0085 tunes only 106.7 MHz, got %d\n", freq_10k);
+		fprintf(stderr, "0086 tunes only 106.7 MHz, got %d\n", freq_10k);
 		return 2;
 	}
-	/* Datasheet manual tune: channel = (MHz - 60) / 0.05.
-	 * 106.7 MHz -> channel 934 = 0x3A6. Write 0x07=0xA6 and
-	 * 0x0A bits 1:0 = 0x03. Crystal registers are not rewritten.
+	/* Factory tune 0x664 for WLTW 106.7 takes the restore path:
+	 * rewrite saved 0x16 and 0x17, then manufacturing 0x46.
+	 * 0x46 is identified and not written. Special frequencies
+	 * 8540 and 8570 rewrite PLL and 0x46; this test does not use them.
+	 * Then RMW 0x00 mask 0x01 val 0x01 and write the channel.
+	 * Datasheet channel = (MHz - 60) / 0.05. 106.7 MHz -> 934 = 0x3A6.
 	 */
+	printf("fm manufacturing restore 0x46 identified and not sent\n");
+	if (fm_write(0x16, 0x02) != 0)
+		return 1;
+	if (fm_write(0x17, 0x54) != 0)
+		return 1;
+	if (fm_rmw(0x00, 0x01, 0x01) != 0)
+		return 1;
 	ch = (unsigned)((freq_10k - 6000) / 5);
 	if (fm_write(0x07, ch & 0xff) != 0)
 		return 1;
@@ -302,7 +407,7 @@ static int standby(void)
 static void usage(void)
 {
 	fprintf(stderr,
-		"usage: zcd-fm [plan|identify|tune|rx|status|standby] [--freq 10670] [--execute]\n");
+		"usage: zcd-fm [plan|identify|init|tune|rx|status|standby] [--freq 10670] [--execute]\n");
 }
 
 int main(int argc, char **argv)
@@ -322,7 +427,7 @@ int main(int argc, char **argv)
 	}
 
 	printf("zcd-fm slave=0x10 mode=%s execute=%d\n", mode, g_execute);
-	printf("volatile operating registers only; MCU 0x83/0x84 are not sent\n");
+	printf("factory user-register init; manufacturing writes are not sent; MCU 0x83/0x84 are not sent\n");
 	if (g_execute) {
 		const char *gate = getenv("ZCD_FM_EXECUTE");
 
@@ -337,6 +442,7 @@ int main(int argc, char **argv)
 
 	if (strcmp(mode, "plan") == 0) {
 		rc |= identify();
+		rc |= factory_init();
 		rc |= tune_station(freq);
 		rc |= enter_rx();
 		rc |= read_status();
@@ -344,6 +450,8 @@ int main(int argc, char **argv)
 		printf("dry-run: no I2C bytes sent\n");
 	} else if (strcmp(mode, "identify") == 0) {
 		rc = identify();
+	} else if (strcmp(mode, "init") == 0) {
+		rc = factory_init();
 	} else if (strcmp(mode, "tune") == 0) {
 		rc = tune_station(freq);
 	} else if (strcmp(mode, "rx") == 0) {
