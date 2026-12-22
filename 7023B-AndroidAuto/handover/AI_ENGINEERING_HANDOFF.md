@@ -29,8 +29,8 @@ Checked after the 0086 install on 2026-12-22. The radio has not booted 0086 yet.
 | Item | State |
 |---|---|
 | SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0086`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Live p2 `16EC5B446C39590AE153D10AB2A049C469648A101132B29E7AB3D50864A48A17`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. FAT runner `00CD68A43C72D900CAFF17F663B9446CEF40D3CF398E5027BE1764597D9C7285`. Test list `F8291A4BC7AD0E577CE674B5E43B9CD42B9B3ED6D21E9ACC0BD824D839F8816C`. FM test `4BAB503821FB003B5256481F6F82F589D5CB1AB0D37EEAA1438D2BE1783A54C8`. |
-| Card location | In the PC Realtek reader until eject. Disk 1 present. |
-| Safe to remove | Only after `D:` is ejected. |
+| Card location | Ejected from the PC Realtek reader after 0086 validation. |
+| Safe to remove | Yes. `D:` was ejected. |
 | Latest physical test | 0085 diagnostic boot read 4:42 PM ET. 4 MHz SD PASS. Storage integrity PASS. FM reception not established. Abe reported no sound. Cabin silence is not a confirmed amplifier failure. |
 | Latest diagnostic records | `extract-0085-return/`. Return dumps `p2-0085-return.ext4` and `p3-0085-return.ext4`. 0086 live dump `p2-0086-live.ext4`. |
 | Operations running | No SPI write, no MCU operation. |
@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `049190f` | Tracks origin after the 0086 remaining-operations publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `072e008` | Tracks origin after the 0086 install publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |

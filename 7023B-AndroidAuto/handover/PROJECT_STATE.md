@@ -11,11 +11,11 @@ A register write or a successful function return is not enough to mark a cabin o
 | Item | State |
 |---|---|
 | Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261222-0086`. Live p2 `16EC5B446C39590AE153D10AB2A049C469648A101132B29E7AB3D50864A48A17`. FAT runner `00CD68A43C72D900CAFF17F663B9446CEF40D3CF398E5027BE1764597D9C7285`. Test list `F8291A4BC7AD0E577CE674B5E43B9CD42B9B3ED6D21E9ACC0BD824D839F8816C`. FM test `4BAB503821FB003B5256481F6F82F589D5CB1AB0D37EEAA1438D2BE1783A54C8`. FM helper `708B8759DBF61347CD78DD824B8590DAE22519851A6E7063678F8DC59DFA487A`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted, FAT. Not ejected. |
-| Card safe to remove | No. Eject `D:` in Windows first. |
+| Card location | Ejected from the PC Realtek reader after 0086 validation. |
+| Card safe to remove | Yes. `D:` was ejected. |
 | Latest completed physical test | 0085 diagnostic boot, read 4:42 PM ET. All 7 steps `STEP OK`. `DONE` at 86 s. `DIAG DONE` at 87 s. Live DTB `max-frequency=4000000`. Uncached p2 reads 468114 bytes/s. Storage integrity passed. FM reception not established: RSSI 0, STATUS1 FSM RESET. Abe reported no sound. Cabin silence is not a confirmed amplifier failure. |
 | Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0085-return/`. Return dumps `p2-0085-return.ext4` and `p3-0085-return.ext4`. 0084, 0083, 0082, and 0081R1 dumps remain. FAT preserved in `0085-fat-return/`. |
-| Operations running | No SD write, no SPI write, no MCU operation. |
+| Operations running | No SD write, no SPI write, no MCU operation. 0086 install finished. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0085 return dump. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked on the 0085 return. |
 | Prepared next revision | 0086 is installed. The radio has not booted it. Run the one installed 0086 physical test. Do not rewrite the card again for this revision. |
