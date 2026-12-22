@@ -42,7 +42,7 @@ The preserved observe list ran. Every step recorded `STEP OK`. Markers, report, 
 - Baud windows at 9600 through 115200 each captured 12 to 14 bytes with `e3 66` fragments. That does not prove those other bauds are the factory rate.
 - Audio: headphone volume 0, headphone switch Off, `OM_DACA=0`. Mixer values are codec configuration, not cabin electrical audio.
 - FM I2C bus 0: `0x10` and `0x44`. 0071 saw only `0x10`. Chip marks unread.
-- SD: `mmc0 ios missing` because debugfs was not mounted. Clock sysfs was not saved. dmesg still says `mmc0: new high speed SDXC card`.
+- SD: `mmc0 ios missing`. The 0081 kernel has `CONFIG_DEBUG_FS` off, so debugfs cannot supply `ios`. Clock sysfs was not saved. dmesg still says `mmc0: new high speed SDXC card`. The card DTB node `mmc@1c0f000` has `bus-width = <1>` and `max-frequency = <400000>`.
 - Memory: MemTotal 55976 kB.
 - Bluetooth: no Linux HCI class. USB still only the root hub.
 - GPIO idle: `PA_DAT=0`, `PE_DAT=0x00001000`, `PF_DAT=0`.

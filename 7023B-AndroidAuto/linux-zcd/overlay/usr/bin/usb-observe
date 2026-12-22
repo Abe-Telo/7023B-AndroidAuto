@@ -8,7 +8,9 @@ for _d in /sys/bus/usb/devices/*; do
 	_vid=$(cat "$_d/idVendor" 2>/dev/null)
 	_pid=$(cat "$_d/idProduct" 2>/dev/null)
 	_prod=$(cat "$_d/product" 2>/dev/null)
-	echo "usb $_d vid=$_vid pid=$_pid product=$_prod"
+	_speed=$(cat "$_d/speed" 2>/dev/null)
+	_manu=$(cat "$_d/manufacturer" 2>/dev/null)
+	echo "usb $_d vid=$_vid pid=$_pid speed=$_speed manufacturer=$_manu product=$_prod"
 	case "$_vid:$_pid" in
 	18d1:2d00|18d1:2d01|18d1:2d02|18d1:2d03|18d1:2d04|18d1:2d05)
 		echo "usb $_d aoap accessory id"

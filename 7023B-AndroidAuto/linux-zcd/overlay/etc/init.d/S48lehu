@@ -36,6 +36,15 @@ start)
 		start-stop-daemon -S -b -c f1c -x /usr/bin/lehu >> /var/log/lehu.log 2>&1
 		echo "$(cut -d. -f1 /proc/uptime)s: lehu start rc=$?" >> /var/log/lehu.log
 	) &
+	# Second listen-only USB sample after LEHU starts. Does not delay LEHU
+	# and does not send AOAP control requests.
+	(
+		sleep 8
+		echo "$(cut -d. -f1 /proc/uptime)s: usb after lehu" >> /var/log/lehu.log
+		if [ -x /usr/bin/usb-observe ]; then
+			/usr/bin/usb-observe >> /var/log/lehu.log 2>&1 || true
+		fi
+	) &
 	;;
 stop)
 	killall lehu 2>/dev/null || true

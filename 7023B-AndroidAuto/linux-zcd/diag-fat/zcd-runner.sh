@@ -157,9 +157,41 @@ fm_observe() {
 	ls /sys/bus/i2c/devices 2>/dev/null || true
 }
 
+dt_u32() {
+	_f=$1
+	[ -r "$_f" ] || return 1
+	set -- $(od -An -tu1 "$_f" 2>/dev/null)
+	[ $# -ge 4 ] || return 1
+	echo $(( $1 * 16777216 + $2 * 65536 + $3 * 256 + $4 ))
+}
+
+mmc_dt_observe() {
+	for _dt in /proc/device-tree/soc/mmc@1c0f000 \
+		/sys/firmware/devicetree/base/soc/mmc@1c0f000; do
+		[ -d "$_dt" ] || continue
+		echo "mmc0 dt $_dt"
+		_bw=$(dt_u32 "$_dt/bus-width" || true)
+		_mf=$(dt_u32 "$_dt/max-frequency" || true)
+		[ -n "${_bw:-}" ] && echo "mmc0 dt bus-width=$_bw"
+		[ -n "${_mf:-}" ] && echo "mmc0 dt max-frequency=$_mf"
+		return 0
+	done
+	echo "mmc0 dt missing"
+}
+
 mmc_observe() {
 	echo "mmc observe read-only:"
 	dmesg 2>/dev/null | grep -E 'mmc0|mmcblk0|sunxi-mmc' | tail -n 20 || true
+	mmc_dt_observe
+	if [ -r /proc/config.gz ]; then
+		zcat /proc/config.gz 2>/dev/null | grep '^CONFIG_DEBUG_FS' || true
+	fi
+	if [ ! -e /sys/kernel/debug ]; then
+		echo "debugfs absent"
+	elif ! grep -q ' /sys/kernel/debug ' /proc/mounts 2>/dev/null; then
+		mkdir -p /sys/kernel/debug
+		mount -t debugfs debugfs /sys/kernel/debug 2>/dev/null || echo "debugfs mount failed"
+	fi
 	if [ -f /sys/kernel/debug/mmc0/ios ]; then
 		echo "mmc0 ios:"
 		cat /sys/kernel/debug/mmc0/ios

@@ -2,7 +2,7 @@
 
 Current priority: understand MCU V129.49 without writing it, and without claiming a backup that does not exist.
 
-Checked against the MP5 backup and saved UART logs on 2026-12-21 night ET, then restated here on 2026-12-22. Offline decode continued at 1:25 AM ET. As of 1:25 PM ET, the 0081R1 boot wrote a new listen-only UART2 capture: 1811 bytes, 0 `55 AA`, 390 `e3 66`. Original 0081 UART2 remains 7956 bytes, 0 `55 AA`, 819 `e3 66`. UART0 remains two zero bytes. Baud windows at 9600 through 115200 captured short `e3 66` fragments and do not prove those other rates. FAT `zcd-mcu-parse` is still present, hash `3EE7E55F26443839A22514043EFC9E42168C22985595582DEC72CD59E7BCA914`. Factory `desktop.mod` still opens `b:\USER\UART_COM` for Bluetooth and `b:\USER\FM` for FM. Motherboard extraction stays postponed. No MCU bytes from this radio have been extracted. Software extraction has not been established. It has not been conclusively proven impossible. This boot did not write MCU firmware and did not send UART bytes.
+Checked against the MP5 backup and saved UART logs on 2026-12-21 night ET, then restated here on 2026-12-22. Offline decode continued at 1:25 AM ET. As of 1:45 PM ET, the 0081R1 boot wrote a new listen-only UART2 capture: 1811 bytes, 0 `55 AA`, 390 `e3 66`, 389 aligned 4-byte frames, 44 unique. Top frames `e366a6fc` n=51, `e36626fd` n=48, `e36606fc` n=35. Timestamp median interval 0.28 s. Original 0081 UART2 remains 7956 bytes, 0 `55 AA`, 819 `e3 66`. UART0 remains two zero bytes. Baud windows at 9600 through 115200 captured short `e3 66` fragments and do not prove those other rates. FAT `zcd-mcu-parse` is still present, hash `3EE7E55F26443839A22514043EFC9E42168C22985595582DEC72CD59E7BCA914`. Factory `desktop.mod` still opens `b:\USER\UART_COM` for Bluetooth, `b:\USER\FM` for FM, and `b:\USER\AUX` for the external audio processor. Motherboard extraction stays postponed. No MCU bytes from this radio have been extracted. Software extraction has not been established. It has not been conclusively proven impossible. This session did not write MCU firmware and did not send UART bytes.
 
 ## Two different jobs
 
@@ -272,6 +272,6 @@ An SD extraction utility was not prepared. The factory update path does not dump
 
 ## Left untouched
 
-Disk 0, the SPI chip, `spi-original.bin`, MCU V129.49, UART transmit, and the front USB-A port. The 1:19 PM ET return read did not write the card, SPI, or MCU.
+Disk 0, the SPI chip, `spi-original.bin`, MCU V129.49, UART transmit, I2C writes, and the front USB-A port. The 1:43 PM ET check did not write the card, SPI, or MCU.
 
 Longer notes: `internal/zcd7106-mcu-update-handler.md`, `internal/zcd7106-mp5-mcu-path.md`, `internal/zcd7106-ac6925c-review.md`, `internal/zcd7106-mcu-offline-decode.md`, `internal/zcd7106-passive-capture-plan.md`, `internal/zcd7106-corrected-audio-diag.md`, `internal/zcd7106-factory-audio-architecture.md`, `internal/zcd7106-bench-session-hold.md`.

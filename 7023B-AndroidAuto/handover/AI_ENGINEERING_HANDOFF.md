@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, and logs on 2026-12-22 1:25 PM ET. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, and 2:30 AM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`.
+Verified against files, hashes, and logs on 2026-12-22 1:45 PM ET. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, and 1:34 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,7 +24,7 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked 2026-12-22 1:25 PM ET after the 0081R1 radio boot.
+Checked 2026-12-22 1:45 PM ET after the offline 0081R1 decode. The card was not rewritten.
 
 | Item | State |
 |---|---|
@@ -35,7 +35,7 @@ Checked 2026-12-22 1:25 PM ET after the 0081R1 radio boot.
 | Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0081r1-return/`. Return dumps `p2-0081r1-return.ext4`, `p3-0081r1-return.ext4`. Earlier dumps remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read 1:19 PM ET. FAT `zImage` and DTB hashes unchanged. |
-| MP5 backup | Present. Rechecked 1:19 PM ET. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
+| MP5 backup | Present. Rechecked 1:43 PM ET. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
 Disk 0 is the NVMe boot drive `SDDPTQD-1T00-1124-WD`. Never write it.
@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `d4231d4` | Tracks origin after the 0081R1 publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `f38e07b` before this publish | Tracks origin after the 0081R1 results publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |
@@ -101,20 +101,24 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 - Factory playback default is codec interface 1. Ioctl `0x29` is `CHANGE_IF`. Ioctl `0x5C` is `GET_INTERFACE`.
 - PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on. IIS mux 3 on those pins conflicts with the LCD. IIS pin request runs only if CHANGE_IF selects IIS.
 - `debugenable=0`. Debug TX is PF4 mux 3, which is also the volume knob. A live MCU debug console is not shown.
+- Factory `AuxDevice.drv` opens `b:\BUS\TWI0`. The live write helper uses 7-bit slave `0x44`. A bit-bang helper writes address byte `0x88` and has no callers. Command bytes match PT2313/TDA7313: volume clamp `0x27`, bass OR `0x60`, treble OR `0x70`, speakers OR `0x80`/`0xA0`/`0xC0`/`0xE0`, audio switch OR `0x40` or `0x44`. `desktop.mod` opens `b:\USER\AUX`. Chip mark unread. No `PT2313`, `TM2313`, or `TDA7313` string is in the extracted firmware.
+- `app_config` `audio_id=0`, comment `0 NO 1;YES`. That flag does not erase `AuxDevice.drv` or the live `0x44` ACK.
+- Factory `fm.drv` uses TWI0 slave `0x10` with random 8-bit register access. That matches QN8035-style registers and does not match RDA5807 sequential writes from `0x02` / reads from `0x0A`. No `RDA5807` or `QN8035` string is in the extracted firmware.
+- Linux never initializes AuxDevice. Do not send guessed I2C commands.
 
 ## Currently being developed
 
-Nothing is running on the radio. The card is back in the reader after the 0081R1 observe boot. That boot completed `DIAG DONE`. Two tracks stay open: the standalone 0081 diagnostic, and production Linux/Android Auto software. Motherboard inspection stays postponed.
+Nothing is running on the radio. 0081R1 remains the known-working diagnostic baseline on the card. Offline decode of factory audio, FM, startup time, and MCU frames continued after the 1:34 PM ET instruction. Source-only observe fixes are host-tested and not deployed. Two tracks stay open: the standalone 0081 diagnostic, and production Linux/Android Auto software. Motherboard inspection stays postponed. The phone was not connected on the 0081R1 boot, so Android Auto was not tested.
 
 ## Outstanding technical problems
 
 1. No MCU firmware backup.
 2. Linux UART2 captures have no factory `55 AA` frames. `e3 66` frames are not that protocol and are not button ids.
 3. Front buttons, second knob, reverse PE11, and steering-wheel movement did not appear on watched SoC pins.
-4. Cabin audio stayed silent on 0074 after the headphone path was powered. 0081 left that path off, so the 0081 tone result is inconclusive.
+4. Cabin audio stayed silent on 0074 after the headphone path was powered. 0081 left that path off, so the 0081 tone result is inconclusive. Factory AuxDevice at `0x44` is a candidate explanation for silent cabin speakers after codec power-up. The chip is unconfirmed.
 5. Linux saw no HCI Bluetooth controller. CAR-KIT was still available during SD boot.
 6. Camera hsync-lock status disagrees with the visible 0080 picture.
-7. SD clock remains 400 kHz, 1-bit. UI and LEHU boot are slow.
+7. SD clock remains 400 kHz, 1-bit. UI and LEHU boot are slow. 0081R1 `mmc0 ios missing` is because `CONFIG_DEBUG_FS` is off. Source observe now reads the device tree. Not deployed.
 8. Front USB-A cannot be joined to the PC. VBUS unmeasured.
 9. Saved Linux logs still show no completed AOAP session. Abe stated at 2:19 AM ET that Android Auto, Waze, and touch previously worked. Remaining goals are performance, hardware integration, and reliability.
 10. SoC package, MCU chip, amplifier chips, and board silk are unphotographed.
@@ -124,13 +128,13 @@ Nothing is running on the radio. The card is back in the reader after the 0081R1
 
 | Task | Status |
 |---|---|
-| Permanent handover documents | Updated 2026-12-22 1:25 PM ET after the 0081R1 radio boot. |
+| Permanent handover documents | Updated 2026-12-22 1:45 PM ET after the 0081R1 offline decode. |
 | MCU update-handler investigation | Finished. No backup produced. |
 | 0081 car test | Finished. Do not rerun. |
 | 0080 car test | Finished. Do not rerun. |
 | Reusable diagnostic runner | 0081R1 radio boot completed 1:19 PM ET. Launcher survived. All observe steps `STEP OK`. `DIAG DONE` at 326 s. |
 | Offline UART2 / `key_ic` decode | Continued 2026-12-22 1:17 AM ET. No `55 AA` or `AA 55` recovered. UART index still unrecovered. |
-| Factory audio architecture | Accepted 2026-12-22 1:32 AM ET. Codec path, LCD/IIS pin conflict, ioctls `0x2D`/`0x29`/`0x5C`, debug console. |
+| Factory audio architecture | Accepted 2026-12-22 1:32 AM ET. Codec path, LCD/IIS pin conflict, ioctls `0x2D`/`0x29`/`0x5C`, debug console. AuxDevice `0x44` decode continued 1:45 PM ET. Chip unconfirmed. |
 | Corrected audio diagnostic | Prepared earlier. Not deployed. Do not repeat 0074. |
 | Original-firmware bench session | Postponed. Motherboard photographs are not available. |
 | MCU protocol parser | Listen-only `zcd-mcu-parse` written and host-tested 1:40 AM ET. Saved 0081 UART2 still has 0 factory frames. |
@@ -142,8 +146,8 @@ Nothing is running on the radio. The card is back in the reader after the 0081R1
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
 2. Leave the card in the reader until Abe ejects `D:`. Safe to remove: no.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
-4. 0081R1 boot is done. Do not rewrite the card. Do not rerun 0081R1.
-5. Continue both tracks offline from the saved 0081R1 logs.
+4. 0081R1 is the known-working diagnostic baseline. Do not rewrite the card. Do not rerun 0081R1. Do not request another physical visit until there is a meaningful technical improvement.
+5. Continue both tracks offline from the saved 0081R1 logs. Do not send guessed I2C commands to `0x10` or `0x44`.
 6. Validate drivers on the diagnostic track before putting them in the production image.
 7. Software MCU extraction remains open. Motherboard extraction stays postponed.
 8. Preserve original firmware and all existing diagnostics. Update `PROJECT_STATE.md`, this file, and `TEST_HISTORY.md` after any new finding.
@@ -210,4 +214,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-0081R1 radio boot completed. Results are preserved. Continue both tracks offline. Do not rewrite the card. Do not write SPI or MCU. Do not send MCU bytes. Preserve original firmware and all existing diagnostics. Card is in the reader. `D:` is mounted. Safe to remove: no.
+0081R1 is the known-working diagnostic baseline. Offline decode found factory AuxDevice traffic to I2C `0x44` and factory FM traffic to `0x10` with a QN8035-style register protocol. Continue both tracks offline. Do not rewrite the card. Do not write SPI or MCU. Do not send MCU or I2C bytes. Do not request another physical visit yet. Preserve original firmware and all existing diagnostics. Card is in the reader. `D:` is mounted. Safe to remove: no.

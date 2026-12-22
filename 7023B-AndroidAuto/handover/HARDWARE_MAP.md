@@ -52,10 +52,10 @@ Linux notes in this project already use `ttyS1` as UART0 on PE0/PE1 and `ttyS2` 
 | Secondary chip | JieLi AC6925C / BR21 | Product string contains `6925C`. Filename `hsn_6905.bfu` and commented `6905C` strings also exist. No chip photo. |
 | AC6925C flash | 4 Mbit / 512 KB if that part is present | Public BR21 table. Not measured on this radio. |
 | Bluetooth silicon | JieLi, company `0x05D6` | CAR-KIT serial instance used that company id. USB VID `05D6` is not JieLi. |
-| Audio processor / amp | TM2313 plus TDA7388 or YD7388 | Related ZCD7106 listings. PAM8301 is the Lctech Pi, not this radio. 0081 did not power the headphone path, so that test does not identify the amplifier. |
+| Audio processor / amp | PT2313 or TDA7313 class at 7-bit `0x44`, plus TDA7388 or YD7388 | 0081R1 I2C scan saw `0x44`. Factory `AuxDevice.drv` writes slave `0x44` with PT2313/TDA7313 command bytes. Related listings also name TM2313. Chip marks unread. PAM8301 is the Lctech Pi, not this radio. |
 | Second knob | PE9/PE10 in the factory script | Those pins never moved in Linux watches. `key_ic` reads `key_ic_para` knob pins. |
 | Reverse | PE11 in the factory script, plus firmware names `reverse_det` and `back_io` | PE11 stayed 0 during reverse steps. No named MCU reverse UART command was found. |
-| FM tuner | TWI0, candidate slave `0x10` | `fm.drv` opens `b:\BUS\TWI0`. 0071 I2C scan saw `0x10`. 0081R1 saw `0x10` and `0x44`. Chip marks unread. `0x44` is an address only. |
+| FM tuner | TWI0 slave `0x10`. QN8035-style driver, RDA5807 not matched | `fm.drv` opens `b:\BUS\TWI0` and uses random 8-bit registers at `0x10`. RDA5807 sequential mode also uses `0x10`, but writes from `0x02` and reads from `0x0A`. 0071 saw `0x10`. 0081R1 saw `0x10` and `0x44`. Chip marks unread. |
 | `key_ic` PE0 | Firmware string `set PE0 as input` | PE0 is UART0 RX in `sys_config`. Board use is unconfirmed. |
 | Camera | CVBS / TVD channel 1 | 0080 showed a picture. hsync lock was still reported missing. |
 | Front USB VBUS | Radio sources 5 V | Socket is USB-A host. Voltage not measured. |
@@ -105,7 +105,7 @@ Factory `cvbs_para` channel 1, `kernel_cvbs_para` `cvbs_enable=1`, `select_tvd_u
 
 ## Passive capture pins
 
-A later original-firmware capture can watch UART0 PE0/PE1, UART2 PE7/PE8, TWI0 PD12/PD0, and PD7–PD11 after photographs confirm the pads. On PD7–PD11 expect LCD activity. I2S clocks would be new evidence. PF4 debug TX is listen-only and shares the volume knob. Motherboard capture stays postponed. The 0081 card DTB, still on the card at 1:19 PM ET, has mmc0 `bus-width = <1>` and `max-frequency = <400000>`. The 0081R1 boot still printed `mmc0: new high speed SDXC card`; that names the card type. `mmc0 ios` was missing because debugfs was not mounted.
+A later original-firmware capture can watch UART0 PE0/PE1, UART2 PE7/PE8, TWI0 PD12/PD0, and PD7–PD11 after photographs confirm the pads. On PD7–PD11 expect LCD activity. I2S clocks would be new evidence. PF4 debug TX is listen-only and shares the volume knob. Motherboard capture stays postponed. The 0081 card DTB, still on the card at 1:43 PM ET, has node `mmc@1c0f000`, `bus-width = <1>`, and `max-frequency = <400000>`. The 0081R1 boot still printed `mmc0: new high speed SDXC card`; that names the card type. `mmc0 ios` was missing because the 0081 kernel has `CONFIG_DEBUG_FS` off.
 
 ## Source files
 

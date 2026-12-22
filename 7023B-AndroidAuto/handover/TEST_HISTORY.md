@@ -226,7 +226,7 @@ Tone, right-wheel, and the gap before camera ran longer than 5 seconds. DIAG DON
 
 ## Current card
 
-Checked 2026-12-22 1:19 PM ET after the 0081R1 radio boot. Card is in the Realtek reader. `D:` mounted. Kernel and DTB still match 0081. Diagnostic revision is `ZCD7106-20261222-0081R1`. Live p2 hash `D6718C89D47FFF922DC8D0827546AAEC2601C4140F41BCEE910214A4AD8939C0`. p3 hash `95E6C4DCE0FE2FCF650038A3E1A8DF0AE431B92F0B4BBBB96B812226F649E252`. Launcher survived. Card was not rewritten. Card is not ejected. Safe to remove: no. See `PROJECT_STATE.md`.
+Checked 2026-12-22 1:43 PM ET. Card is in the Realtek reader. `D:` mounted. Kernel and DTB still match 0081. Diagnostic revision is `ZCD7106-20261222-0081R1`. FAT runner still `14AE71D426DA0060DD587A85D0D664F3657E620574759263496691C4F60DD8F6`. Test list still `F13191F618B4ABED1F677BF258D8788C09C64708038FF6CFA3F39D9F6C04D717`. Card was not rewritten. Card is not ejected. Safe to remove: no. See `PROJECT_STATE.md`.
 
 ## Offline MCU decode, 22 Dec 2026
 
@@ -297,5 +297,12 @@ Checked 2026-12-22 1:19 PM ET after the 0081R1 radio boot. Card is in the Realte
 
 - Purpose: read the card after the 0081R1 radio boot. Preserve results. Do not rewrite the card.
 - Actual: Kernel `#16` and OSTree `d1b98793…` booted. p2 mounted at 6.83 s. Launcher started at 154 s and executed the FAT runner. All 11 observe steps recorded `STEP OK`. `DIAG DONE ZCD7106-20261222-0081R1` at 326 s. Launcher still 1157 bytes and syntax-clean. Original 0081 logs unchanged. UART2 1811 bytes, 0 `55 AA`, 390 `e3 66`. UART0 two zero bytes. USB only root hub `1d6b:0002`. I2C bus 0 saw `0x10` and `0x44`. Headphone path still off, `OM_DACA=0`. `mmc0 ios missing`. No Linux HCI class. SPI hash unchanged. Card was not written. Abe's screen observation was not separately recorded.
-- Repeat: no. Do not rerun 0080, 0081, or 0081R1.
+- Repeat: no. Do not rerun 0080, 0081, or 0081R1. 0081R1 is the known-working diagnostic baseline.
 - Evidence: `f1c200s-linux-zcd/output/card-read/extract-0081r1-return/ANALYSIS.md`, `p2-0081r1-return.ext4`, `p3-0081r1-return.ext4`.
+
+### OFFLINE-0081R1-DECODE-20261222
+
+- Purpose: decode factory audio and FM I2C from extracted firmware, split the 326 s startup timeline, correct the missing SD clock diagnostic in source, and continue MCU offline analysis. Do not rewrite the card. Do not send I2C commands.
+- Actual: No `PT2313`, `TM2313`, `TDA7313`, `RDA5807`, or `QN8035` strings in SPI or the extracted drivers. `AuxDevice.drv` opens `b:\BUS\TWI0` and writes 7-bit slave `0x44`. Bit-bang helper writes address byte `0x88` and has no callers. Command bytes match PT2313/TDA7313. `fm.drv` uses slave `0x10` with random 8-bit registers that match a QN8035-style map, not RDA5807 sequential access. 0081R1 timeline: kernel 0 s, p2 mount 6.83 s, p2 remount 114.31 s, p3 mount 121.55 s, launcher 154 s, tests 181–319 s, `DIAG DONE` 326 s. `mmc0 ios missing` because `CONFIG_DEBUG_FS` is off. Source observe now reads `mmc@1c0f000` bus-width and max-frequency. Host syntax, flow, timeout, and host-tests passed. UART2 still 1811 bytes, 0 `55 AA`, 390 `e3 66`, 389 aligned frames, 44 unique. SPI hash unchanged. Card hashes unchanged. Phone was not connected, so Android Auto was not tested.
+- Repeat: no for 0081R1. Do not request another physical visit until a later approved image has a meaningful technical change.
+- Evidence: extracted `AuxDevice.drv`, `fm.drv`, `app_config.fex`, `extract-0081r1-return/`, source `zcd-runner.sh` and `zcd-hw-observe`.
