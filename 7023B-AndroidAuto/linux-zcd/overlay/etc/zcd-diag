@@ -2,4 +2,4 @@ ZCD7106-20261222-0083
 analog observe, FM factory plan, SD device throughput, no countdowns
 0081R1 remains the known-working fallback
 0082 cabin sound FAIL is preserved
-1 MHz DTB is validated and staged; card write still needs approval
+1 MHz DTB is the installed boot DTB; 400 kHz rollback remains on FAT

@@ -84,12 +84,12 @@ Forward-only deploy rules from other products do not apply to this radio. Do not
 
 ## Current standing limits
 
-As of 2026-12-22 2:40 PM ET:
+As of 2026-12-22 3:08 PM ET:
 
 - Software development has resumed. Motherboard inspection is a future task. It is not a prerequisite for software work.
 - Postpone only operations that need physical access to the motherboard: pad photographs, analyzer clips, electrical-level checks on the open board, and hardware MCU extraction.
 - Coding, offline research, compilation, and host-side testing are authorized.
-- Obtain approval before deploying another SD image. Abe approved 0082 at 2:01 PM ET. That image is installed. 0083 is staged on the PC and is not on the card. 0081R1 remains the known-working fallback, preserved off-card. A later p2 write must commit the ext4 journal.
+- Obtain approval before deploying another SD image. Abe approved 0083 at 2:52 PM ET. That image is installed. The radio has not booted it. 0081R1 remains the known-working fallback, preserved off-card. 0082 dumps and FAT files are preserved. A later p2 write must commit the ext4 journal.
 - Listen-only UART remains in force.
 - MCU update stays closed.
 - Do not write internal SPI flash or MCU firmware.

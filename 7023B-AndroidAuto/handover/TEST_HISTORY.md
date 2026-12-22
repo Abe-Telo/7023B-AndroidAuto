@@ -332,5 +332,12 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 
 - Purpose: record the 0082 cabin FAIL, trace factory source switching, compare Linux analog init with `audio.drv`, verify the tone offline, prepare a factory FM plan, correct the cached SD benchmark, and stage 0083. Do not write the card. Do not send I2C, codec, UART, SPI, or MCU bytes.
 - Actual: Music and movie select `0x49`. FM selects `0x42` and restores `0x49`. AUX/LINE IN select `0x41` and restore `0x49`. Bluetooth region selects `0x50` and restores `0x49`. `0x49` is stereo 2 and is the factory MP3/default source. No PA GPIO. MCU `0x83`/`0x84` remain unsent. Tone WAV is valid stereo 1 kHz peak 4000. Factory method=1 HPCOM/mixer bits differ from 0082. 1 MHz DTB validated. 0083 host flow, timeout, and host-tests passed. Card hashes still match 0082. SPI hash unchanged. No car trip.
-- Repeat: host tests after runner changes. Do not deploy 0083 until Abe approves that Disk 1 write.
+- Repeat: host tests after runner changes. Abe later approved the 0083 Disk 1 write at 2:52 PM ET.
 - Evidence: `f1c200s-linux-zcd/docs/zcd7106-0083-audio-path.md`, `f1c200s-linux-zcd/output/diag-fat/`.
+
+### INSTALL-0083-20261222
+
+- Purpose: install diagnostic revision 0083 after Abe approved that Disk 1 write at 2:52 PM ET. Observe analog registers, print the factory FM plan, time a read of `/dev/mmcblk0p2`, and select the validated 1 MHz / 1-bit boot DTB. Keep the 400 kHz rollback. Preserve 0082 and 0081R1. Do not write SPI or MCU. Do not replay 0082 tones.
+- Actual: Disk 0 and Disk 1 confirmed. Pre-install p2 hash `880653085CDB57561F24B2E2F14BAF80A72E82BE2689315B55BF08CE25585934`. Installed p2 hash `60B86E95B95350CFB5DE2BECC56D3EA3C4106FD23A37FAB759AB0EF9071B42BC`. FAT runner `C409D9616FF8665BB9299F70BCD265135B641EE93C4A866FA070846960475493`. Test list `23C8EB74719C9D35C3717D9B4263FAF602A7E2683E64CBC7C8FD12C13C2C3DBE`. Boot DTB `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. `zImage` unchanged. Boot magic `eGON.BT0` re-read 3:07 PM ET. SPI hash unchanged. 0082 FAT preserved. `D:` ejected at 3:08 PM ET. Radio has not booted 0083.
+- Repeat: no for this install. Do not rerun 0081R1 or 0082. Do not replay 0082 tones.
+- Evidence: `f1c200s-linux-zcd/output/install-0083.log`, `p2-0083.ext4`, `p2-0083-pre.ext4`, `0082-fat-preserve-pre-0083/`.
