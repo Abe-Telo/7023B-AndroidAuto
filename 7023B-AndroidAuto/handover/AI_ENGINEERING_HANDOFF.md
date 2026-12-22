@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, and logs on 2026-12-22 2:29 PM ET. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, and logs on 2026-12-22 2:40 PM ET. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,18 +24,18 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked 2026-12-22 2:29 PM ET after the 0082 return. 0081R1 remains the known-working fallback, preserved off-card.
+Checked 2026-12-22 2:40 PM ET after the 0082 cabin FAIL report. 0081R1 remains the known-working fallback, preserved off-card. 0083 is staged on the PC and is not on the card.
 
 | Item | State |
 |---|---|
 | SD image | Kernel and boot DTB remain 0081. Diagnostic revision `ZCD7106-20261222-0082`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Boot DTB `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE` still 400 kHz / 1-bit. Live p2 `880653085CDB57561F24B2E2F14BAF80A72E82BE2689315B55BF08CE25585934`. FAT runner `1BABE0A5FA551BDBF5C53B8EED7B9BDF02F1DBD9BD6C06E15A5E7CCFABA1BF94`. Test list `595EA717513A280E8957826B97AE55E2F29B901975B750BA1E44F456CE45BBAD`. 1 MHz DTB is on FAT and is not selected. |
 | Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted. Not in the radio. |
 | Safe to remove | No. Eject `D:` first. |
-| Latest physical test | 0082 diagnostic boot read 2:29 PM ET. `DIAG DONE` at 208 s. Cabin sound not yet recorded. |
+| Latest physical test | 0082 diagnostic boot read 2:29 PM ET. `DIAG DONE` at 208 s. Abe reported at 2:32 PM ET that neither tone was audible. AuxDevice PASS, codec PASS, ALSA PASS, cabin sound FAIL. |
 | Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0082-return/`. Return dumps `p2-0082-return.ext4`, `p3-0082-return.ext4`. Earlier dumps remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read 2:28 PM ET. FAT `zImage` and boot DTB hashes unchanged. |
-| MP5 backup | Present. Rechecked 2:27 PM ET. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
+| MP5 backup | Present. Rechecked 2:40 PM ET. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
 Disk 0 is the NVMe boot drive `SDDPTQD-1T00-1124-WD`. Never write it.
@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `3451dd9` | Tracks origin after the 0082 install publish. Implementation commit `f5dea25`. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `4a43353` | Tracks origin after the 0082 boot-result publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |
@@ -108,14 +108,14 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 
 ## Currently being developed
 
-Nothing is running on the radio. 0082 completed `DIAG DONE` at 208 s. Cabin sound is not yet recorded. 0081R1 remains the known-working fallback. Two tracks stay open: the standalone diagnostic, and production Linux/Android Auto software. Motherboard inspection stays postponed.
+Nothing is running on the radio. 0082 completed `DIAG DONE` at 208 s. Cabin sound FAIL is recorded. 0083 is staged and not deployed. 0081R1 remains the known-working fallback. Two tracks stay open: the standalone diagnostic, and production Linux/Android Auto software. Motherboard inspection stays postponed. Direct PC communication remains blocked by front USB-A. Production Android Auto source changes are not on the diagnostic card.
 
 ## Outstanding technical problems
 
 1. No MCU firmware backup.
 2. Linux UART2 captures have no factory `55 AA` frames. `e3 66` frames are not that protocol and are not button ids.
 3. Front buttons, second knob, reverse PE11, and steering-wheel movement did not appear on watched SoC pins.
-4. Cabin audio stayed silent on 0074 after the headphone path was powered. 0081 left that path off, so the 0081 tone result is inconclusive. Factory AuxDevice at `0x44` is a candidate explanation for silent cabin speakers after codec power-up. The chip is unconfirmed.
+4. Cabin audio stayed silent on 0074 and on 0082. 0082 AuxDevice, codec, and ALSA all passed. Factory music uses source `0x49`. Factory analog init uses HPCOM floating and mixer bits that 0082 did not set. MCU `0x83`/`0x84` were not sent. The amplifier chip is unconfirmed.
 5. Linux saw no HCI Bluetooth controller. CAR-KIT was still available during SD boot.
 6. Camera hsync-lock status disagrees with the visible 0080 picture.
 7. SD clock remains 400 kHz, 1-bit. UI and LEHU boot are slow. 0081R1 `mmc0 ios missing` is because `CONFIG_DEBUG_FS` is off. Source observe now reads the device tree. Not deployed.
@@ -147,7 +147,7 @@ Nothing is running on the radio. 0082 completed `DIAG DONE` at 208 s. Cabin soun
 2. Leave the card in the reader until Abe ejects `D:`. Safe to remove: no. Do not rewrite the card.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
 4. 0081R1 remains the known-working fallback. Do not rerun 0081R1 or 0082.
-5. Record Abe's cabin-sound observation separately from the 0082 ALSA logs. Do not send guessed I2C commands. Do not raise volume until that observation is recorded.
+5. 0082 cabin sound FAIL is recorded. Do not replay those tones. Do not raise volume. Do not deploy 0083 until Abe approves that Disk 1 write. Do not send guessed I2C, tuner, codec, or MCU commands.
 6. Validate drivers on the diagnostic track before putting them in the production image.
 7. Software MCU extraction remains open. Motherboard extraction stays postponed.
 8. Preserve original firmware and all existing diagnostics. Update `PROJECT_STATE.md`, this file, and `TEST_HISTORY.md` after any new finding.
@@ -214,4 +214,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-0082 completed `DIAG DONE` at 208 s. Software playback succeeded and mute was restored. Cabin sound is not yet recorded. FM register `0x06` read `0x84`, matching QN8035 CID2. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, and all existing diagnostics. Card is in the reader. `D:` is mounted. Safe to remove: no.
+0082 cabin sound FAIL is recorded. 0083 is staged on the PC: analog observe, factory FM plan, SD device throughput, validated 1 MHz DTB, 400 kHz rollback. Do not write the card until Abe approves. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, 0082 dumps, and all existing diagnostics. Card is in the reader. `D:` is mounted. Safe to remove: no.

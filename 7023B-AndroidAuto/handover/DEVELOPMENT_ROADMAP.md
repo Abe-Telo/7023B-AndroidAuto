@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-22 2:29 PM ET, 0082 completed `DIAG DONE` at 208 s. All 10 steps recorded `STEP OK`. 0081R1 remains the known-working fallback. AuxDevice bytes ACKed. FM CID2 read `0x84`. Cabin sound is not yet recorded. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, or 0082. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0082 boot had no phone connected, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
+As of 2026-12-22 2:40 PM ET, 0082 completed `DIAG DONE` at 208 s. Abe reported that neither tone was audible. AuxDevice PASS, codec PASS, ALSA PASS, cabin sound FAIL. 0081R1 remains the known-working fallback. 0083 is staged and not deployed. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, or 0082. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0082 boot had no phone connected, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
 
 ## Priority order
 
@@ -53,13 +53,13 @@ Validate new drivers on the 0081 diagnostic track before integrating them into t
 
 Factory playback is the internal codec. `MInit` stores interface 1. IIS is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD pins while the panel is on. Do not enable I2S on those pins.
 
-Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip is unconfirmed. Packed defaults are volume 20, balance 15, fader 15, source `0x49`. Abe approved the verified 0082 audio bytes at 2:01 PM ET. 0082 runs those bytes on the radio and restores mute afterward.
+Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip is unconfirmed. Packed defaults are volume 20, balance 15, fader 15, source `0x49`. Abe approved the verified 0082 audio bytes at 2:01 PM ET. 0082 ran those bytes. Cabin sound FAIL is recorded.
 
-Do not write the card without approval. Do not repeat 0074.
+Do not write the card without approval. Do not repeat 0074 or 0082. Do not raise volume.
 
 Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path.
 
-Next: record whether the cabin heard the 0082 tones. Distinguish electrical audio output from codec register configuration. No MCU writes. No guessed amplifier commands. Do not raise volume until that observation is recorded.
+Next: 0083 observes analog registers and prints the factory FM plan. A later approved listen needs a meaningful analog or FM-path correction. No MCU writes. No guessed amplifier or tuner commands.
 
 ### 5. Physical controls
 
@@ -101,7 +101,7 @@ Continue LEHU and wired AOAP work on the production track, with performance, har
 
 Original 0081 mounted root in about 7 s. The failed post-install boot needed journal recovery and mounted p2 at 65 s. 0081R1 mounted p2 at 6.83 s, remounted p2 at 114.31 s, mounted p3 at 121.55 s, started the launcher at 154 s, and reached `DIAG DONE` at 326 s. The largest pre-test cost is userspace on 400 kHz / 1-bit SD. SD is still 400 kHz, 1-bit. 25 MHz / 4-bit failed partition scan.
 
-0082 reached `DIAG DONE` at 208 s on 400 kHz / 1-bit. The 0081R1 time was 326 s. `CONFIG_DEBUG_FS` is off, so `mmc0 ios` cannot be read. The 0082 timed busybox read was a cache hit. Staged 1-bit clocks 1 MHz, 4 MHz, and 12 MHz remain prepared with 400 kHz as rollback. Keep 400 kHz / 1-bit on the current card. Do not advance to 1 MHz until that stage is separately approved.
+0082 reached `DIAG DONE` at 208 s on 400 kHz / 1-bit. The 0082 timed busybox read was a cache hit. 0083 times a read of `/dev/mmcblk0p2`. The 1 MHz DTB is validated and staged with 400 kHz rollback. The current card still boots 400 kHz / 1-bit. Do not write 0083 until Abe approves. Do not advance to 4 MHz or 12 MHz until 1 MHz has booted.
 
 ### 11. Reliable recovery
 
@@ -134,5 +134,5 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.
 6. Motherboard inspection stays postponed. Software MCU extraction stays open. 0082 UART2 still has 0 `55 AA` frames.
-7. Do not rerun 0081R1 or 0082. Record Abe's cabin-sound observation separately from the ALSA logs.
+7. Do not rerun 0081R1 or 0082. 0082 cabin sound FAIL is recorded. Do not deploy 0083 until Abe approves that write.
 8. Preserve original firmware and all existing diagnostics. Update these handover documents after any new finding.

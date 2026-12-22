@@ -2,11 +2,12 @@
 # ZCD7106 diagnostic runner.
 # Loaded from the FAT boot partition by the p2 launcher.
 # Does not send UART bytes. Does not write MCU or SPI.
-# The audio step runs the approved factory AuxDevice and codec sequence,
-# then restores mute. A failed step is recorded and the next independent
-# step still runs. Previous 0081 logs under /var/log are left in place.
+# The audio step observes analog registers. It does not replay the 0082
+# cabin tones and does not raise volume. A failed step is recorded and
+# the next independent step still runs. Previous logs under /var/log
+# are left in place.
 
-REV=ZCD7106-20261222-0082
+REV=ZCD7106-20261222-0083
 BOOTMNT=/mnt/zcd-boot
 COUNTDOWN=0
 STEP_LIMIT=40
@@ -144,10 +145,13 @@ audio_observe() {
 	tinymix -D 0 contents 2>/dev/null || echo "tinymix failed"
 	echo "DAC_DPC=$(devmem 0x01C23C00 32)"
 	echo "OM_DACA=$(devmem 0x01C23C20 32)"
+	echo "ADC_MIXER=$(devmem 0x01C23C24 32)"
+	echo "factory method=1 analog uses HPCOM floating and mixer DAC+FM bits"
+	echo "0082 Linux used HPCOM direct, mixer off, HPVOL 20, OM_DACA=0xCCE08014"
 	echo "note: mixer values are codec configuration, not cabin electrical audio"
 	_aux=$(helper_path zcd-aux)
 	if [ -n "$_aux" ]; then
-		"$_aux" plan-low || echo "zcd-aux plan failed"
+		"$_aux" plan-factory || echo "zcd-aux plan failed"
 	else
 		echo "zcd-aux missing"
 	fi
@@ -175,36 +179,28 @@ fm_observe() {
 }
 
 audio_restore() {
-	_aux=$(helper_path zcd-aux.bin)
-	if [ -n "$_aux" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
-		ZCD_AUX_EXECUTE=1 "$_aux" plan-mute --execute || echo "audio restore mute failed"
-		tinymix -D 0 set "Headphone Playback Switch" 0 0 >/dev/null 2>&1 || true
-		tinymix -D 0 set "Headphone Playback Volume" 0 >/dev/null 2>&1 || true
-	fi
-	echo "audio restore mute requested"
+	echo "audio restore skipped: 0083 does not unmute or replay the 0082 tones"
 }
 
 audio_playback() {
-	echo "audio playback controlled:"
+	echo "audio analog observe:"
 	_test=$(helper_path zcd-audio-test.sh)
 	if [ -z "$_test" ]; then
 		echo "zcd-audio-test missing"
-		audio_restore
 		return 1
 	fi
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
 		ZCD_HOST_TEST=1 ZCD_LOGROOT="$LOGROOT" /bin/sh "$_test" || {
-			echo "audio test failed"
-			audio_restore
+			echo "audio observe failed"
 			return 1
 		}
-		echo "note: ALSA success is not cabin sound"
+		echo "note: analog register dump is not cabin sound"
 		return 0
 	fi
-	run_limited 40 /bin/sh "$_test"
+	run_limited 20 /bin/sh "$_test"
 	_rc=$?
-	audio_restore
-	echo "note: ALSA success is not cabin sound"
+	echo "note: analog register dump is not cabin sound"
+	echo "note: 0082 cabin sound FAIL; do not replay those tones"
 	return $_rc
 }
 
@@ -254,12 +250,25 @@ mmc_observe() {
 		echo "mmc throughput host-test"
 		return 0
 	fi
-	_src=/bin/busybox
-	[ -r "$_src" ] || _src=/bin/sh
-	_t0=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)
-	dd if="$_src" of=/dev/null bs=65536 count=8 2>/dev/null || true
-	_t1=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)
-	echo "mmc throughput read $_src seconds=$((_t1 - _t0))"
+	_src=/dev/mmcblk0p2
+	if [ ! -r "$_src" ]; then
+		_src=/dev/mmcblk0
+	fi
+	if [ ! -r "$_src" ]; then
+		echo "mmc throughput source missing"
+		return 1
+	fi
+	if [ -w /proc/sys/vm/drop_caches ]; then
+		sync
+		echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
+	fi
+	_t0=$(cut -d' ' -f1 /proc/uptime 2>/dev/null || echo 0)
+	if ! dd if="$_src" of=/dev/null bs=65536 count=16 iflag=direct 2>/dev/null; then
+		dd if="$_src" of=/dev/null bs=65536 count=16 2>/dev/null || true
+	fi
+	_t1=$(cut -d' ' -f1 /proc/uptime 2>/dev/null || echo 0)
+	echo "mmc throughput read $_src bytes=1048576 start=$_t0 end=$_t1"
+	echo "mmc throughput is a timed SD device read, not a cached rootfs file"
 }
 
 mem_observe() {
@@ -324,7 +333,7 @@ write_report() {
 		mmc_observe
 		mem_observe
 		audio_observe
-		echo "cabin sound: report whether the tones were heard"
+		echo "cabin sound: 0082 tones were not heard; 0083 does not replay them"
 		echo "DIAG DONE $REV"
 	} > "$REPORT"
 	echo "report $REPORT"
@@ -577,8 +586,8 @@ Starting"
 	echo "--- $(stamp): DIAG DONE $REV ---"
 	screen "DIAG DONE
 $REV
-Note if cabin tones were heard
-ALSA success is not cabin sound
+Analog observe only
+0082 tones are not replayed
 Take out the SD card"
 	sync
 }

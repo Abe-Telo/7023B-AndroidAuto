@@ -47,7 +47,7 @@ sh -n "$ROOT/rootfs-overlay/etc/init.d/S43wifi"
 
 # Launcher refuses to invent a runner when FAT is absent. Host test only
 # checks syntax and the diagnostic-image guard.
-if grep -q 'zcd-runner.sh' "$WORK/launcher" && grep -q 'ZCD7106-20261222-0082' "$WORK/launcher"; then
+if grep -q 'zcd-runner.sh' "$WORK/launcher" && grep -q 'ZCD7106-20261222-0083' "$WORK/launcher"; then
 	echo "PASS launcher_revision"
 else
 	echo "FAIL launcher_revision"
@@ -60,15 +60,20 @@ ZCD_HOST_TEST=1 ZCD_FAST=1 ZCD_BOOTMNT="$WORK/boot" ZCD_LOGROOT="$WORK/log" \
 test -f "$WORK/log/STARTED"
 test -f "$WORK/log/DONE"
 test -f "$WORK/log/diag-report.txt"
-grep -q 'ZCD7106-20261222-0082' "$WORK/log/STARTED"
-grep -q 'DIAG DONE ZCD7106-20261222-0082' "$WORK/log/diag-report.txt"
+grep -q 'ZCD7106-20261222-0083' "$WORK/log/STARTED"
+grep -q 'DIAG DONE ZCD7106-20261222-0083' "$WORK/log/diag-report.txt"
 grep -q 'STEP FAIL usb' "$WORK/log/step-results.log"
 grep -q 'STEP OK wait' "$WORK/log/step-results.log"
 grep -q 'STEP OK uart' "$WORK/log/step-results.log"
 grep -q 'STEP OK mcu' "$WORK/log/step-results.log"
 grep -q 'STEP OK audio' "$WORK/log/step-results.log"
-grep -q 'audio restore mute requested' "$WORK/log/board-probe.log"
-grep -q 'cabin sound: report whether the tones were heard' "$WORK/log/diag-report.txt"
+grep -q 'audio restore skipped' "$WORK/log/board-probe.log"
+grep -q 'cabin sound: 0082 tones were not heard; 0083 does not replay them' "$WORK/log/diag-report.txt"
+grep -q 'mmc throughput host-test' "$WORK/log/board-probe.log"
+if grep -q 'tinyplay' "$WORK/log/board-probe.log"; then
+	echo "FAIL 0083 replayed a tone"
+	exit 1
+fi
 grep -q 'STEP OK fm' "$WORK/log/step-results.log"
 grep -q 'STEP OK mmc' "$WORK/log/step-results.log"
 grep -q 'STEP OK mem' "$WORK/log/step-results.log"

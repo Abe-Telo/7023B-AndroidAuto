@@ -1,12 +1,25 @@
 #!/bin/sh
-# FM identify plan for ZCD7106. Does not open I2C and does not write
-# tuner registers. Factory fm.drv uses slave 0x10 and random 8-bit
-# registers. That matches a QN8035-style map. The chip is unconfirmed.
+# Factory-derived FM playback plan for ZCD7106.
+# Does not open I2C and does not write tuner registers.
+# Working identity is QN8035 from the 0082 CID2 read. Chip mark unread.
 
 echo "zcd-fm-plan slave=0x10"
 echo "factory write helper sends register then value"
 echo "factory read helper writes register then reads"
-echo "candidate registers: 0x00 0x01 0x06 0x07 0x14 0x1b"
+echo "identify registers: 0x00 0x06 0x07 0x0a 0x14 0x1b"
 echo "do not use RDA5807 sequential writes from 0x02"
+echo "QN8035 analog outputs are ALO and ARO"
+echo "factory fm.drv init 0x8d4:"
+echo "  write 0x00=0x81"
+echo "  delay 10"
+echo "  read CID1 0x05"
+echo "  rmw 0x01 mask 0x80"
+echo "  write 0x15=0xdc 0x16=0x02 0x17=0x54"
+echo "  delay 10"
+echo "  write 0x54=0x47 0x19=0x40 0x2d=0xd6 0x43=0x10"
+echo "factory FM AuxDevice source 0x42 stereo 3"
+echo "factory FM codec path: FMIN mixer, LHPIS/RHPIS mixer, HPPAEN"
+echo "factory FM start ioctl on b:\\AUDIO\\FM is separate from LINE IN ioctl 1"
 echo "dry-run: no I2C bytes sent"
+echo "tuner writes stay closed until those exact bytes are reviewed"
 exit 0

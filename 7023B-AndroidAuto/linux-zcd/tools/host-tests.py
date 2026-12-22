@@ -115,9 +115,9 @@ def test_conf_listen_only() -> None:
         if needed not in kinds:
             fail(f"extended conf missing {needed}")
     if "countdown 0" not in text:
-        fail("0082 conf does not remove diagnostic countdowns")
+        fail("0083 conf does not remove diagnostic countdowns")
     if "baud" in kinds:
-        fail("0082 conf repeats the finished baud windows")
+        fail("0083 conf repeats the finished baud windows")
     for repeated in ("buttons", "knob2", "sound", "wheel", "reverse", "camera"):
         if repeated in kinds:
             fail(f"prepared conf repeats finished 0081 step {repeated}")
@@ -166,7 +166,7 @@ def test_aux_proto() -> None:
 def test_runner_extends_0081() -> None:
     launcher = (ROOT / "rootfs-overlay" / "etc" / "init.d" / "S47board-probe").read_text()
     runner = (ROOT / "output" / "diag-fat" / "zcd-runner.sh").read_text()
-    if "ZCD7106-20261222-0082" not in launcher:
+    if "ZCD7106-20261222-0083" not in launcher:
         fail("launcher missing revision id")
     if "zcd-runner.sh" not in launcher:
         fail("launcher does not load the FAT runner")
@@ -178,11 +178,17 @@ def test_runner_extends_0081() -> None:
     if "zcd-aux" not in runner or "mmc throughput" not in runner:
         fail("runner missing AuxDevice plan or SD throughput observe")
     if "audio_restore" not in runner or "zcd-audio-test.sh" not in runner:
-        fail("runner missing mute restore or cabin playback test")
+        fail("runner missing analog observe or restore guard")
     if "zcd-fm-identify.sh" not in runner:
         fail("runner missing FM identify reads")
-    if "ALSA success is not cabin sound" not in runner:
-        fail("runner does not distinguish playback from cabin sound")
+    if "analog register dump is not cabin sound" not in runner:
+        fail("runner does not distinguish analog observe from cabin sound")
+    if "tinyplay \"" in runner or "tinyplay /" in runner or "/bin/busybox" in runner:
+        fail("0083 runner still plays a tone or uses the cached busybox benchmark")
+    if "*tinyplay*" not in runner:
+        fail("0083 runner lost the tinyplay forbid guard")
+    if "/dev/mmcblk0p2" not in runner:
+        fail("0083 runner does not time a read of the SD device")
     if "DIAG DONE" not in runner:
         fail("runner lost completion indicator")
     if "STEP FAIL" not in runner:

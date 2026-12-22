@@ -1,6 +1,6 @@
 # ZCD7106 controlled cabin playback test
 
-Abe approved these factory-derived volatile bytes on 2026-12-22 2:01 PM ET, subject to verification. The bytes below were rechecked against packed `AuxDevice.drv`, the PT2313/TDA7313 command map, and this radio's mixer names. 0082 is installed and runs them on the radio. They have not yet been executed on hardware.
+Abe approved these factory-derived volatile bytes on 2026-12-22 2:01 PM ET, subject to verification. The bytes below were rechecked against packed `AuxDevice.drv`, the PT2313/TDA7313 command map, and this radio's mixer names. 0082 executed them on the radio. AuxDevice communication, codec configuration, and ALSA playback passed. Abe reported at 2:32 PM ET that neither tone was audible. Cabin sound: FAIL. Do not replay this test.
 
 Objective: audible cabin sound. ALSA success or an I2C ACK is not that result.
 

@@ -324,6 +324,13 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 ### BOOT-0082-20261222
 
 - Purpose: run the installed 0082 diagnostic once. Controlled cabin playback, FM identify reads, startup and SD observe. Listen-only UART. No SPI or MCU writes.
-- Actual: Card returned 2:27 PM ET. 0082 executed. All 10 steps `STEP OK`. `DIAG DONE` at 208 s. AuxDevice bytes ACKed. Both tones played through ALSA. Codec path was on during playback and muted afterward. FM register `0x06` read `0x84` and `0x07` read `0x30`, matching QN8035 defaults. UART2 1063 bytes, 0 `55 AA`, 234 `e3 66`. Timed busybox read was 0 s and is not SD throughput. Cabin sound is not yet recorded.
-- Repeat: no, unless a new fact changes the test. Do not rerun 0082 only to collect cabin sound if Abe can report what he heard.
+- Actual: Card returned 2:27 PM ET. 0082 executed. All 10 steps `STEP OK`. `DIAG DONE` at 208 s. AuxDevice bytes ACKed. Both tones played through ALSA. Codec path was on during playback and muted afterward. FM register `0x06` read `0x84` and `0x07` read `0x30`, matching QN8035 defaults. UART2 1063 bytes, 0 `55 AA`, 234 `e3 66`. Timed busybox read was 0 s and is not SD throughput. Abe reported at 2:32 PM ET that neither tone was audible. AuxDevice PASS, codec PASS, ALSA PASS, cabin sound FAIL.
+- Repeat: no. Do not replay the 0082 tones. Do not raise volume.
 - Evidence: `f1c200s-linux-zcd/output/card-read/extract-0082-return/ANALYSIS.md`.
+
+### OFFLINE-0082-CABIN-FAIL-20261222
+
+- Purpose: record the 0082 cabin FAIL, trace factory source switching, compare Linux analog init with `audio.drv`, verify the tone offline, prepare a factory FM plan, correct the cached SD benchmark, and stage 0083. Do not write the card. Do not send I2C, codec, UART, SPI, or MCU bytes.
+- Actual: Music and movie select `0x49`. FM selects `0x42` and restores `0x49`. AUX/LINE IN select `0x41` and restore `0x49`. Bluetooth region selects `0x50` and restores `0x49`. `0x49` is stereo 2 and is the factory MP3/default source. No PA GPIO. MCU `0x83`/`0x84` remain unsent. Tone WAV is valid stereo 1 kHz peak 4000. Factory method=1 HPCOM/mixer bits differ from 0082. 1 MHz DTB validated. 0083 host flow, timeout, and host-tests passed. Card hashes still match 0082. SPI hash unchanged. No car trip.
+- Repeat: host tests after runner changes. Do not deploy 0083 until Abe approves that Disk 1 write.
+- Evidence: `f1c200s-linux-zcd/docs/zcd7106-0083-audio-path.md`, `f1c200s-linux-zcd/output/diag-fat/`.

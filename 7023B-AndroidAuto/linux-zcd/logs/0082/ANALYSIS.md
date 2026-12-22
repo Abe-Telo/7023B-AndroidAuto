@@ -47,7 +47,12 @@ Software playback succeeded. Cabin sound is not recorded in the logs.
 - `tinyplay` printed `playing '/mnt/zcd-boot/zcd-tone-low.wav': 2 ch, 48000 hz, 16 bit` twice, both `rc=0`.
 - Mute restored after each tone and at exit. Final observe: headphone volume 0, switch Off, `OM_DACA=0`.
 
-Abe has not yet said whether the cabin heard either tone.
+Abe reported at 2:32 PM ET that neither tone was audible through the car speakers.
+
+- External audio processor communication: PASS
+- Codec configuration: PASS
+- ALSA playback: PASS
+- Actual cabin sound: FAIL
 
 ## FM
 
@@ -74,4 +79,4 @@ QN8035 datasheet CID2 register `0x06` default is `0x84` (product ID `100001`). C
 
 ## Repeat
 
-Do not rerun 0082 unless a new fact changes the test. Cabin-sound observation is still needed from Abe.
+Do not rerun 0082. Cabin sound FAIL is recorded. Do not replay these tones or raise volume.

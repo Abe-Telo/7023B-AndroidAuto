@@ -33,7 +33,7 @@ grep -q 'timeout 10s' "$WORK/log/board-probe.log"
 grep -q 'STEP FAIL usb' "$WORK/log/step-results.log"
 grep -q 'STEP OK wait' "$WORK/log/step-results.log"
 grep -q 'STEP OK report' "$WORK/log/step-results.log"
-grep -q 'DIAG DONE ZCD7106-20261222-0082' "$WORK/log/diag-report.txt"
+grep -q 'DIAG DONE ZCD7106-20261222-0083' "$WORK/log/diag-report.txt"
 # Startup, the usb step, and the report each call usb-observe. Each call is
 # limited to 10 s. An unbounded hang would take several 30 s sleeps.
 if [ "$ELAPSED" -lt 20 ]; then
