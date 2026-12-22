@@ -5,9 +5,9 @@
 # A failed step is recorded and the next independent step still runs.
 # Previous 0081 logs under /var/log are left in place.
 
-REV=ZCD7106-20261222-0081R1
+REV=ZCD7106-20261222-0082
 BOOTMNT=/mnt/zcd-boot
-COUNTDOWN=5
+COUNTDOWN=0
 STEP_LIMIT=40
 
 if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
@@ -144,6 +144,12 @@ audio_observe() {
 	echo "DAC_DPC=$(devmem 0x01C23C00 32)"
 	echo "OM_DACA=$(devmem 0x01C23C20 32)"
 	echo "note: mixer values are codec configuration, not cabin electrical audio"
+	_aux=$(helper_path zcd-aux)
+	if [ -n "$_aux" ]; then
+		"$_aux" plan-low || echo "zcd-aux plan failed"
+	else
+		echo "zcd-aux missing"
+	fi
 }
 
 fm_observe() {
@@ -155,6 +161,10 @@ fm_observe() {
 		echo "i2cdetect missing"
 	fi
 	ls /sys/bus/i2c/devices 2>/dev/null || true
+	_fm=$(helper_path zcd-fm-plan)
+	if [ -n "$_fm" ]; then
+		"$_fm" || echo "zcd-fm-plan failed"
+	fi
 }
 
 dt_u32() {
@@ -198,6 +208,17 @@ mmc_observe() {
 	else
 		echo "mmc0 ios missing"
 	fi
+	echo "mmc0 dt max-frequency is the configured limit, not the measured clock"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		echo "mmc throughput host-test"
+		return 0
+	fi
+	_src=/bin/busybox
+	[ -r "$_src" ] || _src=/bin/sh
+	_t0=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)
+	dd if="$_src" of=/dev/null bs=65536 count=8 2>/dev/null || true
+	_t1=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)
+	echo "mmc throughput read $_src seconds=$((_t1 - _t0))"
 }
 
 mem_observe() {
@@ -279,7 +300,7 @@ allowed_kind() {
 
 forbidden_line() {
 	case "$1" in
-	*ttyS*|*uart-ts*|*devmem*|*tinymix\ set*|*tinyplay*|*mmcblk*|*spi*|*flash*)
+	*ttyS*|*uart-ts*|*devmem*|*tinymix\ set*|*tinyplay*|*i2cset*|*i2ctransfer*|*zcd-aux*--execute*|*mmcblk*|*spi*|*flash*)
 		return 0
 		;;
 	esac
@@ -317,9 +338,14 @@ countdown() {
 	_prompt=$1
 	_n=$COUNTDOWN
 	if [ "${ZCD_FAST:-0}" = 1 ]; then
-		_n=1
+		_n=0
 	fi
 	mark "phase ${_prompt}"
+	if [ "$_n" -le 0 ]; then
+		echo "COUNT ${_prompt} 0"
+		mark "phase done ${_prompt}"
+		return 0
+	fi
 	while [ "$_n" -ge 1 ]; do
 		screen "ZCD7106 DIAG $REV
 ${_prompt}
@@ -412,14 +438,14 @@ run_step_isolated() {
 
 start_uart() {
 	_uart=$(helper_path uart-ts)
-	if [ -z "$_uart" ]; then
-		echo "uart-ts missing"
-		return 0
-	fi
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
 		printf 'host-uart2\n' > "$LOGROOT/uart2-raw.bin"
 		printf 'host-uart0\n' > "$LOGROOT/uart0-raw.bin"
 		echo "uart capture host-test"
+		return 0
+	fi
+	if [ -z "$_uart" ]; then
+		echo "uart-ts missing"
 		return 0
 	fi
 	if [ -c /dev/ttyS2 ]; then
@@ -469,7 +495,7 @@ Starting"
 		countdown\ *)
 			_cd=${_line#countdown }
 			case "$_cd" in
-			[1-9]|[12][0-9]|30)
+			0|[1-9]|[12][0-9]|30)
 				COUNTDOWN=$_cd
 				;;
 			esac

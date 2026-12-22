@@ -1,0 +1,39 @@
+/* Factory AuxDevice protocol for ZCD7106.
+ * TWI0 7-bit slave 0x44, write address byte 0x88, one command byte.
+ * Command encoding matches the PT2313/TDA7313 map recovered from
+ * AuxDevice.drv. The chip mark is unread. This library encodes bytes.
+ * It does not open I2C unless the caller asks the apply helper to do so.
+ */
+#ifndef ZCD_AUX_PROTO_H
+#define ZCD_AUX_PROTO_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#define ZCD_AUX_SLAVE 0x44
+#define ZCD_AUX_WRITE_ADDR 0x88
+#define ZCD_AUX_UI_VOL_MAX 0x27
+#define ZCD_AUX_FACTORY_VOL 20
+#define ZCD_AUX_FACTORY_SRC 0x49
+#define ZCD_AUX_FACTORY_BAL 15
+#define ZCD_AUX_FACTORY_FAD 15
+#define ZCD_AUX_TEST_VOL 5
+#define ZCD_AUX_MAX_CMDS 16
+
+uint8_t zcd_aux_clamp_vol(int ui);
+uint8_t zcd_aux_vol_byte(int ui);
+uint8_t zcd_aux_bass_byte(int step);
+uint8_t zcd_aux_treble_byte(int step);
+void zcd_aux_speaker_bytes(int bal, int fad, uint8_t out[4]);
+uint8_t zcd_aux_switch_byte(int loudness_on, uint8_t src);
+
+/* Factory open/init from AuxDevice.drv 0xf20 with packed defaults. */
+int zcd_aux_factory_init(uint8_t src, int ui_vol, uint8_t *out, int max);
+
+/* Mute: volume 0x3F and all speakers 0x1F. */
+int zcd_aux_mute(uint8_t *out, int max);
+
+/* Controlled low-volume cabin test: mute, factory init at UI volume 5. */
+int zcd_aux_low_test(uint8_t *out, int max);
+
+#endif

@@ -117,9 +117,13 @@ def test_conf_listen_only() -> None:
             if kind not in ALLOWED:
                 fail(f"unknown step {kind}")
             kinds.append(kind)
-    for needed in ("usb", "uart", "mcu", "audio", "fm", "mmc", "mem", "baud", "report"):
+    for needed in ("usb", "uart", "mcu", "audio", "fm", "mmc", "mem", "report"):
         if needed not in kinds:
             fail(f"extended conf missing {needed}")
+    if "countdown 0" not in text:
+        fail("0082 conf does not remove diagnostic countdowns")
+    if "baud" in kinds:
+        fail("0082 conf repeats the finished baud windows")
     for repeated in ("buttons", "knob2", "sound", "wheel", "reverse", "camera"):
         if repeated in kinds:
             fail(f"prepared conf repeats finished 0081 step {repeated}")
@@ -150,21 +154,35 @@ def test_production_gates() -> None:
     lehu = (OVERLAY / "etc" / "init.d" / "S48lehu").read_text()
     if "usb after lehu" not in lehu:
         fail("production LEHU start does not take a second USB sample")
+    aux = (OVERLAY / "usr" / "bin" / "zcd-aux").read_text()
+    if "dry-run: no I2C bytes sent" not in aux:
+        fail("zcd-aux is not dry-run")
+    audio = (OVERLAY / "etc" / "init.d" / "S41audio").read_text()
+    if "zcd-aux plan-factory" not in audio:
+        fail("production audio does not share the AuxDevice planner")
     print("PASS production_gates")
+
+
+def test_aux_proto() -> None:
+    makefile_dir = Path(__file__).resolve().parent / "audio"
+    run(["make", "-C", str(makefile_dir), "test"])
+    print("PASS aux_proto")
 
 
 def test_runner_extends_0081() -> None:
     launcher = (OVERLAY / "etc" / "init.d" / "S47board-probe").read_text()
     runner = RUNNER.read_text()
-    if "ZCD7106-20261222-0081R1" not in launcher:
+    if "ZCD7106-20261222-0082" not in launcher:
         fail("launcher missing revision id")
     if "zcd-runner.sh" not in launcher:
         fail("launcher does not load the FAT runner")
     if "zcd-tests.conf" not in runner:
         fail("runner lost FAT zcd-tests.conf loading")
-    for kind in ("usb", "uart", "mcu", "audio", "fm", "mmc", "mem", "baud", "report"):
+    for kind in ("usb", "uart", "mcu", "audio", "fm", "mmc", "mem", "report"):
         if kind not in runner:
             fail(f"runner missing {kind}")
+    if "zcd-aux" not in runner or "mmc throughput" not in runner:
+        fail("runner missing AuxDevice plan or SD throughput observe")
     if "DIAG DONE" not in runner:
         fail("runner lost completion indicator")
     if "STEP FAIL" not in runner:
@@ -181,6 +199,7 @@ def main() -> int:
     test_sd_dmesg_0081()
     test_conf_listen_only()
     test_production_gates()
+    test_aux_proto()
     test_runner_extends_0081()
     print("all host tests passed")
     return 0

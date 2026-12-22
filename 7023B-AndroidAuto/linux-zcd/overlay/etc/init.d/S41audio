@@ -43,6 +43,11 @@ start)
 	set_ctl "ADC Capture Volume" 2
 	echo "audio: codec mixer configured (headphone/speaker + mic)"
 	tinymix -D "$CARD" contents > /var/log/audio-mixer.log 2>&1 || true
+	# Shared AuxDevice helper. Dry-run only until a named approval
+	# authorizes the documented 0x44 bytes.
+	if [ -x /usr/bin/zcd-aux ]; then
+		/usr/bin/zcd-aux plan-factory >> /var/log/audio-mixer.log 2>&1 || true
+	fi
 	;;
 stop)
 	if [ -f /etc/zcd-diag ]; then

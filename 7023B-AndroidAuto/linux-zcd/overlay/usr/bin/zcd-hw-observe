@@ -52,5 +52,11 @@ grep -E 'MemTotal|MemFree|MemAvailable|SwapTotal' /proc/meminfo 2>/dev/null || t
 echo "mixer read-only:"
 tinymix -D 0 contents 2>/dev/null || echo "tinymix failed"
 echo "note: mixer values are codec configuration, not cabin electrical audio"
+if [ -x /usr/bin/zcd-aux ]; then
+	/usr/bin/zcd-aux plan-low
+fi
+if [ -x /usr/bin/zcd-fm-plan ]; then
+	/usr/bin/zcd-fm-plan
+fi
 echo "hci:"
 ls /sys/class/bluetooth 2>/dev/null || echo "no linux hci class"

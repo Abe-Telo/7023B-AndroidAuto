@@ -21,7 +21,7 @@ The original SPI firmware and MCU V129.49 stay recoverable. Custom software boot
 - Do not repeat a completed test. Check `TEST_HISTORY.md` first.
 - Relevant third-party MCU or MP5 firmware may be downloaded for offline analysis only. Never install unverified firmware.
 - Software-based MCU extraction has not been established. It has not been conclusively proven impossible.
-- Do not guess UART, amplifier, or codec bytes and send them.
+- Do not guess UART, amplifier, codec, or AuxDevice `0x44` bytes and send them.
 - Hardware commands must be technically verified before execution. Owner approval alone does not establish safety.
 - Update these handover documents after every meaningful development task, new build, or physical hardware test.
 

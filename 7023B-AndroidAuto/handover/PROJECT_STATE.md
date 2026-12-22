@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-22 1:45 PM ET.
+Current subsystem state, verified 2026-12-22 1:56 PM ET.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -12,12 +12,12 @@ A register write or a successful function return is not enough to mark a cabin o
 |---|---|
 | Image on the SD card | Kernel and DTB remain `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`, DTB `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. Diagnostic revision `ZCD7106-20261222-0081R1`. After this boot, live p2 is `D6718C89D47FFF922DC8D0827546AAEC2601C4140F41BCEE910214A4AD8939C0`. p2 launcher still 1157 bytes, hash `946F82D2BD1AB6B782B1C17D533A5EE8F4FD4FDF7F6AF14D30D281C9039F4391`. FAT runner `14AE71D426DA0060DD587A85D0D664F3657E620574759263496691C4F60DD8F6`. Test list `F13191F618B4ABED1F677BF258D8788C09C64708038FF6CFA3F39D9F6C04D717`. p3 is `95E6C4DCE0FE2FCF650038A3E1A8DF0AE431B92F0B4BBBB96B812226F649E252`. Previous 0081 logs remain in place. |
 | Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted, FAT. Windows reports volume size 8357888 bytes. Not in the radio. |
-| Card safe to remove | No. `D:` is mounted. Eject in Windows first. Results read 1:19 PM ET. FAT hashes rechecked 1:43 PM ET. Card was not rewritten. |
+| Card safe to remove | No. `D:` is mounted. Eject in Windows first. Results read 1:19 PM ET. FAT hashes rechecked 1:56 PM ET. Card was not rewritten. 0081R1 remains the on-card fallback. Source revision 0082 is not installed. |
 | Latest completed physical test | 0081R1 observe boot, read 1:19 PM ET. Launcher survived. All 11 steps recorded `STEP OK`. `DIAG DONE` at 326 s. |
 | Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0081r1-return/`. Return dumps `p2-0081r1-return.ext4` and `p3-0081r1-return.ext4`. Morning repair dumps and original 0081 extract remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | FAT `zImage` and DTB hashes unchanged at 1:43 PM ET. Boot magic was last re-read 1:19 PM ET. |
-| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked 1:43 PM ET. |
+| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked 1:56 PM ET. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -29,7 +29,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `DEVICE_PROFILE.md`, `RESEARCH.md`, 0081 logs
 - Build: RAW01, later Linux 0074 through 0081
 - Blocker: SD still runs 400 kHz, 1-bit. 25 MHz / 4-bit failed partition scan. The 0081 card DTB node `mmc@1c0f000` has `bus-width = <1>` and `max-frequency = <400000>`. 0081 dmesg says `mmc0: new high speed SDXC card`; that names the card type. Clock sysfs was not saved.
-- Next: Keep the slow card clock on the current card. 0081R1 mounted p2 at 6.83 s. The `mmc` step ran and reported `mmc0 ios missing`. The 0081 kernel has `CONFIG_DEBUG_FS` off, so debugfs cannot supply `ios`. Source observe scripts now read the device-tree bus-width and max-frequency. That source change is not on the card. A later approved speed experiment should try 1-bit at a modest clock before retrying 4-bit.
+- Next: Keep the slow card clock on the current card. 0081R1 mounted p2 at 6.83 s. The `mmc` step ran and reported `mmc0 ios missing`. The 0081 kernel has `CONFIG_DEBUG_FS` off, so debugfs cannot supply `ios`. Source observe reads the device-tree bus-width and max-frequency, and 0082 source adds a timed read so throughput is separate from the DTB limit. Staged 1-bit clocks are documented: 1 MHz, 4 MHz, 12 MHz, with 400 kHz as rollback. Those stages are not on the card. Do not retry 4-bit until a 1-bit stage has booted.
 
 ### CPU, clocks, timer, and DRAM
 
@@ -110,7 +110,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: 0073, 0074, 0081 logs; `internal/zcd7106-corrected-audio-diag.md`; `docs/audio.md` is the Lctech board, not this radio
 - Build: 0074, 0081
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. Linux never initializes that processor. An uninitialized PT2313/TDA7313-class processor can leave cabin speakers muted or attenuated even if the codec path is on. 0074 powered the codec and the cabin stayed silent. 0081 and 0081R1 left the headphone path off, so those runs do not retest the cabin.
-- Next: Distinguish electrical audio output from codec register configuration. The 0081R1 `audio` step dumps mixer and codec registers read-only. Do not repeat 0074. Do not send guessed I2C commands to `0x44`. Factory volume uses PLAY ioctl `0x19`, AuxDevice volume clamp `0x27`, and MCU host `0x83`/`0x84`. Cabin-amp command is still unnamed. Do not write codec, processor, or amplifier registers without approval. Production source `S41audio` still names the Lctech PAM8301 path in comments only; mixer writes stay skipped on diagnostic images.
+- Next: The factory AuxDevice init sequence is recovered. Packed defaults are UI volume 20, balance 15, fader 15, source `0x49`. Factory init writes `0x49 0x49 0x80 0xC0 0xA0 0xE0 0x67 0x77 0x13 0x67 0x77`. Linux helper `zcd-aux` encodes those bytes and stays dry-run. The controlled low-volume cabin test is documented in `f1c200s-linux-zcd/docs/zcd7106-0082-audio-playback.md` and has not been executed. Do not send those I2C or codec bytes until Abe names them. Production `S41audio` now calls the same dry-run planner after the codec mixer. Diagnostic images still skip mixer writes.
 
 ### Bluetooth
 
@@ -137,7 +137,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: home screen, extracted `fm.drv`, 0071 scan, `extract-0081r1-return/r1/board-probe.log`
 - Build: 0081R1 observe
 - Blocker: Tuner chip is unphotographed. Linux has no FM driver for this radio.
-- Next: Do not send a guessed tuner command. QN8035 is a candidate from the driver, not a confirmed chip.
+- Next: Do not send a guessed tuner command. QN8035 is a candidate from the driver, not a confirmed chip. Source `zcd-fm-plan` prints the planned register reads and does not open I2C. A Linux tuner driver waits until a listen-only identify is approved and the chip is verified.
 
 ### Reverse detection
 
@@ -173,7 +173,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `extract-0081r1-return/`, 0074, 0075, 0081 logs
 - Build: 0074–0081, diagnostic revision 0081R1
 - Blocker: Slow SD clock and full LEHU boot time. The largest pre-test cost is 7–114 s of userspace, OSTree, and init on 400 kHz / 1-bit SD. p3 journal recovery took about 7.2 s. The observe tests themselves ran about 145 s, of which about 55 s is 11 five-second countdowns plus baud windows.
-- Next: Continue startup and memory work on the host and in source. Do not repeat 0081 or 0081R1. Keep 400 kHz / 1-bit on the current card.
+- Next: 0082 source removes diagnostic countdowns, drops the finished baud windows, and skips the OSTree factory `/var` copy on diagnostic images. The 30 s startup target still needs a faster approved SD clock. The missing `LEHU-MAPS` fstab lookup remains an image-level cost. Do not repeat 0081 or 0081R1. Keep 400 kHz / 1-bit on the current card.
 
 ### Direct computer communication
 

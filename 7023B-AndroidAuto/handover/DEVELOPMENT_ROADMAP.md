@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-22 1:45 PM ET, 0081R1 is the known-working diagnostic baseline. The launcher survived, all observe steps recorded `STEP OK`, and `DIAG DONE` appeared at 326 s. Offline firmware decode found factory AuxDevice I2C `0x44` and factory FM I2C `0x10`. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, or 0081R1. Do not request another physical visit until there is a meaningful technical improvement. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0081R1 boot had no phone connected, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
+As of 2026-12-22 1:56 PM ET, 0081R1 is the known-working diagnostic baseline on the card. Source revision 0082 is host-tested and not installed. The launcher survived, all observe steps recorded `STEP OK`, and `DIAG DONE` appeared at 326 s. Offline firmware decode found factory AuxDevice I2C `0x44` and factory FM I2C `0x10`. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, or 0081R1. Do not request another physical visit until there is a meaningful technical improvement. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0081R1 boot had no phone connected, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
 
 ## Priority order
 
@@ -53,13 +53,13 @@ Validate new drivers on the 0081 diagnostic track before integrating them into t
 
 Factory playback is the internal codec. `MInit` stores interface 1. IIS is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD pins while the panel is on. Do not enable I2S on those pins.
 
-Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip is unconfirmed. Linux never initializes that processor. Do not send guessed I2C commands.
+Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip is unconfirmed. Packed defaults are volume 20, balance 15, fader 15, source `0x49`. Linux helper `zcd-aux` encodes the factory init and stays dry-run. Do not send those bytes until Abe names them.
 
 Do not write the card without approval. Do not repeat 0074.
 
 Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path.
 
-Next: develop listen-only audio, Bluetooth, and FM observe steps on the 0081 diagnostic track. Distinguish electrical audio output from codec register configuration. No codec, amplifier, or MCU writes without technical verification and approval.
+Next: keep 0082 audio dry-run until the documented low-volume cabin test is approved. Distinguish electrical audio output from codec register configuration. No codec, amplifier, processor, or MCU writes without technical verification and approval.
 
 ### 5. Physical controls
 
@@ -101,7 +101,7 @@ Continue LEHU and wired AOAP work on the production track, with performance, har
 
 Original 0081 mounted root in about 7 s. The failed post-install boot needed journal recovery and mounted p2 at 65 s. 0081R1 mounted p2 at 6.83 s, remounted p2 at 114.31 s, mounted p3 at 121.55 s, started the launcher at 154 s, and reached `DIAG DONE` at 326 s. The largest pre-test cost is userspace on 400 kHz / 1-bit SD. SD is still 400 kHz, 1-bit. 25 MHz / 4-bit failed partition scan.
 
-The 0081 card DTB caps mmc0 at 400 kHz and 1-bit. `CONFIG_DEBUG_FS` is off, so `mmc0 ios` cannot be read. Source observe now reads the device tree. That change is not deployed. A later approved speed experiment should try 1-bit at a modest clock before retrying 4-bit. Keep 400 kHz / 1-bit on the current card. Do not rewrite the card only to retest boot.
+The 0081 card DTB caps mmc0 at 400 kHz and 1-bit. `CONFIG_DEBUG_FS` is off, so `mmc0 ios` cannot be read. Source observe reads the device tree and, in 0082, a timed read. Staged 1-bit clocks 1 MHz, 4 MHz, and 12 MHz are prepared with 400 kHz as rollback. Keep 400 kHz / 1-bit on the current card. Do not rewrite the card only to retest boot.
 
 ### 11. Reliable recovery
 
@@ -134,5 +134,5 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.
 6. Motherboard inspection stays postponed. Software MCU extraction stays open. 0081R1 UART2 still has 0 `55 AA` frames.
-7. Do not rerun 0081R1. Use the saved logs. Do not request another physical visit yet.
+7. Do not rerun 0081R1. Use the saved logs. Do not install 0082 or run the cabin playback bytes until Abe reviews the documented command list.
 8. Preserve original firmware and all existing diagnostics. Update these handover documents after any new finding.

@@ -1,0 +1,12 @@
+#!/bin/sh
+# FM identify plan for ZCD7106. Does not open I2C and does not write
+# tuner registers. Factory fm.drv uses slave 0x10 and random 8-bit
+# registers. That matches a QN8035-style map. The chip is unconfirmed.
+
+echo "zcd-fm-plan slave=0x10"
+echo "factory write helper sends register then value"
+echo "factory read helper writes register then reads"
+echo "candidate registers: 0x00 0x01 0x06 0x07 0x14 0x1b"
+echo "do not use RDA5807 sequential writes from 0x02"
+echo "dry-run: no I2C bytes sent"
+exit 0

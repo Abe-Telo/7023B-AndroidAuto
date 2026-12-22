@@ -1,0 +1,100 @@
+/* Userspace AuxDevice helper for ZCD7106.
+ * Default is dry-run: print the factory-derived bytes and exit.
+ * I2C writes happen only with --execute and ZCD_AUX_EXECUTE=1.
+ * Hardware execution still needs a later named approval of those bytes.
+ */
+#include "zcd_aux_proto.h"
+
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+#ifdef __linux__
+#include <linux/i2c-dev.h>
+#include <sys/ioctl.h>
+#endif
+
+static void print_seq(const char *name, const uint8_t *seq, int n)
+{
+	int i;
+
+	printf("zcd-aux %s slave=0x%02x write=0x%02x count=%d\n",
+	       name, ZCD_AUX_SLAVE, ZCD_AUX_WRITE_ADDR, n);
+	for (i = 0; i < n; i++)
+		printf("  i2c 0x%02x cmd 0x%02x\n", ZCD_AUX_SLAVE, seq[i]);
+}
+
+static int apply_seq(const uint8_t *seq, int n)
+{
+#ifdef __linux__
+	int fd = open("/dev/i2c-0", O_RDWR);
+	int i;
+
+	if (fd < 0) {
+		perror("open /dev/i2c-0");
+		return 1;
+	}
+	if (ioctl(fd, I2C_SLAVE, ZCD_AUX_SLAVE) < 0) {
+		perror("I2C_SLAVE 0x44");
+		close(fd);
+		return 1;
+	}
+	for (i = 0; i < n; i++) {
+		if (write(fd, &seq[i], 1) != 1) {
+			fprintf(stderr, "write 0x%02x failed: %s\n", seq[i],
+				strerror(errno));
+			close(fd);
+			return 1;
+		}
+	}
+	close(fd);
+	return 0;
+#else
+	(void)seq;
+	(void)n;
+	fprintf(stderr, "I2C apply is Linux-only\n");
+	return 1;
+#endif
+}
+
+int main(int argc, char **argv)
+{
+	uint8_t seq[ZCD_AUX_MAX_CMDS];
+	int n = 0;
+	int execute = 0;
+	const char *mode = "plan-factory";
+	int i;
+
+	for (i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "--execute") == 0)
+			execute = 1;
+		else
+			mode = argv[i];
+	}
+
+	if (strcmp(mode, "plan-factory") == 0)
+		n = zcd_aux_factory_init(ZCD_AUX_FACTORY_SRC, ZCD_AUX_FACTORY_VOL,
+					 seq, ZCD_AUX_MAX_CMDS);
+	else if (strcmp(mode, "plan-low") == 0)
+		n = zcd_aux_low_test(seq, ZCD_AUX_MAX_CMDS);
+	else if (strcmp(mode, "plan-mute") == 0)
+		n = zcd_aux_mute(seq, ZCD_AUX_MAX_CMDS);
+	else {
+		fprintf(stderr, "usage: zcd-aux [plan-factory|plan-low|plan-mute] [--execute]\n");
+		return 2;
+	}
+
+	print_seq(mode, seq, n);
+	if (!execute) {
+		printf("dry-run: no I2C bytes sent\n");
+		return 0;
+	}
+	if (!getenv("ZCD_AUX_EXECUTE") || strcmp(getenv("ZCD_AUX_EXECUTE"), "1") != 0) {
+		fprintf(stderr, "refusing I2C write: set ZCD_AUX_EXECUTE=1 after named approval\n");
+		return 3;
+	}
+	return apply_seq(seq, n);
+}

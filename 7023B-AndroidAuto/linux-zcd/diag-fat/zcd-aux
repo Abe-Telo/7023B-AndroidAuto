@@ -1,0 +1,30 @@
+#!/bin/sh
+# Factory AuxDevice planner for ZCD7106.
+# Prints the recovered 0x44 command bytes. Does not send I2C unless
+# a later approved binary is asked to execute. This script stays dry-run.
+
+echo "zcd-aux dry-run slave=0x44 write=0x88"
+echo "factory defaults: src=0x49 vol=20 chip=0x13 bal=15 fad=15"
+echo "low test vol=5 chip=0x31"
+echo "plan-mute:"
+echo "  i2c 0x44 cmd 0x3f"
+echo "  i2c 0x44 cmd 0x9f"
+echo "  i2c 0x44 cmd 0xbf"
+echo "  i2c 0x44 cmd 0xdf"
+echo "  i2c 0x44 cmd 0xff"
+echo "plan-factory:"
+echo "  i2c 0x44 cmd 0x49"
+echo "  i2c 0x44 cmd 0x49"
+echo "  i2c 0x44 cmd 0x80"
+echo "  i2c 0x44 cmd 0xc0"
+echo "  i2c 0x44 cmd 0xa0"
+echo "  i2c 0x44 cmd 0xe0"
+echo "  i2c 0x44 cmd 0x67"
+echo "  i2c 0x44 cmd 0x77"
+echo "  i2c 0x44 cmd 0x13"
+echo "  i2c 0x44 cmd 0x67"
+echo "  i2c 0x44 cmd 0x77"
+echo "plan-low:"
+echo "  mute then factory init with vol chip 0x31"
+echo "dry-run: no I2C bytes sent"
+exit 0

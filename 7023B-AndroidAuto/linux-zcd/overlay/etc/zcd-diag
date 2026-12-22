@@ -1,2 +1,3 @@
-ZCD7106-20261222-0081R1
-journal-safe FAT launcher, listen-only runner, preserved 0081 logs
+ZCD7106-20261222-0082
+source revision: dry-run AuxDevice plan, no countdowns, SD throughput observe
+0081R1 remains the known-working fallback on the current card
