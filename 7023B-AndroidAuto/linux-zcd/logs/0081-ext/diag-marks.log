@@ -1,0 +1,28 @@
+MARK 166 phase Wait, press nothing
+MARK 182 phase done Wait, press nothing
+MARK 183 phase Press forward button
+MARK 197 phase done Press forward button
+MARK 198 phase Press back button
+MARK 213 phase done Press back button
+MARK 214 phase Press the button with the light
+MARK 228 phase done Press the button with the light
+MARK 229 phase Press the knob button
+MARK 243 phase done Press the knob button
+MARK 244 phase Turn the second knob right
+MARK 258 phase done Turn the second knob right
+MARK 260 phase Turn the second knob left
+MARK 274 phase done Turn the second knob left
+MARK 275 phase Press any other front button
+MARK 289 phase done Press any other front button
+MARK 290 phase Listen for the tone
+MARK 336 phase done Listen for the tone
+MARK 338 phase Connect Bluetooth PIN 0000
+MARK 353 phase done Connect Bluetooth PIN 0000
+MARK 354 phase Turn the steering wheel left
+MARK 368 phase done Turn the steering wheel left
+MARK 369 phase Turn the steering wheel right
+MARK 427 phase done Turn the steering wheel right
+MARK 428 phase Only if parked, put the car in reverse
+MARK 443 phase done Only if parked, put the car in reverse
+MARK 501 phase Watch the camera
+MARK 538 phase done Watch the camera

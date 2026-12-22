@@ -1,0 +1,134 @@
+# DEVELOPMENT_ROADMAP.md
+
+Ultimate objective: a fast, reliable custom 7023B head-unit operating system with genuine Android Auto and the original hardware functions.
+
+Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
+
+As of 2026-12-22 2:23 AM ET, the card has returned from the post-install boot. The 0081 kernel ran. Journal recovery truncated the p2 runner, and the extended observe list did not execute. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080 or 0081. Do not rewrite the card until a later approved journal-safe repair. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. Remaining goals are performance, hardware integration, and reliability.
+
+## Priority order
+
+### 1. Original MCU firmware backup
+
+Status: not done. No MCU dump exists.
+
+Next:
+
+- Offline work already finished the update-handler read. Do not repeat that scan unless a new extract appears.
+- Continue software MCU identification from factory firmware and saved captures.
+- Motherboard photographs remain a future task. Hardware extraction waits until that inspection.
+- Do not run FW Update MCU.
+- Relevant third-party firmware may be downloaded for offline analysis only. Never install unverified firmware.
+- A hardware read needs a later named approval after the chip and pads are identified, and after the read method is technically verified.
+
+### 2. MCU protocol implementation
+
+Status: factory `55 AA` format recovered from `uart_com.drv`. Linux captures show `e3 66` frames and zero `55 AA` frames. Offline decode on 2026-12-22 named the factory key path, volume host `0x83`/`0x84`, FM on TWI0, and KEY_IC wheel setup. `e3 66` is not the factory protocol.
+
+Next:
+
+- Implement verified packet parsing and checksums. Host parser `f1c200s-linux-zcd/tools/mcu/zcd-mcu-parse` is the current listen-only decoder.
+- Continue naming remaining factory commands from extracted firmware.
+- Do not send a poll until the exact bytes are technically verified and Abe names them. Owner approval alone is not safety.
+- Listen-only remains in force.
+- Listen-only parser `f1c200s-linux-zcd/tools/mcu/zcd-mcu-parse` is the current decoder. `uart-listen-decode.py` remains the older classifier.
+
+### 3. Linux hardware driver development
+
+Already working enough for diagnostics: SD boot, 64 MB DRAM, 800×480 console, resistive touch, volume knob PF4/PF5.
+
+Still open: front buttons, second knob, reverse trigger, camera lock status, faster SD clock.
+
+Compatible driver design from factory firmware:
+
+- MCU and Bluetooth: listen-only UART parser for `55 AA` frames. Do not transmit until a named command is technically verified.
+- FM: TWI0 slave candidate `0x10`.
+- Bluetooth is not a Linux HCI driver on this radio.
+
+Validate new drivers on the 0081 diagnostic track before integrating them into the production image. Do not repeat the 0075–0081 pin watches. Use the saved logs.
+
+### 4. Audio and Bluetooth
+
+0074 powered the SoC headphone path. Cabin stayed silent. 0081 left the headphone path off. Abe heard no tone. 0081 audio is inconclusive. It is not an amplifier or MCU failure. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio.
+
+Factory playback is the internal codec. `MInit` stores interface 1. IIS is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD pins while the panel is on. Do not enable I2S on those pins.
+
+Do not write the card without approval. Do not repeat 0074.
+
+Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path.
+
+Next: develop listen-only audio, Bluetooth, and FM observe steps on the 0081 diagnostic track. Distinguish electrical audio output from codec register configuration. No codec, amplifier, or MCU writes without technical verification and approval.
+
+### 5. Physical controls
+
+Volume knob is mapped. Front buttons and the second knob did not appear on the watched SoC pins. Steering-wheel movement produced no pin or UART report on 0081.
+
+These are likely MCU-side. Do not repeat the 0081 button steps.
+
+### 6. Reverse camera
+
+0080: Abe saw a camera image. Logs still said no hsync lock. PE11 stayed 0 during reverse steps.
+
+Do not repeat the camera car step unless a new decode or wiring fact changes the test.
+
+### 7. Reusable diagnostics
+
+The intended 0081 runner loads `zcd-tests.conf`, helpers, and `zcd-runner.sh` from the FAT boot partition. Those FAT files are still on the card and still match the install hashes. The p2 `S47board-probe` that starts that runner was truncated by journal recovery and is now a syntax error. FAT files alone cannot start the extended list until the p2 runner is repaired by a later approved journal-safe write.
+
+The source runner accepts usb, uart, mcu, baud, audio, fm, mmc, mem, and report. The prepared FAT list uses those observe steps and does not repeat the finished 0081 button, reverse, camera, wheel, or tone sequence. Completion is `DIAG DONE` plus `/var/log/diag-report.txt`. That completion was not reached on the returned boot.
+
+A FAT-only change cannot power the 0081 headphone path. `S41audio` skips mixer writes on diagnostic images, and the runner ignores `tinymix set` lines. The corrected audio diagnostic is in `internal/zcd7106-corrected-audio-diag.md`.
+
+Do not create another diagnostic framework. Do not schedule a physical test until a repaired runner has been installed with a journal-safe method and syntax-checked after readback.
+
+### 8. Direct computer communication
+
+Front USB-A stays unplugged from the PC. Logs return on the SD card.
+
+Do not invent an A-to-A cable procedure. FEL stays closed until VBUS is measured and Abe approves a named plan.
+
+### 9. Android Auto integration
+
+Genuine Android Auto means AOAP plus H.264 decode. P-Link is mirror screen. LEHU/FastCarPlay is the candidate receiver.
+
+0074 started LEHU at 569 s. Later diagnostic images skip LEHU. Saved logs still show no completed AOAP session. Abe stated at 2:19 AM ET that Android Auto, Waze, and touch previously worked.
+
+Continue LEHU and wired AOAP work on the production track, with performance, hardware integration, and reliability as the remaining goals. Host-side, LEHU is an ARM binary and was not run on this PC. Production source now refuses ESP32 `bt on` and `wifi on`, and adds LEHU USB udev rules. Those source changes are not on the diagnostic card. Do not start another full LEHU car boot for a minor change.
+
+### 10. Boot-speed optimization
+
+Original 0081 mounted root in about 7 s. The post-install boot needed journal recovery and mounted p2 at 65 s. Diagnostic start is about 144 s. 0081 DIAG DONE was 555 s. SD is still 400 kHz, 1-bit. 25 MHz / 4-bit failed partition scan.
+
+The 0081 card DTB caps mmc0 at 400 kHz and 1-bit. Speed work needs a later approved image. Do not rewrite the card only to retest boot.
+
+### 11. Reliable recovery
+
+Keep:
+
+- SPI backup hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`
+- Recovery procedure in `SPI_RECOVERY.md`
+- SD boot before SPI
+- Card out returns factory firmware
+
+Do not write SPI for development. MCU recovery does not exist yet because no MCU backup exists.
+
+## Avoid
+
+- Unnecessary physical trips
+- Repeated SD card rewrites
+- Repeating 0080 or 0081
+- Writing Disk 0
+- Writing SPI or MCU
+- Sending guessed UART, amplifier, or codec bytes
+- Installing unverified donor firmware
+
+## Exact next engineering steps
+
+1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
+2. Leave the SD card in the reader until Abe ejects `D:`. Safe to remove: no. Do not rewrite the card.
+3. Continue both tracks offline. Production LEHU/Android Auto work continues in source. The returned diagnostic boot did not run the extended observe list.
+4. Host-test parsers and the diagnostic runner. The next p2 repair must commit the ext4 journal. A `debugfs` write plus unreplayed readback is not enough.
+5. Validate drivers on the diagnostic track before production integration.
+6. Motherboard inspection stays postponed. Software MCU extraction stays open. This boot produced no new UART evidence and no readback method.
+7. Do not schedule a car test until a repaired runner has been syntax-checked after a journal-safe install.
+8. Preserve original firmware and all existing diagnostics. Update these handover documents after any new finding.

@@ -1,0 +1,287 @@
+# TEST_HISTORY.md
+
+Engineering test history for this 7023B radio. Times are America/New_York (ET). Logs stay at the paths named here. Do not repeat a finished test unless this file says the experiment may be repeated.
+
+A register write or a matching framebuffer checksum is not a glass, cabin, or wiring result. Abe's observation is the physical result when it was recorded.
+
+## How to read this file
+
+- **Repeat: no** means the result is already in hand.
+- **Repeat: only if a new fact changes the test** means a later approved image may reuse the same hardware, with a different question.
+- Checksums are SHA-256 unless the entry names an eGON checksum.
+
+## Workspace and identity
+
+The Cursor workspace is `C:\Users\School\Documents\Android-auto`. That folder is not itself a git repository. It holds several worktrees. See `AI_ENGINEERING_HANDOFF.md`.
+
+This unit: faceplate 7023B, platform `ZCD7106-6925C-V2.0`, MCU string `V129.49`, firmware timestamp `2021.10.22 19:35:21`. Nearby 7012B/7018B/7023B dumps are different units.
+
+## USB, menus, and passwords
+
+### USB-00
+
+- Purpose: decide whether the front USB-A can be joined to the PC.
+- Expected: a safe cable and a mode Windows can see.
+- Actual: no such cable. The socket is a USB-A host and sources 5 V. An A-to-A cable joins two 5 V rails. FEL VBUS is unmeasured.
+- Repeat: no. Leave the port unplugged from the PC.
+- Evidence: `wt-drm29-da59/7023B-AndroidAuto/TEST_RESULTS.md`, `RESEARCH.md`.
+
+### USB-01 and USB-02
+
+- Laptop USB baseline on 14 Dec 2026. No `1F3A:EFE8`. `Watch-UsbDevices.ps1` first run failed on a missing `Data` property.
+- Evidence: `usb-baseline/baseline-20261214-160533.json`.
+- Repeat: no, unless a later FEL session is separately approved.
+
+### PW-01
+
+- 1234 opens logo selection. 1617, 8800, and 3368 close the dialog. Product Info hold does nothing. Factory Default is a reset confirmation and was not confirmed.
+- Repeat: no. Stop password guessing.
+- Evidence: `DEVICE_PROFILE.md`.
+
+## RAW, DMP, and early DRAM
+
+### RAW01-20261214A
+
+- SHA-256 `bb44ba150682b72f8b4da3cba35f35e0aeb341fbaa596a09a0c47057a7bc06c4`, eGON `5E3B833B`, 16384 bytes.
+- Purpose: SRAM SD boot and raw sector writes.
+- Actual: front slot is BootROM SDC0. Sector 1600 held the RAW01 record. Sector 1601 stayed empty.
+- Repeat: no.
+
+### RAW02-20261214A
+
+- SHA-256 `c9b5c22bb35736ff39d74675f7a3d2158eef39ceedb4d1d447bd1a27397badf8`, eGON `CE6A2D7F`, 4608 bytes.
+- Actual: sectors 1700 and 1701 both `STAGE_07` pass. Second SRAM baseline.
+- Repeat: no.
+
+### RAW03
+
+- eGON `2CE01DCC`, 6656 bytes.
+- Actual: MIDR `0x41069265`. SPI JEDEC `1C 70 17`, 8 MB. DRAM was entered and did not return.
+- Repeat: no.
+
+### DMP01
+
+- eGON `36E99CF9`. Read SPI twice into FAT files `SPI-A.BIN` and `SPI-B.BIN`.
+- First incomplete read SHA-256 `c9f03b0f1ebed1f75fc3cf491ea335b2ff519fcdff5ddeadb127f10d1ac08a84`. Tail from `0x786400` was still `0xA5`. That file is not the recovery image.
+- Completed pair later hashed to `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`.
+- Repeat: no. Do not re-read SPI unless Abe approves a named read.
+
+### DRM01, DRM02, DRM03
+
+- DRM01 stopped at the DDR/SDR type scan.
+- DRM02 moved DDLYR from `0x00090900` to `0x00090901`. Bit 0 stayed set on all 8 pipes.
+- DRM03 completed factory clocks: CPU 408 MHz, AHB 204 MHz, APB 102 MHz, peripheral 816 MHz. SD writes survived. Timer counted. DDLYR bit 0 still stuck.
+- Repeat: no.
+
+### DRM04-20261215A
+
+- eGON `F1EDCA8A`, length 12288.
+- DRAM initialized: 64 MB, DDR, column 10, row 13, 0 mismatches. Clocks stayed at the factory values.
+- Glass: backlight on. Programmed white backcolor was not a confirmed scanned color.
+- Repeat: no. DRAM bring-up is finished.
+
+## SRAM display series DRM05 through DRM33
+
+Published notes: `wt-gh-findings-e179/7023B-AndroidAuto/TEST_RESULTS.md`. Later car reads: `internal/drm29-car-read.md` through `internal/drm33-drm10-replay.md`.
+
+Locked clock after DRM10: video PLL `0x81002C03`, read back `0x91002C03`, divider 8, vertical `0x042A0021`. DRM10 held steady color bars. That is the last SRAM image whose glass matched the intended bars.
+
+| Build | What Abe / the glass showed | Log result | Repeat |
+|---|---|---|---|
+| DRM05 | Backlight | Bars in memory `0xF800F800` | no |
+| DRM06 | On-screen log not seen | TCON clock still 1× PLL | no |
+| DRM07 | Black, no backlight | Program never reached the lamp | no |
+| DRM08 | Rolling color bars | 525-line field, about 33.75 MHz | no |
+| DRM09 | Picture still rolled | 533-line field, 3.00 MHz dot clock | no |
+| DRM10 | Steady bars | PLL locked, FIFO clear | no |
+| DRM11 | Not run | Replaced before the car | no |
+| DRM12 | Glass kept picture 1 | SCREEN 1–8 logged | no |
+| DRM13 | Glass kept the earlier console | Eight pictures logged | no |
+| DRM14 | Glass kept the first picture | Eight numbers logged | no |
+| DRM15 | Blue flash, then the earlier picture | Eight stages logged | no |
+| DRM16 | Blue and half white | FIFO underflow after engine restart | no |
+| DRM17 | Blue and white | Memory changed; FIFO clear | no |
+| DRM18 | Blue and white | Write-back did not capture a frame | no |
+| DRM19 | No separate visit | Byte-address trial counted with DRM18 | no |
+| DRM20 | Cyan and pink bands, no letters | Text frame correct in memory | no |
+| DRM21 | Same bands | Text frame correct in memory | no |
+| DRM22 | Blue and white | Four frames correct, FIFO clear | no |
+| DRM23 | Not run | Replaced before a car visit | no |
+| DRM24 | Black, backlight on | Second stage entered 2036 bytes early | no |
+| DRM25 | Black, solid white, flicker, solid white | Picture 4 clean white; later FIFO stuck `0x91370000` | no |
+| DRM26 | Not written | Pack stores ELF entry | no |
+| DRM27 | Not run | Replaced before a car visit | no |
+| DRM28 | Brief white, then vertical split: pale pink left, blue right. No letters, no bars | Entry `0x80000000`. FIFO set after the first sample | no |
+| DRM29 | Vertical split: pink/purple left, blue right. No letters, no bars | DRAM gate held. Framebuffers differed | no |
+| DRM30 | Blue field, darker horizontal band, purple top. Not red, not bars | Red and bars frames differed in memory | no |
+| DRM31 | Same blue field and band | Cache off. Frames still differed | no |
+| DRM32 | Same blue field and band | DRM10 register order copied. Glass did not follow DRAM | no |
+| DRM33 | DRM10 replay, id patched | Six bytes differ from DRM10. Car glass result for this replay is not restated here beyond the log that DRM10 sequence ran | no, unless a later note records a new glass result |
+
+Display discrepancy to keep: after DRM10, several images put the intended pixels in DRAM while Abe saw a different picture on the LCD. Linux later showed a usable console. Do not reopen the SRAM glass series.
+
+## FEL, Bluetooth listen, and SPI recovery
+
+### FEL stub and FEL34-20261216A
+
+- Public stub `fel-sdboot.sunxi` SHA-256 `2ccec08a026840571f3804671ba72afae840db27112a43f2b1f122075bc808bc`.
+- FEL34 eGON `3F3EB057`, length 3584. Card record LBA 1560: SCTLR `0x00052078`, entry `0xFFFF0020`.
+- PC never saw `1F3A:EFE8`. Front USB-A stayed unplugged.
+- Repeat: no, until VBUS is measured and Abe approves a named FEL cable plan.
+- Evidence: `wt-drm29-da59/7023B-AndroidAuto/sdcard/diag/fel34-read.txt`, `internal/spi-password-usb-fel.md`.
+
+### BT35-20261216A
+
+- SHA-256 `F500DFFB5A91D0A6284AADC5FC35981BBE8C1F5C15F166DD866F2147D4356A48`, eGON `C703F5ED`, length 5120.
+- Written after FEL34. A later Bluetooth HCI result from this SRAM image is not in the Linux 0081 logs. Treat the BT35 car outcome as UNKNOWN unless a later note records it.
+- Repeat: no. Linux 0081 already observed no Bluetooth controller.
+
+### SPIREC-20261216A
+
+- Purpose: restore the original 8 MB SPI image after an interrupted update left a black screen.
+- Original hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`.
+- Abe said the recovery worked. Sector 2000 stage 15 matched that hash. Radio came back.
+- Repeat: only if the SPI chip is damaged again and Abe approves that named recovery. Do not write SPI for development.
+- Evidence: `wt-gh-linux-da59/7023B-AndroidAuto/SPI_RECOVERY.md`, `internal/spirec-20261216.md`.
+
+### MP5-CUSTOM-0001
+
+- 16-byte version-string patch. Payload SHA-256 `7C1FA936B8EC7142ECA313DFA58F4B6CBE274386A9F929654C54490F679FCADA`.
+- An `ePDKv100.img` package was prepared. This is not the running SPI image. Current recovery image remains the original hash.
+- Repeat: no. Do not flash a custom MP5 package unless Abe asks.
+
+## Linux bring-up, 19–21 Dec 2026
+
+Images are 612893184 bytes. Kernel command line uses `root=/dev/mmcblk0p2`. SD stays 400 kHz, 1-bit. Patch `0064` kept that clock after 25 MHz / 4-bit failed partition scan.
+
+Write logs: `f1c200s-linux-zcd/output/write-sdcard-00xx.log`. Card extracts: `f1c200s-linux-zcd/output/card-read/extract-00xx`. Published 0072–0074 logs: `wt-gh-linux-da59/7023B-AndroidAuto/linux-zcd/logs/`.
+
+| Build | SHA-256 | Purpose and result | Repeat |
+|---|---|---|---|
+| 0065 `ZCD7106-20261219-0065` | `B6C2B89C74D9F16923D4A0A6419E0EE898C76288E30A5529FB895F9A0E325AF6` | Early ZCD Linux image. Write log exists. Detailed Abe notes for this build are not restated in the later diagnostic reports. | no |
+| 0066 `ZCD7106-20261219-0066` | `F111014C3F64DE89A9EB0C9F77DDC3DC8B16FBF224CCDCEE895542E862A0F9E6` | Early Linux boot. Extract `extract-0066` exists. | no |
+| 0068 `ZCD7106-20261220-0068` | `D630532380F06CC72677B6FF9ACD2D1D3256528061CF295394F124ECF9CD2796` | Linux booted. `extract-0068/messages` shows ARM926 and kernel 6.18.42. Device-tree model string still said Lctech Pi. | no |
+| 0069 | `7A4B7BBB29AE30936CCAD0EFA717A9C5288EA927817747D41D5D64FACA7AA1A9` | Resistive-touch bring-up series. | no |
+| 0070 | `0546EEFE4DC7FB052B12580B1D6C473DA986275CB757AA08340B2E08FD615023` | Touch IRQ after open. | no |
+| 0071 | `43E3D26EDC6D35AD844A6845239D64A687B3293555CDEE83188DCE9998F3465E` | RTP device present. `TP_EN` left clear. Touch did not work yet. I2C scan saw address `0x10`. | no |
+| 0072 | `47004C90ABE9BE55A44E531716CA354375B19E1893D0340D0283E9BCD2F1D1E6` | Set `TP_EN`. Touch worked and stayed slow. | no |
+| 0073 | `D972CBB471F8E02DFDF5464B34EFA4790B698871D2484BEB85D0ADA1B0D0BED3` | Tone played in the log. Cabin silent. Neither knob registered because pinctrl already claimed the pins. UART2 streamed `e3 64`. | no |
+| 0074 `ZCD7106-20261221-0074` | `7580E60F12668E6D2247320CB445F269B22F0B73ED884D3B187CFF2B7F71C4EE` | Last full LEHU image. Abe: system on, no sound, touch very slow, Settings 1–2 minutes. Codec headphone path powered (`OM_DACA=0xCCE0803A`). Cabin silent. LEHU started at 569 s. Phone USB connected, then babble. | no |
+| 0075 `ZCD7106-20261221-0075` | `763CBC1A367D905A075CCB8F3D2900A3971FA4EA2AD75275B76618D5812E31A4` | Listen-only pin diagnostic. DIAG DONE 246 s. Volume knob PF4/PF5 worked, 147 `REL_WHEEL` steps. Touch captured. PE9/PE10 silent. Buttons silent. PE11 stayed 0. UART2 1234 bytes, mostly `e3`. | no |
+| 0076 | `A4EEEDBC1AD033E3D97D53034105D9EF2F4E11585C91446B3615D13944E6409C` | Abe saw the prompt list twice. DIAG DONE never appeared. Log stopped at `TP_DATA=0x00000E3E`. Hang before event lookup finished. | no |
+| 0077 | `71C10948AF4D98F0B8B624BDA7E33F4177B10B7A8BB5D7A4D7E358E4074BDD9F` | Built, never written. Same broken lookup as 0076. | no |
+| 0078 | `754FABC3FE65D97E840F1ABF8B1DE44EB127F9D389E6638E0E972B2EC2281E11` | Built, not written. Direct event opens, countdown prompts. | no |
+| 0079 | `1ED5CE56F4F0F5071A5F9EEA79F62145EF7BD1F9E42C3770471A368F2A10D17E` | DIAG DONE 539 s. Buttons, second knob, PE11 silent. Camera: no hsync lock. UART2 26197 timestamped bytes, mostly `e3 66`. | no |
+| 0080 | `0DCBBB5B892788DE622D77859443FFF6DC7ADF3399309C9EA917DC54DF94C931` | DIAG DONE 397 s. Abe saw a camera image. Log still said no hsync lock. PE11 stayed 0. Second-knob steps moved the volume knob. UART2 3531 bytes, 0 `55 AA` frames. | no. Do not send Abe to rerun 0080. |
+| 0081 `ZCD7106-20261221-0081` | `6C5B1FCB3A773019FE04AF8F0CAC68F73DCD3F8C43FAAB3ADD9997A847A874AD` | Reusable runner. Loads `D:\zcd-tests.conf`. DIAG DONE 555 s. Buttons, second knob, wheel, reverse PE11 silent. Tone played in the log. Abe heard no tone. Mixer headphone path stayed off and `OM_DACA` stayed 0. That audio result is inconclusive. It is not an amplifier or MCU failure. CAR-KIT Bluetooth was available. Linux saw only USB host and no HCI. Camera 5 frames, still no hsync lock. UART2 7956 bytes, 0 `55 AA`. | no. Do not send Abe to rerun 0081. |
+
+Kernel and DTB from 0076 onward: `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`, DTB `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`.
+
+## 0081 step marks
+
+From `extract-0081/diag-marks.log`:
+
+- Wait 166–182 s
+- Forward 183–197 s
+- Back 198–213 s
+- Light 214–228 s
+- Knob button 229–243 s
+- Second knob right 244–258 s
+- Second knob left 260–274 s
+- Other front button 275–289 s
+- Tone 290–336 s
+- Bluetooth 338–353 s
+- Wheel left 354–368 s
+- Wheel right 369–427 s
+- Reverse 428–443 s
+- Camera 501–538 s
+
+Tone, right-wheel, and the gap before camera ran longer than 5 seconds. DIAG DONE was still reached.
+
+## Display discrepancies to keep
+
+- DRM04 programmed a white backcolor. Abe saw backlight, not a confirmed scanned white.
+- DRM12–DRM15 logged later pictures. The glass kept an earlier picture.
+- DRM16–DRM22 put correct frames in DRAM. Abe saw blue, white, cyan, or pink bands, not the drawn frame.
+- DRM25 picture 4 was a clean white. Later pictures underflowed.
+- DRM28–DRM32 logged red, bars, or white in DRAM. Abe saw splits or a blue field with a band.
+- 0080: log said no hsync lock. Abe saw a camera picture.
+- 0081: camera preview ran. Abe's cabin observation for that camera step is not separately recorded beyond the log.
+
+## Failed approaches
+
+- Front USB-A to the PC.
+- Password guessing.
+- Incomplete SPI-A as a recovery image.
+- Writing Lctech `sdcard.img` to this radio.
+- Installing forum or seller MP5/MCU files. Offline analysis of a relevant file is allowed. Installation of unverified firmware is not.
+- SRAM display experiments after DRM10 as a way to get a matching glass picture.
+- 0076 event lookup that hung the diagnostic.
+- Repeating GPIO/KEYADC/PE9/PE10/PE11 watches after 0075, 0079, 0080, and 0081.
+- Treating FW Update MCU as a backup tool.
+- Treating `READ` in the MCU update protocol as a flash dump.
+- Writing an ext4 root with `debugfs` and trusting a readback of the unreplayed image. The post-install boot replayed the old journal and truncated the runner.
+- Treating USB VID `05D6` as JieLi.
+- ESP32 `bt on` on this radio.
+
+## Current card
+
+Checked 2026-12-22 2:23 AM ET after the card returned from the physical test. Card is in the Realtek reader. `D:` mounted. Kernel and DTB still match 0081. FAT helpers still match the install. Live p2 runner is truncated by journal recovery. Card was not rewritten. Card is not ejected. Safe to remove: no. See `PROJECT_STATE.md`.
+
+## Offline MCU decode, 22 Dec 2026
+
+### OFFLINE-MCU-20261222
+
+- Purpose: decode saved UART2 logs against factory `uart_com.drv` and `key_ic.drv`, and name factory commands for keys, reverse, mute, FM, and wheel.
+- Actual: zero `55 AA` frames. `e3 66` is not that protocol under invert, bit-reverse, nibble swap, or XOR `0x55`/`0xAA`. 0081 mode bytes stay `06`/`86` through button windows, then switch to `26`/`A6` at 323.48 s during the tone window. Keys arrive as MCU receive `0x13` / event `0x1A`. Volume code sends host `0x83` and `0x84`. FM is TWI0. Reverse and wheel have no named MCU UART command. No bytes were sent. Card was not written.
+- Repeat: only if a new extract or a new saved capture appears.
+- Evidence: `MCU_REVERSE_ENGINEERING.md`, `internal/zcd7106-mcu-offline-decode.md`, `extract-0081/uart2-ts.log`.
+
+### OFFLINE-MCU-20261222B
+
+- Purpose: continue factory protocol decode, independent Bluetooth processor path, and read-only MCU extraction research after Abe's 1:03 AM ET corrections.
+- Actual: `uart_com` `MOpen` selects UART0/1/2 from the port argument. Factory open constant still unrecovered. GET_SYS_STATE uses callback `+0x704` on `0xE1F00000`. Factory Bluetooth opens `UART_COM` and uses ioctl 9/10/11. `usb_host0` `HSNPLK` I2C check reconfirmed. Saved UART2 logs still have 0 `55 AA` and 0 `AA 55`. Listen-only classifier written. No bytes were sent. Card was not written. No donor firmware was installed.
+- Repeat: only if a new extract or a new saved capture appears.
+- Evidence: `MCU_REVERSE_ENGINEERING.md`, `internal/zcd7106-mcu-offline-decode.md`, `f1c200s-linux-zcd/tools/uart-listen-decode.py`.
+
+### OFFLINE-MCU-20261222C
+
+- Purpose: reclassify 0081 audio, trace `UART_COM` `MOpen` callers, GET_SYS_STATE `+0x704`, Bluetooth ioctl 9/10/11, and factory audio init. Prepare a passive capture plan and a corrected audio diagnostic for review.
+- Actual: 0081 audio is inconclusive. Userspace `UART_COM` opens do not pass the UART index. Default baud is 115200. GET_SYS_STATE ioctl is still unnamed. Bluetooth ioctl 9 returns the receive `0x14` mode byte. Factory `init` opens `b:\AUDIO\CTRL` after loading `audio.drv`. A FAT-only change cannot enable the 0081 mixer. Nothing was deployed. Card was not written. No bytes were sent.
+- Repeat: only if a new extract appears, or after Abe reviews the capture plan and the corrected diagnostic.
+- Evidence: `MCU_REVERSE_ENGINEERING.md`, `internal/zcd7106-mcu-offline-decode.md`, `internal/zcd7106-passive-capture-plan.md`, `internal/zcd7106-corrected-audio-diag.md`.
+
+### OFFLINE-AUDIO-20261222
+
+- Purpose: complete the factory audio architecture investigation before any new SD image. IIS enable and use, PD7–PD11 versus LCD, `audio.drv` ioctls `0x2D`/`0x29`/`0x5C`, signal path, debug console, bench capture equipment.
+- Actual: IIS is in the driver and pin table and is requested only if CHANGE_IF selects IIS. `MInit` stores codec interface 1. PD7–PD11 are LCD mux 2 while the panel is on. Ioctl `0x2D` is `CLOSE_DEV`, `0x29` is `CHANGE_IF`, `0x5C` is `GET_INTERFACE`. Play volume is PLAY ioctl `0x19`. `dsk_audio_if` ioctl 6 opens HDMI. `debugenable=0`. PF4 is debug TX and the volume knob. Bench procedure and equipment list written. 0074 was not repeated. No SD image was prepared. Card was not written. No bytes were sent.
+- Repeat: only if a new extract appears. The architecture investigation is accepted.
+- Evidence: `internal/zcd7106-factory-audio-architecture.md`, `HARDWARE_MAP.md`, `internal/zcd7106-passive-capture-plan.md`.
+
+### BENCH-HOLD-20261222
+
+- Purpose: prepare one original-firmware bench session after the accepted audio architecture investigation. Pause speculative research and SD image development.
+- Actual: No motherboard photograph is on file. Equipment list, connection diagrams, and exact capture procedure were not written. Session hold records required captures, photograph shot list, electrical checks before any connection, and the MCU extraction hold. Card hashes rechecked 1:32 AM ET and still match 0081. SPI backups unchanged. Card was not written. No bytes were sent. No SD image was prepared.
+- Repeat: after motherboard photographs arrive. Then verify levels and pins before connecting equipment.
+- Evidence: `docs/zcd7106-original-firmware-bench-session.md`, `internal/zcd7106-bench-session-hold.md`.
+
+### HOST-0081-EXT-20261222
+
+- Purpose: resume software development and extend the existing 0081 diagnostic application. Do not create a new diagnostic framework.
+- Actual: Listen-only MCU parser and host tests passed. Saved 0081 UART2 still has 0 `55 AA` frames and 819 `e3 66` pairs. 0081 USB observe has no AOAP id. Card DTB caps mmc0 at 400 kHz and 1-bit. Runner source now accepts usb, uart, mcu, audio, fm, mmc, and mem steps and can load helpers from FAT after that runner is installed. FAT staging is in `output/diag-fat/`. Card was not written. No bytes were sent. No car trip.
+- Repeat: host tests after parser or runner changes. Do not rerun 0081.
+- Evidence: `f1c200s-linux-zcd/tools/host-tests.py`, `f1c200s-linux-zcd/tools/mcu/`, `docs/zcd7106-0081-diagnostic-extension.md`.
+
+### INSTALL-0081-RUNNER-20261222
+
+- Purpose: install the approved extended 0081 runner without rewriting the whole SD image. Preserve previous results. Do not schedule a car test only because the runner changed.
+- Actual: Abe approved the write at 1:44 AM ET. Disk 0 stayed the NVMe boot drive. Disk 1 stayed the Realtek reader. Precheck p2 hash matched the original dump `3C44BB5F3A8EB3F4A34E6D5E007CF25C07196741C1F2BC80E70A302BFEC485BE`. Only p2 was written, then FAT files `zcd-tests.conf`, `zcd-runner.sh`, `usb-observe`, and `zcd-mcu-parse`. Readback p2 `9B273F832971AA8D95334F6F5C424C63CCFFDFA366DF474A14481F4229639897`. Independent live p2 hash matched at 2:03 AM ET. Boot magic `eGON.BT0`. `zImage` and DTB hashes unchanged. p3 hash `AB907107737DC9A0E5373004EBC777CDF399465261EBBB7DDBA003A25C1FBF79` still matches the 0081 log dump. SPI backups unchanged. No bytes were sent. No car trip.
+- Repeat: no. Do not rerun 0081. Do not start a new car test only because this runner is installed.
+- Evidence: `f1c200s-linux-zcd/output/install-0081-runner.log`, `f1c200s-linux-zcd/output/verify-0081-runner-install.log`.
+
+### RUN-0081-EXT-20261222
+
+- Purpose: read the card after Abe's physical test of the installed 0081 runner. Preserve results. Do not rewrite the card.
+- Actual: 0081 kernel `#16` and OSTree `d1b98793…` booted. p2 journal recovery finished at 65 s. FAT helpers still match the install. Journal replay truncated p2 `S47board-probe` to the first 10931 bytes of the installed runner. `sh -n` fails with `Missing '))'`. The extended steps did not run. No `DIAG DONE`, no `diag-report.txt`, no new UART capture. `board-probe.log`, `diag-marks.log`, and UART files still match 0081. USB host enumerated high-speed device 2 at 242 s and device 3 at 283 s, then both disconnected. No VID/PID. No babble line in the saved log. Last kernel line is 302 s. SPI hash unchanged. Card was not written.
+- Repeat: no for this failed runner boot. Do not rerun 0080 or 0081. A later approved install must commit the ext4 journal and syntax-check the runner before any car trip.
+- Evidence: `f1c200s-linux-zcd/output/card-read/extract-0081-ext/ANALYSIS.md`, `p3-0081-ext.ext4`, `p2-0081-ext-run.ext4`.

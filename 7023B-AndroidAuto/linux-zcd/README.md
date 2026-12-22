@@ -2,6 +2,8 @@
 
 This folder is the Linux/Buildroot work for the 7023B radio, board `ZCD7106-6925C-V2.0`, Allwinner F1C100s/F1C200s.
 
+Current handover documents are in `../handover/`. The 2026-12-22 post-install card read is in `logs/0081-ext/ANALYSIS.md`. That boot ran the 0081 kernel. Journal recovery truncated the p2 runner, so the extended observe list did not run.
+
 The earlier SRAM, DRAM, SPI, and glass notes stay in the parent folder. The SPI backup stays `../backups/spi-original.bin`. Do not write that chip from these images.
 
 ## Current images

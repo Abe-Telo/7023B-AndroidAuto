@@ -5,15 +5,25 @@
 # The volume knobs are PF4/PF5 and PE9/PE10. KEYADC is at 0x01C23400.
 # The codec analog register is at 0x01C23C20. HPPAEN is bit 15.
 # Reverse detect is PE11. The log is /var/log/board-probe.log.
-# UART capture is listen-only. This script does not write codec, amplifier,
-# or MCU registers, and it does not send UART bytes.
+# UART capture is listen-only. This script does not send UART bytes,
+# and it does not write amplifier, codec, or MCU registers.
+# Tests come from a config file. The FAT boot partition is preferred, so a
+# later test change can replace that small file without rewriting the image.
+# Helper scripts and the MCU parser can also be loaded from that FAT
+# partition after this runner is present. Current 0081 on the card ignores
+# unknown step names until this runner is installed.
+# The first prompt is drawn before input capture, so a stuck capture
+# cannot hide the test.
+# Each countdown is 5 seconds unless the config file says otherwise.
+# This remains the 0081 diagnostic application. It is not a new framework.
 
 LOG=/var/log/board-probe.log
+BOOTMNT=/mnt/zcd-boot
+COUNTDOWN=5
 
-say() {
-	echo "$*"
-	echo "$*" > /dev/console 2>/dev/null || true
-	echo "$*" > /dev/tty0 2>/dev/null || true
+screen() {
+	printf '\033[2J\033[H' > /dev/tty0 2>/dev/null || true
+	printf '%s\n' "$*" > /dev/tty0 2>/dev/null || true
 }
 
 gpio_reg() {
@@ -64,6 +74,18 @@ reverse_sample() {
 	echo "reverse PE11=${_rev} PE_DAT=${_pe}"
 }
 
+knob2_sample() {
+	_pe=$(devmem 0x01C208A0 32)
+	_pe_n=$((_pe))
+	_p9=$(( (_pe_n >> 9) & 1 ))
+	_p10=$(( (_pe_n >> 10) & 1 ))
+	echo "knob2 PE9=${_p9} PE10=${_p10} PE_DAT=${_pe}"
+}
+
+button_sample() {
+	echo "buttons KEYADC DATA0=$(devmem 0x01C2340C 32)"
+}
+
 keyadc_sample() {
 	echo "keyadc:"
 	echo "CTRL=$(devmem 0x01C23400 32)"
@@ -103,94 +125,466 @@ uart_capture() {
 	fi
 }
 
-event_capture() {
-	_dev=$1
-	_out=$2
-	rm -f "$_out"
-	if [ -c "$_dev" ]; then
-		dd if="$_dev" of="$_out" bs=16 2>/dev/null &
-		echo $!
+mark() {
+	_now=$(cut -d. -f1 /proc/uptime)
+	echo "MARK ${_now} $*"
+	echo "MARK ${_now} $*" >> /var/log/diag-marks.log
+	sync
+}
+
+sample_now() {
+	gpio_sample
+	knob2_sample
+	reverse_sample
+	button_sample
+	keyadc_sample
+	grep -E 'sun4i-ts|rotary|ttyS|lradc|1c23400' /proc/interrupts 2>/dev/null || true
+}
+
+bt_observe() {
+	echo "bt observe:"
+	usb_observe_step
+	echo "bluetooth sys:"
+	ls /sys/class/bluetooth 2>/dev/null || echo "no bluetooth class"
+	dmesg 2>/dev/null | grep -iE 'bluetooth|hci|05d6|car-kit|rfcomm' | tail -n 20 || true
+}
+
+allowed_kind() {
+	case "$1" in
+	wait|buttons|knob2|sound|bt|wheel|reverse|camera|usb|uart|mcu|audio|fm|mmc|mem|baud|report)
+		return 0
+		;;
+	esac
+	return 1
+}
+
+helper_path() {
+	_name=$1
+	if [ -x "$BOOTMNT/$_name" ]; then
+		echo "$BOOTMNT/$_name"
+	elif [ -x "/usr/bin/$_name" ]; then
+		echo "/usr/bin/$_name"
+	elif [ -x "/usr/sbin/$_name" ]; then
+		echo "/usr/sbin/$_name"
 	fi
 }
 
+mount_boot() {
+	mkdir -p "$BOOTMNT"
+	if mount -t vfat -o ro /dev/mmcblk0p1 "$BOOTMNT" 2>/dev/null; then
+		echo "fat boot mounted ro"
+		return 0
+	fi
+	echo "fat boot mount failed"
+	return 1
+}
+
+mcu_scan() {
+	_raw=$1
+	_parser=$(helper_path zcd-mcu-parse)
+	_legacy=$(helper_path uart-55aa)
+	if [ -n "$_parser" ]; then
+		"$_parser" "$_raw"
+	elif [ -n "$_legacy" ]; then
+		"$_legacy" "$_raw"
+	else
+		echo "mcu parser missing"
+	fi
+}
+
+usb_observe_step() {
+	_usb=$(helper_path usb-observe)
+	if [ -n "$_usb" ]; then
+		"$_usb"
+	else
+		echo "usb:"
+		ls /sys/bus/usb/devices 2>/dev/null || true
+		for _d in /sys/bus/usb/devices/*; do
+			[ -f "$_d/idVendor" ] || continue
+			echo "usb $_d vid=$(cat $_d/idVendor 2>/dev/null) pid=$(cat $_d/idProduct 2>/dev/null) product=$(cat $_d/product 2>/dev/null)"
+		done
+	fi
+}
+
+audio_observe() {
+	echo "audio observe read-only:"
+	tinymix -D 0 contents 2>/dev/null || echo "tinymix failed"
+	codec_sample
+	echo "note: mixer values are codec configuration, not cabin electrical audio"
+}
+
+fm_observe() {
+	echo "fm observe read-only:"
+	_i2c=$(helper_path i2cdetect)
+	if [ -n "$_i2c" ]; then
+		"$_i2c" -y 0 2>&1 || echo "i2cdetect bus 0 failed"
+	else
+		echo "i2cdetect missing"
+	fi
+	ls /sys/bus/i2c/devices 2>/dev/null || true
+}
+
+mmc_observe() {
+	echo "mmc observe read-only:"
+	dmesg 2>/dev/null | grep -E 'mmc0|mmcblk0|sunxi-mmc' | tail -n 20 || true
+	if [ -f /sys/kernel/debug/mmc0/ios ]; then
+		echo "mmc0 ios:"
+		cat /sys/kernel/debug/mmc0/ios
+	else
+		echo "mmc0 ios missing"
+	fi
+	for _f in /sys/bus/mmc/devices/mmc0:*/type /sys/bus/mmc/devices/mmc0:*/name; do
+		[ -f "$_f" ] && echo "$_f=$(cat $_f)"
+	done
+}
+
+mem_observe() {
+	echo "mem observe:"
+	cat /proc/meminfo 2>/dev/null || true
+	echo "uptime $(cut -d. -f1 /proc/uptime)"
+}
+
+baud_observe() {
+	echo "baud observe listen-only:"
+	_uart=$(helper_path uart-ts)
+	for _baud in 9600 19200 38400 57600 115200; do
+		_log=/tmp/uart2-baud-$_baud.log
+		_raw=/tmp/uart2-baud-$_baud.bin
+		rm -f "$_log" "$_raw"
+		if [ -n "$_uart" ] && [ -c /dev/ttyS2 ]; then
+			"$_uart" /dev/ttyS2 "$_baud" "$_log" "$_raw" &
+			_bp=$!
+			sleep 2
+			kill "$_bp" 2>/dev/null || true
+			wait "$_bp" 2>/dev/null || true
+		fi
+		_n=$(wc -c < "$_raw" 2>/dev/null || echo 0)
+		echo "uart2 baud $_baud bytes=$_n"
+		[ "$_n" -gt 0 ] 2>/dev/null && cp "$_raw" /var/log/uart2-baud-$_baud.bin 2>/dev/null || true
+		mcu_scan "$_raw"
+	done
+}
+
+write_report() {
+	_rep=/var/log/diag-report.txt
+	{
+		echo "ZCD7106 0081 diagnostic report"
+		echo "uptime $(cut -d. -f1 /proc/uptime)"
+		echo "build $(cat /etc/zcd-diag 2>/dev/null | head -n 1)"
+		echo "test file ${TESTS:-none}"
+		echo "uart2 bytes $(wc -c < /var/log/uart2-raw.bin 2>/dev/null || echo 0)"
+		echo "uart0 bytes $(wc -c < /var/log/uart0-raw.bin 2>/dev/null || echo 0)"
+		echo "marks:"
+		cat /var/log/diag-marks.log 2>/dev/null || true
+		echo "usb:"
+		usb_observe_step
+		echo "mcu uart2:"
+		mcu_scan /var/log/uart2-raw.bin
+		echo "mcu uart0:"
+		mcu_scan /var/log/uart0-raw.bin
+		mmc_observe
+		mem_observe
+		audio_observe
+		echo "DIAG DONE"
+	} > "$_rep"
+	echo "report $_rep"
+	cat "$_rep"
+}
+
+forbidden_line() {
+	case "$1" in
+	*ttyS*|*uart-ts*|*devmem*|*tinymix\ set*|*tinyplay*|*mmcblk*|*spi*|*flash*)
+		return 0
+		;;
+	esac
+	return 1
+}
+
+load_tests() {
+	_src=/etc/zcd-tests.conf
+	mount_boot
+	if [ -f "$BOOTMNT/zcd-tests.conf" ]; then
+		_src="$BOOTMNT/zcd-tests.conf"
+	elif [ -f "$BOOTMNT/zcd-tests.sh" ]; then
+		_src="$BOOTMNT/zcd-tests.sh"
+	fi
+	echo "test file $_src"
+	TESTS=/tmp/zcd-tests.loaded
+	rm -f "$TESTS"
+	while IFS= read -r _line || [ -n "$_line" ]; do
+		_line=$(printf '%s' "$_line" | tr -d '\r')
+		case "$_line" in
+		''|\#*)
+			continue
+			;;
+		esac
+		if forbidden_line "$_line"; then
+			echo "ignored forbidden line: $_line"
+			continue
+		fi
+		echo "$_line" >> "$TESTS"
+	done < "$_src"
+	if [ ! -s "$TESTS" ]; then
+		echo "test file empty, using built-in list"
+		cat /etc/zcd-tests.conf | tr -d '\r' > "$TESTS"
+	fi
+}
+
+countdown() {
+	_prompt=$1
+	_n=$COUNTDOWN
+	mark "phase ${_prompt}"
+	while [ "$_n" -ge 1 ]; do
+		screen "ZCD7106 DIAG 0081
+${_prompt}
+${_n}"
+		echo "COUNT ${_prompt} ${_n}"
+		sample_now
+		sync
+		sleep 1
+		_n=$((_n - 1))
+	done
+	mark "phase done ${_prompt}"
+}
+
+run_step() {
+	_kind=$1
+	_prompt=$2
+	echo "STEP ${_kind} ${_prompt}"
+	case "$_kind" in
+	sound)
+		echo "sound before:"
+		tinymix -D 0 contents 2>/dev/null || echo "tinymix failed"
+		codec_sample
+		_tone=
+		if [ -f /usr/share/sounds/zcd-tone.wav ] && command -v tinyplay >/dev/null; then
+			tinyplay /usr/share/sounds/zcd-tone.wav >/tmp/zcd-tinyplay.log 2>&1 &
+			_tone=$!
+			echo "tinyplay pid=${_tone}"
+		else
+			echo "tinyplay missing"
+		fi
+		countdown "$_prompt"
+		[ -n "${_tone:-}" ] && kill "$_tone" 2>/dev/null || true
+		wait "$_tone" 2>/dev/null || true
+		echo "sound after:"
+		cat /tmp/zcd-tinyplay.log 2>/dev/null || true
+		cat /proc/asound/card0/pcm0p/sub0/hw_params 2>/dev/null || echo "hw_params missing"
+		tinymix -D 0 contents 2>/dev/null || echo "tinymix failed"
+		codec_sample
+		;;
+	bt)
+		bt_observe
+		countdown "$_prompt"
+		bt_observe
+		;;
+	usb)
+		usb_observe_step
+		countdown "$_prompt"
+		usb_observe_step
+		;;
+	uart|mcu)
+		echo "uart/mcu observe listen-only:"
+		mcu_scan /var/log/uart2-raw.bin
+		mcu_scan /var/log/uart0-raw.bin
+		countdown "$_prompt"
+		mcu_scan /var/log/uart2-raw.bin
+		mcu_scan /var/log/uart0-raw.bin
+		;;
+	audio)
+		audio_observe
+		countdown "$_prompt"
+		audio_observe
+		;;
+	fm)
+		fm_observe
+		countdown "$_prompt"
+		fm_observe
+		;;
+	mmc)
+		mmc_observe
+		countdown "$_prompt"
+		;;
+	mem)
+		mem_observe
+		countdown "$_prompt"
+		mem_observe
+		;;
+	baud)
+		baud_observe
+		countdown "$_prompt"
+		;;
+	report)
+		write_report
+		countdown "$_prompt"
+		;;
+	camera)
+		modprobe sun4i_tvd && echo "tvd loaded" || echo "tvd load failed"
+		if command -v v4l2-ctl >/dev/null; then
+			v4l2-ctl -d /dev/video1 --set-input=1 2>&1 || v4l2-ctl -d /dev/video0 --set-input=1 2>&1 || echo "tvd input 1 set failed"
+		fi
+		mark "phase ${_prompt}"
+		screen "ZCD7106 DIAG 0081
+${_prompt}
+${COUNTDOWN}"
+		if [ -x /usr/bin/cam-preview ]; then
+			/usr/bin/cam-preview "$COUNTDOWN" &
+			_cam=$!
+		else
+			echo "cam-preview missing"
+			_cam=
+		fi
+		_n=$COUNTDOWN
+		while [ "$_n" -ge 1 ]; do
+			echo "COUNT ${_prompt} ${_n}"
+			sample_now
+			sync
+			sleep 1
+			_n=$((_n - 1))
+		done
+		[ -n "${_cam:-}" ] && wait "$_cam" || true
+		mark "phase done ${_prompt}"
+		;;
+	*)
+		countdown "$_prompt"
+		;;
+	esac
+}
+
 diag_probe() {
+	set +e
 	exec >> "$LOG" 2>&1
-	echo "--- $(cut -d. -f1 /proc/uptime)s: diag 0075 listen-only ---"
-	say "ZCD7106 DIAG 0075"
-	say "Listen-only pin and bus dump"
-	say "Press each front button"
-	say "Turn the volume knob both ways"
-	say "Touch the screen"
-	say "Leave reverse alone unless parked"
-	say "Wait for DIAG DONE, then power off"
+	echo "--- $(cut -d. -f1 /proc/uptime)s: diag 0081 listen-only ---"
+	rm -f /var/log/diag-marks.log
+	mount_boot
+	sync
+	screen "ZCD7106 DIAG 0081
+Starting countdown"
 	echo "cmdline: $(cat /proc/cmdline)"
 	echo "input:"
 	cat /proc/bus/input/devices 2>/dev/null || true
 	echo "interrupts before:"
 	cat /proc/interrupts 2>/dev/null || true
 	gpio_full
+	knob2_sample
 	reverse_sample
-	# Same KEYADC enable used on 0073/0074 so a button press can change DATA0.
-	# This is the SoC KEYADC block, not an MCU, amplifier, or codec command.
-	devmem 0x01C23400 32 0x02000141 >/dev/null 2>&1 || true
-	keyadc_sample
+	button_sample
 	echo "mixer read-only:"
 	tinymix -D 0 contents 2>/dev/null || echo "tinymix failed"
 	codec_sample
 	rtp_sample
-	echo "watch 90s: buttons, knob, touch, reverse pin"
-	_uart0=/tmp/board-probe-uart0
-	_uart2=/tmp/board-probe-uart2
-	_p0=$(uart_capture /dev/ttyS1 115200 "$_uart0")
-	_p2=$(uart_capture /dev/ttyS2 115200 "$_uart2")
-	_e0=$(event_capture /dev/input/event0 /tmp/board-probe-event0)
-	_e1=$(event_capture /dev/input/event1 /tmp/board-probe-event1)
-	_e2=$(event_capture /dev/input/event2 /tmp/board-probe-event2)
-	_end=$(( $(cut -d. -f1 /proc/uptime) + 90 ))
-	while [ "$(cut -d. -f1 /proc/uptime)" -lt "$_end" ]; do
-		gpio_sample
-		reverse_sample
-		keyadc_sample
-		grep -E 'sun4i-ts|rotary|ttyS|lradc|1c23400' /proc/interrupts 2>/dev/null || true
-		sleep 2
-	done
-	[ -n "$_p0" ] && kill "$_p0" 2>/dev/null
-	[ -n "$_p2" ] && kill "$_p2" 2>/dev/null
-	[ -n "$_e0" ] && kill "$_e0" 2>/dev/null
-	[ -n "$_e1" ] && kill "$_e1" 2>/dev/null
-	[ -n "$_e2" ] && kill "$_e2" 2>/dev/null
+	bt_observe
+	sync
+	screen "ZCD7106 DIAG 0081
+Wait, press nothing
+5"
+
+	_e_adc=
+	_e_pe=
+	if [ -c /dev/input/event0 ]; then
+		dd if=/dev/input/event0 of=/tmp/board-probe-lradc bs=16 2>/dev/null &
+		_e_adc=$!
+	fi
+	if [ -c /dev/input/event3 ]; then
+		dd if=/dev/input/event3 of=/tmp/board-probe-pe bs=16 2>/dev/null &
+		_e_pe=$!
+	fi
+	echo "capture pids pe=${_e_pe:-none} lradc=${_e_adc:-none}"
+
+	rm -f /var/log/uart2-ts.log /var/log/uart0-ts.log /var/log/uart2-raw.bin /var/log/uart0-raw.bin
+	_p0=
+	_p2=
+	if [ -x /usr/bin/uart-ts ]; then
+		/usr/bin/uart-ts /dev/ttyS2 115200 /var/log/uart2-ts.log /var/log/uart2-raw.bin &
+		_p2=$!
+		/usr/bin/uart-ts /dev/ttyS1 115200 /var/log/uart0-ts.log /var/log/uart0-raw.bin &
+		_p0=$!
+	else
+		echo "uart-ts missing"
+	fi
+	sync
+
+	load_tests
+	echo "loaded tests:"
+	cat "$TESTS" 2>/dev/null || true
+	while IFS= read -r _line || [ -n "$_line" ]; do
+		_line=$(printf '%s' "$_line" | tr -d '\r')
+		case "$_line" in
+		''|\#*)
+			continue
+			;;
+		countdown\ *)
+			_cd=${_line#countdown }
+			case "$_cd" in
+			[1-9]|[12][0-9]|30)
+				COUNTDOWN=$_cd
+				;;
+			esac
+			echo "countdown $COUNTDOWN"
+			;;
+		step\ *)
+			_rest=${_line#step }
+			_kind=${_rest%% *}
+			_prompt=${_rest#$_kind }
+			_prompt=${_prompt# }
+			if allowed_kind "$_kind"; then
+				run_step "$_kind" "$_prompt"
+			else
+				echo "ignored unknown step: $_line"
+			fi
+			;;
+		*)
+			echo "ignored line: $_line"
+			;;
+		esac
+	done < "$TESTS"
+
+	[ -n "${_p0:-}" ] && kill "$_p0" 2>/dev/null
+	[ -n "${_p2:-}" ] && kill "$_p2" 2>/dev/null
+	[ -n "${_e_pe:-}" ] && kill "$_e_pe" 2>/dev/null
+	[ -n "${_e_adc:-}" ] && kill "$_e_adc" 2>/dev/null
 	wait 2>/dev/null || true
-	_n0=$(wc -c < "$_uart0" 2>/dev/null || echo 0)
-	_n2=$(wc -c < "$_uart2" 2>/dev/null || echo 0)
-	echo "uart0 115200 bytes=$_n0"
-	if [ "$_n0" -gt 0 ] 2>/dev/null; then
-		hexdump -C "$_uart0" | head -n 120
-		cp "$_uart0" /var/log/uart0-115200.bin 2>/dev/null || true
-	fi
-	echo "uart2 115200 bytes=$_n2"
-	if [ "$_n2" -gt 0 ] 2>/dev/null; then
-		hexdump -C "$_uart2" | head -n 120
-		cp "$_uart2" /var/log/uart2-115200.bin 2>/dev/null || true
-	fi
-	for _ev in event0 event1 event2; do
-		_f=/tmp/board-probe-$_ev
+
+	for _pair in pe:/tmp/board-probe-pe lradc:/tmp/board-probe-lradc; do
+		_name=${_pair%%:*}
+		_f=${_pair#*:}
 		_n=$(wc -c < "$_f" 2>/dev/null || echo 0)
-		echo "$_ev bytes=$_n"
-		[ "$_n" -gt 0 ] 2>/dev/null && cp "$_f" /var/log/$_ev.bin 2>/dev/null || true
+		echo "$_name bytes=$_n"
+		[ "$_n" -gt 0 ] 2>/dev/null && cp "$_f" /var/log/$_name.bin 2>/dev/null || true
 	done
+	for _log in uart2-ts.log uart0-ts.log uart2-raw.bin uart0-raw.bin diag-marks.log; do
+		_n=$(wc -c < /var/log/$_log 2>/dev/null || echo 0)
+		echo "$_log bytes=$_n"
+	done
+	echo "uart2 timestamped:"
+	head -n 80 /var/log/uart2-ts.log 2>/dev/null || true
+	echo "uart2 55aa scan:"
+	mcu_scan /var/log/uart2-raw.bin
+	echo "uart0 55aa scan:"
+	mcu_scan /var/log/uart0-raw.bin
+	mmc_observe
+	mem_observe
+	write_report
+	echo "marks:"
+	cat /var/log/diag-marks.log 2>/dev/null || true
 	echo "interrupts after:"
 	cat /proc/interrupts 2>/dev/null || true
 	gpio_full
+	knob2_sample
 	reverse_sample
+	button_sample
 	keyadc_sample
 	codec_sample
 	rtp_sample
+	bt_observe
 	echo "input after:"
 	cat /proc/bus/input/devices 2>/dev/null || true
+	umount "$BOOTMNT" 2>/dev/null || true
 	sync
 	echo "--- $(cut -d. -f1 /proc/uptime)s: DIAG DONE ---"
-	say "DIAG DONE"
-	say "Power off and return the card"
+	screen "DIAG DONE
+Take out the SD card"
+	sync
 }
 
 lehu_probe() {
@@ -199,68 +593,7 @@ lehu_probe() {
 		echo "--- $(cut -d. -f1 /proc/uptime)s: board probe ---"
 		echo "input:"
 		cat /proc/bus/input/devices 2>/dev/null || true
-		echo "interrupts before:"
-		grep -E 'sun4i-ts|ttyS|rotary|lradc|1c23400' /proc/interrupts 2>/dev/null || true
 		gpio_sample
-		devmem 0x01C23400 32 0x02000141 >/dev/null 2>&1 || true
-		keyadc_sample
-		echo "mixer before:"
-		tinymix -D 0 contents 2>/dev/null || echo "tinymix failed"
-		codec_sample
-		if [ -f /usr/share/sounds/zcd-tone.wav ] && command -v tinyplay >/dev/null; then
-			echo "tone:"
-			tinyplay /usr/share/sounds/zcd-tone.wav &
-			_tone=$!
-			sleep 1
-			echo "during tone:"
-			codec_sample
-			echo "mixer during:"
-			tinymix -D 0 contents 2>/dev/null || echo "tinymix failed"
-			echo "hw_params:"
-			cat /proc/asound/card0/pcm0p/sub0/hw_params 2>/dev/null || echo "hw_params missing"
-			gpio_sample
-			wait "$_tone" || echo "tinyplay failed"
-			echo "after tone:"
-			codec_sample
-		elif [ -f /usr/share/sounds/zcd-beep.wav ] && command -v tinyplay >/dev/null; then
-			echo "beep:"
-			tinyplay /usr/share/sounds/zcd-beep.wav || echo "tinyplay failed"
-			codec_sample
-		fi
-		echo "watch 45s: touch the screen, press buttons, turn the knob"
-		_uart0=/tmp/board-probe-uart0
-		_uart2=/tmp/board-probe-uart2
-		_p0=$(uart_capture /dev/ttyS1 115200 "$_uart0")
-		_p2=$(uart_capture /dev/ttyS2 115200 "$_uart2")
-		_end=$(( $(cut -d. -f1 /proc/uptime) + 45 ))
-		while [ "$(cut -d. -f1 /proc/uptime)" -lt "$_end" ]; do
-			gpio_sample
-			keyadc_sample
-			grep -E 'sun4i-ts|rotary' /proc/interrupts 2>/dev/null || true
-			sleep 3
-		done
-		[ -n "$_p0" ] && kill "$_p0" 2>/dev/null
-		[ -n "$_p2" ] && kill "$_p2" 2>/dev/null
-		wait 2>/dev/null || true
-		_n0=$(wc -c < "$_uart0" 2>/dev/null || echo 0)
-		_n2=$(wc -c < "$_uart2" 2>/dev/null || echo 0)
-		echo "uart0 115200 bytes=$_n0"
-		if [ "$_n0" -gt 0 ] 2>/dev/null; then
-			hexdump -C "$_uart0" | head -n 80
-		fi
-		echo "uart2 115200 bytes=$_n2"
-		if [ "$_n2" -gt 0 ] 2>/dev/null; then
-			hexdump -C "$_uart2" | head -n 80
-			cp "$_uart2" /var/log/uart2-115200.bin 2>/dev/null || true
-		fi
-		[ "$_n0" -gt 0 ] 2>/dev/null && cp "$_uart0" /var/log/uart0-115200.bin 2>/dev/null || true
-		echo "interrupts after:"
-		grep -E 'sun4i-ts|ttyS|rotary|lradc|1c23400' /proc/interrupts 2>/dev/null || true
-		gpio_sample
-		keyadc_sample
-		codec_sample
-		echo "input after:"
-		cat /proc/bus/input/devices 2>/dev/null || true
 		echo "--- $(cut -d. -f1 /proc/uptime)s: board probe done ---"
 	) &
 }
@@ -268,6 +601,11 @@ lehu_probe() {
 case "$1" in
 start)
 	if [ -f /etc/zcd-diag ]; then
+		mount_boot
+		if [ -f "$BOOTMNT/zcd-runner.sh" ]; then
+			echo "fat runner $BOOTMNT/zcd-runner.sh"
+			exec /bin/sh "$BOOTMNT/zcd-runner.sh" start
+		fi
 		diag_probe
 	else
 		lehu_probe

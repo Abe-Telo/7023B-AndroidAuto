@@ -1,0 +1,113 @@
+# AGENTS.md
+
+Permanent instructions for every AI engineer on this project.
+
+Read `PROJECT_STATE.md` and `AI_ENGINEERING_HANDOFF.md` before starting any work. Then read the document that matches the task: `HARDWARE_MAP.md`, `TEST_HISTORY.md`, `MCU_REVERSE_ENGINEERING.md`, or `DEVELOPMENT_ROADMAP.md`.
+
+Do not rely on a conversation summary alone. Check the files, hashes, and logs named in those documents.
+
+## Project objective
+
+Build a fast, reliable custom operating system for this 7023B head unit, platform string `ZCD7106-6925C-V2.0`, with genuine Android Auto and the original hardware functions: display, touch, buttons, knobs, audio, Bluetooth, FM, reverse, camera, and steering-wheel controls.
+
+The original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot. The SPI chip is not the development target.
+
+## Development principles
+
+- Verify against this radio. A nearby 7012B, 7018B, or 7023B dump is a different unit until the platform string, MCU string, panel, and flash chip match.
+- Separate verified measurements from hypotheses. A successful function return or a written register is not proof that the cabin, glass, or car wiring did the expected thing.
+- Prefer offline reading of the existing backup and saved logs over a new car trip.
+- Prefer a small FAT config change over rewriting the 613 MB SD image.
+- Do not repeat a completed test. Check `TEST_HISTORY.md` first.
+- Relevant third-party MCU or MP5 firmware may be downloaded for offline analysis only. Never install unverified firmware.
+- Software-based MCU extraction has not been established. It has not been conclusively proven impossible.
+- Do not guess UART, amplifier, or codec bytes and send them.
+- Hardware commands must be technically verified before execution. Owner approval alone does not establish safety.
+- Update these handover documents after every meaningful development task, new build, or physical hardware test.
+
+## Hardware safety
+
+- Disk 0 is the laptop NVMe boot drive `SDDPTQD-1T00-1124-WD`, 1024209543168 bytes, `IsBoot=True`. Never write Disk 0.
+- Disk 1 is the Realtek PCIE Card Reader, 127865454592 bytes, SCSI, not boot and not system. Only Disk 1 may be written, and only after Abe has approved that specific write.
+- Before any card write, confirm Disk 0 and Disk 1 by name, size, bus, and boot flag. If Disk 1 is absent, stop.
+- The front USB-A port stays unplugged from the PC. It is a USB host and sources 5 V. Front USB-A VBUS is unmeasured.
+- Do not write the 8 MB SPI chip unless Abe separately approves a named recovery.
+- Do not write, erase, unlock, or program MCU V129.49.
+- Do not send MCU, amplifier, or codec write commands unless Abe separately approves that exact command.
+- UART captures stay listen-only unless a later approval names the bytes.
+- A named approval still requires a technical safety check of those exact bytes before any transmit.
+- Do not connect the radio to the PC through the front USB-A port.
+- Do not flash a vendor SD update package.
+
+## Firmware preservation
+
+The immutable MP5 backup is:
+
+- `wt-drm29-da59/7023B-AndroidAuto/firmware/original/spi-original.bin`
+- also `wt-gh-linux-da59/7023B-AndroidAuto/backups/spi-original.bin`
+- size 8388608
+- SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`
+
+Keep that file read-only. Recheck the hash before and after any session that touches firmware paths. The earlier incomplete read `SPI-A.BIN` hash `c9f03b0f1ebed1f75fc3cf491ea335b2ff519fcdff5ddeadb127f10d1ac08a84` is not the recovery image.
+
+No MCU firmware backup from this radio exists. Do not say an MCU backup exists unless the bytes have been extracted and the hash recorded.
+
+The factory FEX body and the SPI binary stay out of ordinary git commits unless Abe asks to publish them.
+
+## Documentation requirements
+
+Keep these files current at the workspace root `C:\Users\School\Documents\Android-auto`:
+
+1. `AGENTS.md`
+2. `AI_ENGINEERING_HANDOFF.md`
+3. `PROJECT_STATE.md`
+4. `HARDWARE_MAP.md`
+5. `TEST_HISTORY.md`
+6. `DEVELOPMENT_ROADMAP.md`
+7. `MCU_REVERSE_ENGINEERING.md`
+
+After a meaningful task, build, or car test, update at least `PROJECT_STATE.md`, `AI_ENGINEERING_HANDOFF.md`, and `TEST_HISTORY.md`. Update `MCU_REVERSE_ENGINEERING.md` when MCU evidence changes. Update `HARDWARE_MAP.md` when a pin, chip, or measurement changes.
+
+Record build id, SHA-256, size, boot magic, what changed, what Abe saw, and whether the test should be repeated.
+
+## Deployment procedure
+
+1. Build the image on the PC. Do not write the card yet.
+2. State build id, SHA-256, size, boot magic `eGON.BT0`, sector range, and what changed.
+3. Wait for Abe's approval unless a standing approval already covers that exact write.
+4. Confirm Disk 0 is the NVMe boot drive and Disk 1 is the Realtek reader.
+5. Write Disk 1 only.
+6. Read back the written range and confirm the hash and boot magic.
+7. Tell Abe the card is ready. Do not send him to repeat a test that already finished.
+
+Forward-only deploy rules from other products do not apply to this radio. Do not merge or push unless Abe asks.
+
+## Current standing limits
+
+As of 2026-12-22 2:23 AM ET:
+
+- Software development has resumed. Motherboard inspection is a future task. It is not a prerequisite for software work.
+- Postpone only operations that need physical access to the motherboard: pad photographs, analyzer clips, electrical-level checks on the open board, and hardware MCU extraction.
+- Coding, offline research, compilation, and host-side testing are authorized.
+- Obtain approval before deploying another SD image. Abe approved the 0081 runner update at 1:44 AM ET. That write is done. The returned boot showed that the `debugfs` p2 write did not survive journal replay. Later card writes still need approval, and a p2 write must commit the ext4 journal.
+- Listen-only UART remains in force.
+- MCU update stays closed.
+- Do not write internal SPI flash or MCU firmware.
+- The 0081 car test is done. Do not send Abe to rerun 0080 or 0081. Do not send Abe back to the car for minor changes.
+- Abe confirmed that no audible tone was heard during 0081.
+- 0081 audio is inconclusive. Headphone volume was zero, output was disabled, and `OM_DACA` was zero. Do not classify that test as an external amplifier or MCU failure.
+- CAR-KIT Bluetooth was available during SD boot. Linux finding no HCI device does not mean Bluetooth is unavailable.
+- Factory firmware talks to Bluetooth through `UART_COM`, not Linux HCI.
+- Factory playback is the SoC codec. PD7–PD11 are LCD pins while the panel is on. Do not enable I2S on those pins.
+- Do not repeat the 0074 audio test without a meaningful technical correction.
+- Distinguish electrical audio output from codec register configuration.
+- Preserve original firmware, backups, and all existing diagnostics.
+- The original-firmware bench session stays postponed until the motherboard can be photographed and levels can be verified.
+- Keep two tracks: the standalone 0081 diagnostic system, and the production Linux/Android Auto head-unit software.
+- Extend the existing 0081 diagnostic application. Do not create another diagnostic framework.
+- Preserve the `zcd-tests.conf` system. Add new hardware tests to that runner.
+- Prefer updating individual scripts, binaries, and the FAT test list over rewriting the whole SD image. FAT files cannot start the extended list while p2 `S47board-probe` is truncated.
+- Do not schedule another physical test until a repaired runner has been installed with a journal-safe method.
+- Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, and documentation. Do not publish proprietary firmware binaries or sensitive information.
+- Abe stated that Android Auto, Waze, and touchscreen interaction previously worked. Remaining goals are performance, hardware integration, and reliability. Saved Linux logs still do not show a completed AOAP session.
+- Validate a hardware driver on the diagnostic track before integrating it into the production image.
