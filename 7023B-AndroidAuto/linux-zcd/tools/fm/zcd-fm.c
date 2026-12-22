@@ -1,13 +1,11 @@
 #define _DEFAULT_SOURCE
 /* QN8035 helper for ZCD7106.
- * Default is dry-run: print the factory user-register plan and exit.
+ * Default is dry-run: print the factory plan and exit.
  * I2C writes happen only with --execute and ZCD_FM_EXECUTE=1.
- * 0086 writes the verified factory init registers approved so far:
- * reset 0x00=0x81, clock source RMW 0x01 bit 7 = 0, clock
- * 0x15=0xDC 0x16=0x02 0x17=0x54, then approved manufacturing
- * writes 0x54=0x47, 0x2D=0xD6, 0x43=0x10, then tune and receive.
- * Remaining factory writes stay identified and unsent until Abe
- * approves those exact bytes. MCU 0x83/0x84 are not sent.
+ * Phase 1 uses the standard approved init: reset, clock, 0x54/0x2D/0x43.
+ * Phase 2 uses the complete approved factory init and station-set path
+ * documented from this radio's fm.drv. Seek helpers are not used.
+ * MCU 0x83/0x84 are not sent.
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -29,12 +27,17 @@ static int g_execute;
 static int g_fd = -1;
 static unsigned g_dry[256];
 static int g_dry_ready;
+static unsigned g_cid1;
+static int g_identified;
+static unsigned g_saved16 = 0x02;
+static unsigned g_saved17 = 0x54;
+static unsigned g_saved46;
+static int g_saved_ready;
 
 static void dry_init(void)
 {
 	if (g_dry_ready)
 		return;
-	/* 0085 live snapshot, used only when no I2C read happens. */
 	g_dry[0x00] = 0x21;
 	g_dry[0x01] = 0x00;
 	g_dry[0x05] = 0x42;
@@ -45,22 +48,73 @@ static void dry_init(void)
 	g_dry[0x15] = 0x01;
 	g_dry[0x16] = 0x08;
 	g_dry[0x17] = 0x5c;
+	g_dry[0x46] = 0x00;
+	g_dry[0x47] = 0x00;
+	g_dry[0x4f] = 0x80;
 	g_dry_ready = 1;
 }
 
 static int allowed_write(unsigned reg)
 {
-	return reg == 0x00 || reg == 0x01 || reg == 0x07 || reg == 0x0a ||
-	       reg == 0x14 || reg == 0x15 || reg == 0x16 || reg == 0x17 ||
-	       reg == 0x2d || reg == 0x43 || reg == 0x54;
+	switch (reg) {
+	case 0x00:
+	case 0x01:
+	case 0x07:
+	case 0x08:
+	case 0x09:
+	case 0x0a:
+	case 0x14:
+	case 0x15:
+	case 0x16:
+	case 0x17:
+	case 0x19:
+	case 0x1b:
+	case 0x1d:
+	case 0x2c:
+	case 0x2d:
+	case 0x34:
+	case 0x35:
+	case 0x36:
+	case 0x3e:
+	case 0x40:
+	case 0x41:
+	case 0x42:
+	case 0x43:
+	case 0x45:
+	case 0x46:
+	case 0x47:
+	case 0x49:
+	case 0x4a:
+	case 0x4c:
+	case 0x4f:
+	case 0x54:
+		return 1;
+	default:
+		return 0;
+	}
 }
 
 static int wait_calibration(void);
+static int identify(void);
+static int require_identity(void);
 
 static void print_write(unsigned reg, unsigned val)
 {
 	printf("fm write slave=0x%02x reg=0x%02x val=0x%02x\n",
 	       ZCD_FM_SLAVE, reg & 0xff, val & 0xff);
+}
+
+static void factory_delay(unsigned arg)
+{
+	unsigned ticks;
+
+	if (arg < 10)
+		ticks = 1;
+	else
+		ticks = (arg / 10) + 1;
+	printf("fm delay arg=%u ticks=%u\n", arg, ticks);
+	if (g_execute)
+		usleep(ticks * 10000);
 }
 
 static int open_bus(void)
@@ -203,9 +257,12 @@ static int identify(void)
 		return 1;
 	if (fm_read(0x17, &xtal2) != 0)
 		return 1;
-	printf("fm identify cid1=0x%02x cid2=0x%02x sys=0x%02x ch=0x%02x step=0x%02x vol=0x%02x xtal=0x%02x,0x%02x,0x%02x\n",
-	       cid1, cid2, sys, ch, step, vol, xtal0, xtal1, xtal2);
-	if (g_execute && cid2 != 0x84) {
+	g_cid1 = cid1;
+	g_identified = 1;
+	printf("fm identify cid1=0x%02x cid2=0x%02x sys=0x%02x ch=0x%02x step=0x%02x vol=0x%02x xtal=0x%02x,0x%02x,0x%02x variant=%u\n",
+	       cid1, cid2, sys, ch, step, vol, xtal0, xtal1, xtal2,
+	       cid1 & 0x03);
+	if (cid2 != 0x84) {
 		fprintf(stderr, "tuner CID2 0x%02x is not the QN8035 value 0x84\n",
 			cid2);
 		return 1;
@@ -213,35 +270,45 @@ static int identify(void)
 	return 0;
 }
 
-static int factory_init(void)
+static int require_identity(void)
+{
+	if (g_identified)
+		return 0;
+	return identify();
+}
+
+static int save_init_regs(void)
+{
+	if (fm_read(0x16, &g_saved16) != 0)
+		return 1;
+	if (fm_read(0x17, &g_saved17) != 0)
+		return 1;
+	if (fm_read(0x46, &g_saved46) != 0)
+		return 1;
+	g_saved_ready = 1;
+	printf("fm saved init 0x16=0x%02x 0x17=0x%02x 0x46=0x%02x\n",
+	       g_saved16, g_saved17, g_saved46);
+	return 0;
+}
+
+static int factory_init_common(int complete)
 {
 	unsigned cid1 = 0;
 	unsigned xtal0 = 0;
 	unsigned xtal1 = 0;
 	unsigned xtal2 = 0;
 	unsigned cca = 0;
-	unsigned reg46 = 0;
 
-	/* Factory fm.drv init 0x8d4.
-	 * Datasheet 5.13: software reset, clock type, XTAL_DIV, PLL_DLT.
-	 * After reset the chip enters standby and runs its calibration FSM.
-	 * Factory delay argument 10 is two 10 ms ticks.
-	 * Approved manufacturing writes: 0x54=0x47, 0x2D=0xD6, 0x43=0x10.
-	 * 0x19=0x40 and the CID1==2 0x47 RMW stay unsent.
-	 */
-	printf("fm factory init start approved registers\n");
-	printf("fm manufacturing write 0x19=0x40 identified and not sent\n");
-	printf("fm remaining factory writes identified and not sent: 0x46 restore 0x47 rmw 0x4a 0x4c 0x4f 0x49 0x1b 0x1d 0x2c 0x34 0x35 0x36 0x3e 0x40 0x41 0x42 0x45\n");
+	if (identify() != 0)
+		return 1;
+	printf("fm factory init start complete=%d\n", complete);
 	if (fm_write(0x00, 0x81) != 0)
 		return 1;
-	if (g_execute)
-		usleep(20000);
+	factory_delay(10);
 	if (fm_read(0x05, &cid1) != 0)
 		return 1;
+	g_cid1 = cid1;
 	printf("fm factory init cid1=0x%02x variant=%u\n", cid1, cid1 & 0x03);
-	if ((cid1 & 0x03) == 2)
-		printf("fm manufacturing rmw 0x47 mask 0x0c val 0x08 identified and not sent\n");
-	/* Factory RMW 0x01 mask 0x80 val 0: XTAL_INJ sine-wave clock. */
 	if (fm_rmw(0x01, 0x80, 0x00) != 0)
 		return 1;
 	if (fm_write(0x15, 0xdc) != 0)
@@ -250,22 +317,33 @@ static int factory_init(void)
 		return 1;
 	if (fm_write(0x17, 0x54) != 0)
 		return 1;
-	if (g_execute)
-		usleep(20000);
+	factory_delay(10);
 	if (fm_write(0x54, 0x47) != 0)
 		return 1;
+	if (complete) {
+		if (fm_write(0x19, 0x40) != 0)
+			return 1;
+	} else {
+		printf("fm phase1 skips complete-factory write 0x19=0x40\n");
+	}
 	if (fm_write(0x2d, 0xd6) != 0)
 		return 1;
 	if (fm_write(0x43, 0x10) != 0)
 		return 1;
+	if (complete && (cid1 & 0x03) == 2) {
+		if (fm_rmw(0x47, 0x0c, 0x08) != 0)
+			return 1;
+	} else if ((cid1 & 0x03) == 2) {
+		printf("fm phase1 skips complete-factory rmw 0x47 mask 0x0c val 0x08\n");
+	}
+	if (save_init_regs() != 0)
+		return 1;
 	if (wait_calibration() != 0)
 		return 1;
-	/* Leave reset. Datasheet: after reset the chip is in standby.
-	 * 0x21 is STNBY | CCA_CH_DIS, the 0085 live snapshot. Do not
-	 * leave SYSTEM1 at 0x81, or a later RMW would rewrite SWRST.
-	 */
-	if (fm_write(0x00, 0x21) != 0)
-		return 1;
+	if (!complete) {
+		if (fm_write(0x00, 0x21) != 0)
+			return 1;
+	}
 	if (fm_read(0x01, &cca) != 0)
 		return 1;
 	if (fm_read(0x15, &xtal0) != 0)
@@ -274,35 +352,10 @@ static int factory_init(void)
 		return 1;
 	if (fm_read(0x17, &xtal2) != 0)
 		return 1;
-	if (fm_read(0x46, &reg46) != 0)
-		return 1;
 	printf("fm factory clock readback 0x01=0x%02x 0x15=0x%02x 0x16=0x%02x 0x17=0x%02x 0x46=0x%02x\n",
-	       cca, xtal0, xtal1, xtal2, reg46);
-	printf("fm factory init done xtal_div=732 pll_dlt=2688 ref=24MHz\n");
-	printf("fm approved manufacturing writes 0x54=0x47 0x2d=0xd6 0x43=0x10\n");
-	return 0;
-}
-
-static int factory_complete_blocked(void)
-{
-	unsigned cid1 = 0;
-	unsigned reg46 = 0;
-	unsigned reg47 = 0;
-
-	printf("fm complete factory init blocked pending remaining exact approvals\n");
-	if (fm_read(0x05, &cid1) != 0)
-		return 1;
-	if (fm_read(0x46, &reg46) != 0)
-		return 1;
-	if (fm_read(0x47, &reg47) != 0)
-		return 1;
-	printf("fm complete factory live cid1=0x%02x variant=%u 0x46=0x%02x 0x47=0x%02x\n",
-	       cid1, cid1 & 0x03, reg46, reg47);
-	printf("fm remaining exact approvals: 0x19=0x40");
-	if ((cid1 & 0x03) == 2)
-		printf("; rmw 0x47 mask 0x0c val 0x08");
-	printf("; tune restore 0x46; open unmute 0x4a; station-set 0x510/0x49/0x4f/CHSC\n");
-	printf("fm complete factory writes were not sent\n");
+	       cca, xtal0, xtal1, xtal2, g_saved46);
+	printf("fm factory init done xtal_div=732 pll_dlt=2688 ref=24MHz complete=%d\n",
+	       complete);
 	return 0;
 }
 
@@ -312,10 +365,6 @@ static int wait_calibration(void)
 	unsigned fsm;
 	int n;
 
-	/* Factory init does not write RECAL. After reset the chip enters
-	 * standby and the FSM runs calibration. Datasheet STATUS1 FSM:
-	 * 0 STBY, 1 RESET, 2 CALI, 3 IDLE, 4 CALIPLL, 5 RECEIVING.
-	 */
 	for (n = 0; n < 20; n++) {
 		if (fm_read(0x04, &status) != 0)
 			return 1;
@@ -331,60 +380,183 @@ static int wait_calibration(void)
 	return 0;
 }
 
-static int tune_station(int freq_10k)
+static int write_channel(unsigned ch)
 {
-	unsigned ch;
 	unsigned ch_hi = 0;
 
-	if (freq_10k != ZCD_FM_STATION_10K) {
-		fprintf(stderr, "0086 tunes only 106.7 MHz, got %d\n", freq_10k);
-		return 2;
-	}
-	/* Factory tune 0x664 for WLTW 106.7 takes the restore path:
-	 * rewrite saved 0x16 and 0x17, then manufacturing 0x46.
-	 * 0x46 is identified and not written. Special frequencies
-	 * 8540 and 8570 rewrite PLL and 0x46; this test does not use them.
-	 * Then RMW 0x00 mask 0x01 val 0x01 and write the channel.
-	 * Datasheet channel = (MHz - 60) / 0.05. 106.7 MHz -> 934 = 0x3A6.
-	 */
-	printf("fm manufacturing restore 0x46 identified and not sent\n");
-	if (fm_write(0x16, 0x02) != 0)
-		return 1;
-	if (fm_write(0x17, 0x54) != 0)
-		return 1;
-	if (fm_rmw(0x00, 0x01, 0x01) != 0)
-		return 1;
-	ch = (unsigned)((freq_10k - 6000) / 5);
 	if (fm_write(0x07, ch & 0xff) != 0)
 		return 1;
 	if (fm_read(0x0a, &ch_hi) != 0)
 		return 1;
 	ch_hi = (ch_hi & ~0x03) | ((ch >> 8) & 0x03);
-	if (fm_write(0x0a, ch_hi) != 0)
+	return fm_write(0x0a, ch_hi);
+}
+
+static int tune_restore(int complete)
+{
+	unsigned ch = (unsigned)((ZCD_FM_STATION_10K - 6000) / 5);
+
+	if (require_identity() != 0)
 		return 1;
-	printf("fm tune station=WLTW freq_mhz=106.7 channel=%u 0x07=0x%02x 0x0a=0x%02x\n",
-	       ch, ch & 0xff, ch_hi);
+	if (!g_saved_ready) {
+		g_saved16 = 0x02;
+		g_saved17 = 0x54;
+		if (fm_read(0x46, &g_saved46) != 0)
+			return 1;
+	}
+	if (fm_write(0x16, g_saved16) != 0)
+		return 1;
+	if (fm_write(0x17, g_saved17) != 0)
+		return 1;
+	if (complete) {
+		if (fm_write(0x46, g_saved46) != 0)
+			return 1;
+	} else {
+		printf("fm phase1 skips complete-factory restore 0x46=0x%02x\n",
+		       g_saved46);
+	}
+	if (fm_rmw(0x00, 0x01, 0x01) != 0)
+		return 1;
+	if (write_channel(ch) != 0)
+		return 1;
+	printf("fm tune station=WLTW freq_mhz=106.7 channel=%u complete=%d\n",
+	       ch, complete);
 	return 0;
 }
 
-static int enter_rx(void)
+static int scan_range(unsigned start_freq, unsigned stop_freq, unsigned step)
 {
-	/* Datasheet receive: CHSC=0, CCA_CH_DIS=1, RXREQ=1, STNBY=0.
-	 * SYSTEM1 0x11. Then low tuner volume on 0x14: mute off,
-	 * analog gain 3 (-18 dB), digital gain 0.
-	 */
-	if (fm_write(0x00, 0x11) != 0)
+	unsigned start = (start_freq - 6000) / 5;
+	unsigned stop = (stop_freq - 6000) / 5;
+	unsigned packed;
+
+	if (fm_write(0x08, start & 0xff) != 0)
 		return 1;
+	packed = 0x0c & (start >> 6);
+	if (fm_write(0x09, stop & 0xff) != 0)
+		return 1;
+	packed = (0x30 & (stop << 4)) | packed | (step << 6);
+	printf("fm scan range start=%u stop=%u step=%u 0x08=0x%02x 0x09=0x%02x 0x0a=0x%02x\n",
+	       start, stop, step, start & 0xff, stop & 0xff, packed & 0xff);
+	return fm_write(0x0a, packed & 0xff);
+}
+
+static int helper_510(void)
+{
+	if (fm_rmw(0x1b, 0x08, 0x00) != 0)
+		return 1;
+	if (fm_rmw(0x2c, 0x3f, 0x12) != 0)
+		return 1;
+	if (fm_rmw(0x1d, 0x40, 0x00) != 0)
+		return 1;
+	if (fm_rmw(0x41, 0x0f, 0x0a) != 0)
+		return 1;
+	if (fm_write(0x45, 0x50) != 0)
+		return 1;
+	if (fm_rmw(0x40, 0x70, 0x70) != 0)
+		return 1;
+	if (fm_rmw(0x19, 0x80, 0x80) != 0)
+		return 1;
+	if (fm_rmw(0x3e, 0x80, 0x80) != 0)
+		return 1;
+	if (fm_rmw(0x41, 0xe0, 0xc0) != 0)
+		return 1;
+	if ((g_cid1 & 0x03) == 1) {
+		if (fm_rmw(0x42, 0x10, 0x10) != 0)
+			return 1;
+	} else {
+		printf("fm helper 0x510 skips 0x42 rmw because cid1 variant=%u\n",
+		       g_cid1 & 0x03);
+	}
+	if (fm_rmw(0x34, 0x7f, 0x0a) != 0)
+		return 1;
+	if (fm_rmw(0x35, 0x7f, 0x33) != 0)
+		return 1;
+	return fm_rmw(0x36, 0x7f, 0x0a);
+}
+
+static int factory_mute(int mute)
+{
+	unsigned variant = g_cid1 & 0x03;
+
+	if (variant == 1) {
+		return fm_rmw(0x4c, 0x0b, mute ? 0x0b : 0x00);
+	}
+	return fm_rmw(0x4a, 0x20, mute ? 0x20 : 0x00);
+}
+
+static int station_set(void)
+{
+	unsigned imr = 0;
+	unsigned reg4f = 0;
+	unsigned freq = ZCD_FM_STATION_10K;
+
+	if (fm_rmw(0x49, 0x0f, 0x0a) != 0)
+		return 1;
+	if (helper_510() != 0)
+		return 1;
+	if (freq == 8430 || freq == 7290 || freq == 6910)
+		imr = 0x40;
+	if ((g_cid1 & 0x03) == 2 && (freq == 10710 || freq == 7860))
+		imr = 0x40;
+	if (fm_rmw(0x01, 0x40, imr) != 0)
+		return 1;
+	if (scan_range(freq, freq, 1) != 0)
+		return 1;
+	if (tune_restore(1) != 0)
+		return 1;
+	if (fm_rmw(0x00, 0x02, 0x02) != 0)
+		return 1;
+	if (fm_write(0x4f, 0x80) != 0)
+		return 1;
+	if (fm_read(0x4f, &reg4f) != 0)
+		return 1;
+	if (fm_write(0x4f, reg4f >> 1) != 0)
+		return 1;
+	if (fm_rmw(0x49, 0x0f, 0x00) != 0)
+		return 1;
+	return factory_mute(0);
+}
+
+static int set_volume(unsigned analog)
+{
+	if (require_identity() != 0)
+		return 1;
+	if (analog != 3 && analog != 7) {
+		fprintf(stderr, "0086 tuner analog gain must be 3 or 7\n");
+		return 2;
+	}
 	if (fm_rmw(0x14, 0x80, 0x00) != 0)
 		return 1;
-	if (fm_rmw(0x14, 0x07, 0x03) != 0)
+	if (fm_rmw(0x14, 0x07, analog) != 0)
 		return 1;
 	if (fm_rmw(0x14, 0x38, 0x00) != 0)
 		return 1;
-	printf("fm rx SYSTEM1=0x11 volume analog=-18dB digital=0dB\n");
+	printf("fm volume analog=%u digital=0\n", analog);
+	return 0;
+}
+
+static int enter_rx(unsigned analog)
+{
+	if (require_identity() != 0)
+		return 1;
+	if (fm_write(0x00, 0x11) != 0)
+		return 1;
+	if (set_volume(analog) != 0)
+		return 1;
+	printf("fm rx SYSTEM1=0x11 analog=%u\n", analog);
 	if (g_execute)
 		usleep(300000);
 	return 0;
+}
+
+static int factory_open(unsigned analog)
+{
+	if (fm_write(0x00, 0x11) != 0)
+		return 1;
+	if (set_volume(analog) != 0)
+		return 1;
+	return factory_mute(0);
 }
 
 static int read_status(void)
@@ -431,23 +603,47 @@ static int read_status(void)
 	return 0;
 }
 
-static int standby(void)
+static int factory_close(void)
 {
+	if (require_identity() != 0)
+		return 1;
+	factory_delay(100);
+	if (fm_rmw(0x4c, 0x08, 0x00) != 0)
+		return 1;
+	if (fm_rmw(0x00, 0x30, 0x20) != 0)
+		return 1;
+	if (factory_mute(1) != 0)
+		return 1;
 	if (fm_rmw(0x14, 0x80, 0x80) != 0)
 		return 1;
 	return fm_write(0x00, 0x21);
 }
 
+static int phase2(unsigned analog)
+{
+	printf("fm phase2 complete factory init and station-set\n");
+	if (factory_init_common(1) != 0)
+		return 1;
+	if (factory_open(analog) != 0)
+		return 1;
+	if (station_set() != 0)
+		return 1;
+	if (g_execute)
+		usleep(300000);
+	return read_status();
+}
+
 static void usage(void)
 {
 	fprintf(stderr,
-		"usage: zcd-fm [plan|identify|init|init-complete|tune|rx|status|standby] [--freq 10670] [--execute]\n");
+		"usage: zcd-fm [plan|identify|init|tune|rx|phase2|status|standby|gain] [--freq 10670] [--gain 3|7] [--execute]\n");
 }
 
 int main(int argc, char **argv)
 {
 	const char *mode = "plan";
 	int freq = ZCD_FM_STATION_10K;
+	unsigned analog = 3;
 	int i;
 	int rc = 0;
 
@@ -456,12 +652,19 @@ int main(int argc, char **argv)
 			g_execute = 1;
 		else if (strcmp(argv[i], "--freq") == 0 && i + 1 < argc)
 			freq = atoi(argv[++i]);
+		else if (strcmp(argv[i], "--gain") == 0 && i + 1 < argc)
+			analog = (unsigned)atoi(argv[++i]);
 		else
 			mode = argv[i];
 	}
 
-	printf("zcd-fm slave=0x10 mode=%s execute=%d\n", mode, g_execute);
-	printf("approved factory init including 0x54=0x47 0x2d=0xd6 0x43=0x10; remaining factory writes are not sent; MCU 0x83/0x84 are not sent\n");
+	printf("zcd-fm slave=0x10 mode=%s execute=%d gain=%u\n", mode,
+	       g_execute, analog);
+	printf("approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent\n");
+	if (freq != ZCD_FM_STATION_10K) {
+		fprintf(stderr, "0086 tunes only 106.7 MHz, got %d\n", freq);
+		return 2;
+	}
 	if (g_execute) {
 		const char *gate = getenv("ZCD_FM_EXECUTE");
 
@@ -476,26 +679,31 @@ int main(int argc, char **argv)
 
 	if (strcmp(mode, "plan") == 0) {
 		rc |= identify();
-		rc |= factory_init();
-		rc |= tune_station(freq);
-		rc |= enter_rx();
+		rc |= factory_init_common(0);
+		rc |= tune_restore(0);
+		rc |= enter_rx(3);
 		rc |= read_status();
-		rc |= standby();
+		rc |= factory_close();
+		printf("fm plan phase2 follows if phase1 reception fails\n");
+		rc |= phase2(3);
+		rc |= factory_close();
 		printf("dry-run: no I2C bytes sent\n");
 	} else if (strcmp(mode, "identify") == 0) {
 		rc = identify();
 	} else if (strcmp(mode, "init") == 0) {
-		rc = factory_init();
-	} else if (strcmp(mode, "init-complete") == 0) {
-		rc = factory_complete_blocked();
+		rc = factory_init_common(0);
 	} else if (strcmp(mode, "tune") == 0) {
-		rc = tune_station(freq);
+		rc = tune_restore(0);
 	} else if (strcmp(mode, "rx") == 0) {
-		rc = enter_rx();
+		rc = enter_rx(analog);
+	} else if (strcmp(mode, "gain") == 0) {
+		rc = set_volume(analog);
+	} else if (strcmp(mode, "phase2") == 0) {
+		rc = phase2(analog);
 	} else if (strcmp(mode, "status") == 0) {
 		rc = read_status();
 	} else if (strcmp(mode, "standby") == 0) {
-		rc = standby();
+		rc = factory_close();
 	} else {
 		usage();
 		rc = 2;

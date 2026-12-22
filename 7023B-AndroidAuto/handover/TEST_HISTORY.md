@@ -395,5 +395,12 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 
 - Purpose: after Abe approved `0x54=0x47`, `0x2D=0xD6`, and `0x43=0x10` at 5:05 PM ET, recover every remaining factory `fm.drv` operation from this radio, table exact values, masks, order, delays, and CID1 branches, and prepare 0086 without deploying an incomplete tuner test.
 - Actual: Factory firmware was decoded again. All recovered tuner operations are volatile I2C runtime accesses. No OTP or permanent calibration write was found. Approved writes `0x54=0x47`, `0x2D=0xD6`, and `0x43=0x10` are now in the 0086 helper. Remaining operations stay unsent. Host validation passed. Offline p2 hash `20723F8A8AF2F3D2BBDCD13ED9B456387B1D5ABC788CEFCF053A5F8C7AD9F921`. Live FAT is still 0085. No card write.
-- Repeat: no. Do not deploy until remaining exact approvals are given together. Do not request a car visit yet.
+- Repeat: no. Abe later approved the remaining documented factory runtime operations and 0086 deployment at 5:12 PM ET.
 - Evidence: `f1c200s-linux-zcd/docs/zcd7106-0086-fm-sd.md`.
+
+### INSTALL-0086-20261222
+
+- Purpose: install diagnostic revision 0086 after Abe approved completion and deployment at 5:12 PM ET. Put the 12 MHz DTB on the p2 OSTree boot path, install the approved three-phase QN8035 FM test for WLTW 106.7 MHz, keep 4 MHz, 1 MHz, and 400 kHz recovery DTBs, and preserve 0085 results. Do not write SPI or MCU. Do not send MCU `0x83`/`0x84`. Do not replay 0084 tones. Do not run seek helpers.
+- Actual: Host validation passed. Pre-install p2 hash `E87763FDD15310CBD3E907BA036043875721957186DEB4423018285089BF8347`. Installed p2 hash `16EC5B446C39590AE153D10AB2A049C469648A101132B29E7AB3D50864A48A17`. Live dump matched. Filesystem state clean. `uEnv.txt` `fdt_file` still names p2 `devicetree-6.18.42`. That file is now `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`, `bus-width=1`, `max-frequency=12000000`. FAT runner `00CD68A43C72D900CAFF17F663B9446CEF40D3CF398E5027BE1764597D9C7285`. FM test `4BAB503821FB003B5256481F6F82F589D5CB1AB0D37EEAA1438D2BE1783A54C8`. Test list `F8291A4BC7AD0E577CE674B5E43B9CD42B9B3ED6D21E9ACC0BD824D839F8816C`. FM helper `708B8759DBF61347CD78DD824B8590DAE22519851A6E7063678F8DC59DFA487A`. FAT 4 MHz recovery `EECE0CF4…`, 1 MHz recovery `A32A5B2F…`, and 400 kHz rollback `E385CBD3…` remain. `zImage` unchanged. Boot magic `eGON.BT0`. SPI hash unchanged. Radio has not booted 0086.
+- Repeat: no for this install. Run the one installed 0086 physical test. Do not rewrite the card again for this revision.
+- Evidence: `f1c200s-linux-zcd/output/install-0086.log`, `p2-0086.ext4`, `p2-0086-live.ext4`, `docs/zcd7106-0086-fm-sd.md`.

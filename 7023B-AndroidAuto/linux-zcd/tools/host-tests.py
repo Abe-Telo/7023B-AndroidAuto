@@ -190,7 +190,7 @@ def test_runner_extends_0081() -> None:
         fail("0086 runner lost the tinyplay forbid guard")
     if "tinyplay" in fm:
         fail("0086 FM test replays the 0084 tones")
-    if "0x42" not in fm or "factory FM analog" not in fm:
+    if "plan-fm" not in fm or "factory FM analog" not in fm:
         fail("0086 FM test does not apply factory FM routing")
     if "during FM listen" not in fm:
         fail("0086 FM test does not log mixer and codec during listen")
@@ -207,8 +207,10 @@ def test_runner_extends_0081() -> None:
     if "0x83" not in fm or "not sent" not in fm:
         fail("0086 FM test does not keep MCU commands unsent")
     helper = (ROOT / "tools" / "fm" / "zcd-fm.c").read_text()
-    if "allowed_write" not in helper or "reg == 0x00" not in helper:
+    if "allowed_write" not in helper or "refusing unapproved tuner write" not in helper:
         fail("0086 FM helper does not limit writes")
+    if "cid2 != 0x84" not in helper:
+        fail("0086 FM helper does not verify live QN8035 identity")
     if "fm_write(0x15, 0xdc)" not in helper or "fm_write(0x16, 0x02)" not in helper:
         fail("0086 FM helper does not write the approved factory clock registers")
     if "fm_write(0x17, 0x54)" not in helper or "fm_write(0x00, 0x81)" not in helper:
@@ -219,12 +221,22 @@ def test_runner_extends_0081() -> None:
         fail("0086 FM helper does not write the approved 0x54 and 0x2D registers")
     if "fm_write(0x43, 0x10)" not in helper:
         fail("0086 FM helper does not write the approved 0x43 register")
-    if "fm_write(0x19" in helper or "fm_write(0x46" in helper or "fm_write(0x47" in helper:
-        fail("0086 FM helper writes a remaining unapproved manufacturing register")
-    if "fm_rmw(0x47" in helper or "fm_write(0x4a" in helper or "fm_write(0x4f" in helper:
-        fail("0086 FM helper writes a remaining unapproved factory register")
-    if "init-complete" not in helper or "complete factory writes were not sent" not in helper:
-        fail("0086 FM helper does not keep complete factory init blocked")
+    if "fm_write(0x19, 0x40)" not in helper or "fm_rmw(0x47, 0x0c, 0x08)" not in helper:
+        fail("0086 FM helper does not run the approved complete factory init writes")
+    if "fm_write(0x46, g_saved46)" not in helper:
+        fail("0086 FM helper does not restore the saved 0x46 value")
+    if "fm_rmw(0x4a, 0x20" not in helper or "fm_rmw(0x4c, 0x08, 0x00)" not in helper:
+        fail("0086 FM helper does not run approved factory mute or shutdown")
+    if "fm_write(0x4f, 0x80)" not in helper or "helper_510" not in helper:
+        fail("0086 FM helper does not run the approved station-set path")
+    if "phase2" not in helper or "seek helpers are not used" not in helper:
+        fail("0086 FM helper does not keep seek helpers unused")
+    if "phase 1 standard approved factory init" not in fm or "phase 2 complete approved factory init" not in fm:
+        fail("0086 FM test does not run the three-phase factory sequence")
+    if "analog gain 3" not in fm and "gain 3" not in fm:
+        fail("0086 FM test does not start cabin listen at analog gain 3")
+    if "gain 7" not in fm:
+        fail("0086 FM test does not run the approved factory gain 7 listen")
     if "/dev/mmcblk0p2" not in runner:
         fail("0086 runner does not time a read of the SD device")
     if "mmc integrity" not in runner:

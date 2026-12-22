@@ -210,7 +210,7 @@ fm_playback() {
 		echo "note: FM RSSI is not cabin sound"
 		return 0
 	fi
-	run_limited 70 /bin/sh "$_test"
+	run_limited 160 /bin/sh "$_test"
 	_rc=$?
 	audio_restore
 	echo "note: FM RSSI is not cabin sound"

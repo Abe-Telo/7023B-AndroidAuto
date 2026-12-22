@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, and logs on 2026-12-22 after 0086 remaining-operations review. The live card still holds 0085. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, and logs on 2026-12-22 after 0086 install. The live card holds 0086. The radio has not booted 0086 yet. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,17 +24,17 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked after the 0085 return read at 4:42 PM ET. Abe reported no sound.
+Checked after the 0086 install on 2026-12-22. The radio has not booted 0086 yet.
 
 | Item | State |
 |---|---|
-| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0085`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Live p2 after this boot `E87763FDD15310CBD3E907BA036043875721957186DEB4423018285089BF8347`. OSTree boot DTB `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167` is 4 MHz / 1-bit. FAT runner `09B7AD7D49BAD241A562A876974FAC445DE89ADDC5DC981A43829A82804AAFB5`. Test list `876492CCDA73D506F94C9A8C0737A8D419DF9B77577F0E1A3E5E26DC57CA6C24`. FM test `AAB4FAAC5694C940049BCE47C728AC77F5FF189D283CF6482EB8323193171EA8`. |
-| Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted, FAT. Not ejected. |
-| Safe to remove | No. Eject `D:` in Windows first. |
+| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0086`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Live p2 `16EC5B446C39590AE153D10AB2A049C469648A101132B29E7AB3D50864A48A17`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. FAT runner `00CD68A43C72D900CAFF17F663B9446CEF40D3CF398E5027BE1764597D9C7285`. Test list `F8291A4BC7AD0E577CE674B5E43B9CD42B9B3ED6D21E9ACC0BD824D839F8816C`. FM test `4BAB503821FB003B5256481F6F82F589D5CB1AB0D37EEAA1438D2BE1783A54C8`. |
+| Card location | In the PC Realtek reader until eject. Disk 1 present. |
+| Safe to remove | Only after `D:` is ejected. |
 | Latest physical test | 0085 diagnostic boot read 4:42 PM ET. 4 MHz SD PASS. Storage integrity PASS. FM reception not established. Abe reported no sound. Cabin silence is not a confirmed amplifier failure. |
-| Latest diagnostic records | `extract-0085-return/`. Return dumps `p2-0085-return.ext4` and `p3-0085-return.ext4`. |
-| Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0085 return dump. FAT `zImage` hash unchanged. |
+| Latest diagnostic records | `extract-0085-return/`. Return dumps `p2-0085-return.ext4` and `p3-0085-return.ext4`. 0086 live dump `p2-0086-live.ext4`. |
+| Operations running | No SPI write, no MCU operation. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0086 install. FAT `zImage` hash unchanged. |
 | MP5 backup | Present. Rechecked on the 0085 return. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
@@ -108,17 +108,17 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 
 ## Currently being developed
 
-Nothing is running on the radio. 0085 booted. 4 MHz SD performance and storage integrity passed. FM reception was not established. Abe approved 0086 preparation. Approved init now includes `0x54=0x47`, `0x2D=0xD6`, and `0x43=0x10`. Remaining factory operations are tabulated and wait for exact approval together. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A.
+Nothing is running on the radio. 0086 is installed. The radio has not booted it. 4 MHz remains the verified SD result. 12 MHz is on the OSTree boot path and is not yet measured on the radio. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A.
 
 ## Outstanding technical problems
 
 1. No MCU firmware backup.
 2. Linux UART2 captures have no factory `55 AA` frames. `e3 66` frames are not that protocol and are not button ids.
 3. Front buttons, second knob, reverse PE11, and steering-wheel movement did not appear on watched SoC pins.
-4. Cabin audio stayed silent on 0074, 0082, 0084, and 0085. 0085 FM reception was not established: RSSI 0, STATUS1 FSM RESET. MCU `0x83`/`0x84` were not sent. The 0085 cabin silence is not a confirmed amplifier failure. Crystal registers read `01 08 5C`. 0086 implements the approved factory init, including `0x54=0x47`, `0x2D=0xD6`, and `0x43=0x10`. Remaining factory writes wait for review together.
+4. Cabin audio stayed silent on 0074, 0082, 0084, and 0085. 0085 FM reception was not established: RSSI 0, STATUS1 FSM RESET. MCU `0x83`/`0x84` were not sent. The 0085 cabin silence is not a confirmed amplifier failure. Crystal registers read `01 08 5C`. 0086 is installed with the approved factory runtime operations. The radio has not booted it yet.
 5. Linux saw no HCI Bluetooth controller. CAR-KIT was still available during SD boot.
 6. Camera hsync-lock status disagrees with the visible 0080 picture.
-7. 0085 verified 4 MHz, 1-bit. Uncached p2 reads were 468114 bytes/s. Storage integrity passed. 0086 prepares 12 MHz off-card. Production source uses the verified 4 MHz limit.
+7. 0085 verified 4 MHz, 1-bit. Uncached p2 reads were 468114 bytes/s. Storage integrity passed. 0086 installed 12 MHz on the OSTree boot path. Production source uses the verified 4 MHz limit.
 8. Front USB-A cannot be joined to the PC. VBUS unmeasured.
 9. Saved Linux logs still show no completed AOAP session. Abe stated at 2:19 AM ET that Android Auto, Waze, and touch previously worked. Remaining goals are performance, hardware integration, and reliability.
 10. SoC package, MCU chip, amplifier chips, and board silk are unphotographed.
@@ -144,10 +144,10 @@ Nothing is running on the radio. 0085 booted. 4 MHz SD performance and storage i
 ## Exact next engineering steps
 
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
-2. Card is in the reader. `D:` is mounted. Safe to remove: no. Do not rewrite the card.
+2. After eject, the card is safe to remove. Run the one installed 0086 physical test. Do not rewrite the card again for this revision.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
 4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, 0083, 0084, or 0085.
-5. Do not raise volume. Do not send MCU `0x83`/`0x84`. Do not write remaining factory tuner registers until Abe reviews those exact bytes together. Do not rewrite the card until Abe approves 0086 deployment. Do not deploy an incomplete tuner test.
+5. Do not raise volume. Do not send MCU `0x83`/`0x84`. Do not add undocumented tuner writes.
 6. Validate drivers on the diagnostic track before putting them in the production image.
 7. Software MCU extraction remains open. Motherboard extraction stays postponed.
 8. Preserve original firmware and all existing diagnostics. Update `PROJECT_STATE.md`, this file, and `TEST_HISTORY.md` after any new finding.
@@ -214,4 +214,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-0086 is host-validated off-card. Live card still holds 0085. 4 MHz remains the verified SD result. 12 MHz is prepared and not installed. Approved factory init includes `0x54=0x47`, `0x2D=0xD6`, and `0x43=0x10`. Remaining factory operations are tabulated in `f1c200s-linux-zcd/docs/zcd7106-0086-fm-sd.md` and wait for exact approval together. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, and all existing diagnostics. Do not rewrite the card until Abe approves 0086 deployment. Do not request a car visit yet.
+0086 is installed. Live p2 `16EC5B446C39590AE153D10AB2A049C469648A101132B29E7AB3D50864A48A17`. OSTree DTB is the 12 MHz file. 4 MHz remains the verified SD result and the FAT recovery. Run the one installed 0086 physical test. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, and all existing diagnostics.

@@ -76,7 +76,9 @@ grep -q 'during FM listen' "$WORK/log/fm-commands.log"
 grep -q 'WLTW 106.7' "$WORK/log/screen.log"
 grep -q 'LISTEN' "$WORK/log/screen.log"
 grep -q 'host-test status WLTW 106.7' "$WORK/log/fm-commands.log"
-grep -q 'phase 1 approved factory init' "$WORK/log/fm-commands.log"
+grep -q 'phase 1 standard approved factory init' "$WORK/log/fm-commands.log"
+grep -q 'host-test FM listen gain 3' "$WORK/log/board-probe.log"
+grep -q 'host-test FM listen gain 7' "$WORK/log/board-probe.log"
 if grep -q 'host-test tinyplay' "$WORK/log/board-probe.log"; then
 	echo "FAIL 0086 replayed the 0084 tones"
 	exit 1
