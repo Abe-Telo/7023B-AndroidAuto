@@ -226,7 +226,7 @@ Tone, right-wheel, and the gap before camera ran longer than 5 seconds. DIAG DON
 
 ## Current card
 
-Checked 2026-12-22 2:23 AM ET after the card returned from the physical test. Card is in the Realtek reader. `D:` mounted. Kernel and DTB still match 0081. FAT helpers still match the install. Live p2 runner is truncated by journal recovery. Card was not rewritten. Card is not ejected. Safe to remove: no. See `PROJECT_STATE.md`.
+Checked 2026-12-22 2:51 AM ET after the 0081R1 repair. Card is in the Realtek reader. `D:` mounted. Kernel and DTB still match 0081. Diagnostic revision is `ZCD7106-20261222-0081R1`. Live p2 hash `0B2E8389301795ED3BEC47556F56C78942F3259D7934157CAFAA899269918E3B`. Test list hash unchanged. p3 hash unchanged. Card is not ejected. Safe to remove: no. See `PROJECT_STATE.md`.
 
 ## Offline MCU decode, 22 Dec 2026
 
@@ -285,3 +285,10 @@ Checked 2026-12-22 2:23 AM ET after the card returned from the physical test. Ca
 - Actual: 0081 kernel `#16` and OSTree `d1b98793…` booted. p2 journal recovery finished at 65 s. FAT helpers still match the install. Journal replay truncated p2 `S47board-probe` to the first 10931 bytes of the installed runner. `sh -n` fails with `Missing '))'`. The extended steps did not run. No `DIAG DONE`, no `diag-report.txt`, no new UART capture. `board-probe.log`, `diag-marks.log`, and UART files still match 0081. USB host enumerated high-speed device 2 at 242 s and device 3 at 283 s, then both disconnected. No VID/PID. No babble line in the saved log. Last kernel line is 302 s. SPI hash unchanged. Card was not written.
 - Repeat: no for this failed runner boot. Do not rerun 0080 or 0081. A later approved install must commit the ext4 journal and syntax-check the runner before any car trip.
 - Evidence: `f1c200s-linux-zcd/output/card-read/extract-0081-ext/ANALYSIS.md`, `p3-0081-ext.ext4`, `p2-0081-ext-run.ext4`.
+
+### REPAIR-0081R1-20261222
+
+- Purpose: repair the 0081 deployment failure with a clean ext4 journal, a FAT launcher, and computer-side validation. Preserve the test list and previous results. Do not write SPI or MCU.
+- Actual: Abe approved the repair at 2:30 AM ET. Pre-repair p2 hash `7ADDE53188A6C3224115BB7ABE640F2CA9539E57EF249575C10FAA6F638EB4FC`. Offline repair used `e2fsck`, a real mount, unmount, and a second check. Installed revision `ZCD7106-20261222-0081R1`. Live p2 hash `0B2E8389301795ED3BEC47556F56C78942F3259D7934157CAFAA899269918E3B`. Launcher 1157 bytes, hash `946F82D2BD1AB6B782B1C17D533A5EE8F4FD4FDF7F6AF14D30D281C9039F4391`. FAT runner hash `14AE71D426DA0060DD587A85D0D664F3657E620574759263496691C4F60DD8F6`. Test list hash unchanged `F13191F618B4ABED1F677BF258D8788C09C64708038FF6CFA3F39D9F6C04D717`. p3 hash unchanged `F068A7BA2ECF6EA2FBBDB6F70ED26BD885BD3B3CFF72A09FF05A723A55965D13`. `zImage` and DTB unchanged. Forced journal replay kept the launcher. Host flow, timeout, and isolation tests passed. SPI hash unchanged. No bytes were sent. Radio has not booted 0081R1.
+- Repeat: no for this install. The next radio boot of 0081R1 is a new diagnostic run. Do not rerun 0080 or 0081.
+- Evidence: `f1c200s-linux-zcd/output/install-0081r1.log`, `p2-0081r1-live.ext4`, `p3-0081r1-live.ext4`, `tools/host-diag-flow.sh`, `tools/host-diag-timeout.sh`.

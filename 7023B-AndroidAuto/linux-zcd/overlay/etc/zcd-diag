@@ -1,2 +1,2 @@
-ZCD7106-20261221-0081
-reusable listen-only runner, FAT test list, FAT runner, USB, MCU parser, audio observe, FM I2C, SD clock, memory, baud scan
+ZCD7106-20261222-0081R1
+journal-safe FAT launcher, listen-only runner, preserved 0081 logs

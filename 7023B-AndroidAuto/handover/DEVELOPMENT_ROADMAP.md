@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-22 2:23 AM ET, the card has returned from the post-install boot. The 0081 kernel ran. Journal recovery truncated the p2 runner, and the extended observe list did not execute. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080 or 0081. Do not rewrite the card until a later approved journal-safe repair. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. Remaining goals are performance, hardware integration, and reliability.
+As of 2026-12-22 2:52 AM ET, the journal-safe 0081R1 repair is installed. The 2:23 AM ET return was a deployment failure: journal recovery truncated the p2 runner, and the extended observe list did not execute. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080 or 0081. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. Remaining goals are performance, hardware integration, and reliability.
 
 ## Priority order
 
@@ -73,13 +73,13 @@ Do not repeat the camera car step unless a new decode or wiring fact changes the
 
 ### 7. Reusable diagnostics
 
-The intended 0081 runner loads `zcd-tests.conf`, helpers, and `zcd-runner.sh` from the FAT boot partition. Those FAT files are still on the card and still match the install hashes. The p2 `S47board-probe` that starts that runner was truncated by journal recovery and is now a syntax error. FAT files alone cannot start the extended list until the p2 runner is repaired by a later approved journal-safe write.
+0081R1 uses a 1157-byte p2 launcher that mounts FAT and execs `zcd-runner.sh`. The preserved `zcd-tests.conf` is unchanged. New logs go under `/var/log/ZCD7106-20261222-0081R1/` with `STARTED`, `RUNNING`, `DONE`, step results, a report, and `DIAG DONE`. Previous `/var/log` 0081 files stay in place. A failed step is recorded and later independent steps still run.
 
-The source runner accepts usb, uart, mcu, baud, audio, fm, mmc, mem, and report. The prepared FAT list uses those observe steps and does not repeat the finished 0081 button, reverse, camera, wheel, or tone sequence. Completion is `DIAG DONE` plus `/var/log/diag-report.txt`. That completion was not reached on the returned boot.
+The runner accepts usb, uart, mcu, baud, audio, fm, mmc, mem, and report. The prepared FAT list uses those observe steps and does not repeat the finished 0081 button, reverse, camera, wheel, or tone sequence. Completion is `DIAG DONE` plus the revision id. That completion was not reached on the 2:23 AM ET returned boot. 0081R1 has not been booted in the radio.
 
 A FAT-only change cannot power the 0081 headphone path. `S41audio` skips mixer writes on diagnostic images, and the runner ignores `tinymix set` lines. The corrected audio diagnostic is in `internal/zcd7106-corrected-audio-diag.md`.
 
-Do not create another diagnostic framework. Do not schedule a physical test until a repaired runner has been installed with a journal-safe method and syntax-checked after readback.
+Do not create another diagnostic framework. 0081R1 passed computer-side validation after a journal-safe install. Do not rewrite the card again for this repair.
 
 ### 8. Direct computer communication
 
@@ -93,11 +93,11 @@ Genuine Android Auto means AOAP plus H.264 decode. P-Link is mirror screen. LEHU
 
 0074 started LEHU at 569 s. Later diagnostic images skip LEHU. Saved logs still show no completed AOAP session. Abe stated at 2:19 AM ET that Android Auto, Waze, and touch previously worked.
 
-Continue LEHU and wired AOAP work on the production track, with performance, hardware integration, and reliability as the remaining goals. Host-side, LEHU is an ARM binary and was not run on this PC. Production source now refuses ESP32 `bt on` and `wifi on`, and adds LEHU USB udev rules. Those source changes are not on the diagnostic card. Do not start another full LEHU car boot for a minor change.
+Continue LEHU and wired AOAP work on the production track, with performance, hardware integration, and reliability as the remaining goals. Host-side, LEHU is an ARM binary and was not run on this PC. Production source now refuses ESP32 `bt on` and `wifi on`, adds LEHU USB udev rules, and records USB ids at LEHU start. Those source changes are not on the diagnostic card. Do not start another full LEHU car boot for a minor change.
 
 ### 10. Boot-speed optimization
 
-Original 0081 mounted root in about 7 s. The post-install boot needed journal recovery and mounted p2 at 65 s. Diagnostic start is about 144 s. 0081 DIAG DONE was 555 s. SD is still 400 kHz, 1-bit. 25 MHz / 4-bit failed partition scan.
+Original 0081 mounted root in about 7 s. The post-install boot needed journal recovery and mounted p2 at 65 s. Diagnostic start is about 144 s. 0081 DIAG DONE was 555 s. SD is still 400 kHz, 1-bit. 25 MHz / 4-bit failed partition scan. 0081R1 left p2 clean, so the next boot should not need that 65 s journal recovery.
 
 The 0081 card DTB caps mmc0 at 400 kHz and 1-bit. Speed work needs a later approved image. Do not rewrite the card only to retest boot.
 
@@ -125,10 +125,10 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. Leave the SD card in the reader until Abe ejects `D:`. Safe to remove: no. Do not rewrite the card.
-3. Continue both tracks offline. Production LEHU/Android Auto work continues in source. The returned diagnostic boot did not run the extended observe list.
-4. Host-test parsers and the diagnostic runner. The next p2 repair must commit the ext4 journal. A `debugfs` write plus unreplayed readback is not enough.
+2. Leave the SD card in the reader until Abe ejects `D:`. Safe to remove: no. Do not rewrite the card for this repair.
+3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
+4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal. A `debugfs` write plus unreplayed readback is not enough.
 5. Validate drivers on the diagnostic track before production integration.
-6. Motherboard inspection stays postponed. Software MCU extraction stays open. This boot produced no new UART evidence and no readback method.
-7. Do not schedule a car test until a repaired runner has been syntax-checked after a journal-safe install.
+6. Motherboard inspection stays postponed. Software MCU extraction stays open. The 2:23 AM ET boot produced no new UART evidence and no readback method.
+7. 0081R1 is installed and computer-side validated. The next radio boot, when Abe chooses it, is a new diagnostic run.
 8. Preserve original firmware and all existing diagnostics. Update these handover documents after any new finding.

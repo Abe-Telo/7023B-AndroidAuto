@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-22 2:23 AM ET.
+Current subsystem state, verified 2026-12-22 2:52 AM ET.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -10,14 +10,14 @@ A register write or a successful function return is not enough to mark a cabin o
 
 | Item | State |
 |---|---|
-| Image on the SD card | Kernel and DTB remain `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`, DTB `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. FAT helpers still match the 1:58 AM ET install: `zcd-tests.conf` `F13191F618B4ABED1F677BF258D8788C09C64708038FF6CFA3F39D9F6C04D717`, `zcd-runner.sh` `C1C58C79FD3517F7761048AB9C737A09786B547587942A33ADB7DBDA8D6664AE`, `usb-observe` `703B011D1A84DE3568FEC78E0C181C227A368278C5BDCD0EC3031E518C0FF4A9`, `zcd-mcu-parse` `3EE7E55F26443839A22514043EFC9E42168C22985595582DEC72CD59E7BCA914`. After this boot, live p2 is `7ADDE53188A6C3224115BB7ABE640F2CA9539E57EF249575C10FAA6F638EB4FC`. Journal recovery truncated the p2 runner to 10931 bytes, hash `DFAA59526534E66C3E5B18C6D472390BC363E425D770F3CEE1B24F7BF638EDF3`. That file is a syntax error. The installed 14943-byte runner hash `C1C58C79FD3517F7761048AB9C737A09786B547587942A33ADB7DBDA8D6664AE` is no longer the p2 file. |
+| Image on the SD card | Kernel and DTB remain `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`, DTB `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. Diagnostic revision is now `ZCD7106-20261222-0081R1`. Live p2 SHA-256 `0B2E8389301795ED3BEC47556F56C78942F3259D7934157CAFAA899269918E3B`. p2 `S47board-probe` is the 1157-byte FAT launcher, hash `946F82D2BD1AB6B782B1C17D533A5EE8F4FD4FDF7F6AF14D30D281C9039F4391`. FAT `zcd-runner.sh` hash `14AE71D426DA0060DD587A85D0D664F3657E620574759263496691C4F60DD8F6`. Preserved `zcd-tests.conf` hash `F13191F618B4ABED1F677BF258D8788C09C64708038FF6CFA3F39D9F6C04D717`. `usb-observe` `703B011D1A84DE3568FEC78E0C181C227A368278C5BDCD0EC3031E518C0FF4A9`. `zcd-mcu-parse` `3EE7E55F26443839A22514043EFC9E42168C22985595582DEC72CD59E7BCA914`. p3 remains `F068A7BA2ECF6EA2FBBDB6F70ED26BD885BD3B3CFF72A09FF05A723A55965D13`. Previous 0081 logs were left in place. |
 | Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted, FAT. Windows reports volume size 8357888 bytes. Not in the radio. |
-| Card safe to remove | No. `D:` is mounted. Eject in Windows first. Results read 2:23 AM ET. Card was not rewritten. |
-| Latest completed physical test | Post-install 0081 boot, read 2:23 AM ET. Kernel booted. Extended observe list did not run. Original 0081 car run remains the last completed diagnostic sequence. |
-| Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0081-ext/`. Returned p3 SHA-256 `F068A7BA2ECF6EA2FBBDB6F70ED26BD885BD3B3CFF72A09FF05A723A55965D13`. Original 0081 extract remains in `extract-0081/`. |
+| Card safe to remove | No. `D:` is mounted. Eject in Windows first. Journal-safe repair finished 2:52 AM ET. |
+| Latest completed physical test | Post-install 0081 boot, read 2:23 AM ET. That boot was a deployment failure: journal replay truncated the p2 runner. Original 0081 car run remains the last completed diagnostic sequence. 0081R1 has not been booted in the radio. |
+| Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0081-ext/`. Pre-repair dumps `p2-0081-pre-repair.ext4` and `p3-0081-pre-repair.ext4`. Live post-repair dumps `p2-0081r1-live.ext4` and `p3-0081r1-live.ext4`. Original 0081 extract remains in `extract-0081/`. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` was re-read at 2:03 AM ET after the install. This return read hashed FAT `zImage` and DTB and did not rewrite the card. |
-| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked 2:23 AM ET. |
+| Raw boot-magic re-read this session | Install log recorded `eGON.BT0` after the 0081R1 write. FAT `zImage` and DTB hashes rechecked 2:47 AM ET and unchanged. |
+| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked 2:47 AM ET. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -29,7 +29,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `DEVICE_PROFILE.md`, `RESEARCH.md`, 0081 logs
 - Build: RAW01, later Linux 0074 through 0081
 - Blocker: SD still runs 400 kHz, 1-bit. 25 MHz / 4-bit failed partition scan. The 0081 card DTB has `bus-width = <1>` and `max-frequency = <400000>`. 0081 dmesg says `mmc0: new high speed SDXC card`; that names the card type. Clock sysfs was not saved.
-- Next: Keep the slow card clock until a later approved speed test. This boot's `mmc` step did not run. Journal recovery delayed p2 mount to 65 s. Do not rewrite the card until a later approved write commits the ext4 journal.
+- Next: Keep the slow card clock until a later approved speed test. The 2:23 AM ET boot's `mmc` step did not run. Journal recovery delayed that p2 mount to 65 s. The 0081R1 repair committed a clean p2 journal. Do not rewrite the card again for this repair.
 
 ### CPU, clocks, timer, and DRAM
 
@@ -110,7 +110,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: 0073, 0074, 0081 logs; `internal/zcd7106-corrected-audio-diag.md`; `docs/audio.md` is the Lctech board, not this radio
 - Build: 0074, 0081
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio.
-- Next: Distinguish electrical audio output from codec register configuration. The installed 0081 `audio` step dumps mixer and codec registers read-only. Do not repeat 0074. Factory volume uses PLAY ioctl `0x19` and MCU host `0x83`/`0x84`. Cabin-amp command is still unnamed. Do not write codec or amplifier registers without approval. Production source `S41audio` still names the Lctech PAM8301 path in comments only; mixer writes stay skipped on diagnostic images.
+- Next: Distinguish electrical audio output from codec register configuration. The 0081R1 `audio` step dumps mixer and codec registers read-only. Do not repeat 0074. Factory volume uses PLAY ioctl `0x19` and MCU host `0x83`/`0x84`. Cabin-amp command is still unnamed. Do not write codec or amplifier registers without approval. Production source `S41audio` still names the Lctech PAM8301 path in comments only; mixer writes stay skipped on diagnostic images.
 
 ### Bluetooth
 
@@ -128,7 +128,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `RESEARCH.md`, 0074 logs, `extract-0081-ext/messages`
 - Build: 0074, and the 0081 kernel on the post-install boot
 - Blocker: Front USB-A must stay unplugged from the PC. Phone AOAP is not started. This boot did not record an AOAP id.
-- Next: Keep the port for a later phone test. Do not plug it into the laptop. The truncated p2 runner never ran the `usb` observe step. Production source now ships LEHU udev rules for plugdev USB access. Those rules are not on the diagnostic card.
+- Next: Keep the port for a later phone test. Do not plug it into the laptop. The truncated p2 runner never ran the `usb` observe step. 0081R1 can run that observe step. Production source now ships LEHU udev rules for plugdev USB access, and `S48lehu` records USB ids through `usb-observe` when that helper is present. Those production source changes are not on the diagnostic card.
 
 ### FM radio
 
@@ -137,7 +137,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: home screen, extracted `fm.drv`, 0071 scan
 - Build: factory firmware
 - Blocker: Tuner chip is unphotographed. Linux has no FM driver for this radio.
-- Next: The installed 0081 `fm` step runs read-only `i2cdetect -y 0`. Factory `desktop.mod` opens `b:\USER\FM`. Do not send a guessed tuner command.
+- Next: The 0081R1 `fm` step runs read-only `i2cdetect -y 0`. Factory `desktop.mod` opens `b:\USER\FM`. Do not send a guessed tuner command.
 
 ### Reverse detection
 
@@ -164,7 +164,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `COMPATIBILITY.md`, 0074 LEHU start at 569 s, Abe 2:19 AM ET statement, `extract-0081-ext/messages`
 - Build: 0074 started LEHU; later diagnostic images skip LEHU
 - Blocker: MCU, audio, buttons, and a slow SD clock. Genuine Android Auto is not a hidden factory checkbox. Saved logs still do not show a completed AOAP session.
-- Next: Continue LEHU and wired AOAP work on the production track. Host-side LEHU cannot run here: `/usr/bin/lehu` is an ARM binary. Diagnostic images skip LEHU. Production source now refuses ESP32 `bt on` and `wifi on`, and adds LEHU USB udev rules. Those source changes are not on the diagnostic card. Do not start another full LEHU car boot for a minor change. Remaining goals are performance, hardware integration, and reliability.
+- Next: Continue LEHU and wired AOAP work on the production track. Host-side LEHU cannot run here: `/usr/bin/lehu` is an ARM binary. Diagnostic images skip LEHU. Production source now refuses ESP32 `bt on` and `wifi on`, adds LEHU USB udev rules, and records USB ids at LEHU start. Those source changes are not on the diagnostic card. Do not start another full LEHU car boot for a minor change. Remaining goals are performance, hardware integration, and reliability.
 
 ### Linux performance and startup time
 
@@ -172,8 +172,8 @@ A register write or a successful function return is not enough to mark a cabin o
 - Latest measurement: Original 0081 mounted p2 at 6.8 s. The post-install boot needed journal recovery and mounted p2 at 65.7 s, then p3 at 198.9 s. 0075 probe start 144 s, DIAG DONE 246 s. 0081 DIAG DONE 555 s. 0074 LEHU start 569 s. Settings open/back took 1–2 minutes. SD remains 400 kHz, 1-bit.
 - Evidence: 0074, 0075, 0081 logs; `extract-0081-ext/messages`; `linux-zcd/BRINGUP.md`
 - Build: 0074–0081
-- Blocker: Slow SD clock, full LEHU boot time, and the unclean p2 journal left by the debugfs install.
-- Next: Continue startup and memory work on the host and in source. A later approved runner repair must commit the ext4 journal. Do not rewrite the card now. Do not repeat 0081.
+- Blocker: Slow SD clock and full LEHU boot time. The 0081R1 repair left p2 clean.
+- Next: Continue startup and memory work on the host and in source. Do not repeat 0081. 0081R1 is the repaired diagnostic deployment.
 
 ### Direct computer communication
 

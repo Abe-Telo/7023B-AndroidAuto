@@ -2,7 +2,7 @@
 
 Current priority: understand MCU V129.49 without writing it, and without claiming a backup that does not exist.
 
-Checked against the MP5 backup and saved UART logs on 2026-12-21 night ET, then restated here on 2026-12-22. Offline decode continued at 1:25 AM ET. As of 2:23 AM ET, the card has returned from the post-install boot. That boot did not write a new UART capture. UART2 remains 7956 bytes, 0 `55 AA`, 819 `e3 66`. UART0 remains two zero bytes. FAT `zcd-mcu-parse` is still present. Factory `desktop.mod` still opens `b:\USER\UART_COM` for Bluetooth and `b:\USER\FM` for FM. Motherboard extraction stays postponed. No MCU bytes from this radio have been extracted. Software extraction has not been established. It has not been conclusively proven impossible. These returned results do not reveal a non-destructive MCU firmware readback method.
+Checked against the MP5 backup and saved UART logs on 2026-12-21 night ET, then restated here on 2026-12-22. Offline decode continued at 1:25 AM ET. As of 2:52 AM ET, 0081R1 is installed. The 2:23 AM ET boot did not write a new UART capture. UART2 remains 7956 bytes, 0 `55 AA`, 819 `e3 66`. UART0 remains two zero bytes. FAT `zcd-mcu-parse` is still present, hash `3EE7E55F26443839A22514043EFC9E42168C22985595582DEC72CD59E7BCA914`. Factory `desktop.mod` still opens `b:\USER\UART_COM` for Bluetooth and `b:\USER\FM` for FM. Motherboard extraction stays postponed. No MCU bytes from this radio have been extracted. Software extraction has not been established. It has not been conclusively proven impossible. The repair did not write MCU firmware and did not send UART bytes.
 
 ## Two different jobs
 
@@ -272,6 +272,6 @@ An SD extraction utility was not prepared. The factory update path does not dump
 
 ## Left untouched
 
-Disk 0, the SPI chip, `spi-original.bin`, MCU V129.49, UART transmit, and the front USB-A port. The SD card received the approved 0081 runner update at 1:58 AM ET. The 2:23 AM ET return read did not write the card, SPI, or MCU.
+Disk 0, the SPI chip, `spi-original.bin`, MCU V129.49, UART transmit, and the front USB-A port. The SD card received the approved 0081 runner update at 1:58 AM ET. That write did not survive journal replay. The 2:30 AM ET approved repair wrote p2 and the FAT runner only. SPI and MCU were not written.
 
 Longer notes: `internal/zcd7106-mcu-update-handler.md`, `internal/zcd7106-mp5-mcu-path.md`, `internal/zcd7106-ac6925c-review.md`, `internal/zcd7106-mcu-offline-decode.md`, `internal/zcd7106-passive-capture-plan.md`, `internal/zcd7106-corrected-audio-diag.md`, `internal/zcd7106-factory-audio-architecture.md`, `internal/zcd7106-bench-session-hold.md`.

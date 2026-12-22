@@ -105,7 +105,7 @@ Factory `cvbs_para` channel 1, `kernel_cvbs_para` `cvbs_enable=1`, `select_tvd_u
 
 ## Passive capture pins
 
-A later original-firmware capture can watch UART0 PE0/PE1, UART2 PE7/PE8, TWI0 PD12/PD0, and PD7–PD11 after photographs confirm the pads. On PD7–PD11 expect LCD activity. I2S clocks would be new evidence. PF4 debug TX is listen-only and shares the volume knob. Motherboard capture stays postponed. The 0081 card DTB, still on the card at 2:23 AM ET, has mmc0 `bus-width = <1>` and `max-frequency = <400000>`. The post-install boot still printed `mmc0: new high speed SDXC card`; that names the card type.
+A later original-firmware capture can watch UART0 PE0/PE1, UART2 PE7/PE8, TWI0 PD12/PD0, and PD7–PD11 after photographs confirm the pads. On PD7–PD11 expect LCD activity. I2S clocks would be new evidence. PF4 debug TX is listen-only and shares the volume knob. Motherboard capture stays postponed. The 0081 card DTB, still on the card at 2:52 AM ET, has mmc0 `bus-width = <1>` and `max-frequency = <400000>`. The post-install boot still printed `mmc0: new high speed SDXC card`; that names the card type. The 0081R1 repair did not change the DTB.
 
 ## Source files
 

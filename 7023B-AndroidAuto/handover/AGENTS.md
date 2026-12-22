@@ -84,12 +84,12 @@ Forward-only deploy rules from other products do not apply to this radio. Do not
 
 ## Current standing limits
 
-As of 2026-12-22 2:23 AM ET:
+As of 2026-12-22 2:52 AM ET:
 
 - Software development has resumed. Motherboard inspection is a future task. It is not a prerequisite for software work.
 - Postpone only operations that need physical access to the motherboard: pad photographs, analyzer clips, electrical-level checks on the open board, and hardware MCU extraction.
 - Coding, offline research, compilation, and host-side testing are authorized.
-- Obtain approval before deploying another SD image. Abe approved the 0081 runner update at 1:44 AM ET. That write is done. The returned boot showed that the `debugfs` p2 write did not survive journal replay. Later card writes still need approval, and a p2 write must commit the ext4 journal.
+- Obtain approval before deploying another SD image. Abe approved the 0081 runner update at 1:44 AM ET. That `debugfs` write did not survive journal replay. Abe approved the journal-safe p2 repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. Later card writes still need approval, and a p2 write must commit the ext4 journal.
 - Listen-only UART remains in force.
 - MCU update stays closed.
 - Do not write internal SPI flash or MCU firmware.
@@ -106,8 +106,8 @@ As of 2026-12-22 2:23 AM ET:
 - Keep two tracks: the standalone 0081 diagnostic system, and the production Linux/Android Auto head-unit software.
 - Extend the existing 0081 diagnostic application. Do not create another diagnostic framework.
 - Preserve the `zcd-tests.conf` system. Add new hardware tests to that runner.
-- Prefer updating individual scripts, binaries, and the FAT test list over rewriting the whole SD image. FAT files cannot start the extended list while p2 `S47board-probe` is truncated.
-- Do not schedule another physical test until a repaired runner has been installed with a journal-safe method.
+- Prefer updating individual scripts, binaries, and the FAT test list over rewriting the whole SD image. 0081R1 starts the FAT runner from a 1157-byte p2 launcher.
+- The 0081R1 repair passed computer-side validation. A radio boot of that revision is a new diagnostic run, not a rerun of 0080 or 0081.
 - Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, and documentation. Do not publish proprietary firmware binaries or sensitive information.
 - Abe stated that Android Auto, Waze, and touchscreen interaction previously worked. Remaining goals are performance, hardware integration, and reliability. Saved Linux logs still do not show a completed AOAP session.
 - Validate a hardware driver on the diagnostic track before integrating it into the production image.

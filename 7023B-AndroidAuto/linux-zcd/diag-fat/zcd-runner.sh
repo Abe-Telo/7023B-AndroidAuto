@@ -1,0 +1,488 @@
+#!/bin/sh
+# ZCD7106 listen-only diagnostic runner.
+# Loaded from the FAT boot partition by the p2 launcher.
+# Does not send UART bytes. Does not write amplifier, codec, MCU, or SPI.
+# A failed step is recorded and the next independent step still runs.
+# Previous 0081 logs under /var/log are left in place.
+
+REV=ZCD7106-20261222-0081R1
+BOOTMNT=/mnt/zcd-boot
+COUNTDOWN=5
+STEP_LIMIT=40
+
+if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	LOGROOT=${ZCD_LOGROOT:-/tmp/zcd-host-log}
+	BOOTMNT=${ZCD_BOOTMNT:-/tmp/zcd-host-boot}
+else
+	LOGROOT=/var/log/$REV
+fi
+
+LOG=$LOGROOT/board-probe.log
+MARKS=$LOGROOT/diag-marks.log
+REPORT=$LOGROOT/diag-report.txt
+
+screen() {
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		printf '%s\n' "$*" >> "$LOGROOT/screen.log"
+		return 0
+	fi
+	printf '\033[2J\033[H' > /dev/tty0 2>/dev/null || true
+	printf '%s\n' "$*" > /dev/tty0 2>/dev/null || true
+}
+
+stamp() {
+	echo "$(cut -d. -f1 /proc/uptime 2>/dev/null)s $(date 2>/dev/null)"
+}
+
+mark() {
+	_now=$(cut -d. -f1 /proc/uptime 2>/dev/null)
+	echo "MARK ${_now} $*"
+	echo "MARK ${_now} $*" >> "$MARKS"
+	sync
+}
+
+run_limited() {
+	_limit=$1
+	shift
+	"$@" &
+	_pid=$!
+	_n=0
+	while [ "$_n" -lt "$_limit" ]; do
+		if ! kill -0 "$_pid" 2>/dev/null; then
+			wait "$_pid"
+			return $?
+		fi
+		sleep 1
+		_n=$((_n + 1))
+	done
+	kill "$_pid" 2>/dev/null || true
+	wait "$_pid" 2>/dev/null || true
+	echo "timeout ${_limit}s $*"
+	return 124
+}
+
+gpio_sample() {
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		echo "gpio: host-test"
+		return 0
+	fi
+	echo "gpio:"
+	echo "PA_DAT=$(devmem 0x01C20810 32)"
+	echo "PE_DAT=$(devmem 0x01C208A0 32)"
+	echo "PF_DAT=$(devmem 0x01C208C4 32)"
+}
+
+helper_path() {
+	_name=$1
+	if [ -x "$BOOTMNT/$_name" ]; then
+		echo "$BOOTMNT/$_name"
+	elif [ -x "/usr/bin/$_name" ]; then
+		echo "/usr/bin/$_name"
+	elif [ -x "/usr/sbin/$_name" ]; then
+		echo "/usr/sbin/$_name"
+	fi
+}
+
+mount_boot() {
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		echo "fat boot host-test $BOOTMNT"
+		return 0
+	fi
+	mkdir -p "$BOOTMNT"
+	if mount -t vfat -o ro /dev/mmcblk0p1 "$BOOTMNT" 2>/dev/null; then
+		echo "fat boot mounted ro"
+		return 0
+	fi
+	if grep -q " $BOOTMNT " /proc/mounts 2>/dev/null; then
+		echo "fat boot already mounted"
+		return 0
+	fi
+	echo "fat boot mount failed"
+	return 1
+}
+
+mcu_scan() {
+	_raw=$1
+	if [ ! -f "$_raw" ]; then
+		echo "mcu scan missing $_raw"
+		return 0
+	fi
+	_parser=$(helper_path zcd-mcu-parse)
+	_legacy=$(helper_path uart-55aa)
+	if [ -n "$_parser" ]; then
+		run_limited 15 "$_parser" "$_raw" || echo "mcu parser failed $_raw"
+	elif [ -n "$_legacy" ]; then
+		run_limited 15 "$_legacy" "$_raw" || echo "legacy parser failed $_raw"
+	else
+		echo "mcu parser missing"
+	fi
+}
+
+usb_observe_step() {
+	_usb=$(helper_path usb-observe)
+	if [ -n "$_usb" ]; then
+		if ! run_limited 10 /bin/sh "$_usb"; then
+			echo "usb-observe failed"
+			return 1
+		fi
+	else
+		echo "usb-observe missing"
+		echo "usb:"
+		ls /sys/bus/usb/devices 2>/dev/null || true
+	fi
+	return 0
+}
+
+audio_observe() {
+	echo "audio observe read-only:"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		echo "tinymix host-test"
+		echo "note: mixer values are codec configuration, not cabin electrical audio"
+		return 0
+	fi
+	tinymix -D 0 contents 2>/dev/null || echo "tinymix failed"
+	echo "DAC_DPC=$(devmem 0x01C23C00 32)"
+	echo "OM_DACA=$(devmem 0x01C23C20 32)"
+	echo "note: mixer values are codec configuration, not cabin electrical audio"
+}
+
+fm_observe() {
+	echo "fm observe read-only:"
+	_i2c=$(helper_path i2cdetect)
+	if [ -n "$_i2c" ]; then
+		run_limited 15 "$_i2c" -y 0 || echo "i2cdetect bus 0 failed"
+	else
+		echo "i2cdetect missing"
+	fi
+	ls /sys/bus/i2c/devices 2>/dev/null || true
+}
+
+mmc_observe() {
+	echo "mmc observe read-only:"
+	dmesg 2>/dev/null | grep -E 'mmc0|mmcblk0|sunxi-mmc' | tail -n 20 || true
+	if [ -f /sys/kernel/debug/mmc0/ios ]; then
+		echo "mmc0 ios:"
+		cat /sys/kernel/debug/mmc0/ios
+	else
+		echo "mmc0 ios missing"
+	fi
+}
+
+mem_observe() {
+	echo "mem observe:"
+	cat /proc/meminfo 2>/dev/null || true
+	echo "uptime $(cut -d. -f1 /proc/uptime 2>/dev/null)"
+}
+
+baud_observe() {
+	echo "baud observe listen-only:"
+	_uart=$(helper_path uart-ts)
+	for _baud in 9600 19200 38400 57600 115200; do
+		_log=$LOGROOT/uart2-baud-$_baud.log
+		_raw=$LOGROOT/uart2-baud-$_baud.bin
+		rm -f "$_log" "$_raw"
+		if [ -n "$_uart" ] && [ -c /dev/ttyS2 ]; then
+			"$_uart" /dev/ttyS2 "$_baud" "$_log" "$_raw" &
+			_bp=$!
+			sleep 2
+			kill "$_bp" 2>/dev/null || true
+			wait "$_bp" 2>/dev/null || true
+		elif [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+			echo "host-test baud $_baud" > "$_log"
+			printf '' > "$_raw"
+		else
+			echo "uart-ts or ttyS2 missing"
+		fi
+		_n=$(wc -c < "$_raw" 2>/dev/null || echo 0)
+		echo "uart2 baud $_baud bytes=$_n"
+		mcu_scan "$_raw"
+	done
+}
+
+bt_observe() {
+	echo "bt observe:"
+	usb_observe_step
+	echo "bluetooth sys:"
+	ls /sys/class/bluetooth 2>/dev/null || echo "no bluetooth class"
+}
+
+write_report() {
+	{
+		echo "ZCD7106 diagnostic report"
+		echo "revision $REV"
+		echo "start ${START_STAMP:-unknown}"
+		echo "now $(stamp)"
+		echo "uptime $(cut -d. -f1 /proc/uptime 2>/dev/null)"
+		echo "build $(cat /etc/zcd-diag 2>/dev/null | head -n 1)"
+		echo "test file ${TESTS:-none}"
+		echo "uart2 bytes $(wc -c < $LOGROOT/uart2-raw.bin 2>/dev/null || echo 0)"
+		echo "uart0 bytes $(wc -c < $LOGROOT/uart0-raw.bin 2>/dev/null || echo 0)"
+		echo "step results:"
+		cat "$LOGROOT/step-results.log" 2>/dev/null || true
+		echo "marks:"
+		cat "$MARKS" 2>/dev/null || true
+		echo "usb:"
+		usb_observe_step
+		echo "mcu uart2:"
+		mcu_scan "$LOGROOT/uart2-raw.bin"
+		echo "mcu uart0:"
+		mcu_scan "$LOGROOT/uart0-raw.bin"
+		mmc_observe
+		mem_observe
+		audio_observe
+		echo "DIAG DONE $REV"
+	} > "$REPORT"
+	echo "report $REPORT"
+	cat "$REPORT"
+}
+
+allowed_kind() {
+	case "$1" in
+	wait|buttons|knob2|sound|bt|wheel|reverse|camera|usb|uart|mcu|audio|fm|mmc|mem|baud|report)
+		return 0
+		;;
+	esac
+	return 1
+}
+
+forbidden_line() {
+	case "$1" in
+	*ttyS*|*uart-ts*|*devmem*|*tinymix\ set*|*tinyplay*|*mmcblk*|*spi*|*flash*)
+		return 0
+		;;
+	esac
+	return 1
+}
+
+load_tests() {
+	_src=/etc/zcd-tests.conf
+	mount_boot
+	if [ -f "$BOOTMNT/zcd-tests.conf" ]; then
+		_src="$BOOTMNT/zcd-tests.conf"
+	fi
+	echo "test file $_src"
+	TESTS=$LOGROOT/zcd-tests.loaded
+	rm -f "$TESTS"
+	while IFS= read -r _line || [ -n "$_line" ]; do
+		_line=$(printf '%s' "$_line" | tr -d '\r')
+		case "$_line" in
+		''|\#*)
+			continue
+			;;
+		esac
+		if forbidden_line "$_line"; then
+			echo "ignored forbidden line: $_line"
+			continue
+		fi
+		echo "$_line" >> "$TESTS"
+	done < "$_src"
+	if [ ! -s "$TESTS" ]; then
+		echo "test file empty"
+	fi
+}
+
+countdown() {
+	_prompt=$1
+	_n=$COUNTDOWN
+	if [ "${ZCD_FAST:-0}" = 1 ]; then
+		_n=1
+	fi
+	mark "phase ${_prompt}"
+	while [ "$_n" -ge 1 ]; do
+		screen "ZCD7106 DIAG $REV
+${_prompt}
+${_n}"
+		echo "COUNT ${_prompt} ${_n}"
+		gpio_sample
+		if [ "${ZCD_FAST:-0}" != 1 ]; then
+			sleep 1
+		fi
+		_n=$((_n - 1))
+	done
+	mark "phase done ${_prompt}"
+}
+
+run_step() {
+	_kind=$1
+	_prompt=$2
+	echo "STEP ${_kind} ${_prompt}"
+	case "$_kind" in
+	usb)
+		_usb_rc=0
+		usb_observe_step || _usb_rc=1
+		countdown "$_prompt"
+		usb_observe_step || _usb_rc=1
+		return $_usb_rc
+		;;
+	uart|mcu)
+		echo "uart/mcu observe listen-only:"
+		mcu_scan "$LOGROOT/uart2-raw.bin"
+		mcu_scan "$LOGROOT/uart0-raw.bin"
+		countdown "$_prompt"
+		mcu_scan "$LOGROOT/uart2-raw.bin"
+		mcu_scan "$LOGROOT/uart0-raw.bin"
+		;;
+	audio)
+		audio_observe
+		countdown "$_prompt"
+		audio_observe
+		;;
+	fm)
+		fm_observe
+		countdown "$_prompt"
+		fm_observe
+		;;
+	mmc)
+		mmc_observe
+		countdown "$_prompt"
+		;;
+	mem)
+		mem_observe
+		countdown "$_prompt"
+		mem_observe
+		;;
+	baud)
+		baud_observe
+		countdown "$_prompt"
+		;;
+	bt)
+		bt_observe
+		countdown "$_prompt"
+		bt_observe
+		;;
+	report)
+		write_report
+		countdown "$_prompt"
+		;;
+	*)
+		countdown "$_prompt"
+		;;
+	esac
+}
+
+run_step_isolated() {
+	_kind=$1
+	_prompt=$2
+	(
+		set +e
+		run_step "$_kind" "$_prompt"
+	)
+	_rc=$?
+	if [ "$_rc" -eq 0 ]; then
+		echo "STEP OK ${_kind}" >> "$LOGROOT/step-results.log"
+	else
+		echo "STEP FAIL ${_kind} rc=${_rc}" >> "$LOGROOT/step-results.log"
+		echo "STEP FAIL ${_kind} rc=${_rc}"
+		mark "step fail ${_kind}"
+	fi
+	return 0
+}
+
+start_uart() {
+	_uart=$(helper_path uart-ts)
+	if [ -z "$_uart" ]; then
+		echo "uart-ts missing"
+		return 0
+	fi
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		printf 'host-uart2\n' > "$LOGROOT/uart2-raw.bin"
+		printf 'host-uart0\n' > "$LOGROOT/uart0-raw.bin"
+		echo "uart capture host-test"
+		return 0
+	fi
+	if [ -c /dev/ttyS2 ]; then
+		"$_uart" /dev/ttyS2 115200 "$LOGROOT/uart2-ts.log" "$LOGROOT/uart2-raw.bin" &
+		P2=$!
+	fi
+	if [ -c /dev/ttyS1 ]; then
+		"$_uart" /dev/ttyS1 115200 "$LOGROOT/uart0-ts.log" "$LOGROOT/uart0-raw.bin" &
+		P0=$!
+	fi
+}
+
+diag_probe() {
+	set +e
+	mkdir -p "$LOGROOT"
+	exec >> "$LOG" 2>&1
+	START_STAMP=$(stamp)
+	echo "--- diag start rev=$REV $START_STAMP ---"
+	echo "STARTED $REV $START_STAMP" > "$LOGROOT/STARTED"
+	echo "RUNNING $REV $START_STAMP" > "$LOGROOT/RUNNING"
+	rm -f "$LOGROOT/DONE"
+	: > "$MARKS"
+	: > "$LOGROOT/step-results.log"
+	sync
+	screen "ZCD7106 DIAG $REV
+Starting"
+	echo "cmdline: $(cat /proc/cmdline 2>/dev/null)"
+	echo "preserved /var/log/board-probe.log $(wc -c < /var/log/board-probe.log 2>/dev/null || echo 0)"
+	echo "preserved /var/log/uart2-raw.bin $(wc -c < /var/log/uart2-raw.bin 2>/dev/null || echo 0)"
+	mount_boot
+	gpio_sample
+	audio_observe
+	usb_observe_step
+	bt_observe
+	start_uart
+	sync
+
+	load_tests
+	echo "loaded tests:"
+	cat "$TESTS" 2>/dev/null || true
+	while IFS= read -r _line || [ -n "$_line" ]; do
+		_line=$(printf '%s' "$_line" | tr -d '\r')
+		case "$_line" in
+		''|\#*)
+			continue
+			;;
+		countdown\ *)
+			_cd=${_line#countdown }
+			case "$_cd" in
+			[1-9]|[12][0-9]|30)
+				COUNTDOWN=$_cd
+				;;
+			esac
+			echo "countdown $COUNTDOWN"
+			;;
+		step\ *)
+			_rest=${_line#step }
+			_kind=${_rest%% *}
+			_prompt=${_rest#$_kind }
+			_prompt=${_prompt# }
+			if allowed_kind "$_kind"; then
+				run_step_isolated "$_kind" "$_prompt"
+			else
+				echo "ignored unknown step: $_line"
+				echo "STEP SKIP $_kind" >> "$LOGROOT/step-results.log"
+			fi
+			;;
+		*)
+			echo "ignored line: $_line"
+			;;
+		esac
+	done < "$TESTS"
+
+	[ -n "${P0:-}" ] && kill "$P0" 2>/dev/null
+	[ -n "${P2:-}" ] && kill "$P2" 2>/dev/null
+	wait 2>/dev/null || true
+
+	write_report
+	echo "DONE $REV $(stamp)" > "$LOGROOT/DONE"
+	rm -f "$LOGROOT/RUNNING"
+	sync
+	echo "--- $(stamp): DIAG DONE $REV ---"
+	screen "DIAG DONE
+$REV
+Take out the SD card"
+	sync
+}
+
+case "$1" in
+start)
+	diag_probe
+	;;
+stop)
+	;;
+*)
+	echo "usage: $0 {start|stop}"
+	;;
+esac

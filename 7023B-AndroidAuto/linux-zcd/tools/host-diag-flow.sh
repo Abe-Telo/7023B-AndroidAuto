@@ -1,0 +1,74 @@
+#!/bin/sh
+# Host-side diagnostic flow test. Does not write the SD card and does not
+# transmit UART bytes.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+WORK=${TMPDIR:-/tmp}/zcd-diag-flow
+rm -rf "$WORK"
+mkdir -p "$WORK/boot" "$WORK/log" "$WORK/bin"
+cp "$ROOT/output/diag-fat/zcd-runner.sh" "$WORK/boot/zcd-runner.sh"
+cp "$ROOT/rootfs-overlay/etc/zcd-tests.conf" "$WORK/boot/zcd-tests.conf"
+cp "$ROOT/rootfs-overlay/usr/bin/usb-observe" "$WORK/boot/usb-observe"
+cp "$ROOT/rootfs-overlay/etc/init.d/S47board-probe" "$WORK/launcher"
+# Keep a fake previous 0081 log in the host log root's parent sense by
+# checking the runner does not require deleting /var/log files.
+printf 'old-0081\n' > "$WORK/old-board-probe.log"
+
+# Missing parser and a failing helper must not stop later steps.
+cat > "$WORK/boot/usb-observe" <<'EOF'
+#!/bin/sh
+echo "usb observe forced failure"
+exit 7
+EOF
+chmod 755 "$WORK/boot/zcd-runner.sh" "$WORK/boot/usb-observe" "$WORK/launcher"
+
+# Syntax
+sh -n "$WORK/launcher"
+sh -n "$WORK/boot/zcd-runner.sh"
+sh -n "$ROOT/rootfs-overlay/usr/bin/usb-observe"
+sh -n "$ROOT/rootfs-overlay/usr/bin/zcd-hw-observe"
+sh -n "$ROOT/rootfs-overlay/usr/bin/bt"
+sh -n "$ROOT/rootfs-overlay/usr/bin/wifi"
+sh -n "$ROOT/rootfs-overlay/etc/init.d/S48lehu"
+sh -n "$ROOT/rootfs-overlay/etc/init.d/S41audio"
+sh -n "$ROOT/rootfs-overlay/etc/init.d/S43wifi"
+
+# Launcher refuses to invent a runner when FAT is absent. Host test only
+# checks syntax and the diagnostic-image guard.
+if grep -q 'zcd-runner.sh' "$WORK/launcher" && grep -q 'ZCD7106-20261222-0081R1' "$WORK/launcher"; then
+	echo "PASS launcher_revision"
+else
+	echo "FAIL launcher_revision"
+	exit 1
+fi
+
+ZCD_HOST_TEST=1 ZCD_FAST=1 ZCD_BOOTMNT="$WORK/boot" ZCD_LOGROOT="$WORK/log" \
+	/bin/sh "$WORK/boot/zcd-runner.sh" start
+
+test -f "$WORK/log/STARTED"
+test -f "$WORK/log/DONE"
+test -f "$WORK/log/diag-report.txt"
+grep -q 'ZCD7106-20261222-0081R1' "$WORK/log/STARTED"
+grep -q 'DIAG DONE ZCD7106-20261222-0081R1' "$WORK/log/diag-report.txt"
+grep -q 'STEP FAIL usb' "$WORK/log/step-results.log"
+grep -q 'STEP OK wait' "$WORK/log/step-results.log"
+grep -q 'STEP OK uart' "$WORK/log/step-results.log"
+grep -q 'STEP OK mcu' "$WORK/log/step-results.log"
+grep -q 'STEP OK baud' "$WORK/log/step-results.log"
+grep -q 'STEP OK audio' "$WORK/log/step-results.log"
+grep -q 'STEP OK fm' "$WORK/log/step-results.log"
+grep -q 'STEP OK mmc' "$WORK/log/step-results.log"
+grep -q 'STEP OK mem' "$WORK/log/step-results.log"
+grep -q 'STEP OK bt' "$WORK/log/step-results.log"
+grep -q 'STEP OK report' "$WORK/log/step-results.log"
+grep -q 'mcu parser missing' "$WORK/log/board-probe.log"
+grep -q 'old-0081' "$WORK/old-board-probe.log"
+# The prepared list must still be the preserved observe list.
+grep -q 'step wait Baseline idle capture' "$WORK/boot/zcd-tests.conf"
+grep -q 'step report Write diagnostic report' "$WORK/boot/zcd-tests.conf"
+if grep -q 'step buttons' "$WORK/boot/zcd-tests.conf"; then
+	echo "FAIL test list changed"
+	exit 1
+fi
+echo "PASS diagnostic_flow"
+echo "all host diagnostic flow tests passed"

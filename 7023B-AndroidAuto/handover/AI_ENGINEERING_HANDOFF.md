@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, and logs on 2026-12-22 2:23 AM ET. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, and 2:19 AM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. Abe approved the 0081 runner update at 1:44 AM ET. The card later returned from a physical test. That boot did not execute the extended runner.
+Verified against files, hashes, and logs on 2026-12-22 2:52 AM ET. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, and 2:30 AM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,18 +24,18 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked 2026-12-22 2:23 AM ET after the card returned from the physical test.
+Checked 2026-12-22 2:52 AM ET after the journal-safe 0081R1 repair.
 
 | Item | State |
 |---|---|
-| SD image | Kernel and DTB remain `ZCD7106-20261221-0081`. Original host image SHA-256 `6C5B1FCB3A773019FE04AF8F0CAC68F73DCD3F8C43FAAB3ADD9997A847A874AD`, 612893184 bytes. On-card `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`, DTB `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. FAT helpers still match the install. Live p2 after this boot is `7ADDE53188A6C3224115BB7ABE640F2CA9539E57EF249575C10FAA6F638EB4FC`. Journal recovery truncated the p2 runner. Returned p3 is `F068A7BA2ECF6EA2FBBDB6F70ED26BD885BD3B3CFF72A09FF05A723A55965D13`. |
-| Card location | In the PC Realtek reader. Disk 1 Online. `D:` mounted, FAT. Not in the radio. Not ejected. |
+| SD image | Kernel and DTB remain `ZCD7106-20261221-0081`. Diagnostic revision `ZCD7106-20261222-0081R1`. On-card `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`, DTB `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. Live p2 `0B2E8389301795ED3BEC47556F56C78942F3259D7934157CAFAA899269918E3B`. p2 launcher `946F82D2BD1AB6B782B1C17D533A5EE8F4FD4FDF7F6AF14D30D281C9039F4391`, 1157 bytes. FAT runner `14AE71D426DA0060DD587A85D0D664F3657E620574759263496691C4F60DD8F6`. Preserved test list `F13191F618B4ABED1F677BF258D8788C09C64708038FF6CFA3F39D9F6C04D717`. p3 unchanged `F068A7BA2ECF6EA2FBBDB6F70ED26BD885BD3B3CFF72A09FF05A723A55965D13`. |
+| Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted, FAT. Not in the radio. Not ejected. |
 | Safe to remove | No. Eject `D:` in Windows first. |
-| Latest physical test | Post-install boot read 2:23 AM ET. Kernel booted. Extended observe list did not run. |
-| Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0081-ext/` and preserved dumps `p3-0081-ext.ext4`, `p2-0081-ext-run.ext4`. Original 0081 dumps remain. |
+| Latest physical test | Post-install boot read 2:23 AM ET. Kernel booted. Extended observe list did not run because journal recovery truncated the p2 runner. 0081R1 has not been booted in the radio. |
+| Latest diagnostic records | Previous 0081 and post-install extracts remain. Pre-repair dumps `p2-0081-pre-repair.ext4`, `p3-0081-pre-repair.ext4`. Live post-repair dumps `p2-0081r1-live.ext4`, `p3-0081r1-live.ext4`. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | FAT `zImage` and DTB hashes rechecked 2:23 AM ET. Card was not rewritten. |
-| MP5 backup | Present. Rechecked 2:23 AM ET. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
+| Raw boot-magic re-read this session | Install log recorded `eGON.BT0`. FAT `zImage` and DTB hashes rechecked 2:47 AM ET. |
+| MP5 backup | Present. Rechecked 2:47 AM ET. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
 Disk 0 is the NVMe boot drive `SDDPTQD-1T00-1124-WD`. Never write it.
@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `1faf306` | Tracks origin after the 2:23 AM ET publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `077fec7` before the 0081R1 publish | Tracks origin after the 2:23 AM ET publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |
@@ -86,7 +86,7 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 - 0080: Abe saw a camera image.
 - Factory MCU protocol format `55 AA | length | command | payload | checksum`.
 - FW Update MCU is a UART file server for `f:\hsn_6905.bfu`. It is not a flash dump.
-- 0081 reusable listen-only runner works from FAT `zcd-tests.conf`. The later extended runner install did not survive journal recovery.
+- 0081 reusable listen-only runner works from FAT `zcd-tests.conf`. The 1:58 AM ET extended runner install did not survive journal recovery. The 0081R1 repair installed a FAT launcher on a clean p2 journal.
 - MCU receive `0x13` is the factory key report. `key_ic` posts those keys as event `0x1A` and can send host `0x9D`.
 - Factory FM path is `fm.drv` on TWI0, not the MCU UART.
 - Steering-wheel setup opens `b:\INPUT\KEY_IC`. No separate MCU wheel command was found.
@@ -104,7 +104,7 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 
 ## Currently being developed
 
-Nothing is running on the radio. The card is back in the reader. The post-install boot ran the 0081 kernel and did not run the extended observe list, because journal recovery truncated the p2 runner. Two tracks stay open: the standalone 0081 diagnostic, and production Linux/Android Auto software. Motherboard inspection stays postponed. Do not rewrite the card until a later approved journal-safe repair.
+Nothing is running on the radio. The card is in the reader with 0081R1 installed. Computer-side validation passed: clean p2 journal, launcher survived reopen, FAT runner syntax-checked, host flow and timeout tests passed, previous logs preserved. Two tracks stay open: the standalone 0081 diagnostic, and production Linux/Android Auto software. Motherboard inspection stays postponed.
 
 ## Outstanding technical problems
 
@@ -118,32 +118,32 @@ Nothing is running on the radio. The card is back in the reader. The post-instal
 8. Front USB-A cannot be joined to the PC. VBUS unmeasured.
 9. Saved Linux logs still show no completed AOAP session. Abe stated at 2:19 AM ET that Android Auto, Waze, and touch previously worked. Remaining goals are performance, hardware integration, and reliability.
 10. SoC package, MCU chip, amplifier chips, and board silk are unphotographed.
-11. The 1:58 AM ET p2 `debugfs` write did not survive ext4 journal replay.
+11. The 1:58 AM ET p2 `debugfs` write did not survive ext4 journal replay. The 0081R1 repair corrected that deployment failure. The radio has not yet booted 0081R1.
 
 ## Current tasks and status
 
 | Task | Status |
 |---|---|
-| Permanent handover documents | Updated 2026-12-22 2:23 AM ET after the returned card read. |
+| Permanent handover documents | Updated 2026-12-22 2:52 AM ET after the 0081R1 journal-safe repair. |
 | MCU update-handler investigation | Finished. No backup produced. |
 | 0081 car test | Finished. Do not rerun. |
 | 0080 car test | Finished. Do not rerun. |
-| Reusable diagnostic runner | Install readback passed at 2:05 AM ET. The returned boot replayed the old p2 journal and truncated the runner. Extended steps did not run. FAT helpers still match the install. |
+| Reusable diagnostic runner | 0081R1 installed with e2fsck and a real mount. Live p2 hash matches the repaired image. Launcher survived forced journal replay. Host flow, timeout, and isolation tests passed. Radio boot of 0081R1 has not happened. |
 | Offline UART2 / `key_ic` decode | Continued 2026-12-22 1:17 AM ET. No `55 AA` or `AA 55` recovered. UART index still unrecovered. |
 | Factory audio architecture | Accepted 2026-12-22 1:32 AM ET. Codec path, LCD/IIS pin conflict, ioctls `0x2D`/`0x29`/`0x5C`, debug console. |
 | Corrected audio diagnostic | Prepared earlier. Not deployed. Do not repeat 0074. |
 | Original-firmware bench session | Postponed. Motherboard photographs are not available. |
 | MCU protocol parser | Listen-only `zcd-mcu-parse` written and host-tested 1:40 AM ET. Saved 0081 UART2 still has 0 factory frames. |
 | Motherboard photo | Not on file. Not a prerequisite for software work. |
-| LEHU / Android Auto on this board | 0074 started LEHU. Saved logs show no completed AOAP session. Abe reports earlier Android Auto, Waze, and touch. Production track. Source now refuses ESP32 `bt on`/`wifi on` and adds LEHU USB udev rules. Not deployed. |
+| LEHU / Android Auto on this board | 0074 started LEHU. Saved logs show no completed AOAP session. Abe reports earlier Android Auto, Waze, and touch. Production track. Source now refuses ESP32 `bt on`/`wifi on`, adds LEHU USB udev rules, and records USB ids at LEHU start. Not deployed. |
 
 ## Exact next engineering steps
 
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
 2. Leave the card in the reader until Abe ejects `D:`. Safe to remove: no.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
-4. Repair the p2 runner only after Abe approves a journal-safe write. FAT files alone cannot fix a truncated p2 `S47board-probe`.
-5. Do not schedule a car test until that repaired runner has been syntax-checked on a readback after a real mount or journal commit.
+4. 0081R1 is installed. Do not rewrite the card again for this repair.
+5. The next radio boot, when Abe chooses it, should show `DIAG DONE` and `ZCD7106-20261222-0081R1`.
 6. Validate drivers on the diagnostic track before putting them in the production image.
 7. Software MCU extraction remains open. Motherboard extraction stays postponed.
 8. Preserve original firmware and all existing diagnostics. Update `PROJECT_STATE.md`, this file, and `TEST_HISTORY.md` after any new finding.
@@ -175,6 +175,7 @@ Nothing is running on the radio. The card is back in the reader. The post-instal
 - Do not commit or push without approval. Abe approved the 2:19 AM ET publish of source, diagnostic results, and documentation.
 - Pause additional SD diagnostic builds.
 - Do not rerun 0080 or 0081.
+- Abe approved the journal-safe p2 repair at 2:30 AM ET. That repair is installed as 0081R1.
 - Prefer a small FAT config change over rewriting the 613 MB image.
 - Countdowns are 5 seconds.
 - Genuine Android Auto is the goal. P-Link is not that goal.
@@ -209,4 +210,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-The card returned from the post-install boot. Results are preserved. The extended runner did not execute because journal recovery truncated it. Continue both tracks offline. Do not rewrite the card. Do not write SPI or MCU. Do not send MCU bytes. Preserve original firmware and all existing diagnostics. Card is in the reader. `D:` is mounted. Safe to remove: no.
+0081R1 is installed after a journal-safe p2 repair. Computer-side validation passed. Previous 0081 results remain. Continue both tracks offline. Do not write SPI or MCU. Do not send MCU bytes. Preserve original firmware and all existing diagnostics. Card is in the reader. `D:` is mounted. Safe to remove: no.

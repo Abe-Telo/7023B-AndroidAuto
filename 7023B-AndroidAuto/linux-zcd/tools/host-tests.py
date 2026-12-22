@@ -140,18 +140,21 @@ def test_production_gates() -> None:
 
 
 def test_runner_extends_0081() -> None:
-    runner = (ROOT / "rootfs-overlay" / "etc" / "init.d" / "S47board-probe").read_text()
-    if "diag 0081 listen-only" not in runner:
-        fail("runner is no longer the 0081 diagnostic")
+    launcher = (ROOT / "rootfs-overlay" / "etc" / "init.d" / "S47board-probe").read_text()
+    runner = (ROOT / "output" / "diag-fat" / "zcd-runner.sh").read_text()
+    if "ZCD7106-20261222-0081R1" not in launcher:
+        fail("launcher missing revision id")
+    if "zcd-runner.sh" not in launcher:
+        fail("launcher does not load the FAT runner")
     if "zcd-tests.conf" not in runner:
         fail("runner lost FAT zcd-tests.conf loading")
     for kind in ("usb", "uart", "mcu", "audio", "fm", "mmc", "mem", "baud", "report"):
         if kind not in runner:
             fail(f"runner missing {kind}")
-    if "zcd-runner.sh" not in runner:
-        fail("runner does not load a FAT runner")
     if "DIAG DONE" not in runner:
         fail("runner lost completion indicator")
+    if "STEP FAIL" not in runner:
+        fail("runner does not isolate failed steps")
     print("PASS runner_extends_0081")
 
 
