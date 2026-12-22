@@ -111,16 +111,16 @@ def test_conf_listen_only() -> None:
             if kind not in ALLOWED:
                 fail(f"unknown step {kind}")
             kinds.append(kind)
-    for needed in ("usb", "uart", "mcu", "audio", "fm", "mmc", "mem", "report"):
+    for needed in ("usb", "audio", "mmc", "mem", "report"):
         if needed not in kinds:
             fail(f"extended conf missing {needed}")
     if "countdown 0" not in text:
-        fail("0083 conf does not remove diagnostic countdowns")
+        fail("0084 conf does not remove diagnostic countdowns")
     if "baud" in kinds:
-        fail("0083 conf repeats the finished baud windows")
-    for repeated in ("buttons", "knob2", "sound", "wheel", "reverse", "camera"):
+        fail("0084 conf repeats the finished baud windows")
+    for repeated in ("buttons", "knob2", "sound", "wheel", "reverse", "camera", "uart", "mcu", "fm"):
         if repeated in kinds:
-            fail(f"prepared conf repeats finished 0081 step {repeated}")
+            fail(f"prepared conf repeats finished step {repeated}")
     print("PASS zcd_tests_conf_listen_only")
 
 
@@ -166,29 +166,38 @@ def test_aux_proto() -> None:
 def test_runner_extends_0081() -> None:
     launcher = (ROOT / "rootfs-overlay" / "etc" / "init.d" / "S47board-probe").read_text()
     runner = (ROOT / "output" / "diag-fat" / "zcd-runner.sh").read_text()
-    if "ZCD7106-20261222-0083" not in launcher:
+    audio = (ROOT / "rootfs-overlay" / "usr" / "bin" / "zcd-audio-test.sh").read_text()
+    if "ZCD7106-20261222-0084" not in launcher:
         fail("launcher missing revision id")
     if "zcd-runner.sh" not in launcher:
         fail("launcher does not load the FAT runner")
     if "zcd-tests.conf" not in runner:
         fail("runner lost FAT zcd-tests.conf loading")
-    for kind in ("usb", "uart", "mcu", "audio", "fm", "mmc", "mem", "report"):
+    for kind in ("usb", "audio", "mmc", "mem", "report"):
         if kind not in runner:
             fail(f"runner missing {kind}")
     if "zcd-aux" not in runner or "mmc throughput" not in runner:
         fail("runner missing AuxDevice plan or SD throughput observe")
     if "audio_restore" not in runner or "zcd-audio-test.sh" not in runner:
-        fail("runner missing analog observe or restore guard")
-    if "zcd-fm-identify.sh" not in runner:
-        fail("runner missing FM identify reads")
-    if "analog register dump is not cabin sound" not in runner:
-        fail("runner does not distinguish analog observe from cabin sound")
+        fail("runner missing audio playback or restore guard")
+    if "ALSA success is not cabin sound" not in runner:
+        fail("runner does not distinguish ALSA success from cabin sound")
     if "tinyplay \"" in runner or "tinyplay /" in runner or "/bin/busybox" in runner:
-        fail("0083 runner still plays a tone or uses the cached busybox benchmark")
+        fail("0084 runner plays a tone itself or uses the cached busybox benchmark")
     if "*tinyplay*" not in runner:
-        fail("0083 runner lost the tinyplay forbid guard")
+        fail("0084 runner lost the tinyplay forbid guard")
+    if "tinyplay" not in audio:
+        fail("0084 audio test does not play the controlled tone")
+    if "0xCC068614" not in audio or "HPCOM floating" not in audio:
+        fail("0084 audio test does not apply factory analog init")
+    if "during playback" not in audio:
+        fail("0084 audio test does not log mixer and codec during playback")
+    if "HPVOL 20" not in audio:
+        fail("0084 audio test does not keep HPVOL 20")
     if "/dev/mmcblk0p2" not in runner:
-        fail("0083 runner does not time a read of the SD device")
+        fail("0084 runner does not time a read of the SD device")
+    if "boot dt selected" not in runner:
+        fail("0084 runner does not record which boot DTB clock was selected")
     if "DIAG DONE" not in runner:
         fail("runner lost completion indicator")
     if "STEP FAIL" not in runner:

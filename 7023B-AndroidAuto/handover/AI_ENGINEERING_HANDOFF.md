@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, and logs on 2026-12-22 3:24 PM ET. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, and logs on 2026-12-22 3:44 PM ET. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,18 +24,18 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked 2026-12-22 3:24 PM ET after the 0083 return. 0081R1 remains the known-working fallback, preserved off-card. 0082 dumps and FAT files are preserved. The card was not rewritten after this read.
+Checked 2026-12-22 3:44 PM ET after the 0084 install. 0081R1 remains the known-working fallback, preserved off-card. 0082 and 0083 dumps and FAT files are preserved. Abe approved 0084 development and deployment at 3:31 PM ET.
 
 | Item | State |
 |---|---|
-| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0083`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. FAT DTB `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE` is 1 MHz and unused by OSTree. Live p2 OSTree DTB `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE` is still 400 kHz / 1-bit. Live p2 `AC23D36C4E43FCB7B4985472CF368F24AB7A613A1C642E145B17061DB6FBA1C2`. FAT runner `C409D9616FF8665BB9299F70BCD265135B641EE93C4A866FA070846960475493`. Test list `23C8EB74719C9D35C3717D9B4263FAF602A7E2683E64CBC7C8FD12C13C2C3DBE`. |
+| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0084`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `5DE7806A1F32F7F3DAF33862C221DAB8A002A4ADE3E0C49728EE3C12CB5EFE16`. OSTree boot DTB `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE` is 1 MHz / 1-bit. `uEnv.txt` names that p2 file. FAT runner `46A041FD90546E5F5A009E19A53B827C2506E0D86F544C4FB750B180841D087A`. Test list `A389E8BB34A1A83CFBF50C5E1E3BAF4B31A6A7E5A1115FD4FA39F7BAD4D1C07E`. Audio test `D7100FC6EF224B8185365E2D28D72B6F7F37A7927B08FC32B435A736637B1F1C`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
 | Card location | In the PC Realtek reader. Disk 1 present. `D:` mounted. |
 | Safe to remove | No. Eject `D:` first. |
-| Latest physical test | 0083 diagnostic boot read 3:24 PM ET. All 10 steps `STEP OK`. `DONE` at 321 s. Live SD stayed 400 kHz. OnePlus 12 enumerated. Android Auto was not tested. |
-| Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0083-return/`. Return dumps `p2-0083-return.ext4`, `p3-0083-return.ext4`. 0082 and 0081R1 dumps remain. |
+| Latest physical test | 0083 diagnostic boot read 3:24 PM ET. 0084 is installed and has not booted. |
+| Latest diagnostic records | 0083 return remains. 0084 install dumps `p2-0084-pre.ext4`, `p2-0084.ext4`, `p2-0084-live.ext4`. 0083 FAT preserved in `0083-fat-preserve-pre-0084/`. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` re-read 3:22 PM ET. FAT `zImage` hash unchanged. |
-| MP5 backup | Present. Rechecked 3:24 PM ET. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0084 install. FAT `zImage` hash unchanged. |
+| MP5 backup | Present. Rechecked 3:36 PM ET. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
 Disk 0 is the NVMe boot drive `SDDPTQD-1T00-1124-WD`. Never write it.
@@ -108,17 +108,17 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 
 ## Currently being developed
 
-Nothing is running on the radio. 0083 completed. Cabin sound FAIL from 0082 stands. 1 MHz FAT DTB was unused because OSTree loads the p2 DTB. 0081R1 remains the known-working fallback. Two tracks stay open: the standalone diagnostic, and production Linux/Android Auto software. Motherboard inspection stays postponed. Direct PC communication remains blocked by front USB-A. Production Android Auto source changes are not on the diagnostic card.
+Nothing is running on the radio. 0084 is installed. Cabin sound FAIL from 0082 stands until the 0084 listen. The 1 MHz DTB is on the p2 OSTree boot path named by `uEnv.txt`. 0081R1 remains the known-working fallback. Two tracks stay open: the standalone diagnostic, and production Linux/Android Auto software. Motherboard inspection stays postponed. Direct PC communication remains blocked by front USB-A. Production Android Auto source changes are not on the diagnostic card.
 
 ## Outstanding technical problems
 
 1. No MCU firmware backup.
 2. Linux UART2 captures have no factory `55 AA` frames. `e3 66` frames are not that protocol and are not button ids.
 3. Front buttons, second knob, reverse PE11, and steering-wheel movement did not appear on watched SoC pins.
-4. Cabin audio stayed silent on 0074 and on 0082. 0082 AuxDevice, codec, and ALSA all passed. Factory music uses source `0x49`. Factory analog init uses HPCOM floating and mixer bits that 0082 did not set. MCU `0x83`/`0x84` were not sent. The amplifier chip is unconfirmed.
+4. Cabin audio stayed silent on 0074 and on 0082. 0082 AuxDevice, codec, and ALSA all passed. 0084 applies factory HPCOM floating and mixer DAC+FM bits and plays the controlled tones. Cabin sound waits on that listen. MCU `0x83`/`0x84` were not sent. The amplifier chip is unconfirmed.
 5. Linux saw no HCI Bluetooth controller. CAR-KIT was still available during SD boot.
 6. Camera hsync-lock status disagrees with the visible 0080 picture.
-7. SD clock remains 400 kHz, 1-bit. 0083 live device tree `max-frequency=400000`. FAT 1 MHz DTB was unused. OSTree loads `devicetree-6.18.42` from p2. Timed p2 reads were about 47 KB/s. UI and LEHU boot are slow. `mmc0 ios missing` is because `CONFIG_DEBUG_FS` is off.
+7. 0083 SD clock remained 400 kHz, 1-bit. 0084 installed the 1 MHz p2 OSTree DTB. Operating clock and uncached throughput wait on the radio boot. Do not advance to 4 MHz or 12 MHz until 1 MHz is verified. `mmc0 ios missing` is because `CONFIG_DEBUG_FS` is off.
 8. Front USB-A cannot be joined to the PC. VBUS unmeasured.
 9. Saved Linux logs still show no completed AOAP session. Abe stated at 2:19 AM ET that Android Auto, Waze, and touch previously worked. Remaining goals are performance, hardware integration, and reliability.
 10. SoC package, MCU chip, amplifier chips, and board silk are unphotographed.
@@ -144,10 +144,10 @@ Nothing is running on the radio. 0083 completed. Cabin sound FAIL from 0082 stan
 ## Exact next engineering steps
 
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
-2. Leave the card in the reader until `D:` is ejected. Safe to remove: no. Do not rewrite the card.
+2. Eject `D:` before removing the card. After eject, safe to remove: yes.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
 4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, or 0083.
-5. 0082 cabin sound FAIL is recorded. Do not replay those tones. Do not raise volume. 0083 observe boot is recorded. The next 1 MHz activation must replace the p2 OSTree DTB and needs Abe's approval. Do not send guessed I2C, tuner, codec, or MCU commands.
+5. Boot 0084 once. Listen for the two tones. Record live `max-frequency` and uncached throughput. Do not raise volume. Do not send guessed I2C, tuner, codec, or MCU commands.
 6. Validate drivers on the diagnostic track before putting them in the production image.
 7. Software MCU extraction remains open. Motherboard extraction stays postponed.
 8. Preserve original firmware and all existing diagnostics. Update `PROJECT_STATE.md`, this file, and `TEST_HISTORY.md` after any new finding.
@@ -214,4 +214,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-0083 return is preserved. Observe steps passed. Live SD stayed 400 kHz because OSTree loads the p2 DTB, not the FAT 1 MHz file. Do not write SPI or MCU. Do not rewrite the card until Abe approves a p2 OSTree DTB update. Preserve original firmware, 0081R1 fallback files, 0082 dumps, 0083 dumps, and all existing diagnostics. Card is in the reader. `D:` is mounted. Safe to remove: no.
+0084 is installed. p2 OSTree DTB is the 1 MHz file named by `uEnv.txt`. Audio test plays the controlled tones after factory analog init. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, 0082 dumps, 0083 dumps, and all existing diagnostics. After `D:` is ejected, the card is ready for the 0084 radio boot.

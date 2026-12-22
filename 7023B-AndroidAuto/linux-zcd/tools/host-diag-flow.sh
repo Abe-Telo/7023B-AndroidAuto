@@ -47,7 +47,7 @@ sh -n "$ROOT/rootfs-overlay/etc/init.d/S43wifi"
 
 # Launcher refuses to invent a runner when FAT is absent. Host test only
 # checks syntax and the diagnostic-image guard.
-if grep -q 'zcd-runner.sh' "$WORK/launcher" && grep -q 'ZCD7106-20261222-0083' "$WORK/launcher"; then
+if grep -q 'zcd-runner.sh' "$WORK/launcher" && grep -q 'ZCD7106-20261222-0084' "$WORK/launcher"; then
 	echo "PASS launcher_revision"
 else
 	echo "FAIL launcher_revision"
@@ -60,26 +60,30 @@ ZCD_HOST_TEST=1 ZCD_FAST=1 ZCD_BOOTMNT="$WORK/boot" ZCD_LOGROOT="$WORK/log" \
 test -f "$WORK/log/STARTED"
 test -f "$WORK/log/DONE"
 test -f "$WORK/log/diag-report.txt"
-grep -q 'ZCD7106-20261222-0083' "$WORK/log/STARTED"
-grep -q 'DIAG DONE ZCD7106-20261222-0083' "$WORK/log/diag-report.txt"
+grep -q 'ZCD7106-20261222-0084' "$WORK/log/STARTED"
+grep -q 'DIAG DONE ZCD7106-20261222-0084' "$WORK/log/diag-report.txt"
 grep -q 'STEP FAIL usb' "$WORK/log/step-results.log"
 grep -q 'STEP OK wait' "$WORK/log/step-results.log"
-grep -q 'STEP OK uart' "$WORK/log/step-results.log"
-grep -q 'STEP OK mcu' "$WORK/log/step-results.log"
 grep -q 'STEP OK audio' "$WORK/log/step-results.log"
-grep -q 'audio restore skipped' "$WORK/log/board-probe.log"
-grep -q 'cabin sound: 0082 tones were not heard; 0083 does not replay them' "$WORK/log/diag-report.txt"
+grep -q 'audio restore mute requested' "$WORK/log/board-probe.log"
+grep -q 'host-test tinyplay' "$WORK/log/board-probe.log"
+grep -q 'host-test factory analog 0xCC068614' "$WORK/log/board-probe.log"
+grep -q 'during playback' "$WORK/log/audio-commands.log"
+grep -q 'cabin sound: software cannot observe the speakers' "$WORK/log/diag-report.txt"
 grep -q 'mmc throughput host-test' "$WORK/log/board-probe.log"
-if grep -q 'tinyplay' "$WORK/log/board-probe.log"; then
-	echo "FAIL 0083 replayed a tone"
+if grep -q 'STEP OK uart' "$WORK/log/step-results.log"; then
+	echo "FAIL 0084 repeated UART observe"
 	exit 1
 fi
-grep -q 'STEP OK fm' "$WORK/log/step-results.log"
+if grep -q 'STEP OK fm' "$WORK/log/step-results.log"; then
+	echo "FAIL 0084 repeated FM identify"
+	exit 1
+fi
 grep -q 'STEP OK mmc' "$WORK/log/step-results.log"
 grep -q 'STEP OK mem' "$WORK/log/step-results.log"
 grep -q 'STEP OK bt' "$WORK/log/step-results.log"
 grep -q 'STEP OK report' "$WORK/log/step-results.log"
-grep -q 'mcu parser missing' "$WORK/log/board-probe.log"
+grep -q 'uart capture skipped' "$WORK/log/board-probe.log"
 grep -q 'old-0081' "$WORK/old-board-probe.log"
 # The prepared list must still be the preserved observe list.
 grep -q 'step wait Baseline idle capture' "$WORK/boot/zcd-tests.conf"

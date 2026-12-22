@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-22 3:24 PM ET, 0083 completed. Live SD stayed 400 kHz because OSTree loads the p2 DTB. 0082 cabin sound FAIL stands. 0081R1 remains the known-working fallback. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, or 0083. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0083 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
+As of 2026-12-22 3:44 PM ET, 0084 is installed. The p2 OSTree DTB is the 1 MHz file named by `uEnv.txt`. 0084 plays controlled tones after factory analog init. Radio has not booted 0084. 0082 cabin sound FAIL stands. 0081R1 remains the known-working fallback. Motherboard inspection is postponed and is not a prerequisite for software work. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, or 0083. Software MCU extraction is not established and not proven impossible. Abe stated that Android Auto, Waze, and touch previously worked. The 0083 boot enumerated OnePlus 12 and skipped LEHU, so Android Auto was not tested. Remaining goals are performance, hardware integration, and reliability.
 
 ## Priority order
 
@@ -59,7 +59,7 @@ Do not write the card without approval. Do not repeat 0074 or 0082. Do not raise
 
 Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path.
 
-Next: 0083 observed analog registers and printed the factory FM plan. A later approved listen needs a meaningful analog or FM-path correction. No MCU writes. No guessed amplifier or tuner commands.
+Next: 0084 is installed and plays the controlled tones after factory HPCOM floating and mixer DAC+FM init. HPVOL stays 20. MCU `0x83`/`0x84` stay unsent. Cabin sound waits on the radio listen. No MCU writes. No guessed amplifier or tuner commands.
 
 ### 5. Physical controls
 
@@ -101,7 +101,7 @@ Continue LEHU and wired AOAP work on the production track, with performance, har
 
 Original 0081 mounted root in about 7 s. The failed post-install boot needed journal recovery and mounted p2 at 65 s. 0081R1 mounted p2 at 6.83 s, remounted p2 at 114.31 s, mounted p3 at 121.55 s, started the launcher at 154 s, and reached `DIAG DONE` at 326 s. The largest pre-test cost is userspace on 400 kHz / 1-bit SD. SD is still 400 kHz, 1-bit. 25 MHz / 4-bit failed partition scan.
 
-0082 reached `DIAG DONE` at 208 s on 400 kHz / 1-bit. 0083 timed `/dev/mmcblk0p2` at about 47 KB/s. Live DTB stayed 400 kHz. FAT 1 MHz DTB was unused because OSTree loads the p2 DTB. Do not advance to 4 MHz or 12 MHz until the p2 OSTree DTB has booted at 1 MHz.
+0082 reached `DIAG DONE` at 208 s on 400 kHz / 1-bit. 0083 timed `/dev/mmcblk0p2` at about 47 KB/s. Live DTB stayed 400 kHz. 0084 installed the 1 MHz DTB on the p2 OSTree path. Do not advance to 4 MHz or 12 MHz until that DTB has booted and 1 MHz is verified.
 
 ### 11. Reliable recovery
 
@@ -134,5 +134,5 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.
 6. Motherboard inspection stays postponed. Software MCU extraction stays open. 0082 UART2 still has 0 `55 AA` frames.
-7. Do not rerun 0081R1, 0082, or 0083. 0082 cabin sound FAIL is recorded. The next 1 MHz activation must replace the p2 OSTree DTB after Abe approves that write.
+7. Do not rerun 0081R1, 0082, or 0083. 0084 is installed. Boot it once. Record 1 MHz clock, uncached throughput, mixer/codec during playback, and whether Abe hears the tones.
 8. Preserve original firmware and all existing diagnostics. Update these handover documents after any new finding.

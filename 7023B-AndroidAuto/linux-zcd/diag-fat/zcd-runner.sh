@@ -2,12 +2,12 @@
 # ZCD7106 diagnostic runner.
 # Loaded from the FAT boot partition by the p2 launcher.
 # Does not send UART bytes. Does not write MCU or SPI.
-# The audio step observes analog registers. It does not replay the 0082
-# cabin tones and does not raise volume. A failed step is recorded and
-# the next independent step still runs. Previous logs under /var/log
-# are left in place.
+# The audio step plays the controlled tones after factory method=1 analog
+# init. HPVOL stays 20. MCU 0x83/0x84 are not sent. A failed step is
+# recorded and the next independent step still runs. Previous logs under
+# /var/log are left in place.
 
-REV=ZCD7106-20261222-0083
+REV=ZCD7106-20261222-0084
 BOOTMNT=/mnt/zcd-boot
 COUNTDOWN=0
 STEP_LIMIT=40
@@ -148,6 +148,7 @@ audio_observe() {
 	echo "ADC_MIXER=$(devmem 0x01C23C24 32)"
 	echo "factory method=1 analog uses HPCOM floating and mixer DAC+FM bits"
 	echo "0082 Linux used HPCOM direct, mixer off, HPVOL 20, OM_DACA=0xCCE08014"
+	echo "0084 target OM_DACA=0xCC068614 HPVOL 20"
 	echo "note: mixer values are codec configuration, not cabin electrical audio"
 	_aux=$(helper_path zcd-aux)
 	if [ -n "$_aux" ]; then
@@ -179,28 +180,36 @@ fm_observe() {
 }
 
 audio_restore() {
-	echo "audio restore skipped: 0083 does not unmute or replay the 0082 tones"
+	_aux=$(helper_path zcd-aux.bin)
+	if [ -n "$_aux" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
+		ZCD_AUX_EXECUTE=1 "$_aux" plan-mute --execute || echo "audio restore mute failed"
+		tinymix -D 0 set "Headphone Playback Switch" 0 0 >/dev/null 2>&1 || true
+		tinymix -D 0 set "Headphone Playback Volume" 0 >/dev/null 2>&1 || true
+	fi
+	echo "audio restore mute requested"
 }
 
 audio_playback() {
-	echo "audio analog observe:"
+	echo "audio playback controlled:"
 	_test=$(helper_path zcd-audio-test.sh)
 	if [ -z "$_test" ]; then
 		echo "zcd-audio-test missing"
+		audio_restore
 		return 1
 	fi
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
 		ZCD_HOST_TEST=1 ZCD_LOGROOT="$LOGROOT" /bin/sh "$_test" || {
-			echo "audio observe failed"
+			echo "audio test failed"
+			audio_restore
 			return 1
 		}
-		echo "note: analog register dump is not cabin sound"
+		echo "note: ALSA success is not cabin sound"
 		return 0
 	fi
-	run_limited 20 /bin/sh "$_test"
+	run_limited 40 /bin/sh "$_test"
 	_rc=$?
-	echo "note: analog register dump is not cabin sound"
-	echo "note: 0082 cabin sound FAIL; do not replay those tones"
+	audio_restore
+	echo "note: ALSA success is not cabin sound"
 	return $_rc
 }
 
@@ -221,6 +230,13 @@ mmc_dt_observe() {
 		_mf=$(dt_u32 "$_dt/max-frequency" || true)
 		[ -n "${_bw:-}" ] && echo "mmc0 dt bus-width=$_bw"
 		[ -n "${_mf:-}" ] && echo "mmc0 dt max-frequency=$_mf"
+		if [ "${_mf:-}" = 1000000 ]; then
+			echo "boot dt selected 1 MHz"
+		elif [ "${_mf:-}" = 400000 ]; then
+			echo "boot dt selected 400 kHz"
+		elif [ -n "${_mf:-}" ]; then
+			echo "boot dt selected max-frequency=$_mf"
+		fi
 		return 0
 	done
 	echo "mmc0 dt missing"
@@ -246,6 +262,21 @@ mmc_observe() {
 		echo "mmc0 ios missing"
 	fi
 	echo "mmc0 dt max-frequency is the configured limit, not the measured clock"
+	echo "mmc clock sources:"
+	ls /sys/bus/mmc/devices 2>/dev/null || true
+	if [ -r /sys/kernel/debug/clk/clk_summary ]; then
+		grep -E 'mmc|sdc|sdmmc' /sys/kernel/debug/clk/clk_summary 2>/dev/null || true
+	else
+		echo "clk_summary missing"
+	fi
+	for _clk in /sys/kernel/debug/clk/mmc0/clk_rate \
+		/sys/kernel/debug/clk/sdc0/clk_rate \
+		/sys/kernel/debug/mmc0/ios; do
+		if [ -r "$_clk" ]; then
+			echo "mmc clock $_clk"
+			cat "$_clk"
+		fi
+	done
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
 		echo "mmc throughput host-test"
 		return 0
@@ -333,7 +364,8 @@ write_report() {
 		mmc_observe
 		mem_observe
 		audio_observe
-		echo "cabin sound: 0082 tones were not heard; 0083 does not replay them"
+		echo "cabin sound: software cannot observe the speakers"
+		echo "0084 plays controlled tones after factory analog init"
 		echo "DIAG DONE $REV"
 	} > "$REPORT"
 	echo "report $REPORT"
@@ -535,7 +567,9 @@ Starting"
 	audio_observe
 	usb_observe_step
 	bt_observe
-	start_uart
+	echo "uart capture skipped: 0084 does not repeat unchanged UART windows"
+	: > "$LOGROOT/uart2-raw.bin"
+	: > "$LOGROOT/uart0-raw.bin"
 	sync
 
 	load_tests
@@ -586,8 +620,7 @@ Starting"
 	echo "--- $(stamp): DIAG DONE $REV ---"
 	screen "DIAG DONE
 $REV
-Analog observe only
-0082 tones are not replayed
+Listen for the two tones
 Take out the SD card"
 	sync
 }

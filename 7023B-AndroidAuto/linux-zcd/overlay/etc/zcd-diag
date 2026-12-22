@@ -1,5 +1,6 @@
-ZCD7106-20261222-0083
-analog observe, FM factory plan, SD device throughput, no countdowns
+ZCD7106-20261222-0084
+factory analog playback, OSTree 1 MHz DTB, SD device throughput, no countdowns
 0081R1 remains the known-working fallback
 0082 cabin sound FAIL is preserved
-1 MHz DTB is the installed boot DTB; 400 kHz rollback remains on FAT
+0083 observe-only and unused FAT 1 MHz DTB are preserved
+1 MHz DTB must be the p2 OSTree boot DTB; 400 kHz rollback remains off-card and on FAT
