@@ -32,6 +32,9 @@ done
 cp "$ROOT/output/target/lib/ld-linux.so.3" "$STAGE/lib/"
 cp "$ROOT/output/target/lib/libc.so.6" "$STAGE/lib/"
 cp "$ROOT/output/target/lib/libm.so.6" "$STAGE/lib/"
+cp "$ROOT/output/target/lib/libresolv.so.2" "$STAGE/lib/"
+cp "$ROOT/output/target/lib/libtinyalsa.so.2.0.0" "$STAGE/lib/"
+ln -sf libtinyalsa.so.2.0.0 "$STAGE/lib/libtinyalsa.so.2"
 if [ -e "$ROOT/output/target/lib/libi2c.so.0" ]; then
 	cp "$ROOT/output/target/lib/libi2c.so.0" "$STAGE/lib/"
 fi

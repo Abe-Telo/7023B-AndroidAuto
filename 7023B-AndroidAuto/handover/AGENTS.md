@@ -89,7 +89,7 @@ As of 2026-12-22 after Abe approved 0087 deployment at 7:55 PM ET and the card w
 - Software development has resumed. Motherboard inspection is a future task. It is not a prerequisite for software work.
 - Postpone only operations that need physical access to the motherboard: pad photographs, analyzer clips, electrical-level checks on the open board, and hardware MCU extraction.
 - Coding, offline research, compilation, and host-side testing are authorized.
-- Obtain approval before deploying another SD image. Abe approved 0087 final validation and deployment at 7:55 PM ET. 0087 is installed. Abe classified 0086 as successfully establishing 12 MHz SD performance, storage integrity, FM reception, and stereo lock. Preserve 0086 as a verified hardware baseline. Cabin sound is still UNKNOWN. 0081R1 remains the known-working fallback. 0082, 0083, 0084, 0085, and 0086 dumps are preserved. Do not rerun 0086. Do not rewrite the card again until the 0087 radio return is read and a later named approval is given.
+- Obtain approval before deploying another SD image. Abe approved 0088 final validation and deployment at 10:22 PM ET. 0088 is installed. Abe classified 0086 as successfully establishing 12 MHz SD performance, storage integrity, FM reception, and stereo lock. Preserve 0086 as a verified hardware baseline. Cabin sound is still UNKNOWN. 0081R1 remains the known-working fallback. 0082 through 0087 dumps are preserved. Do not rerun 0086 or 0087. Do not rewrite the card again until the 0088 radio return is read and a later named approval is given.
 - Listen-only UART remains in force.
 - MCU update stays closed.
 - Do not write internal SPI flash or MCU firmware.

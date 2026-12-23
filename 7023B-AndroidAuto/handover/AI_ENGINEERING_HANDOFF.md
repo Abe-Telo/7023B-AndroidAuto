@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, and logs on 2026-12-22 after offline 0088 RAM-first development. The live card still holds 0087. 0086 remains the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock. 0087 booted and failed safe SD removal. 0088 is built offline and waits for deployment approval. The card was not written. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, and logs on 2026-12-22 after Abe approved 0088 deployment at 10:22 PM ET. 0088 is installed. 0086 remains the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock. 0087 booted and failed safe SD removal. The 0088 radio test has not run yet. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -28,14 +28,14 @@ Checked after the 0087 return on 2026-12-22. The card is back in the PC reader. 
 
 | Item | State |
 |---|---|
-| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0087`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `2793A9B5B67BF18C6464C6132BA312DC497CCD0C9D60A609BFFB604E31BE6114`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. FAT runner `21AC07A1F64C088FADAA7416F7ABF6602BADA42FE5F8145E6618AC85FAAFF650`. Menu `EF3D25C956C669CA992651FB27C6D851101B39B1D1E5BEE87751C5D23A2E8B4D`. Test list `FBA25DE540A0D1BA9B38471F4CC282D490A40E8656C63FB475EF7F5A912CB109`. FM test `4BAB503821FB003B5256481F6F82F589D5CB1AB0D37EEAA1438D2BE1783A54C8`. |
-| Card location | In the PC Realtek reader after the 0087 return. `D:` is mounted. |
-| Safe to remove | The card is in the PC reader. 0088 is ready for deployment review. Do not rewrite the card until Abe approves that write. |
+| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0088`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `3E289DCE36FE60CEB9255A04857DE0BB55959B7728B22B3C0A6A309244108012`. Initramfs `27CFFC7ABF1838D068CC120017804AD351422EB0646621AE43DBF594F70B58FA`. Boot script `67271EEF3C04E59BFBF2791C6F4B3C4784A493B475478F87B7EDC33F359AA954`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. |
+| Card location | Ejected from the PC reader after the 0088 install verify. |
+| Safe to remove | Yes, after the PC eject. The radio has not booted 0088 yet. |
 | Latest physical test | 0087 return reported 9:45 PM ET. Screen: `SAFE DETACH FAILED` / `POWER OFF THE RADIO` / `DO NOT REMOVE THE SD CARD`. `menu.log` is only `MENU FINISH`. No 0087 FM, audio, Bluetooth, MCU, controls, touch, camera, USB, or SD test ran. Cabin sound is still UNKNOWN. |
-| Latest diagnostic records | `extract-0087-return/ANALYSIS.md`. Return p2 `CB9BFAC9…`, return p3 `CF2A39B5…`. FAT preserved in `0087-fat-return/`. |
-| Operations running | No SPI write, no MCU operation. The 0087 return was read only. |
-| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0087 return dump. FAT hashes still match the 0087 install. |
-| MP5 backup | Present. Rechecked after the 0087 return. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
+| Latest diagnostic records | Pre-install p2 `CB9BFAC9…`, p3 `CF2A39B5…`. Live p2 `3E289DCE…`. FAT preserved in `0088-fat-pre/`. |
+| Operations running | No SPI write, no MCU operation. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0088 install. FAT `zImage` hash unchanged. |
+| MP5 backup | Present. Rechecked after the 0088 install. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
 Disk 0 is the NVMe boot drive `SDDPTQD-1T00-1124-WD`. Never write it.
@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `b9da0fb` | Tracks origin after the 0088 RAM-first publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `70958a1` | Tracks origin after the 0088 RAM-first publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |

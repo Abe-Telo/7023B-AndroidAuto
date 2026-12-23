@@ -1,88 +1,33 @@
 # 0088 RAM-first diagnostic
 
-Prepared 2026-12-22 after the 10:10 PM ET request. The live card still holds 0087. This revision is ready for deployment review. It is not installed. Do not write the card until Abe approves that write.
+Installed 2026-12-22 after Abe approved final validation and deployment at 10:22 PM ET. The radio has not yet booted 0088.
 
-## 0087 result
+## Boot
 
-0087 booted, wrote `MENU FINISH`, started RAM finish, and showed `SAFE DETACH FAILED`. The helper did not save the failing errno. Details are in `output/card-read/extract-0087-return/ANALYSIS.md`.
+The FAT boot script loads the OSTree kernel, the p2 12 MHz device tree, and `/boot/zcd-0088.cpio.gz`, then boots with `rdinit=/init`. Production OSTree files remain on p2. If the RAM files are missing, the script falls back to the OSTree boot.
 
-A child helper cannot unmount the SD root while pid 1 still runs from that root. Host experiment `sdroot-pin-experiment.txt` recorded errno 16 for that case. A RAM-started pid 1 unmounted a data disk successfully.
+Load addresses:
 
-## RAM diagnostic
+- kernel `0x80008000`, inflated end `0x808D1C64`
+- DTB `0x80C00000`, end `0x80C04D2F`
+- initramfs `0x81000000`, end `0x8140180A`
+- `fdt_high` and `initrd_high` `0x81800000`
+- CMA starts `0x82400000`
 
-0088 builds a minimal initramfs. `/init` is the static ARM program `zcd-ram-init`. The diagnostic menu, touch helper, listen-only UART helpers, and observe scripts live in that initramfs.
+These ranges do not overlap. Unpacked initramfs is 8488863 bytes. Peak estimate with the two 4 MB tmpfs mounts is 16877471 bytes, inside 27336704 available bytes.
 
-The SD card is storage:
+## Runtime
 
-- p3 is mounted at `/var/log` for diagnostic results
-- p1 may be mounted read-only for optional files
-- p2 is not the running root
+`/init` is static ARM pid 1 from the initramfs. BusyBox, the menu, touch helper, and required libraries are in that initramfs. p3 is mounted only to store results. p2 is not the running root.
 
-Production OSTree boot stays in the boot script. The RAM path runs only when `/boot/zcd-0088.flag` is present on p2. Without that flag, the existing OSTree boot remains.
+The first screen is a four-corner touch calibration, then a center tap that shows coordinates. The menu has the nine test screens, RUN ALL, a spacer row, and FINISH. FINISH requires a second confirmation tap.
 
-Boot script `output/0088/f1c-boot-0088.cmd` loads:
+After FINISH, pid 1 syncs and closes result files, unmounts SD filesystems normally, checks that no SD mount remains, and only then shows `SAFE TO REMOVE SD CARD`. After the card is removed, a two-second hold reboots to factory firmware. Touch stays available from RAM.
 
-- kernel from the OSTree `kernel_image` at `0x80008000`
-- the p2 12 MHz device tree named by `uEnv.txt` at `0x80C00000`
-- `/boot/zcd-0088.cpio.gz` at `0x81000000`
-- `bootz 0x80008000 0x81000000:${filesize} 0x80C00000`
-- `rdinit=/init`
+## Installed hashes
 
-The installed kernel image contains `Unpacking initramfs` and `rdinit=`. 0087 dmesg already showed the kernel checking `rdinit=/init`.
-
-## Memory
-
-0087 reported `Memory: 26696K/65536K available`.
-
-Built initramfs:
-
-- unpacked 8395903 bytes
-- compressed 4155642 bytes
-- compressed image fits the 6 MB load slot below `0x81800000`
-
-Unpacked size is about 8.0 MB, inside the 26 MB available after the kernel.
-
-## Touch
-
-The helper reads `EVIOCGABS` for ABS_X and ABS_Y. It maps those driver ranges onto the 800x480 panel, then onto menu rows. The touch screen prints raw and mapped coordinates.
-
-Host checks with range 0..4095:
-
-- Y 853, 11 rows → row 3
-- Y 1429, 11 rows → row 4
-- X 0 → 0
-- X 2048 → 400
-- X 4095 → 799
-
-Orientation stays the driver orientation. `swap`, `invert_x`, and `invert_y` default to 0 in `/etc/zcd-touch.cal`. 0075 did not record named corner taps, so a full glass calibration is still incomplete.
-
-FINISH requires a second confirmation tap. One tap on FINISH does not shut down.
-
-## Safe removal
-
-After the menu exits, RAM pid 1:
-
-1. syncs and closes result files
-2. unmounts `/var/log` and any FAT data mount with a normal unmount
-3. checks `/proc/mounts` for `mmcblk`, `/dev/root`, or `/dev/loop`
-4. shows `SAFE TO REMOVE SD CARD` only after that check
-5. keeps framebuffer, touch, and reboot in RAM
-6. reboots only after the card is gone and REBOOT is held for two seconds
-
-A failure shows `FAIL <operation> errno=<n>` and `DO NOT REMOVE THE SD CARD`. Lazy unmount is unused.
-
-## Menu
-
-The nine interactive screens remain. Row 10 is `RUN ALL`, which runs the independent observe and listen tests. FM tuner writes and the guided Bluetooth phone session stay on their own screens.
-
-## Host validation
-
-`PASS host_0088_ram` and `HOST_0088_RAM_OK`.
-
-- boot script contains the initramfs load and `bootz` initrd argument
-- initramfs contains `/init`, BusyBox, the menu, and the touch helper
-- `/init` is a static ARM executable
-- kernel image contains initramfs unpack support
-- RAM pid 1 workflow mounted a data disk, saved a result, unmounted, and printed `SAFE TO REMOVE SD CARD`
-
-The radio has not booted this initramfs. That physical boot waits for an approved deployment. The live card was not written.
+- p2 `3E289DCE36FE60CEB9255A04857DE0BB55959B7728B22B3C0A6A309244108012`
+- initramfs `27CFFC7ABF1838D068CC120017804AD351422EB0646621AE43DBF594F70B58FA`
+- boot script `67271EEF3C04E59BFBF2791C6F4B3C4784A493B475478F87B7EDC33F359AA954`
+- 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`
+- zImage `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`

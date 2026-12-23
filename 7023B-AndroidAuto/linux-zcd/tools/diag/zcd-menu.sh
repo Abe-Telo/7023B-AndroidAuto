@@ -365,7 +365,8 @@ show_menu() {
 8 USB
 9 SD
 10 RUN ALL
-11 FINISH"
+
+12 FINISH"
 }
 
 show_actions() {
@@ -429,7 +430,8 @@ run_choice() {
 	8|usb) run_test_screen usb "USB" ;;
 	9|sd) run_test_screen sd "SD SPEED" ;;
 	10|all|runall) run_all ;;
-	11|finish)
+	11) log "ignored spacer row" ;;
+	12|finish)
 		if confirm_finish; then
 			return 1
 		fi
@@ -516,8 +518,72 @@ DO NOT REMOVE THE SD CARD"
 	exec /ram/finish/zcd-ram-finish
 }
 
+read_raw_touch() {
+	_touch=$(helper_path zcd-touch-choice)
+	if [ -n "$_touch" ]; then
+		"$_touch" --raw 2>>"$LOG" || true
+	fi
+}
+
+calibrate_touch() {
+	log "TOUCH CALIBRATION START"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		_touch=$(helper_path zcd-touch-choice)
+		if [ -n "$_touch" ]; then
+			_cal=$("$_touch" --calibrate 200 200 3800 200 200 3800 3800 3800)
+			log "touch calibration $_cal"
+		fi
+		log "STEP OK touchcal"
+		return 0
+	fi
+	_tl=
+	_tr=
+	_bl=
+	_br=
+	for _corner in "TOP LEFT" "TOP RIGHT" "BOTTOM LEFT" "BOTTOM RIGHT"; do
+		screen "TOUCH CALIBRATION
+Tap the $_corner corner
+Then release"
+		_sample=$(read_raw_touch)
+		log "corner $_corner $_sample"
+		case "$_corner" in
+		"TOP LEFT") _tl=$_sample ;;
+		"TOP RIGHT") _tr=$_sample ;;
+		"BOTTOM LEFT") _bl=$_sample ;;
+		"BOTTOM RIGHT") _br=$_sample ;;
+		esac
+	done
+	_tlx=$(echo "$_tl" | sed -n 's/.*raw_x=\([0-9]*\).*/\1/p')
+	_tly=$(echo "$_tl" | sed -n 's/.*raw_y=\([0-9]*\).*/\1/p')
+	_trx=$(echo "$_tr" | sed -n 's/.*raw_x=\([0-9]*\).*/\1/p')
+	_try=$(echo "$_tr" | sed -n 's/.*raw_y=\([0-9]*\).*/\1/p')
+	_blx=$(echo "$_bl" | sed -n 's/.*raw_x=\([0-9]*\).*/\1/p')
+	_bly=$(echo "$_bl" | sed -n 's/.*raw_y=\([0-9]*\).*/\1/p')
+	_brx=$(echo "$_br" | sed -n 's/.*raw_x=\([0-9]*\).*/\1/p')
+	_bry=$(echo "$_br" | sed -n 's/.*raw_y=\([0-9]*\).*/\1/p')
+	_touch=$(helper_path zcd-touch-choice)
+	if [ -n "$_touch" ] && [ -n "$_tlx" ] && [ -n "$_brx" ]; then
+		_cal=$("$_touch" --calibrate "$_tlx" "$_tly" "$_trx" "$_try" "$_blx" "$_bly" "$_brx" "$_bry")
+		log "touch calibration $_cal"
+		cp /etc/zcd-touch.cal "$LOGROOT/zcd-touch.cal" 2>/dev/null || true
+	else
+		log "touch calibration incomplete"
+	fi
+	screen "TOUCH CALIBRATION
+Tap the CENTER
+Coordinates will show"
+	_coords=$("$_touch" --coords --rows 12 2>>"$LOG" || true)
+	log "center $_coords"
+	screen "TOUCH CALIBRATION
+$_coords
+$_cal
+Menu starts next"
+	save_result touchcal OBSERVE "four-corner calibration and center check"
+	log "STEP OK touchcal"
+}
+
 read_touch_choice() {
-	_rows=${1:-11}
+	_rows=${1:-12}
 	_touch=$(helper_path zcd-touch-choice)
 	if [ -n "$_touch" ]; then
 		"$_touch" --rows "$_rows" 2>>"$LOG" || true
@@ -525,17 +591,19 @@ read_touch_choice() {
 }
 
 if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	calibrate_touch
 	show_menu
-	for _choice in ${ZCD_MENU_SCRIPT:-1 2 3 4 5 6 7 8 9 10 11}; do
+	for _choice in ${ZCD_MENU_SCRIPT:-1 2 3 4 5 6 7 8 9 10 12}; do
 		run_choice "$_choice" || break
 	done
 	finish_menu
 	exit 0
 fi
 
+calibrate_touch
 while true; do
 	show_menu
-	_choice=$(read_touch_choice 11)
+	_choice=$(read_touch_choice 12)
 	if [ -z "$_choice" ]; then
 		continue
 	fi

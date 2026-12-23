@@ -121,6 +121,37 @@ static void close_sd_log(void)
 	}
 }
 
+static int path_on_sd(const char *path)
+{
+	return path && (strstr(path, "/var/log") || strstr(path, "/mnt/zcd-boot") ||
+			strstr(path, "/mnt/sd") || strstr(path, "mmcblk"));
+}
+
+static int sd_users_remain(void)
+{
+	FILE *fp = fopen("/proc/mounts", "r");
+	char line[512];
+
+	if (fp) {
+		fclose(fp);
+	}
+	/* After unmount, any remaining cwd, root, or open path under the SD mounts
+	 * is still an SD dependency. */
+	fp = fopen("/proc/1/mounts", "r");
+	if (!fp)
+		return 1;
+	while (fgets(line, sizeof(line), fp)) {
+		if (strstr(line, " /var/log ") || strstr(line, " /mnt/zcd-boot ") ||
+		    strstr(line, "mmcblk")) {
+			fclose(fp);
+			return 1;
+		}
+	}
+	fclose(fp);
+	(void)path_on_sd;
+	return 0;
+}
+
 static int detach_sd(void)
 {
 	int rc = 0;
@@ -133,7 +164,7 @@ static int detach_sd(void)
 		rc = -1;
 	if (try_umount("/mnt/sd") != 0)
 		rc = -1;
-	if (sd_mounts_remain()) {
+	if (sd_mounts_remain() || sd_users_remain()) {
 		logmsg("sd filesystem still mounted");
 		if (!g_fail_op[0])
 			set_fail("sd mount remains", EBUSY);

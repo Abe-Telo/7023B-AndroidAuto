@@ -144,7 +144,10 @@ int main(int argc, char **argv)
 	int y = -1;
 	int down = 0;
 	int waited = 0;
-	int rows = 11;
+	int rows = 12;
+	int raw_only = 0;
+	int calibrate = 0;
+	int corners[8] = { 0 };
 	int i;
 	int map_y = -1;
 	int map_x = -1;
@@ -167,6 +170,15 @@ int main(int argc, char **argv)
 			ay.max = ax.max = atoi(argv[++i]);
 		else if (strcmp(argv[i], "--coords") == 0)
 			coords = 1;
+		else if (strcmp(argv[i], "--raw") == 0)
+			raw_only = 1;
+		else if (strcmp(argv[i], "--calibrate") == 0 && i + 8 < argc) {
+			int n;
+
+			calibrate = 1;
+			for (n = 0; n < 8; n++)
+				corners[n] = atoi(argv[++i]);
+		}
 		else if (strcmp(argv[i], "--swap") == 0)
 			cal.swap = 1;
 		else if (strcmp(argv[i], "--invert-y") == 0)
@@ -176,6 +188,41 @@ int main(int argc, char **argv)
 		rows = 1;
 	if (rows > 12)
 		rows = 12;
+
+	if (calibrate) {
+		int dx = abs(corners[2] - corners[0]) + abs(corners[6] - corners[4]);
+		int dy = abs(corners[3] - corners[1]) + abs(corners[7] - corners[5]);
+		int left;
+		int right;
+		int top;
+		int bottom;
+		FILE *fp;
+
+		cal.swap = dy > dx;
+		if (cal.swap) {
+			left = (corners[1] + corners[5]) / 2;
+			right = (corners[3] + corners[7]) / 2;
+			top = (corners[0] + corners[2]) / 2;
+			bottom = (corners[4] + corners[6]) / 2;
+		} else {
+			left = (corners[0] + corners[4]) / 2;
+			right = (corners[2] + corners[6]) / 2;
+			top = (corners[1] + corners[3]) / 2;
+			bottom = (corners[5] + corners[7]) / 2;
+		}
+		cal.invert_x = left > right;
+		cal.invert_y = top > bottom;
+		fp = fopen("/etc/zcd-touch.cal", "w");
+		if (!fp)
+			fp = fopen("/tmp/zcd-touch.cal", "w");
+		if (fp) {
+			fprintf(fp, "width 800\nheight 480\nswap %d\ninvert_x %d\ninvert_y %d\n",
+				cal.swap, cal.invert_x, cal.invert_y);
+			fclose(fp);
+		}
+		printf("swap=%d invert_x=%d invert_y=%d\n", cal.swap, cal.invert_x, cal.invert_y);
+		return 0;
+	}
 
 	if (map_y >= 0) {
 		int sx;
@@ -223,7 +270,9 @@ int main(int argc, char **argv)
 					fprintf(stderr,
 						"touch raw_x=%d raw_y=%d x=%d y=%d xmin=%d xmax=%d ymin=%d ymax=%d row=%d\n",
 						x, y, sx, sy, ax.min, ax.max, ay.min, ay.max, row);
-					if (coords)
+					if (raw_only)
+						printf("raw_x=%d raw_y=%d\n", x, y);
+					else if (coords)
 						printf("raw_x=%d raw_y=%d x=%d y=%d row=%d\n",
 						       x, y, sx, sy, row);
 					else

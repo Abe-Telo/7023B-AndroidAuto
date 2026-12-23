@@ -7,8 +7,10 @@ OUT=$ROOT/output/0088
 "$ROOT/tools/host-0088.sh"
 
 # Mapping uses the driver range, then the 480-line panel.
-test "$("$ROOT/tools/diag/zcd-touch-choice" --map-y 853 --min 0 --max 4095 --rows 11)" = "3"
-test "$("$ROOT/tools/diag/zcd-touch-choice" --map-y 1429 --min 0 --max 4095 --rows 11)" = "4"
+test "$("$ROOT/tools/diag/zcd-touch-choice" --map-y 853 --min 0 --max 4095 --rows 12)" = "3"
+test "$("$ROOT/tools/diag/zcd-touch-choice" --map-y 1429 --min 0 --max 4095 --rows 12)" = "5"
+test "$("$ROOT/tools/diag/zcd-touch-choice" --calibrate 200 200 3800 200 200 3800 3800 3800)" = "swap=0 invert_x=0 invert_y=0"
+test "$("$ROOT/tools/diag/zcd-touch-choice" --calibrate 200 3800 3800 3800 200 200 3800 200)" = "swap=0 invert_x=0 invert_y=1"
 test "$("$ROOT/tools/diag/zcd-touch-choice" --map-x 0 --min 0 --max 4095)" = "0"
 test "$("$ROOT/tools/diag/zcd-touch-choice" --map-x 4095 --min 0 --max 4095)" = "799"
 test "$("$ROOT/tools/diag/zcd-touch-choice" --map-x 2048 --min 0 --max 4095)" = "400"
@@ -23,18 +25,23 @@ cp "$ROOT/output/decode-0087-dtb-uart.dts" "$WORK/boot/uart.dts"
 cp "$ROOT/output/card-read/extract-0086-return/p3/messages" "$WORK/boot/uart-dmesg.txt"
 chmod 755 "$WORK/boot/"*
 ZCD_HOST_TEST=1 ZCD_FINISH_CONFIRM=1 ZCD_BOOTMNT="$WORK/boot" ZCD_LOGROOT="$WORK/log" \
-	ZCD_MENU_ACTIONS='start back' ZCD_MENU_SCRIPT='10 11' \
+	ZCD_MENU_ACTIONS='start back' ZCD_MENU_SCRIPT='10 12' \
 	/bin/sh "$ROOT/tools/diag/zcd-menu.sh"
+grep -q 'STEP OK touchcal' "$WORK/log/menu.log"
 grep -q 'STEP OK runall' "$WORK/log/menu.log"
 grep -q 'FINISH confirmed' "$WORK/log/menu.log"
 grep -q 'raw_x=2048' "$WORK/log/menu.log"
+if grep -q 'FINISH confirmed' "$WORK/log/menu.log" && ! grep -q 'RUN ALL independent tests' "$WORK/log/menu.log"; then
+	echo "FAIL RUN ALL did not run"
+	exit 1
+fi
 
 CANCEL=${TMPDIR:-/tmp}/zcd-menu-host-0088-cancel
 rm -rf "$CANCEL"
 mkdir -p "$CANCEL/boot" "$CANCEL/log"
 cp "$WORK/boot/"* "$CANCEL/boot/"
 ZCD_HOST_TEST=1 ZCD_FINISH_CONFIRM=0 ZCD_BOOTMNT="$CANCEL/boot" ZCD_LOGROOT="$CANCEL/log" \
-	ZCD_MENU_SCRIPT='11' \
+	ZCD_MENU_SCRIPT='12' \
 	/bin/sh "$ROOT/tools/diag/zcd-menu.sh"
 grep -q 'FINISH cancelled' "$CANCEL/log/menu.log"
 if grep -q 'FINISH confirmed' "$CANCEL/log/menu.log"; then
@@ -59,6 +66,8 @@ grep -qx 'usr/bin/zcd-menu.sh' "$OUT/initramfs.list"
 grep -qx 'usr/diag/zcd-touch-choice' "$OUT/initramfs.list"
 grep -qx 'usr/diag/zcd-uart-listen' "$OUT/initramfs.list"
 grep -qx 'lib/libc.so.6' "$OUT/initramfs.list"
+grep -qx 'lib/libresolv.so.2' "$OUT/initramfs.list"
+grep -qx 'lib/libtinyalsa.so.2' "$OUT/initramfs.list"
 file "$OUT/initramfs/init" | grep -q 'statically linked'
 file "$OUT/initramfs/init" | grep -q 'ARM'
 

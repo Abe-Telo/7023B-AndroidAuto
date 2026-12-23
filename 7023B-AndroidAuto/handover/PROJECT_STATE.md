@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-22 after offline 0088 RAM-first development. The live card still holds 0087. 0086 remains the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock. 0087 booted, finished the menu immediately, and failed safe SD removal. 0088 is built offline and waits for deployment approval. The card was not written.
+Current subsystem state, verified 2026-12-22 after Abe approved 0088 deployment at 10:22 PM ET. 0088 is installed. 0086 remains the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock. 0087 booted, finished the menu immediately, and failed safe SD removal. The 0088 radio test has not run yet.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -10,15 +10,15 @@ A register write or a successful function return is not enough to mark a cabin o
 
 | Item | State |
 |---|---|
-| Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261222-0087`. Installed p2 `2793A9B5B67BF18C6464C6132BA312DC497CCD0C9D60A609BFFB604E31BE6114`. FAT runner `21AC07A1F64C088FADAA7416F7ABF6602BADA42FE5F8145E6618AC85FAAFF650`. Menu `EF3D25C956C669CA992651FB27C6D851101B39B1D1E5BEE87751C5D23A2E8B4D`. Test list `FBA25DE540A0D1BA9B38471F4CC282D490A40E8656C63FB475EF7F5A912CB109`. FM test `4BAB503821FB003B5256481F6F82F589D5CB1AB0D37EEAA1438D2BE1783A54C8`. FM helper `708B8759DBF61347CD78DD824B8590DAE22519851A6E7063678F8DC59DFA487A`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | In the PC Realtek reader after the 0087 return. `D:` is mounted. |
-| Card safe to remove | The card is in the PC reader. This return read did not write it. Do not rewrite it until 0088 is ready for approval. |
+| Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261222-0088`. Installed p2 `3E289DCE36FE60CEB9255A04857DE0BB55959B7728B22B3C0A6A309244108012`. Initramfs `27CFFC7ABF1838D068CC120017804AD351422EB0646621AE43DBF594F70B58FA`. FAT boot script `67271EEF3C04E59BFBF2791C6F4B3C4784A493B475478F87B7EDC33F359AA954`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
+| Card location | Ejected from the PC Realtek reader after the 0088 install verify. |
+| Card safe to remove | Yes, after the PC eject. The radio has not booted 0088 yet. |
 | Latest completed physical test | 0087 diagnostic boot, reported 9:45 PM ET. The radio showed `SAFE DETACH FAILED`, `POWER OFF THE RADIO`, and `DO NOT REMOVE THE SD CARD`. `menu.log` is only `MENU FINISH`. No 0087 hardware test ran. Cabin sound is still UNKNOWN. 0086 remains the verified baseline. |
-| Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0087-return/`. Return dumps `p2-0087-return.ext4` hash `CB9BFAC9BB4EF546CC50D6FB1CED77204E98D2127458F9FBC9ECFC10F09487C0` and `p3-0087-return.ext4` hash `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. FAT preserved in `0087-fat-return/`. 0086 and earlier dumps remain. |
+| Latest diagnostic records | Pre-install dumps `p2-0088-pre.ext4` `CB9BFAC9BB4EF546CC50D6FB1CED77204E98D2127458F9FBC9ECFC10F09487C0` and `p3-0088-pre.ext4` `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. Live p2 `p2-0088-live.ext4` `3E289DCE36FE60CEB9255A04857DE0BB55959B7728B22B3C0A6A309244108012`. Live p3 still `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. FAT preserved in `0088-fat-pre/`. 0087 and earlier dumps remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0087 return dump. FAT `zImage` hash unchanged. |
-| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0087 return. |
-| Prepared next revision | 0088 RAM-first initramfs is built. `/init` is static ARM pid 1. Unpacked size 8395903 bytes. Compressed initramfs `d9033d576ad52c34e5a5b03827c8dd21ae9d0daef14e9738c92d27e4675f62c8`. Boot script `3b753d42853ea3792e7d4c39279775eea0368a43d74f7eb2b0286d1b7401b822`. Host validation `HOST_0088_RAM_OK`. Wait for deployment approval. Do not rewrite the card. Do not request another car visit until that approval. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0088 install. FAT `zImage` hash unchanged. |
+| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0088 install. |
+| Prepared next revision | 0088 is installed. Wait for the one 0088 physical test. Do not rewrite the card again for this revision. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -84,7 +84,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`
 - Build: 0072, 0074, 0075, 0087
 - Blocker: 0087 menu mapping used the panel height instead of the 12-bit ABS range. Calibration of the glass corners is still incomplete.
-- Next: 0088 reads both driver axis ranges and maps them onto 800x480. Glass-corner calibration is still incomplete. Do not rerun 0087. Wait for 0088 deployment approval.
+- Next: 0088 starts with a four-corner calibration and a center coordinate check. Do not rerun 0087.
 
 ### Physical buttons
 
