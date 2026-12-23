@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-23 after 0089 was prepared offline. 0088 started Linux and panicked before `/init`. 0089 keeps the RAM-first diagnostic and stops the panic reboot loop. The card still holds 0088. 0086 remains the verified hardware baseline.
+Current subsystem state, verified 2026-12-23 after 0089 was installed and ejected. 0088 started Linux and panicked before `/init`. 0089 keeps the RAM-first diagnostic and stops the panic reboot loop. The card now holds 0089. 0086 remains the verified hardware baseline.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -10,15 +10,15 @@ A register write or a successful function return is not enough to mark a cabin o
 
 | Item | State |
 |---|---|
-| Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261222-0088`. Installed p2 `3E289DCE36FE60CEB9255A04857DE0BB55959B7728B22B3C0A6A309244108012`. Initramfs `27CFFC7ABF1838D068CC120017804AD351422EB0646621AE43DBF594F70B58FA`. FAT boot script `67271EEF3C04E59BFBF2791C6F4B3C4784A493B475478F87B7EDC33F359AA954`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | In the PC Realtek reader after the 0088 return. `D:` is mounted. |
-| Card safe to remove | The card is in the PC reader. This return read did not write it. |
+| Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261223-0089`. Installed p2 `5B0C9F5AD59DBF72B7774C7079945ACC1898B913569EA9602B2D8EDBC1172213`. Initramfs `18947A07EFA093D402559A5B8B9534541100A38C310A82CF1C91865D03A3C830`. FAT boot script `00FFED5DADD71D8304451EF1EB5DD80E78E5C0EF3AA9B3EA8C9049FDE4F94A7E`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
+| Card location | Ejected from the PC reader after the 0089 install verify. `D:` is gone. |
+| Card safe to remove | Yes. The PC eject finished. The radio has not booted 0089 yet. |
 | Latest completed physical test | 0088 panic photo, 2026-12-23. Linux 6.18.42 started from the SD card and panicked on `unknown-block(0,0)`, then rebooted after 30 seconds. That matches the 0088 command line, which has no `root=`. 0088 `/init` did not start. Factory boot with the card removed is still UNKNOWN. |
-| Latest diagnostic records | Pre-install dumps `p2-0088-pre.ext4` `CB9BFAC9BB4EF546CC50D6FB1CED77204E98D2127458F9FBC9ECFC10F09487C0` and `p3-0088-pre.ext4` `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. Live p2 `p2-0088-live.ext4` `3E289DCE36FE60CEB9255A04857DE0BB55959B7728B22B3C0A6A309244108012`. Live p3 still `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. FAT preserved in `0088-fat-pre/`. 0087 and earlier dumps remain. |
+| Latest diagnostic records | Pre-install live p2 `3E289DCE36FE60CEB9255A04857DE0BB55959B7728B22B3C0A6A309244108012` and live p3 `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. Live 0089 p2 `p2-0089-live.ext4` `5B0C9F5AD59DBF72B7774C7079945ACC1898B913569EA9602B2D8EDBC1172213`. Live p3 still `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. FAT preserved in `0089-fat-pre/` and `0089-fat-install/`. 0086, 0087, and 0088 dumps remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0088 install. FAT `zImage` hash unchanged. |
-| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0088 install. |
-| Prepared next revision | 0089 is built and host-validated. It is not installed. Initramfs `18947A07EFA093D402559A5B8B9534541100A38C310A82CF1C91865D03A3C830`. Boot script `00FFED5DADD71D8304451EF1EB5DD80E78E5C0EF3AA9B3EA8C9049FDE4F94A7E`. Wait for approval before writing the card. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0089 install. FAT `zImage` hash unchanged. |
+| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0089 install. |
+| Prepared next revision | 0089 is installed. The radio boot has not run. Initramfs `18947A07EFA093D402559A5B8B9534541100A38C310A82CF1C91865D03A3C830`. Boot script `00FFED5DADD71D8304451EF1EB5DD80E78E5C0EF3AA9B3EA8C9049FDE4F94A7E`. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -84,7 +84,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`
 - Build: 0072, 0074, 0075, 0087
 - Blocker: 0087 menu mapping used the panel height instead of the 12-bit ABS range. Calibration of the glass corners is still incomplete.
-- Next: 0088 starts with a four-corner calibration and a center coordinate check. Do not rerun 0087.
+- Next: 0089 keeps the four-corner calibration and the touchscreen factory reboot. Do not rerun 0087 or 0088.
 
 ### Physical buttons
 

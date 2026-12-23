@@ -1,6 +1,6 @@
 # 0089 RAM-first boot repair
 
-Prepared 2026-12-23. The card was not written. 0086 remains the verified recovery baseline.
+Installed 2026-12-23 after Abe approved the write at 2:41 PM ET. 0086 remains the verified recovery baseline.
 
 ## 0088 finding
 
@@ -33,4 +33,12 @@ Embedding the initramfs in a new kernel is not required for this repair. The ver
 
 ## Host result
 
-`PASS host_0089_ram`. Initramfs SHA-256 `18947A07EFA093D402559A5B8B9534541100A38C310A82CF1C91865D03A3C830`. Boot script SHA-256 `00FFED5DADD71D8304451EF1EB5DD80E78E5C0EF3AA9B3EA8C9049FDE4F94A7E`. The live card boot script is still the 0088 hash. Do not install 0089 until Abe approves that write.
+`PASS host_0089_ram`. Initramfs SHA-256 `18947A07EFA093D402559A5B8B9534541100A38C310A82CF1C91865D03A3C830`. Boot script SHA-256 `00FFED5DADD71D8304451EF1EB5DD80E78E5C0EF3AA9B3EA8C9049FDE4F94A7E`.
+
+## Memory map
+
+`MEMORY_0089_OK`. The in-place initramfs is `0x81000000-0x81401861`. The kernel decompressor relocation ends at `0x80d162d0`. The relocated 12 MHz DTB is `0x817fa000-0x817fed2f`, under `fdt_high=0x81800000`. CMA starts at `0x82400000`. Those regions do not overlap. The DTB load address `0x80C00000` sits inside the decompressor window only until U-Boot relocates the DTB.
+
+## Install
+
+Abe approved the write at 2:41 PM ET. Installed p2 `5B0C9F5AD59DBF72B7774C7079945ACC1898B913569EA9602B2D8EDBC1172213`. Live dump matched. The installed boot script contains the 0089 stage lines, `initrd_high=ffffffff`, `panic=0`, and `rdinit=/init`. That boot line has no `root=` and no `quiet`. p3 stayed `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. Recovery DTBs, `zImage`, and the SPI backup hash are unchanged. The card was ejected. The radio has not booted 0089 yet.

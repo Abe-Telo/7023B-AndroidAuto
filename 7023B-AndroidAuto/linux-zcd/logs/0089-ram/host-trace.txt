@@ -1,0 +1,265 @@
++ set -eu
++++ dirname /src/tools/host-0089-ram.sh
+++ CDPATH=
+++ cd -- /src/tools/..
+++ pwd
++ ROOT=/src
++ OUT=/src/output/0089
++ /src/tools/host-0088.sh
+make: Entering directory '/src/tools/ram'
+./zcd-ram-finish --host-test
+pivot_root planned; switch_root is not used
+SAFE TO REMOVE SD CARD
+card-removal detection uses mmcblk0
+touchscreen remains available after verified detach
+lazy unmount is not used
+diagnostic results flushed to RAM
+REBOOT TO FACTORY RADIO hold 2 s
+factory reboot uses the kernel restart syscall
+./zcd-ram-finish --host-test --simulate-fail | grep -q 'DO NOT REMOVE THE SD CARD'
+./zcd-ram-finish --host-test --simulate-fail | grep -q 'FAIL umount /oldroot errno=16'
+./zcd-ram-init --host-test | grep -q 'ram init is pid 1 from RAM'
+make: Leaving directory '/src/tools/ram'
+make: Entering directory '/src/tools/mcu'
+rm -f zcd-mcu-parse test_zcd_mcu_frame zcd-mcu-parse.arm zcd-uart-listen zcd-uart-listen.arm
+cc -std=c99 -Wall -Wextra -Werror -O2 -o zcd-mcu-parse zcd-mcu-parse.c zcd_mcu_frame.c
+cc -std=c99 -Wall -Wextra -Werror -O2 -o test_zcd_mcu_frame test_zcd_mcu_frame.c zcd_mcu_frame.c
+cc -std=c99 -Wall -Wextra -Werror -O2 -o zcd-uart-listen zcd-uart-listen.c zcd_mcu_frame.c
+make: Leaving directory '/src/tools/mcu'
+make: Entering directory '/src/tools/diag'
+make: Nothing to be done for 'all'.
+make: Leaving directory '/src/tools/diag'
+refusing transmit: listen-only helper
+TOUCH CALIBRATION START
+touch calibration swap=0 invert_x=0 invert_y=0
+STEP OK touchcal
+MENU FM START
+zcd-fm-identify missing
+FM station selection other than 106.7 is UNVERIFIED
+FM execute remains the approved 0086 106.7 path
+host-test FM menu skips live tuner writes
+RESULT fm FUNCTIONAL
+STEP OK fm
+MENU FM START
+zcd-fm-identify missing
+FM station selection other than 106.7 is UNVERIFIED
+FM execute remains the approved 0086 106.7 path
+host-test FM menu skips live tuner writes
+RESULT fm FUNCTIONAL
+STEP OK fm
+BACK fm
+MENU AUDIO START
+tinymix host-test
+cabin sound: software cannot observe the speakers
+volume write is UNVERIFIED and was not sent
+RESULT audio OBSERVE
+STEP OK audio
+MENU AUDIO START
+tinymix host-test
+cabin sound: software cannot observe the speakers
+volume write is UNVERIFIED and was not sent
+RESULT audio OBSERVE
+STEP OK audio
+BACK audio
+MENU BLUETOOTH START
+no bluetooth class
+BT WINDOW search
+bt window host-test search
+BT WINDOW connect
+bt window host-test connect
+BT WINDOW play
+bt window host-test play
+BT WINDOW pause
+bt window host-test pause
+BT WINDOW disconnect
+bt window host-test disconnect
+Bluetooth discovery transmit is UNSUPPORTED
+no Bluetooth UART bytes transmitted
+RESULT bluetooth LISTEN
+STEP OK bt
+MENU BLUETOOTH START
+no bluetooth class
+BT WINDOW search
+bt window host-test search
+BT WINDOW connect
+bt window host-test connect
+BT WINDOW play
+bt window host-test play
+BT WINDOW pause
+bt window host-test pause
+BT WINDOW disconnect
+bt window host-test disconnect
+Bluetooth discovery transmit is UNSUPPORTED
+no Bluetooth UART bytes transmitted
+RESULT bluetooth LISTEN
+STEP OK bt
+BACK bt
+MENU MCU UART START
+no MCU UART bytes transmitted
+RESULT mcu LISTEN
+STEP OK mcu
+MENU MCU UART START
+no MCU UART bytes transmitted
+RESULT mcu LISTEN
+STEP OK mcu
+BACK mcu
+MENU CONTROLS START
+gpio host-test
+RESULT controls OBSERVE
+STEP OK controls
+MENU CONTROLS START
+gpio host-test
+RESULT controls OBSERVE
+STEP OK controls
+BACK controls
+MENU TOUCH START
+touch host-test raw_x=2048 raw_y=1024 x=400 y=120
+RESULT touch OBSERVE
+STEP OK touch
+MENU TOUCH START
+touch host-test raw_x=2048 raw_y=1024 x=400 y=120
+RESULT touch OBSERVE
+STEP OK touch
+BACK touch
+MENU CAMERA START
+no video4linux class
+reverse camera capture is UNVERIFIED
+RESULT camera OBSERVE
+STEP OK camera
+MENU CAMERA START
+no video4linux class
+reverse camera capture is UNVERIFIED
+RESULT camera OBSERVE
+STEP OK camera
+BACK camera
+MENU USB START
+RESULT usb OBSERVE
+STEP OK usb
+MENU USB START
+RESULT usb OBSERVE
+STEP OK usb
+BACK usb
+MENU SD START
+mmc host-test
+mmc integrity repeated reads match
+RESULT sd OBSERVE
+STEP OK sd
+MENU SD START
+mmc host-test
+mmc integrity repeated reads match
+RESULT sd OBSERVE
+STEP OK sd
+BACK sd
+RUN ALL independent tests
+MENU AUDIO START
+tinymix host-test
+cabin sound: software cannot observe the speakers
+volume write is UNVERIFIED and was not sent
+RESULT audio OBSERVE
+STEP OK audio
+MENU MCU UART START
+no MCU UART bytes transmitted
+RESULT mcu LISTEN
+STEP OK mcu
+MENU CONTROLS START
+gpio host-test
+RESULT controls OBSERVE
+STEP OK controls
+MENU TOUCH START
+touch host-test raw_x=2048 raw_y=1024 x=400 y=120
+RESULT touch OBSERVE
+STEP OK touch
+MENU CAMERA START
+no video4linux class
+reverse camera capture is UNVERIFIED
+RESULT camera OBSERVE
+STEP OK camera
+MENU USB START
+RESULT usb OBSERVE
+STEP OK usb
+MENU SD START
+mmc host-test
+mmc integrity repeated reads match
+RESULT sd OBSERVE
+STEP OK sd
+RUN ALL skipped FM tuner writes
+RUN ALL skipped guided Bluetooth phone session
+RESULT runall OBSERVE
+STEP OK runall
+FINISH requested; confirmation required
+FINISH confirmed
+MENU FINISH
+SAFE TO REMOVE only after RAM detach
+PASS host_0088
+++ /src/tools/diag/zcd-touch-choice --map-y 853 --min 0 --max 4095 --rows 12
++ test 3 = 3
+++ /src/tools/diag/zcd-touch-choice --map-y 1429 --min 0 --max 4095 --rows 12
++ test 5 = 5
+++ /src/tools/diag/zcd-touch-choice --calibrate 200 200 3800 200 200 3800 3800 3800
++ test 'swap=0 invert_x=0 invert_y=0' = 'swap=0 invert_x=0 invert_y=0'
+++ /src/tools/diag/zcd-touch-choice --map-x 2048 --min 0 --max 4095
++ test 400 = 400
++ WORK=/tmp/zcd-menu-host-0089-ram
++ rm -rf /tmp/zcd-menu-host-0089-ram
++ mkdir -p /tmp/zcd-menu-host-0089-ram/boot /tmp/zcd-menu-host-0089-ram/log
++ cp /src/tools/mcu/zcd-uart-listen /tmp/zcd-menu-host-0089-ram/boot/zcd-uart-listen
++ cp /src/tools/diag/zcd-uart-map /tmp/zcd-menu-host-0089-ram/boot/zcd-uart-map
++ cp /src/tools/diag/zcd-touch-choice /tmp/zcd-menu-host-0089-ram/boot/zcd-touch-choice
++ cp /src/output/decode-0087-dtb-uart.dts /tmp/zcd-menu-host-0089-ram/boot/uart.dts
++ cp /src/output/card-read/extract-0086-return/p3/messages /tmp/zcd-menu-host-0089-ram/boot/uart-dmesg.txt
++ chmod 755 /tmp/zcd-menu-host-0089-ram/boot/uart-dmesg.txt /tmp/zcd-menu-host-0089-ram/boot/uart.dts /tmp/zcd-menu-host-0089-ram/boot/zcd-touch-choice /tmp/zcd-menu-host-0089-ram/boot/zcd-uart-listen /tmp/zcd-menu-host-0089-ram/boot/zcd-uart-map
++ ZCD_HOST_TEST=1
++ ZCD_FINISH_CONFIRM=1
++ ZCD_BOOTMNT=/tmp/zcd-menu-host-0089-ram/boot
++ ZCD_LOGROOT=/tmp/zcd-menu-host-0089-ram/log
++ ZCD_MENU_ACTIONS='start back'
++ ZCD_MENU_SCRIPT='10 12'
++ /bin/sh /src/tools/diag/zcd-menu.sh
+TOUCH CALIBRATION START
+touch calibration swap=0 invert_x=0 invert_y=0
+STEP OK touchcal
+RUN ALL independent tests
+MENU AUDIO START
+tinymix host-test
+cabin sound: software cannot observe the speakers
+volume write is UNVERIFIED and was not sent
+RESULT audio OBSERVE
+STEP OK audio
+MENU MCU UART START
+listen-only host-test
+no MCU UART bytes transmitted
+RESULT mcu LISTEN
+STEP OK mcu
+MENU CONTROLS START
+gpio host-test
+RESULT controls OBSERVE
+STEP OK controls
+MENU TOUCH START
+touch host-test raw_x=2048 raw_y=1024 x=400 y=120
+RESULT touch OBSERVE
+STEP OK touch
+MENU CAMERA START
+no video4linux class
+reverse camera capture is UNVERIFIED
+RESULT camera OBSERVE
+STEP OK camera
+MENU USB START
+RESULT usb OBSERVE
+STEP OK usb
+MENU SD START
+mmc host-test
+mmc integrity repeated reads match
+RESULT sd OBSERVE
+STEP OK sd
+RUN ALL skipped FM tuner writes
+RUN ALL skipped guided Bluetooth phone session
+RESULT runall OBSERVE
+STEP OK runall
+FINISH requested; confirmation required
+FINISH confirmed
+MENU FINISH
+SAFE TO REMOVE only after RAM detach
++ grep -q 'STEP OK touchcal' /tmp/zcd-menu-host-0089-ram/log/menu.log
++ grep -q 'STEP OK runall' /tmp/zcd-menu-host-0089-ram/log/menu.log
++ grep -q 'FINISH confirmed' /tmp/zcd-menu-host-0089-ram/log/menu.log
++ grep -q 'RESULT bluetooth LISTEN' /tmp/zcd-menu-host-0089-ram/log/menu.log
