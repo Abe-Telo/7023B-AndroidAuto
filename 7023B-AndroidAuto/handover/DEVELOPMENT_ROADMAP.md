@@ -59,7 +59,7 @@ Do not write the card without approval. Do not repeat 0074, 0082, or 0084. Do no
 
 Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Host `0x94` is sent when receive source becomes 3. Other Bluetooth command meanings stay UNKNOWN. Do not transmit them.
 
-Next: Do not rerun 0086. FM reception was established. Cabin sound is UNKNOWN until Abe reports what he heard. MCU `0x83`/`0x84` stay unsent. Production source uses the verified 4 MHz limit. 12 MHz diagnostic throughput passed. Do not rewrite the card until Abe reports the cabin result.
+Next: Do not rerun 0086. FM reception was established. Cabin sound is UNKNOWN until Abe reports what he heard. Factory source bytes `0x41`, `0x42`, `0x49`, and `0x50` are recovered. MCU `0x83`/`0x84` stay unsent. Production source uses the verified 4 MHz limit. 12 MHz diagnostic throughput passed. Do not rewrite the card until the combined 0087 revision is ready.
 
 ### 5. Physical controls
 

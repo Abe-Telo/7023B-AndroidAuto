@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `97da751` | Tracks origin after the offline 0087 listen-only menu and RAM finish publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `6a08674` | Tracks origin after the offline 0087 listen-only menu and RAM finish publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |
@@ -101,6 +101,7 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 - Factory playback default is codec interface 1. Ioctl `0x29` is `CHANGE_IF`. Ioctl `0x5C` is `GET_INTERFACE`.
 - PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on. IIS mux 3 on those pins conflicts with the LCD. IIS pin request runs only if CHANGE_IF selects IIS.
 - `debugenable=0`. Debug TX is PF4 mux 3, which is also the volume knob. A live MCU debug console is not shown.
+- Factory source setter `desktop.mod` `0x8330` accepts `0x41`, `0x42`, `0x43`, `0x49`, and `0x50`. FM uses `0x42`. AUX uses `0x41`. Bluetooth region uses `0x50`. Music default is `0x49`.
 - Factory `AuxDevice.drv` opens `b:\BUS\TWI0`. The live write helper uses 7-bit slave `0x44`. A bit-bang helper writes address byte `0x88` and has no callers. Command bytes match PT2313/TDA7313: volume clamp `0x27`, bass OR `0x60`, treble OR `0x70`, speakers OR `0x80`/`0xA0`/`0xC0`/`0xE0`, audio switch OR `0x40` or `0x44`. `desktop.mod` opens `b:\USER\AUX`. Chip mark unread. No `PT2313`, `TM2313`, or `TDA7313` string is in the extracted firmware.
 - `app_config` `audio_id=0`, comment `0 NO 1;YES`. That flag does not erase `AuxDevice.drv` or the live `0x44` ACK.
 - Factory `fm.drv` uses TWI0 slave `0x10` with random 8-bit register access. That matches QN8035-style registers and does not match RDA5807 sequential writes from `0x02` / reads from `0x0A`. No `RDA5807` or `QN8035` string is in the extracted firmware.

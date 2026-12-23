@@ -111,7 +111,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `extract-0086-return/r86/fm-commands.log`, `extract-0086-return/r86/board-probe.log`, `extract-0084-return/r84/audio-commands.log`
 - Build: 0086
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. Linux never initializes that processor. An uninitialized PT2313/TDA7313-class processor can leave cabin speakers muted or attenuated even if the codec path is on. 0074 powered the codec and the cabin stayed silent. 0081 and 0081R1 left the headphone path off, so those runs do not retest the cabin.
-- Next: Do not rerun 0086. Do not replay 0084. MCU `0x83`/`0x84` remain unsent. Amplifier standby and mute remain unconfirmed. Wait for Abe to report whether either 0086 LISTEN window was audible. Do not raise volume.
+- Next: Do not rerun 0086. Do not replay 0084. MCU `0x83`/`0x84` remain unsent. Factory source bytes `0x41`, `0x42`, `0x49`, and `0x50` are recovered. AuxDevice plus codec did not produce cabin sound on 0082 or 0084. Amplifier enable remains unconfirmed. Cabin sound stays UNKNOWN until Abe reports whether either 0086 LISTEN window was audible. Do not raise volume.
 
 ### Bluetooth
 

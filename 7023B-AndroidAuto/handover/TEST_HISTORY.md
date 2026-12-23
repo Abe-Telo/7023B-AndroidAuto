@@ -432,3 +432,10 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: UART_COM `MInit` zeros state and does not hardcode a port. `MOpen` setup programs baud, starts the receive thread, and does not send a `55 AA` handshake. Factory UART index remains UNKNOWN. Saved UART2 captures remain `e3 66` four-byte frames, except 0083 which used `e3 24`. Listen-only helper `zcd-uart-listen` classifies captures and refuses transmit. RAM finish now detects card removal and ignores reboot hold while the card is present. Interactive menu host test ran FM, Bluetooth, audio, controls, touch, camera, and USB/MCU in one host boot. No UART bytes were transmitted. Live card was not written. `D:` remains mounted.
 - Repeat: no. Do not deploy 0087 until the combined revision is ready and Abe approves that write.
 - Evidence: `docs/zcd7106-0087-uart-com.md`, `docs/zcd7106-0087-e366.md`, `docs/zcd7106-0087-diag-menu.md`, `docs/zcd7106-0087-safe-reboot.md`, `tools/host-0087.sh`.
+
+### FOLLOWUP-0087-AMP-E366-20261222
+
+- Purpose: merge the late read-only cabin-amp and `e3 66` investigations, keep only rechecked facts, and leave the live 0086 card unchanged.
+- Actual: Desktop setter `0x8330` accepts source bytes `0x41`, `0x42`, `0x43`, `0x49`, and `0x50`. `app_root` uses `0x42` for FM, `0x41` for AUX, and `0x50` for the Bluetooth region. Desktop `0xD8FC` sends host `0x83` when the caller argument is 0. Those MCU frames remain unsent. 0081 `e3 66` frames have trailer `f8`–`ff` on 765 of 819 aligned frames. Median pair interval is about 0.30 to 0.34 s. Mapping 0081 frames with `byte1 XOR 0x42` and `byte2 XOR 0x04` matches 581 of 819 frames to 0083 `e3 24` quartets. `uart_com.drv` contains no `e3 66` literal. No UART bytes were transmitted. The live card was not written.
+- Repeat: no. Do not deploy 0087 until the combined revision is ready and Abe approves that write.
+- Evidence: `docs/zcd7106-0087-cabin-amp.md`, `docs/zcd7106-0087-e366.md`.
