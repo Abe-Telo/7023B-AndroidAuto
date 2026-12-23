@@ -14,7 +14,7 @@ Read-only decode, 2026-12-22 evening ET. No UART bytes were transmitted. The liv
 8. `init` `0x8f44` is the error text `UART_COM_CMD_GET_SYS_STATE_P failed`. `init` `0x8CAC` points at that error text. It is not a recovered `UART_COM` open. `init` has no `uart_com.drv` string.
 9. `uart.drv` formats `uart_para%d`. SPI `sys_config` value base `0x607C` gives `uart_para0` used=1 port=0 type=2 and `uart_para2` used=1 port=2 type=2. There is no `uart_para1`.
 10. Pinmux rechecked: UART0 PE0/PE1 mux 5 at SPI `0x9D78` and `0x9D90`. UART2 PE7/PE8 mux 3 at `0x9DB4` and `0x9DCC`.
-11. Ramdisk contains `startup.esh`, `update`, `startx`, and `uart_com.drv`. `epos.img.dec` names `UART0`, `UART1`, and `UART2`. It does not name `UART_COM`.
+11. Ramdisk `startup.esh` runs `update`, then `startx` beside the comment `# Install modules`. The same `startx` block is in SPI at `0x53E9F`. `init` names `touchpanel_res.drv`, `touchpanel_cap.drv`, `audio.drv`, and `tcon.drv`. It does not name `uart_com.drv` or `uart.drv`. `epos.img.dec` names `UART0`, `UART1`, and `UART2`. It does not name `UART_COM`. The `startx` installer symbol remains UNKNOWN.
 12. Receive `0x12` can send host `0x0F` after a timing check. That send is not part of `MOpen`.
 
 ## Still UNKNOWN
