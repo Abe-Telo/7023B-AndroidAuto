@@ -29,8 +29,8 @@ Checked after the 0087 install on 2026-12-22. The radio has not yet booted 0087.
 | Item | State |
 |---|---|
 | SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0087`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `2793A9B5B67BF18C6464C6132BA312DC497CCD0C9D60A609BFFB604E31BE6114`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. FAT runner `21AC07A1F64C088FADAA7416F7ABF6602BADA42FE5F8145E6618AC85FAAFF650`. Menu `EF3D25C956C669CA992651FB27C6D851101B39B1D1E5BEE87751C5D23A2E8B4D`. Test list `FBA25DE540A0D1BA9B38471F4CC282D490A40E8656C63FB475EF7F5A912CB109`. FM test `4BAB503821FB003B5256481F6F82F589D5CB1AB0D37EEAA1438D2BE1783A54C8`. |
-| Card location | In the PC Realtek reader. `D:` mounted. Not ejected. |
-| Safe to remove | No. Eject `D:` in Windows first. |
+| Card location | Ejected from the PC Realtek reader after the 0087 install. Ready for the radio. |
+| Safe to remove | Yes. Windows eject completed. |
 | Latest physical test | 0086 diagnostic boot read 5:31 PM ET. Abe classified 0086 at 5:53 PM ET as 12 MHz SD PASS, storage integrity PASS, FM reception PASS, stereo lock PASS. Cabin sound is still UNKNOWN. 0087 is installed and has not been booted. |
 | Latest diagnostic records | `extract-0086-return/`. Return dumps `p2-0086-return.ext4` and `p3-0086-return.ext4`. Pre-0087 live p2 `p2-0087-pre.ext4`. FAT preserved in `0086-fat-pre-0087/`. |
 | Operations running | No SPI write, no MCU operation. 0087 p2 and FAT diagnostic files were written after Abe approved deployment at 7:55 PM ET. |
