@@ -120,7 +120,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: Product Info, Abe 0081 report, 0081 logs, extracted `desktop.mod`, `internal/zcd7106-mcu-offline-decode.md`
 - Build: 0081
 - Blocker: Linux has no HCI path. The Bluetooth processor operates independently of Linux HCI. The module is not an ESP32. `aa-stack` stayed skipped.
-- Next: UART_COM `MOpen` setup does not send a `55 AA` handshake. Factory UART index remains unrecovered. Saved Linux UART2 frames remain `e3 66` or `e3 24`, not `55 AA`. Meanings other than the name send and keypad send stay UNKNOWN. Do not transmit unverified commands. Factory Bluetooth stays on `UART_COM`.
+- Next: UART_COM `MOpen` setup does not send a `55 AA` handshake. Factory UART index remains unrecovered. `sys_config` enables UART0 and UART2. `app_root` ioctl 16 sends host `0xA8`. Receive `0x12` can send host `0x0F`. Saved Linux UART2 frames remain `e3 66` or `e3 24`, not `55 AA`. Meanings other than the name send and keypad send stay UNKNOWN. Do not transmit unverified commands. Factory Bluetooth stays on `UART_COM`.
 
 ### USB
 

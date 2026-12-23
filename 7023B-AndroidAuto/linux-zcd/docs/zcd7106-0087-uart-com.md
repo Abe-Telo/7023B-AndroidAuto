@@ -9,16 +9,20 @@ Read-only decode, 2026-12-22 evening ET. No UART bytes were transmitted. The liv
 3. Device open is `MOpen` at `0xE2800F24`. `r2` is the port: 0 opens `b:\BUS\UART0`, 1 opens `b:\BUS\UART1`, 2 opens `b:\BUS\UART2`. `r3` is baud. If `r3` is 0, the driver stores 115200 from literal `0xE2800E20`.
 4. After the UART device opens, setup at `0xE2800D18` programs that baud, starts the receive thread, and sets an opened flag. This setup path does not send a `55 AA` handshake.
 5. The receive thread waits for `55` then `AA`.
-6. Userspace Bluetooth helpers in `desktop.mod` open `b:\USER\UART_COM` with name and mode only. They do not pass a UART index or baud.
-7. `app_root` and `init` also contain `UART_COM` strings. `init` `0x8f44` is the error text `UART_COM_CMD_GET_SYS_STATE_P failed`. That is a command name, not a recovered open constant.
-8. `uart.drv` formats `uart_para%d`. SPI `sys_config` has `uart_para0` and `uart_para2`. There is no `uart_para1`.
-9. Pinmux already recorded: UART0 PE0/PE1 mux 5. UART2 PE7/PE8 mux 3.
+6. Userspace Bluetooth helpers in `desktop.mod` open `b:\USER\UART_COM` with name and mode `r+` only. They do not pass a UART index or baud. Desktop `0xD00C` then uses ioctl 2. Desktop `0x8D24` uses ioctl 13. Desktop `0x8D64` uses ioctl 15, which reprints the stored baud and reprograms the UART.
+7. `app_root` helper `0x9F4` opens `b:\USER\UART_COM` with mode `r+` and uses ioctl 16. Ioctl 16 builds host command `0xA8` with length 5. That command meaning stays UNKNOWN.
+8. `init` `0x8f44` is the error text `UART_COM_CMD_GET_SYS_STATE_P failed`. `init` `0x8CAC` points at that error text. It is not a recovered `UART_COM` open. `init` has no `uart_com.drv` string.
+9. `uart.drv` formats `uart_para%d`. SPI `sys_config` value base `0x607C` gives `uart_para0` used=1 port=0 type=2 and `uart_para2` used=1 port=2 type=2. There is no `uart_para1`.
+10. Pinmux rechecked: UART0 PE0/PE1 mux 5 at SPI `0x9D78` and `0x9D90`. UART2 PE7/PE8 mux 3 at `0x9DB4` and `0x9DCC`.
+11. Ramdisk contains `startup.esh`, `update`, `startx`, and `uart_com.drv`. `epos.img.dec` names `UART0`, `UART1`, and `UART2`. It does not name `UART_COM`.
+12. Receive `0x12` can send host `0x0F` after a timing check. That send is not part of `MOpen`.
 
 ## Still UNKNOWN
 
 - The actual factory UART index passed to `MOpen`
 - Whether factory baud is 115200 because the caller passes 0, or because the caller passes 115200
 - A recovered startup command after `UART_COM` opens
+- The Melis kernel site that passes `r2` and `r3` into `MOpen`
 
 Linux UART2 listen captures have traffic. Linux UART0 stayed almost silent. That is consistent with MCU traffic on UART2. It is not a recovered open constant.
 

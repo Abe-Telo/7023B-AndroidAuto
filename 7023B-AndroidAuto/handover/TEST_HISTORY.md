@@ -439,3 +439,10 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: Desktop setter `0x8330` accepts source bytes `0x41`, `0x42`, `0x43`, `0x49`, and `0x50`. `app_root` uses `0x42` for FM, `0x41` for AUX, and `0x50` for the Bluetooth region. Desktop `0xD8FC` sends host `0x83` when the caller argument is 0. Those MCU frames remain unsent. 0081 `e3 66` frames have trailer `f8`–`ff` on 765 of 819 aligned frames. Median pair interval is about 0.30 to 0.34 s. Mapping 0081 frames with `byte1 XOR 0x42` and `byte2 XOR 0x04` matches 581 of 819 frames to 0083 `e3 24` quartets. `uart_com.drv` contains no `e3 66` literal. No UART bytes were transmitted. The live card was not written.
 - Repeat: no. Do not deploy 0087 until the combined revision is ready and Abe approves that write.
 - Evidence: `docs/zcd7106-0087-cabin-amp.md`, `docs/zcd7106-0087-e366.md`.
+
+### FOLLOWUP-0087-UART-STARTUP-20261222
+
+- Purpose: merge the late read-only `UART_COM` startup investigation, keep only rechecked facts, and leave the live 0086 card unchanged.
+- Actual: `sys_config` value base `0x607C` confirms `uart_para0` used=1 port=0 type=2 and `uart_para2` used=1 port=2 type=2. UART0 pins are PE0/PE1 mux 5. UART2 pins are PE7/PE8 mux 3. `app_root` `0x9F4` opens `UART_COM` with mode `r+` and uses ioctl 16, which builds host `0xA8`. Receive `0x12` can send host `0x0F`. `init` `0x8CAC` points at an error string, not a recovered open. Factory UART index remains UNKNOWN. No UART bytes were transmitted. The live card was not written.
+- Repeat: no. Do not deploy 0087 until the combined revision is ready and Abe approves that write.
+- Evidence: `docs/zcd7106-0087-uart-com.md`, `docs/zcd7106-bluetooth-command-table.md`.

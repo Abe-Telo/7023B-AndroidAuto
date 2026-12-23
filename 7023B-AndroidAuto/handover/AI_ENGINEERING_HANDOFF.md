@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `919b52a` | Tracks origin after the verified cabin source-byte and E3 66 cadence publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `667210a` | Tracks origin after the verified cabin source-byte and E3 66 cadence publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |
@@ -95,7 +95,7 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 - 0081 tone was inaudible. Abe heard no tone. Mixer headphone path stayed off and `OM_DACA` stayed 0. That audio result is inconclusive. It is not an external amplifier or MCU failure.
 - Listen-only classifier `f1c200s-linux-zcd/tools/uart-listen-decode.py` reports 0 `55 AA` and 0 `AA 55` in saved UART2 captures.
 - Listen-only parser `f1c200s-linux-zcd/tools/mcu/zcd-mcu-parse` rechecked 0081 UART2 at 1:40 AM ET: 0 factory frames, 819 `e3 66` pairs.
-- Userspace `UART_COM` opens pass name and mode only. `MOpen` takes port in `r2` and baud in `r3`. Default baud is 115200. The factory UART index is still unrecovered. `MOpen` setup starts the receive thread and does not send a `55 AA` handshake.
+- Userspace `UART_COM` opens pass name and mode `r+` only. `MOpen` takes port in `r2` and baud in `r3`. Default baud is 115200. The factory UART index is still unrecovered. `MOpen` setup starts the receive thread and does not send a `55 AA` handshake. `app_root` ioctl 16 sends host `0xA8`. Receive `0x12` can send host `0x0F`.
 - Bluetooth ioctl 8 returns the receive `0x14` source byte. Ioctl 9 returns the mode byte. Ioctl 10 and 11 use the 30-byte buffers filled by receive `0x15` and `0x19`. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Host `0x94` is sent when receive source becomes 3. Other Bluetooth host payloads are recovered. Their meanings stay UNKNOWN. Do not transmit them.
 - Factory `init` loads `audio.drv`, opens `b:\AUDIO\CTRL`, and uses ioctl `0x2D` `CLOSE_DEV`.
 - Factory playback default is codec interface 1. Ioctl `0x29` is `CHANGE_IF`. Ioctl `0x5C` is `GET_INTERFACE`.

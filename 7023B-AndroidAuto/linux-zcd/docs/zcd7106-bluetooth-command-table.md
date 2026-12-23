@@ -41,7 +41,7 @@ Confidence: STRONG for the name send. PIN apply remains UNKNOWN. `bt_open` is VE
 
 ## Generic send format
 
-Most Bluetooth host commands use desktop helper `0xD00C`, which opens `UART_COM` and calls ioctl 2.
+Most Bluetooth host commands use desktop helper `0xD00C`, which opens `UART_COM` with mode `r+` and calls ioctl 2. Desktop also opens the same device for ioctl 13 and ioctl 15. Ioctl 15 reprints and reapplies the stored baud.
 
 Ioctl 2, `uart_com` `0xE28019B8`:
 
@@ -81,6 +81,8 @@ Computed frames below were not transmitted. Payload-0 frames use length 1 and pa
 | host to MCU | `0x95` | name string | `55 AA 07 95 43 41 52 2D 4B 49 54 79` for `CAR-KIT` | desktop `0x8bfc`, `app_root` `0xbc2c` / `0xbd74` / `0xbdf0` / `0xbe04` | Set Bluetooth name | VERIFIED as the name send |
 | host to MCU | `0x83` | `00` | `55 AA 01 83 00 7C` | `dsk_volume.c` `0xD8FC` | mute or zero candidate | STRONG indication. Behavior not established. Do not transmit. |
 | host to MCU | `0x84` | `00` | `55 AA 01 84 00 7B` | `dsk_volume.c` `0xD8FC` | unmute candidate | STRONG indication. Behavior not established. Do not transmit. |
+| host to MCU | `0x0F` | payload 0 | `55 AA 01 0F 00 F0` | `uart_com` receive `0x12` handler `0xE280069C` | UNKNOWN. Sent only after receive `0x12` and a timing check. Not an `MOpen` handshake. | STRONG that the bytes are used |
+| host to MCU | `0xA8` | 5-byte ioctl 16 payload | not a fixed frame | ioctl 16 builder `0xE28015D8`; `app_root` `0x9F4` | UNKNOWN. Length 5, command `0xA8`. | VERIFIED as the ioctl 16 send |
 
 Sample `0x8C` frames, not transmitted:
 
