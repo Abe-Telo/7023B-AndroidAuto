@@ -6,10 +6,13 @@ CFLAGS ?= -std=c99 -Wall -Wextra -Werror -O2
 
 .PHONY: all test arm clean
 
-all: zcd-mcu-parse test_zcd_mcu_frame
+all: zcd-mcu-parse test_zcd_mcu_frame zcd-uart-listen
 
 zcd-mcu-parse: zcd-mcu-parse.c zcd_mcu_frame.c zcd_mcu_frame.h
 	$(CC) $(CFLAGS) -o $@ zcd-mcu-parse.c zcd_mcu_frame.c
+
+zcd-uart-listen: zcd-uart-listen.c zcd_mcu_frame.c zcd_mcu_frame.h
+	$(CC) $(CFLAGS) -o $@ zcd-uart-listen.c zcd_mcu_frame.c
 
 test_zcd_mcu_frame: test_zcd_mcu_frame.c zcd_mcu_frame.c zcd_mcu_frame.h
 	$(CC) $(CFLAGS) -o $@ test_zcd_mcu_frame.c zcd_mcu_frame.c
@@ -17,8 +20,9 @@ test_zcd_mcu_frame: test_zcd_mcu_frame.c zcd_mcu_frame.c zcd_mcu_frame.h
 test: test_zcd_mcu_frame
 	./test_zcd_mcu_frame
 
-arm: zcd-mcu-parse.c zcd_mcu_frame.c zcd_mcu_frame.h
+arm: zcd-mcu-parse.c zcd-uart-listen.c zcd_mcu_frame.c zcd_mcu_frame.h
 	$(ARM_CC) $(CFLAGS) -o zcd-mcu-parse.arm zcd-mcu-parse.c zcd_mcu_frame.c
+	$(ARM_CC) $(CFLAGS) -o zcd-uart-listen.arm zcd-uart-listen.c zcd_mcu_frame.c
 
 clean:
-	rm -f zcd-mcu-parse test_zcd_mcu_frame zcd-mcu-parse.arm
+	rm -f zcd-mcu-parse test_zcd_mcu_frame zcd-mcu-parse.arm zcd-uart-listen zcd-uart-listen.arm

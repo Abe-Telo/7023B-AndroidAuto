@@ -15,8 +15,9 @@ Prepared 2026-12-22 after Abe's 5:53 PM ET priorities update. This is host-side 
 5. Unmount p3, FAT, OSTree `/sysroot`, and any remaining `mmcblk` mounts, then the old SD root.
 6. Read `/proc/mounts`. If any `mmcblk` or `/dev/root` mount remains, show `POWER OFF THE RADIO` and `DO NOT REMOVE THE SD CARD`.
 7. Only after that check passes, show `SAFE TO REMOVE SD CARD`.
-8. After the card is out, hold `REBOOT TO FACTORY RADIO` for two seconds. The helper then calls the kernel restart syscall.
-9. BootROM order is SD then SPI. A reboot with the card removed is the factory SPI path. That SPI boot is not yet measured on this new helper.
+8. Card-removal detection watches `/sys/block/mmcblk0` and `/proc/partitions`. After the card is gone, the screen changes to `CARD REMOVED`.
+9. Hold `REBOOT TO FACTORY RADIO` for two seconds. If the card is still present, the hold is ignored. After removal, the helper calls the kernel restart syscall. If that syscall fails, the screen says `POWER OFF THE RADIO`.
+10. BootROM order is SD then SPI. A reboot with the card removed is the factory SPI path. That SPI boot is not yet measured on this new helper.
 
 Touch on this radio is the SoC resistive controller `1c24800.rtp`, Linux `event1`. Display is `fb0` plus `tty0`.
 
@@ -27,6 +28,8 @@ Touch on this radio is the SoC resistive controller `1c24800.rtp`, Linux `event1
 - success path prints `SAFE TO REMOVE SD CARD`
 - failed detach prints `DO NOT REMOVE THE SD CARD`
 - the helper uses `pivot_root` and does not call `switch_root`
+- host test reports card-removal detection
+- simulated removal prints `CARD REMOVED`
 
 The helper does not open `/dev/watchdog`. 0086 already sat at `DIAG DONE` without a 16 s reboot, so the finish path must not start a watchdog it does not pet.
 

@@ -425,3 +425,10 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: Receive `0x14` sends host `0x94` when stored source becomes 3, not when mode is 3. Ioctl 8 is desktop slot `0x67c` and returns source. Ioctl 9 is slot `0x6f4` and returns mode. Host `0x88` is gated on ioctl 8 source 5. Host `0x8C` sends one keypad character because helper `0x12720` clears buffer `0xd3250` after each send. The RAM helper now unmounts OSTree `/sysroot` and remaining `mmcblk` mounts before the old root. No UART bytes were transmitted. The live card was not written.
 - Repeat: no. Do not deploy the finish helper until Abe approves that write.
 - Evidence: `f1c200s-linux-zcd/docs/zcd7106-bluetooth-command-table.md`, `tools/ram/zcd-ram-finish.c`, `MCU_REVERSE_ENGINEERING.md`.
+
+### DEV-0087-20261222
+
+- Purpose: continue offline 0087 development after Abe's 7:14 PM ET update. Keep 0086 as the working baseline. Do not rewrite the card.
+- Actual: UART_COM `MInit` zeros state and does not hardcode a port. `MOpen` setup programs baud, starts the receive thread, and does not send a `55 AA` handshake. Factory UART index remains UNKNOWN. Saved UART2 captures remain `e3 66` four-byte frames, except 0083 which used `e3 24`. Listen-only helper `zcd-uart-listen` classifies captures and refuses transmit. RAM finish now detects card removal and ignores reboot hold while the card is present. Interactive menu host test ran FM, Bluetooth, audio, controls, touch, camera, and USB/MCU in one host boot. No UART bytes were transmitted. Live card was not written. `D:` remains mounted.
+- Repeat: no. Do not deploy 0087 until the combined revision is ready and Abe approves that write.
+- Evidence: `docs/zcd7106-0087-uart-com.md`, `docs/zcd7106-0087-e366.md`, `docs/zcd7106-0087-diag-menu.md`, `docs/zcd7106-0087-safe-reboot.md`, `tools/host-0087.sh`.

@@ -28,6 +28,7 @@
 
 static int g_host;
 static int g_simulate_fail;
+static int g_simulate_removed;
 static FILE *g_log;
 
 static void logmsg(const char *fmt, ...)
@@ -287,11 +288,32 @@ static long now_ms(void)
 	return (long)tv.tv_sec * 1000L + tv.tv_usec / 1000L;
 }
 
+static int sd_card_present(void)
+{
+	FILE *fp;
+	char line[256];
+
+	if (access("/sys/block/mmcblk0", F_OK) == 0)
+		return 1;
+	fp = fopen("/proc/partitions", "r");
+	if (!fp)
+		return -1;
+	while (fgets(line, sizeof(line), fp)) {
+		if (strstr(line, "mmcblk0")) {
+			fclose(fp);
+			return 1;
+		}
+	}
+	fclose(fp);
+	return 0;
+}
+
 static void wait_reboot_hold(void)
 {
 	int fd;
 	struct input_event ev;
 	int down = 0;
+	int removed_announced = 0;
 	long start = 0;
 
 	fd = open("/dev/input/event1", O_RDONLY | O_NONBLOCK);
@@ -300,8 +322,16 @@ static void wait_reboot_hold(void)
 		for (;;)
 			sleep(30);
 	}
-	logmsg("waiting for 2 s hold on REBOOT TO FACTORY RADIO");
+	logmsg("waiting for card removal and 2 s hold on REBOOT TO FACTORY RADIO");
 	for (;;) {
+		int present = sd_card_present();
+
+		if (present == 0 && !removed_announced) {
+			removed_announced = 1;
+			screen_text("CARD REMOVED\nHOLD REBOOT TO FACTORY RADIO\nFOR TWO SECONDS");
+			draw_fb(1);
+			logmsg("card removal detected");
+		}
 		while (read(fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
 			if (ev.type == EV_KEY && ev.code == BTN_TOUCH) {
 				if (ev.value) {
@@ -313,9 +343,21 @@ static void wait_reboot_hold(void)
 			}
 		}
 		if (down && now_ms() - start >= HOLD_MS) {
+			present = sd_card_present();
+			if (present == 1) {
+				logmsg("reboot hold ignored while SD card is still present");
+				screen_text("SAFE TO REMOVE SD CARD\nREMOVE THE CARD\nTHEN HOLD REBOOT TO FACTORY RADIO");
+				draw_fb(1);
+				down = 0;
+				continue;
+			}
 			logmsg("reboot hold accepted");
 			sync();
-			reboot(LINUX_REBOOT_CMD_RESTART);
+			if (reboot(LINUX_REBOOT_CMD_RESTART) != 0) {
+				logmsg("reboot syscall failed errno=%d", errno);
+				screen_text("REBOOT FAILED\nPOWER OFF THE RADIO");
+				draw_fb(0);
+			}
 			sleep(5);
 		}
 		usleep(20000);
@@ -351,6 +393,9 @@ static int host_test(void)
 	}
 	logmsg("pivot_root planned; switch_root is not used");
 	logmsg("SAFE TO REMOVE SD CARD");
+	logmsg("card-removal detection uses mmcblk0");
+	if (g_simulate_removed)
+		logmsg("CARD REMOVED");
 	logmsg("REBOOT TO FACTORY RADIO hold 2 s");
 	return 0;
 }
@@ -365,6 +410,8 @@ int main(int argc, char **argv)
 			g_host = 1;
 		else if (strcmp(argv[i], "--simulate-fail") == 0)
 			g_simulate_fail = 1;
+		else if (strcmp(argv[i], "--simulate-removed") == 0)
+			g_simulate_removed = 1;
 	}
 	if (getenv("ZCD_HOST_TEST") && strcmp(getenv("ZCD_HOST_TEST"), "1") == 0)
 		g_host = 1;

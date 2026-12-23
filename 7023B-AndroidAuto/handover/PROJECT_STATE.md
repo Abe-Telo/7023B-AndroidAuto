@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-22 after Abe's 5:53 PM ET priorities update. The live card holds 0086. 0086 is the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock.
+Current subsystem state, verified 2026-12-22 after Abe's 7:14 PM ET 0087 development update. The live card holds 0086. 0086 is the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0086 return dump. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked on the 0086 return. |
-| Prepared next revision | 0086 is the verified hardware baseline. A RAM-resident finish helper is host-validated and not installed. Do not rewrite the card. Do not rerun 0086. |
+| Prepared next revision | 0086 is the verified hardware baseline. 0087 offline pieces are host-validated and not installed: RAM finish with card-removal detection, listen-only UART helper, and interactive diagnostic menu. Do not rewrite the card until the combined revision is ready and Abe approves that write. Do not rerun 0086. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -120,7 +120,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: Product Info, Abe 0081 report, 0081 logs, extracted `desktop.mod`, `internal/zcd7106-mcu-offline-decode.md`
 - Build: 0081
 - Blocker: Linux has no HCI path. The Bluetooth processor operates independently of Linux HCI. The module is not an ESP32. `aa-stack` stayed skipped.
-- Next: Factory Bluetooth command table now records exact payload-0 frames, the `0x95` name send, the `0x8C` keypad send, and desktop export slots. Meanings other than the name send and keypad send stay UNKNOWN. Do not transmit unverified commands. Production source now refuses `bt on`. Factory Bluetooth stays on `UART_COM`.
+- Next: UART_COM `MOpen` setup does not send a `55 AA` handshake. Factory UART index remains unrecovered. Saved Linux UART2 frames remain `e3 66` or `e3 24`, not `55 AA`. Meanings other than the name send and keypad send stay UNKNOWN. Do not transmit unverified commands. Factory Bluetooth stays on `UART_COM`.
 
 ### USB
 
