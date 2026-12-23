@@ -13,6 +13,11 @@ if "$ROOT/tools/mcu/zcd-uart-listen" --transmit; then
 	echo "FAIL listen helper accepted transmit"
 	exit 1
 fi
+if "$ROOT/tools/mcu/zcd-uart-listen" --listen-both --seconds 1 >/tmp/zcd-listen-both.out 2>/tmp/zcd-listen-both.err; then
+	echo "listen-both opened host UART devices"
+else
+	grep -q 'open read-only failed' /tmp/zcd-listen-both.err
+fi
 "$ROOT/tools/mcu/zcd-uart-listen" --file "$ROOT/output/card-read/extract-0081/uart2-raw.bin" | grep -q '55AA 0'
 "$ROOT/tools/mcu/zcd-uart-listen" --file "$ROOT/output/card-read/extract-0081/uart2-raw.bin" | grep -q 'E366 '
 "$ROOT/tools/mcu/zcd-uart-listen" --file "$ROOT/output/card-read/extract-0081/uart2-raw.bin" | grep -q 'listen-only: no bytes transmitted'

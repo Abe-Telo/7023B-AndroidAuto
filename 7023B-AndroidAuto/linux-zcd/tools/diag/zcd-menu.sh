@@ -69,8 +69,17 @@ Listen-only
 No unverified commands"
 	ls /sys/class/bluetooth >> "$LOG" 2>/dev/null || log "no bluetooth class"
 	_listen=$(helper_path zcd-uart-listen)
-	if [ -n "$_listen" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ -c /dev/ttyS2 ]; then
-		"$_listen" --listen /dev/ttyS2 --seconds 3 >> "$LOG" 2>&1 || log "bt listen failed"
+	if [ -n "$_listen" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
+		if [ -c /dev/ttyS1 ]; then
+			"$_listen" --listen /dev/ttyS1 --seconds 3 >> "$LOG" 2>&1 || log "bt uart0 listen failed"
+		else
+			log "ttyS1 missing"
+		fi
+		if [ -c /dev/ttyS2 ]; then
+			"$_listen" --listen /dev/ttyS2 --seconds 3 >> "$LOG" 2>&1 || log "bt uart2 listen failed"
+		else
+			log "ttyS2 missing"
+		fi
 	else
 		log "bt listen host-test or device missing"
 	fi
@@ -148,8 +157,17 @@ No transmit"
 			else
 				log "listen-only host-test"
 			fi
-		elif [ -c /dev/ttyS2 ]; then
-			"$_listen" --listen /dev/ttyS2 --seconds 3 >> "$LOG" 2>&1 || log "uart listen failed"
+		else
+			if [ -c /dev/ttyS1 ]; then
+				"$_listen" --listen /dev/ttyS1 --seconds 3 >> "$LOG" 2>&1 || log "uart0 listen failed"
+			else
+				log "ttyS1 missing"
+			fi
+			if [ -c /dev/ttyS2 ]; then
+				"$_listen" --listen /dev/ttyS2 --seconds 3 >> "$LOG" 2>&1 || log "uart2 listen failed"
+			else
+				log "ttyS2 missing"
+			fi
 		fi
 	fi
 	log "no MCU UART bytes transmitted"

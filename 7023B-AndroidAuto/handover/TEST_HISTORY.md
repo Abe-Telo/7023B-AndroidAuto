@@ -446,3 +446,10 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: `sys_config` value base `0x607C` confirms `uart_para0` used=1 port=0 type=2 and `uart_para2` used=1 port=2 type=2. UART0 pins are PE0/PE1 mux 5. UART2 pins are PE7/PE8 mux 3. Ramdisk `startup.esh` runs `update` then `startx`. `init` does not name `uart_com.drv`. `app_root` `0x9F4` opens `UART_COM` with mode `r+` and uses ioctl 16, which builds host `0xA8`. Receive `0x12` can send host `0x0F`. `init` `0x8CAC` points at an error string, not a recovered open. Factory UART index remains UNKNOWN. No UART bytes were transmitted. The live card was not written.
 - Repeat: no. Do not deploy 0087 until the combined revision is ready and Abe approves that write.
 - Evidence: `docs/zcd7106-0087-uart-com.md`, `docs/zcd7106-bluetooth-command-table.md`.
+
+### UARTCOM-0087-20261222
+
+- Purpose: continue UART_COM reverse engineering with static decode and offline Unicorn emulation. Keep 0086 unchanged.
+- Actual: `uart.drv` plugin registers `BUS` `UART0`, `UART1`, and `UART2`. Device open requires `uart_used`. Ports 0 and 2 open on this board. `uart_com` `0xE2800F24` is `MIoctrl`. Plugin `r2` selects the UART. Plugin `r3` is baud; 0 becomes 115200. Unicorn recorded those opens and `DevReg` of `USER` `UART_COM`. The `startx` plugin caller remains UNKNOWN. Saved UART2 captures remain `e3 66` or `e3 24` with almost no `0x55`/`0xAA` bytes. Listen-only helper and menu now watch `ttyS1` and `ttyS2`. No UART bytes were transmitted. The live card was not written.
+- Repeat: no. Do not deploy 0087 until the combined revision is ready and Abe approves that write.
+- Evidence: `docs/zcd7106-0087-uart-com.md`, `docs/zcd7106-0087-e366.md`, `tools/mcu/zcd-uart-listen.c`, `tools/diag/zcd-menu.sh`.

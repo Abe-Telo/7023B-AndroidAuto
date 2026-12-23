@@ -63,10 +63,10 @@ Linux notes in this project already use `ttyS1` as UART0 on PE0/PE1 and `ttyS2` 
 
 ## UART and baud
 
-- Factory `uart_com.drv` default baud 115200 when the open argument is 0. Literal at `0xE2800E20`.
+- Factory `uart_com.drv` default baud 115200 when the plugin baud argument is 0. Literal at `0xE2800E20`.
 - Linux listen-only captures used 115200 on UART2.
 - Saved UART2 streams are dominated by `e3 66` frames. Factory `55 AA` frames were not present in 0075, 0079, 0080, or 0081 captures. Offline decode on 2026-12-22 found that `e3 66` is not the factory header under invert, bit-reverse, nibble swap, or XOR `0x55`/`0xAA`. Later captures show a repeating four-byte unit `e3 66 | mode | trailer` about every 0.30 to 0.34 s. 0083 used `e3 24` instead of `e3 66`. Meaning remains UNKNOWN.
-- Factory `sys_config` enables `uart_para0` used=1 port 0 type 2, and `uart_para2` used=1 port 2 type 2. Rechecked value addresses are `0x9D6C` and `0x9DA8`. `uart_com` `MOpen` can open UART0, UART1, or UART2 from the port argument. Userspace does not pass that argument. Default baud is 115200. The factory open constant is still unrecovered.
+- Factory `sys_config` enables `uart_para0` used=1 port 0 type 2, and `uart_para2` used=1 port 2 type 2. Rechecked value addresses are `0x9D6C` and `0x9DA8`. `uart.drv` plugin registers UART0, UART1, and UART2. Device open then requires `uart_used`. `uart_com` plugin `r2` selects UART0, UART1, or UART2. Userspace does not pass that argument. Default baud is 115200. The factory plugin constant is still unrecovered.
 - Linux UART2 captures contain `e3 66` and zero `55 AA` or `AA 55` headers. UART0 stayed `00 00` on 0081. Original 0081 UART2 remains 7956 bytes, 0 `55 AA`, 819 `e3 66`. 0081R1 wrote a new UART2 capture: 1811 bytes, 0 `55 AA`, 390 `e3 66`. UART0 remains two zero bytes.
 - Factory `iis_para` names IIS_MCLK PD7, IIS_BCLK PD8, IIS_LRCK PD9, IIS_DI PD10, IIS_DO0 PD11, mux 3.
 - Factory `lcd0_para` names `lcdd11`–`lcdd15` as PD7–PD11 mux 2. F1C200S PD7 mux 2 is LCD_D11 and mux 3 is DA_MCLK. The same conflict exists on PD8–PD11. The panel works on original firmware, so LCD mux 2 is the live assignment while the panel is on.

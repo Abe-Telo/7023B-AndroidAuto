@@ -2,28 +2,48 @@
 
 Read-only decode, 2026-12-22 evening ET. No UART bytes were transmitted. The live card still holds 0086.
 
-## Recovered path
+## Module loading
 
-1. Factory ramdisk contains `drv/uart_com.drv`. SPI also names `uart_com.drv`.
-2. `uart_com` `MInit` at `0xE2800E94` zeros 0x420 bytes of driver state. It does not hardcode a UART port.
-3. Device open is `MOpen` at `0xE2800F24`. `r2` is the port: 0 opens `b:\BUS\UART0`, 1 opens `b:\BUS\UART1`, 2 opens `b:\BUS\UART2`. `r3` is baud. If `r3` is 0, the driver stores 115200 from literal `0xE2800E20`.
-4. After the UART device opens, setup at `0xE2800D18` programs that baud, starts the receive thread, and sets an opened flag. This setup path does not send a `55 AA` handshake.
-5. The receive thread waits for `55` then `AA`.
-6. Userspace Bluetooth helpers in `desktop.mod` open `b:\USER\UART_COM` with name and mode `r+` only. They do not pass a UART index or baud. Desktop `0xD00C` then uses ioctl 2. Desktop `0x8D24` uses ioctl 13. Desktop `0x8D64` uses ioctl 15, which reprints the stored baud and reprograms the UART.
-7. `app_root` helper `0x9F4` opens `b:\USER\UART_COM` with mode `r+` and uses ioctl 16. Ioctl 16 builds host command `0xA8` with length 5. That command meaning stays UNKNOWN.
-8. `init` `0x8f44` is the error text `UART_COM_CMD_GET_SYS_STATE_P failed`. `init` `0x8CAC` points at that error text. It is not a recovered `UART_COM` open. `init` has no `uart_com.drv` string.
-9. `uart.drv` formats `uart_para%d`. SPI `sys_config` value base `0x607C` gives `uart_para0` used=1 port=0 type=2 and `uart_para2` used=1 port=2 type=2. There is no `uart_para1`.
-10. Pinmux rechecked: UART0 PE0/PE1 mux 5 at SPI `0x9D78` and `0x9D90`. UART2 PE7/PE8 mux 3 at `0x9DB4` and `0x9DCC`.
-11. Ramdisk `startup.esh` runs `update`, then `startx` beside the comment `# Install modules`. The same `startx` block is in SPI at `0x53E9F`. `init` names `touchpanel_res.drv`, `touchpanel_cap.drv`, `audio.drv`, and `tcon.drv`. It does not name `uart_com.drv` or `uart.drv`. `epos.img.dec` names `UART0`, `UART1`, and `UART2`. It does not name `UART_COM`. The `startx` installer symbol remains UNKNOWN.
-12. Receive `0x12` can send host `0x0F` after a timing check. That send is not part of `MOpen`.
+1. Ramdisk `startup.esh` runs `update`, then `startx` beside `# Install modules`. The same text is in SPI at `0x53E9F`.
+2. The factory ramdisk contains `drv/uart_com.drv`. It does not contain `uart.drv`.
+3. `uart.drv` lives in the main SPI image at `drv\uart.drv`. SPI file-table names `uart.drv` at `0x24794`, `0x25300`, and `0x8FB50`, and `uart_com.drv` at `0x4DE38` and `0x6A880`.
+4. No extracted caller contains the plugin path `\drv\uart.drv` or `\drv\uart_com.drv`. `epos.img.dec` names `uart_para` and does not name either driver. `init` plugins `audio.drv` and one touchpanel driver. The `startx` installer that loads these two UART drivers remains UNKNOWN.
+5. Melis plugin uses `esDEV_Plugin`. Driver `MIoctrl` sees `DRV_CMD_PLUGIN` `0xFFFF0000`. `svc 0xE02` is `esDEV_DevReg`.
+
+## uart.drv
+
+`uart.drv` is the bus UART driver. Offline Unicorn emulation of the relocated image at `0xE2000000` recorded:
+
+- `MInit` at file offset `0x4F4` maps UART MMIO `0x01C25000`.
+- Plugin `MIoctrl` at `0x5D4` registers `BUS` `UART0`, `UART1`, and `UART2` in one loop. `pOpenArg` is the 20-byte port record.
+- Device open reads `uart_paraN` / `uart_used`. Ports 0 and 2 open. Port 1 fails because `uart_para1` is absent and `uart_used` is 0.
+- Device open does not program baud. Baud is ioctl cmd 0. A zero baud becomes 115200.
+- ioctl cmd 0 then opens hardware: pin request for two pins, type 2 writes `MCR=0`, `FCR=0x47`, `IER=5`, and 8N1.
+- Port address is `0x01C25000 + port<<10`. Emulation of port 2 wrote `0x01C25810`, `0x01C25808`, and `0x01C25804`.
+- With an emulator UART clock of 24 MHz, 115200 wrote divisor `0x0D`. That clock value is an emulator input, not a recovered factory constant.
+- `InsISR` reads port-table `+8`. After `MInit`, plugin, open, and baud ioctl, that slot was still 0. No store to that slot was found. The factory IRQ numbers remain UNKNOWN.
+
+## uart_com.drv
+
+`0xE2800F24` is module `MIoctrl`, not `MOpen`. Module table: `MInit 0xE2800E94`, `MOpen 0xE2800ECC`, `MClose 0xE2800F04`, `MIoctrl 0xE2800F24`.
+
+Plugin path, confirmed by Unicorn:
+
+- `r2` / plugin aux is the UART index. Port 0 opens `b:\BUS\UART0`, port 1 opens `UART1`, port 2 opens `UART2`.
+- `r3` / plugin `p_arg` is baud. Baud 0 stores 115200 and ioctl cmd 0 passes 115200. Baud 460800 is passed through.
+- `DevReg` registers `USER` `UART_COM` with `pOpenArg=0`.
+- Setup `0xE2800D18` ioctl cmd 0, starts the receive thread, and does not send `55 AA`.
+- ioctl 15 calls `0xE2800D90`, which reprograms UART ioctl cmd 3 with `0x70800` = 460800.
+
+Userspace `fopen` of `b:\USER\UART_COM` does not pass the UART index or baud. Those values come from the unrecovered plugin caller.
 
 ## Still UNKNOWN
 
-- The actual factory UART index passed to `MOpen`
-- Whether factory baud is 115200 because the caller passes 0, or because the caller passes 115200
-- A recovered startup command after `UART_COM` opens
-- The Melis kernel site that passes `r2` and `r3` into `MOpen`
+- The `startx` site that plugins `uart.drv` and `uart_com.drv`
+- The factory UART index and baud argument passed at `uart_com` plugin time
+- The factory UART IRQ numbers written into `uart.drv`
+- A recovered startup `55 AA` command after `UART_COM` opens
 
-Linux UART2 listen captures have traffic. Linux UART0 stayed almost silent. That is consistent with MCU traffic on UART2. It is not a recovered open constant.
+Linux UART2 traffic is consistent with UART2. It is not a recovered plugin constant.
 
 Do not transmit unidentified commands.

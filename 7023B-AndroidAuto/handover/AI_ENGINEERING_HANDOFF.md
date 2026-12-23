@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `d8e4614` | Tracks origin after the verified `startx` UART_COM load-path publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `1dbc373` | Tracks origin after the verified `startx` UART_COM load-path publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |
@@ -215,4 +215,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-0086 is the verified hardware baseline. Live p2 after that boot `5905221C5200FA58197F40DEA9ACA3F703F7EA034A71A44FADEA00EC6C2C3410`. OSTree DTB is the 12 MHz file. Cabin sound is still UNKNOWN. The RAM-resident finish helper is not installed. Do not rewrite the card. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, and all existing diagnostics.
+0086 is the verified hardware baseline. Live p2 after that boot `5905221C5200FA58197F40DEA9ACA3F703F7EA034A71A44FADEA00EC6C2C3410`. OSTree DTB is the 12 MHz file. Cabin sound is still UNKNOWN. UART_COM plugin index and baud remain UNKNOWN because the `startx` caller is unrecovered. `uart_com` `0xE2800F24` is `MIoctrl`, not `MOpen`. The RAM-resident finish helper is not installed. Do not rewrite the card. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, and all existing diagnostics.

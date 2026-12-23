@@ -148,13 +148,17 @@ int main(int argc, char **argv)
 	int i;
 	const char *file = NULL;
 	const char *dev = NULL;
+	int listen_both = 0;
 	int seconds = 3;
+	int rc = 0;
 
 	for (i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "--file") == 0 && i + 1 < argc)
 			file = argv[++i];
 		else if (strcmp(argv[i], "--listen") == 0 && i + 1 < argc)
 			dev = argv[++i];
+		else if (strcmp(argv[i], "--listen-both") == 0)
+			listen_both = 1;
 		else if (strcmp(argv[i], "--seconds") == 0 && i + 1 < argc)
 			seconds = atoi(argv[++i]);
 		else if (strcmp(argv[i], "--transmit") == 0 || strcmp(argv[i], "--execute") == 0) {
@@ -162,10 +166,19 @@ int main(int argc, char **argv)
 			return 1;
 		}
 	}
+	if (seconds <= 0)
+		seconds = 3;
 	if (file)
 		return classify_file(file);
+	if (listen_both) {
+		if (listen_device("/dev/ttyS1", 115200, seconds) != 0)
+			rc = 1;
+		if (listen_device("/dev/ttyS2", 115200, seconds) != 0)
+			rc = 1;
+		return rc;
+	}
 	if (dev)
-		return listen_device(dev, 115200, seconds > 0 ? seconds : 3);
-	fprintf(stderr, "usage: %s --file capture.bin | --listen /dev/ttyS2 [--seconds N]\n", argv[0]);
+		return listen_device(dev, 115200, seconds);
+	fprintf(stderr, "usage: %s --file capture.bin | --listen /dev/ttyS1|/dev/ttyS2 [--seconds N] | --listen-both [--seconds N]\n", argv[0]);
 	return 1;
 }
