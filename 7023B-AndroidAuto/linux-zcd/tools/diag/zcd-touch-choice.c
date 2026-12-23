@@ -147,6 +147,7 @@ int main(int argc, char **argv)
 	int rows = 12;
 	int raw_only = 0;
 	int xy_only = 0;
+	int wait_ms = 30000;
 	int calibrate = 0;
 	int corners[8] = { 0 };
 	int i;
@@ -175,6 +176,8 @@ int main(int argc, char **argv)
 			raw_only = 1;
 		else if (strcmp(argv[i], "--xy") == 0)
 			xy_only = 1;
+		else if (strcmp(argv[i], "--wait-ms") == 0 && i + 1 < argc)
+			wait_ms = atoi(argv[++i]);
 		else if (strcmp(argv[i], "--calibrate") == 0 && i + 8 < argc) {
 			int n;
 
@@ -252,43 +255,76 @@ int main(int argc, char **argv)
 	fprintf(stderr, "touch abs x=%d..%d y=%d..%d panel=%dx%d swap=%d invert_x=%d invert_y=%d\n",
 		ax.min, ax.max, ay.min, ay.max, cal.width, cal.height,
 		cal.swap, cal.invert_x, cal.invert_y);
-	while (waited < 1500) {
-		while (read(fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
-			if (ev.type == EV_ABS && ev.code == ABS_X)
-				x = ev.value;
-			if (ev.type == EV_ABS && ev.code == ABS_Y)
-				y = ev.value;
-			if (ev.type == EV_KEY && ev.code == BTN_TOUCH) {
-				if (ev.value) {
-					down = 1;
-				} else if (down && y >= 0) {
-					int sx = 0;
-					int sy = 0;
-					int row;
+	/* One intentional press-and-release is one action.
+	 * Discard a finger that is already down, queued chatter, and a
+	 * second selection until the panel has been idle. 0089 AUDIO
+	 * restarted because a release at y=30..66 landed in the START band. */
+	{
+		int idle = 0;
+		int armed = 0;
+		int saw_down = 0;
+		int wait_limit = wait_ms / 20;
 
-					if (x < 0)
-						x = ax.min;
-					apply_cal(x, y, &ax, &ay, &cal, &sx, &sy);
-					row = map_row(sy, 0, cal.height - 1, rows);
-					fprintf(stderr,
-						"touch raw_x=%d raw_y=%d x=%d y=%d xmin=%d xmax=%d ymin=%d ymax=%d row=%d\n",
-						x, y, sx, sy, ax.min, ax.max, ay.min, ay.max, row);
-					if (raw_only)
-						printf("raw_x=%d raw_y=%d\n", x, y);
-					else if (xy_only)
-						printf("%d %d\n", sx, sy);
-					else if (coords)
-						printf("raw_x=%d raw_y=%d x=%d y=%d row=%d\n",
-						       x, y, sx, sy, row);
-					else
-						printf("%d\n", row);
-					close(fd);
-					return 0;
+		if (wait_limit < 1)
+			wait_limit = 1;
+
+		while (read(fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
+			if (ev.type == EV_KEY && ev.code == BTN_TOUCH && ev.value)
+				saw_down = 1;
+		}
+		if (saw_down)
+			down = 1;
+		while (waited < wait_limit) {
+			while (read(fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
+				if (ev.type == EV_ABS && ev.code == ABS_X)
+					x = ev.value;
+				if (ev.type == EV_ABS && ev.code == ABS_Y)
+					y = ev.value;
+				if (ev.type == EV_KEY && ev.code == BTN_TOUCH) {
+					if (ev.value) {
+						if (armed) {
+							down = 1;
+							idle = 0;
+						}
+					} else if (down && armed && y >= 0) {
+						int sx = 0;
+						int sy = 0;
+						int row;
+
+						if (x < 0)
+							x = ax.min;
+						apply_cal(x, y, &ax, &ay, &cal, &sx, &sy);
+						row = map_row(sy, 0, cal.height - 1, rows);
+						fprintf(stderr,
+							"touch raw_x=%d raw_y=%d x=%d y=%d xmin=%d xmax=%d ymin=%d ymax=%d row=%d\n",
+							x, y, sx, sy, ax.min, ax.max, ay.min, ay.max, row);
+						if (raw_only)
+							printf("raw_x=%d raw_y=%d\n", x, y);
+						else if (xy_only)
+							printf("%d %d\n", sx, sy);
+						else if (coords)
+							printf("raw_x=%d raw_y=%d x=%d y=%d row=%d\n",
+							       x, y, sx, sy, row);
+						else
+							printf("%d\n", row);
+						close(fd);
+						return 0;
+					} else {
+						down = 0;
+						idle = 0;
+					}
 				}
 			}
+			if (!down) {
+				idle++;
+				if (idle >= 10)
+					armed = 1;
+			} else if (!armed) {
+				idle = 0;
+			}
+			usleep(20000);
+			waited++;
 		}
-		usleep(20000);
-		waited++;
 	}
 	close(fd);
 	return 1;

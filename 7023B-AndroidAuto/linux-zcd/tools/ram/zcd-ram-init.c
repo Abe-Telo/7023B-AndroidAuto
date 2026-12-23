@@ -68,6 +68,25 @@ static void screen_text(const char *text)
 	fclose(fp);
 }
 
+static void screen_fb(const char *flag, const char *fallback)
+{
+	pid_t pid;
+
+	if (access("/usr/diag/zcd-fb-menu", X_OK) != 0 || access("/dev/fb0", F_OK) != 0) {
+		screen_text(fallback);
+		return;
+	}
+	pid = fork();
+	if (pid == 0) {
+		execl("/usr/diag/zcd-fb-menu", "zcd-fb-menu", flag, (char *)NULL);
+		_exit(127);
+	}
+	if (pid > 0)
+		waitpid(pid, NULL, 0);
+	else
+		screen_text(fallback);
+}
+
 static int sd_mounts_remain(void)
 {
 	FILE *fp = fopen("/proc/mounts", "r");
@@ -212,7 +231,8 @@ static void wait_reboot_hold(void)
 	long start = 0;
 
 	fd = open("/dev/input/event1", O_RDONLY | O_NONBLOCK);
-	screen_text("SAFE TO REMOVE SD CARD\nREMOVE THE CARD\nTHEN HOLD REBOOT\nFOR TWO SECONDS");
+	screen_fb("--safe-remove",
+		  "SAFE TO REMOVE SD CARD\nREMOVE THE CARD\nTHEN HOLD REBOOT\nFOR TWO SECONDS");
 	if (fd < 0) {
 		logmsg("touch device event1 missing; power off to restart");
 		for (;;)
@@ -223,7 +243,8 @@ static void wait_reboot_hold(void)
 
 		if (present == 0 && !removed_announced) {
 			removed_announced = 1;
-			screen_text("CARD REMOVED\nHOLD REBOOT TO FACTORY RADIO\nFOR TWO SECONDS");
+			screen_fb("--card-removed",
+				  "CARD REMOVED\nHOLD REBOOT TO FACTORY RADIO\nFOR TWO SECONDS");
 			logmsg("card removal detected");
 		}
 		while (read(fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
@@ -239,7 +260,8 @@ static void wait_reboot_hold(void)
 		if (down && now_ms() - start >= HOLD_MS) {
 			if (sd_card_present()) {
 				logmsg("reboot hold ignored while SD card is still present");
-				screen_text("SAFE TO REMOVE SD CARD\nREMOVE THE CARD\nTHEN HOLD REBOOT");
+				screen_fb("--safe-remove",
+					  "SAFE TO REMOVE SD CARD\nREMOVE THE CARD\nTHEN HOLD REBOOT");
 				down = 0;
 				continue;
 			}

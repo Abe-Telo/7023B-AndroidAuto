@@ -27,14 +27,21 @@ test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-menu 497 404)" = "finish"
 test -z "$("$ROOT/tools/diag/zcd-fb-menu" --hit-menu 200 120)"
 test -z "$("$ROOT/tools/diag/zcd-fb-menu" --hit-menu 103 20)"
 test -z "$("$ROOT/tools/diag/zcd-fb-menu" --hit-menu 694 404)"
-test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-actions 200 140)" = "start"
-test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-actions 600 140)" = "stop"
-test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-actions 200 360)" = "repeat"
-test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-actions 600 360)" = "back"
+test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-actions 136 155)" = "start"
+test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-actions 400 155)" = "stop"
+test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-actions 660 155)" = "repeat"
+test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-actions 136 360)" = "back"
+test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-actions 400 360)" = "home"
+test -z "$("$ROOT/tools/diag/zcd-fb-menu" --hit-actions 140 25)"
 test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-confirm 200 280)" = "confirm"
 test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-confirm 600 280)" = "cancel"
 test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-continue 400 410)" = "continue"
 test -z "$("$ROOT/tools/diag/zcd-fb-menu" --hit-continue 400 200)"
+test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-result 200 410)" = "repeat"
+test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-result 600 410)" = "home"
+test -z "$("$ROOT/tools/diag/zcd-fb-menu" --hit-result 140 25)"
+test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-stop 400 410)" = "stop"
+test -z "$("$ROOT/tools/diag/zcd-fb-menu" --hit-stop 140 25)"
 
 mkdir -p "$OUT"
 "$ROOT/tools/diag/zcd-fb-menu" --host --ppm "$OUT/menu.ppm" --menu
@@ -42,6 +49,11 @@ mkdir -p "$OUT"
 	"raw_x=2048 raw_y=1024 x=400 y=120 row=4" "swap=0 invert_x=0 invert_y=0"
 "$ROOT/tools/diag/zcd-fb-menu" --host --ppm "$OUT/actions.ppm" --actions "FM RADIO"
 "$ROOT/tools/diag/zcd-fb-menu" --host --ppm "$OUT/confirm.ppm" --confirm
+"$ROOT/tools/diag/zcd-fb-menu" --host --ppm "$OUT/test-result.ppm" --test-result \
+	"FM RADIO" "PASS" "PASS" "fm status rssi=118 stereo=1" "fm reception established"
+"$ROOT/tools/diag/zcd-fb-menu" --host --ppm "$OUT/running.ppm" --running \
+	"FM RADIO" "LIVE RSSI WAIT" "WLTW 106.7"
+"$ROOT/tools/diag/zcd-fb-menu" --host --ppm "$OUT/safe-remove.ppm" --safe-remove
 python3 - <<'PY'
 from pathlib import Path
 
@@ -89,7 +101,12 @@ ZCD_HOST_TEST=1 ZCD_FINISH_CONFIRM=1 ZCD_BOOTMNT="$WORK/boot" ZCD_LOGROOT="$WORK
 grep -q 'STEP OK touchcal' "$WORK/log/menu.log"
 grep -q 'calibration result pause CONTINUE' "$WORK/log/menu.log"
 grep -q 'STEP OK runall' "$WORK/log/menu.log"
+grep -q 'DIAG runall PASS' "$WORK/log/menu.log"
+grep -q 'HARDWARE runall UNKNOWN' "$WORK/log/menu.log"
 grep -q 'FINISH confirmed' "$WORK/log/menu.log"
+grep -q 'NOT TESTED' "$WORK/log/fm.diag" || true
+test "$(cat "$WORK/log/audio.diag")" = "PASS"
+test "$(cat "$WORK/log/audio.hw")" = "UNKNOWN"
 grep -q 'no Bluetooth UART bytes transmitted' "$WORK/log/menu.log" || true
 
 CANCEL=${TMPDIR:-/tmp}/zcd-menu-host-0090-cancel

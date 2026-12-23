@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-23, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 booted to the RAM diagnostic menu. Cabin sound is still UNKNOWN. Offline 0090 has a graphical menu with larger side-by-side buttons and a calibration pause. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, or 0088. Do not require another Android Auto test yet.
+As of 2026-12-23, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 booted to the RAM diagnostic menu. Cabin sound is still UNKNOWN. 0090 is installed with a graphical menu, one action per press-and-release, and result screens. The radio has not yet booted 0090. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, or 0088. Do not require another Android Auto test yet.
 
 ## Priority order
 
@@ -59,7 +59,7 @@ Do not write the card without approval. Do not repeat 0074, 0082, or 0084. Do no
 
 Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Host `0x94` is sent when receive source becomes 3. Ioctl 16 sends host `0xA8`. Receive `0x12` can send host `0x0F`. Other Bluetooth command meanings stay UNKNOWN. Do not transmit them.
 
-Next: Do not rerun 0086. FM reception was established. Cabin sound is UNKNOWN until Abe reports what he heard. Factory source bytes `0x41`, `0x42`, `0x49`, and `0x50` are recovered. MCU `0x83`/`0x84` stay unsent. Production source uses the verified 4 MHz limit. 12 MHz diagnostic throughput passed. 0089 is installed. Do not rewrite the card again for this revision.
+Next: Do not rerun 0086. FM reception was established. Cabin sound is UNKNOWN until Abe reports what he heard. Factory source bytes `0x41`, `0x42`, `0x49`, and `0x50` are recovered. MCU `0x83`/`0x84` stay unsent. Production source uses the verified 4 MHz limit. 12 MHz diagnostic throughput passed. 0090 is installed. Boot that image. Do not rewrite the card again for this revision.
 
 ### 5. Physical controls
 
@@ -129,7 +129,7 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. Preserve 0086. The 0089 return card is in the PC. Offline 0090 is ready for review. Do not write that image until Abe approves it. Do not rerun 0086.
+2. Preserve 0086. 0090 is installed and the card is ejected. Boot 0090. Do not rerun 0086.
 3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.

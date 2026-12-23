@@ -231,15 +231,17 @@ static void menu_buttons(struct rect *out)
 
 static void action_buttons(struct rect *out)
 {
-	static const char *ids[] = { "start", "stop", "repeat", "back" };
-	static const char *labels[] = { "START", "STOP", "REPEAT", "BACK" };
-	int bw = (PANEL_W - GAP * 3) / 2;
-	int bh = (PANEL_H - TITLE_H - GAP * 3) / 2;
+	static const char *ids[] = { "start", "stop", "repeat", "back", "home", "" };
+	static const char *labels[] = { "START", "STOP", "REPEAT", "BACK", "HOME", "" };
+	int cols = 3;
+	int rows = 2;
+	int bw = (PANEL_W - GAP * (cols + 1)) / cols;
+	int bh = (PANEL_H - TITLE_H - GAP * (rows + 1)) / rows;
 	int i;
 
-	for (i = 0; i < 4; i++) {
-		int col = i % 2;
-		int row = i / 2;
+	for (i = 0; i < cols * rows; i++) {
+		int col = i % cols;
+		int row = i / cols;
 
 		out[i].x0 = GAP + col * (bw + GAP);
 		out[i].y0 = TITLE_H + GAP + row * (bh + GAP);
@@ -248,6 +250,16 @@ static void action_buttons(struct rect *out)
 		out[i].id = ids[i];
 		out[i].label = labels[i];
 	}
+}
+
+static void stop_button(struct rect *out)
+{
+	out->x0 = 80;
+	out->y0 = 360;
+	out->x1 = 720;
+	out->y1 = 460;
+	out->id = "stop";
+	out->label = "STOP";
 }
 
 static void confirm_buttons(struct rect *out)
@@ -274,6 +286,33 @@ static void continue_button(struct rect *out)
 	out->y1 = 460;
 	out->id = "continue";
 	out->label = "CONTINUE";
+}
+
+static void result_buttons(struct rect *out)
+{
+	out[0].x0 = GAP;
+	out[0].y0 = 360;
+	out[0].x1 = PANEL_W / 2 - GAP / 2;
+	out[0].y1 = 460;
+	out[0].id = "repeat";
+	out[0].label = "REPEAT";
+	out[1].x0 = PANEL_W / 2 + GAP / 2;
+	out[1].y0 = 360;
+	out[1].x1 = PANEL_W - GAP;
+	out[1].y1 = 460;
+	out[1].id = "home";
+	out[1].label = "HOME";
+}
+
+static unsigned status_color(struct canvas *cv, const char *status)
+{
+	if (status && strcmp(status, "PASS") == 0)
+		return rgb(36, 140, 72, cv->bpp);
+	if (status && strcmp(status, "FAIL") == 0)
+		return rgb(168, 40, 40, cv->bpp);
+	if (status && strcmp(status, "UNKNOWN") == 0)
+		return rgb(176, 124, 24, cv->bpp);
+	return rgb(80, 88, 100, cv->bpp);
 }
 
 static const char *hit_rects(struct rect *rects, int n, int x, int y)
@@ -407,13 +446,29 @@ static void draw_menu(struct canvas *cv)
 
 static void draw_actions(struct canvas *cv, const char *title)
 {
-	struct rect buttons[4];
+	struct rect buttons[6];
 	unsigned fill = rgb(28, 92, 156, cv->bpp);
 	unsigned text = rgb(255, 255, 255, cv->bpp);
 
 	action_buttons(buttons);
 	paint_title(cv, title && title[0] ? title : "TEST");
-	paint_buttons(cv, buttons, 4, fill, text);
+	paint_buttons(cv, buttons, 6, fill, text);
+}
+
+static void draw_running(struct canvas *cv, const char *title, const char *line1, const char *line2)
+{
+	struct rect button;
+	unsigned fill = rgb(168, 40, 40, cv->bpp);
+
+	stop_button(&button);
+	paint_title(cv, title && title[0] ? title : "RUNNING");
+	draw_text(cv, 40, 80, "LIVE MEASUREMENT", 3, rgb(240, 240, 240, cv->bpp));
+	if (line1)
+		draw_text(cv, 40, 140, line1, 3, rgb(255, 220, 80, cv->bpp));
+	if (line2)
+		draw_text(cv, 40, 190, line2, 3, rgb(255, 220, 80, cv->bpp));
+	draw_text(cv, 40, 260, "TAP STOP TO END THIS RUN", 3, rgb(240, 240, 240, cv->bpp));
+	paint_buttons(cv, &button, 1, fill, rgb(255, 255, 255, cv->bpp));
 }
 
 static void draw_confirm(struct canvas *cv)
@@ -484,6 +539,42 @@ static void draw_result(struct canvas *cv, const char *line1, const char *line2)
 	paint_buttons(cv, &button, 1, fill, rgb(255, 255, 255, cv->bpp));
 }
 
+static void draw_test_result(struct canvas *cv, const char *name, const char *diag,
+			     const char *hardware, const char *line1, const char *line2)
+{
+	struct rect buttons[2];
+	struct rect badge;
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+
+	result_buttons(buttons);
+	paint_title(cv, name && name[0] ? name : "TEST RESULT");
+	draw_text(cv, 40, 70, "DIAGNOSTIC", 3, rgb(240, 240, 240, cv->bpp));
+	badge.x0 = 280; badge.y0 = 60; badge.x1 = 520; badge.y1 = 110;
+	fill_rect(cv, badge.x0, badge.y0, badge.x1, badge.y1, status_color(cv, diag));
+	draw_centered(cv, &badge, diag && diag[0] ? diag : "NOT TESTED", 3, rgb(255, 255, 255, cv->bpp));
+	draw_text(cv, 40, 130, "HARDWARE", 3, rgb(240, 240, 240, cv->bpp));
+	badge.y0 = 120; badge.y1 = 170;
+	fill_rect(cv, badge.x0, badge.y0, badge.x1, badge.y1, status_color(cv, hardware));
+	draw_centered(cv, &badge, hardware && hardware[0] ? hardware : "UNKNOWN", 3, rgb(255, 255, 255, cv->bpp));
+	if (line1)
+		draw_text(cv, 40, 200, line1, 3, rgb(255, 220, 80, cv->bpp));
+	if (line2)
+		draw_text(cv, 40, 240, line2, 3, rgb(255, 220, 80, cv->bpp));
+	draw_text(cv, 40, 300, "CABIN OR GLASS STAYS UNKNOWN UNTIL SEEN", 2,
+		  rgb(240, 240, 240, cv->bpp));
+	paint_buttons(cv, buttons, 2, fill, rgb(255, 255, 255, cv->bpp));
+}
+
+static void draw_safe(struct canvas *cv, const char *title, const char *line)
+{
+	paint_title(cv, title && title[0] ? title : "SAFE TO REMOVE SD CARD");
+	draw_text(cv, 40, 160, line && line[0] ? line : "REMOVE THE CARD", 3,
+		  rgb(255, 220, 80, cv->bpp));
+	draw_text(cv, 40, 220, "THEN HOLD THE SCREEN", 3, rgb(240, 240, 240, cv->bpp));
+	draw_text(cv, 40, 270, "FOR TWO SECONDS", 3, rgb(240, 240, 240, cv->bpp));
+	draw_text(cv, 40, 340, "TO REBOOT FACTORY RADIO", 3, rgb(240, 240, 240, cv->bpp));
+}
+
 static void draw_message(struct canvas *cv, const char *text)
 {
 	char line[64];
@@ -523,6 +614,9 @@ int main(int argc, char **argv)
 	const char *mode = NULL;
 	const char *arg1 = "";
 	const char *arg2 = "";
+	const char *arg3 = "";
+	const char *arg4 = "";
+	const char *arg5 = "";
 	int host = 0;
 	int x = -1;
 	int y = -1;
@@ -557,7 +651,32 @@ int main(int argc, char **argv)
 			mode = "text";
 			if (i + 1 < argc)
 				arg1 = argv[++i];
-		} else if (strcmp(argv[i], "--hit-menu") == 0 && i + 2 < argc) {
+		} else if (strcmp(argv[i], "--test-result") == 0) {
+			mode = "test-result";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+			if (i + 1 < argc)
+				arg2 = argv[++i];
+			if (i + 1 < argc)
+				arg3 = argv[++i];
+			if (i + 1 < argc)
+				arg4 = argv[++i];
+			if (i + 1 < argc)
+				arg5 = argv[++i];
+		} else if (strcmp(argv[i], "--safe-remove") == 0)
+			mode = "safe";
+		else if (strcmp(argv[i], "--card-removed") == 0)
+			mode = "removed";
+		else if (strcmp(argv[i], "--running") == 0) {
+			mode = "running";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+			if (i + 1 < argc)
+				arg2 = argv[++i];
+			if (i + 1 < argc)
+				arg3 = argv[++i];
+		}
+		else if (strcmp(argv[i], "--hit-menu") == 0 && i + 2 < argc) {
 			mode = "hit-menu";
 			x = atoi(argv[++i]);
 			y = atoi(argv[++i]);
@@ -573,6 +692,14 @@ int main(int argc, char **argv)
 			mode = "hit-continue";
 			x = atoi(argv[++i]);
 			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-result") == 0 && i + 2 < argc) {
+			mode = "hit-result";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-stop") == 0 && i + 2 < argc) {
+			mode = "hit-stop";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
 		}
 	}
 
@@ -584,9 +711,15 @@ int main(int argc, char **argv)
 			printf("%s\n", hit_rects(buttons, 12, x, y));
 		} else if (strcmp(mode, "hit-actions") == 0) {
 			action_buttons(buttons);
-			printf("%s\n", hit_rects(buttons, 4, x, y));
+			printf("%s\n", hit_rects(buttons, 6, x, y));
+		} else if (strcmp(mode, "hit-stop") == 0) {
+			stop_button(buttons);
+			printf("%s\n", hit_rects(buttons, 1, x, y));
 		} else if (strcmp(mode, "hit-confirm") == 0) {
 			confirm_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 2, x, y));
+		} else if (strcmp(mode, "hit-result") == 0) {
+			result_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 2, x, y));
 		} else {
 			continue_button(buttons);
@@ -619,6 +752,14 @@ int main(int argc, char **argv)
 		draw_center(&cv);
 	else if (strcmp(mode, "result") == 0)
 		draw_result(&cv, arg1, arg2);
+	else if (strcmp(mode, "test-result") == 0)
+		draw_test_result(&cv, arg1, arg2, arg3, arg4, arg5);
+	else if (strcmp(mode, "safe") == 0)
+		draw_safe(&cv, "SAFE TO REMOVE SD CARD", "REMOVE THE CARD");
+	else if (strcmp(mode, "removed") == 0)
+		draw_safe(&cv, "CARD REMOVED", "HOLD TO REBOOT FACTORY");
+	else if (strcmp(mode, "running") == 0)
+		draw_running(&cv, arg1, arg2, arg3);
 	else
 		draw_message(&cv, arg1);
 

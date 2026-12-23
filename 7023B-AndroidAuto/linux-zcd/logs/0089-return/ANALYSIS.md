@@ -36,3 +36,5 @@ p2 is clean. Return p3 needed journal recovery. Recovery ran on a copy. The pres
 FINISH and safe removal did not run. The dirty p3 journal matches a stop before RAM detach.
 
 The repeated FM and AUDIO starts match Abe's report that the 0089 rows are too small and he hits the wrong buttons.
+
+`menu.log` has 174 touch samples. 133 mapped to row 1. After `STEP OK fm` or `STEP OK audio`, the next tap is almost always `y` 25–66, `row=1`. 0089 action screens used 4 bands of 120 pixels, so START occupied `y` 0–119. That tap started the same test again. AUDIO is a fast mixer dump, so it restarted 121 times. FM is slower, so it restarted 17 times. `zcd-touch-choice` did not flush queued events, wait for an already-down finger, or require idle before the next selection.
