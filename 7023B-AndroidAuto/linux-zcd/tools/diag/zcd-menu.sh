@@ -6,7 +6,7 @@
 # Does not replay 0084 tones. MCU 0x83/0x84 stay unsent.
 # FM execute stays on the approved 106.7 path.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261222-0088}
+REV=${ZCD_MENU_REV:-ZCD7106-20261223-0089}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 
 if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then

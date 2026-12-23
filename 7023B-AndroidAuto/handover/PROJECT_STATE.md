@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-23 after the 0088 panic photo. Linux 6.18.42 started on the 0088 path and panicked with `VFS: Unable to mount root fs on unknown-block(0,0)`, then rebooted after 30 seconds. 0088 userspace did not start. The card has no 0088 log. 0086 remains the verified hardware baseline.
+Current subsystem state, verified 2026-12-23 after 0089 was prepared offline. 0088 started Linux and panicked before `/init`. 0089 keeps the RAM-first diagnostic and stops the panic reboot loop. The card still holds 0088. 0086 remains the verified hardware baseline.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0088 install. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0088 install. |
-| Prepared next revision | 0088 is installed. Wait for the one 0088 physical test. Do not rewrite the card again for this revision. |
+| Prepared next revision | 0089 is built and host-validated. It is not installed. Initramfs `18947A07EFA093D402559A5B8B9534541100A38C310A82CF1C91865D03A3C830`. Boot script `00FFED5DADD71D8304451EF1EB5DD80E78E5C0EF3AA9B3EA8C9049FDE4F94A7E`. Wait for approval before writing the card. |
 | MCU backup | Does not exist. |
 
 ## Subsystems

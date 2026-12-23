@@ -509,3 +509,10 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: The photo shows Linux 6.18.42, SD partitions, and `Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)`, then `Rebooting in 30 seconds`. The call trace ends in `mount_root_generic`. This is the 0088 path. The 0088 command line has `rdinit=/init` and no `root=`. The OSTree path uses `root=/dev/mmcblk0p2` and would not panic on block `0,0`. The kernel started and 0088 `/init` did not. The missing 0088 log matches that panic. The photo does not show whether U-Boot failed to hand over the initramfs or the kernel failed to use it. Factory boot with the card removed is still UNKNOWN.
 - Repeat: no. Leave the card in the PC. Do not put it back in the radio until the cause is known.
 - Evidence: `internal/0088-kernel-panic.jpg`, `f1c200s-linux-zcd/output/card-read/extract-0088-return/PANIC.md`.
+
+### PREP-0089-20261223
+
+- Purpose: repair the 0088 RAM-first boot failure offline. Keep safe SD removal and the touchscreen factory reboot. Do not add an SD root. Do not write the card, SPI, or MCU.
+- Actual: The deployed 0088 boot script matches its source. `filesize` is hexadecimal and is not overwritten between the initramfs load and `bootz`. The kernel supports an external gzip initramfs. U-Boot supports raw initramfs handoff. `/init` is a static ARM executable. 0088 set `initrd_high` to the same ceiling as `fdt_high`, so U-Boot relocates the initramfs before the device tree. 0089 saves the size, keeps the initramfs at `0x81000000`, uses `panic=0`, and halts if `bootz` returns. Host result `PASS host_0089_ram`. Initramfs `18947A07EFA093D402559A5B8B9534541100A38C310A82CF1C91865D03A3C830`. Boot script `00FFED5DADD71D8304451EF1EB5DD80E78E5C0EF3AA9B3EA8C9049FDE4F94A7E`. The live card was not written. 0086 was not rerun. SPI was not extracted again.
+- Repeat: no until Abe approves the 0089 card write.
+- Evidence: `f1c200s-linux-zcd/docs/zcd7106-0089-ram-boot.md`, `tools/build-0089-initramfs.sh`, `tools/host-0089-ram.sh`.

@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-22 after the approved 0088 install, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0087 booted, selected FINISH on the first tap, and failed safe SD removal. Cabin sound is still UNKNOWN. 0088 is installed and waiting for its one physical test. Prioritize complete original hardware integration over another full Android Auto test. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Keep two tracks: the 0081 diagnostic system, and production Linux/Android Auto software. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, or 0087. Do not require another Android Auto test yet.
+As of 2026-12-23, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 is prepared offline and is not installed. Cabin sound is still UNKNOWN. Prioritize the approved 0089 physical test, then the remaining hardware functions. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, or 0088. Do not require another Android Auto test yet.
 
 ## Priority order
 
