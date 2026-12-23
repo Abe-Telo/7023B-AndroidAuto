@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-23 after the 0090 install. 0090 is the image on the card. The 0089 diagnostic record remains on p3. 0086 remains the verified hardware baseline. The radio has not yet booted 0090.
+Current subsystem state, verified 2026-12-23 after the 0090 return read. 0090 is the image on the card. The radio booted 0090. Calibration completed. Every later menu tap was ignored. FINISH and safe removal did not run. The 0089 diagnostic record remains on p3. 0086 remains the verified hardware baseline. The card is in the PC reader and was not written.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -11,14 +11,14 @@ A register write or a successful function return is not enough to mark a cabin o
 | Item | State |
 |---|---|
 | Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261223-0090`. Installed p2 `C6EB4076C3A36E23294DA516ED77BE4D550021A4D055383D20E3DEA8D37598B4`. Initramfs `7A7A3DCFE820722E06632CCAF5AC6FFFFC51DF0256F777DA3DB667B1F31FC6AC`. FAT boot script `1260649B70CF51777D579F48CD72F9097911007B5B200D9636C16B528F8F20BA`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | Ejected from the PC reader after the 0090 install. Ready for the radio. |
-| Card safe to remove | Yes. The card was verified and ejected from the PC reader. |
-| Latest completed physical test | 0089 return read, 2026-12-23 after 3:21 PM ET. p3 still has `ZCD7106-20261223-0089`. Calibration completed. FM started 17 times and recorded reception on WLTW 106.7. AUDIO started 121 times because a top-of-screen tap after each run landed on START. Bluetooth listen started and stopped during the pause window. FINISH did not run. Cabin sound is UNKNOWN. Factory boot with the card removed is still UNKNOWN. 0090 has not yet been booted. |
-| Latest diagnostic records | Live p2 `C6EB4076C3A36E23294DA516ED77BE4D550021A4D055383D20E3DEA8D37598B4`. Live p3 `CF0DBDAD83B4E71E23436353EFBB552A8FFD3916A975809FD7A8154E962961A8` still holds the 0089 record. Return dumps `p2-0089-return.ext4` and `p3-0089-return.ext4`. Extract `extract-0089-return/`. 0086 dumps remain. |
+| Card location | In the PC reader after the 0090 return. `D:` is mounted. Leave the card in the reader. |
+| Card safe to remove | No. The card stays in the reader until Abe asks to eject it. |
+| Latest completed physical test | 0090 return read, 2026-12-23 after 5:25 PM ET. Return p2 matches installed 0090. Calibration completed: `swap=0 invert_x=1 invert_y=0`, center `x=387 y=231`. CONTINUE ran. 23 later menu taps hit named buttons and were all ignored. Every 0090 test remains `NOT TESTED`. FINISH was tapped 7 times and ignored. `SAFE TO REMOVE SD CARD` did not run. A later video shows `menu.log` Input/output error at line 859. 0089 FM 17 and AUDIO 121 records remain. Cabin sound is UNKNOWN. |
+| Latest diagnostic records | Return p2 `C6EB4076C3A36E23294DA516ED77BE4D550021A4D055383D20E3DEA8D37598B4`. Return p3 `9B6D74ADC47EA247ECFF36CB1ABE46973B4ED5D6C5861D63B2B296642BF95FB6`. Extract `extract-0090-return/`. 0089 and 0086 dumps remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` re-read before and after the 0090 write. FAT `zImage` hash unchanged. |
-| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked before the 0090 write. |
-| Prepared next revision | 0090 is installed. Graphical menu, one action per press-and-release, result screens with PASS/FAIL/UNKNOWN/NOT TESTED, and calibration CONTINUE. Initramfs `7A7A3DCFE820722E06632CCAF5AC6FFFFC51DF0256F777DA3DB667B1F31FC6AC`. Boot script `1260649B70CF51777D579F48CD72F9097911007B5B200D9636C16B528F8F20BA`. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0090 return dump. FAT `zImage` hash unchanged. |
+| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked during the 0090 return read. |
+| Prepared next revision | None installed. 0090 is on the card. The live menu-dispatch bug must be repaired offline before any later write. Do not write a new image until Abe approves that write. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -80,11 +80,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Touchscreen
 
 - Status: PARTIAL
-- Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. Kernel `sun4i-ts` sets ABS_X and ABS_Y to 0..4095. The 0089 return log shows four-corner calibration `swap=1 invert_x=0 invert_y=1` and a center tap at `x=358 y=204`. FM then started 17 times and AUDIO 121 times. After each finished run, the next tap was near `y=25`, which 0089 mapped to START on the 4-row action screen.
-- Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`, `internal/0089-menu.jpg`, `extract-0089-return/r89/menu.log`, `docs/zcd7106-0090-graphical-menu.md`
-- Build: 0072, 0074, 0075, 0087, 0089, 0090. 0090 is installed.
-- Blocker: 0090 has not yet been booted on the radio. Cabin and glass results stay UNKNOWN until Abe reports them.
-- Next: Boot 0090. Tap one button, release, then read the result. Use FINISH, wait for SAFE TO REMOVE SD CARD, remove the card, then hold the screen for two seconds. Do not rerun 0087 or 0088.
+- Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. Kernel `sun4i-ts` sets ABS_X and ABS_Y to 0..4095. The 0090 return log shows four-corner calibration `swap=0 invert_x=1 invert_y=0` and a center tap at `x=387 y=231`. CONTINUE worked. Later taps hit BLUETOOTH, CAMERA, MCU, USB, SD, CONTROLS, FM, RUN ALL, TOUCH, and FINISH. Every one of those taps was ignored because `read_menu_choice` captured `log()` stdout together with the hit name.
+- Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`, `internal/0090-menu.jpg`, `internal/0090-cal-result.jpg`, `internal/0090-boot.mp4`, `internal/0090-boot-2.mp4`, `extract-0090-return/r90/menu-clean.log`, `docs/zcd7106-0090-graphical-menu.md`
+- Build: 0072, 0074, 0075, 0087, 0089, 0090. 0090 booted. The menu-dispatch bug is still on the card.
+- Blocker: 0090 menu taps do not start tests or FINISH. Cabin and glass results stay UNKNOWN until Abe reports them.
+- Next: Leave the card in the reader. Repair the 0090 choice capture offline. Do not write a new image until Abe approves that write. Do not rerun 0087 or 0088.
 
 ### Physical buttons
 

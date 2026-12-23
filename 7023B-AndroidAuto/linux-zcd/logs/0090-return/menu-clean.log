@@ -1,0 +1,139 @@
+TOUCH CALIBRATION START
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=0 invert_y=0
+touch raw_x=3746 raw_y=512 x=731 y=60 xmin=0 xmax=4095 ymin=0 ymax=4095 row=2
+corner TOP LEFT raw_x=3746 raw_y=512
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=0 invert_y=0
+touch raw_x=748 raw_y=486 x=146 y=56 xmin=0 xmax=4095 ymin=0 ymax=4095 row=2
+corner TOP RIGHT raw_x=748 raw_y=486
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=0 invert_y=0
+touch raw_x=3914 raw_y=3458 x=764 y=405 xmin=0 xmax=4095 ymin=0 ymax=4095 row=11
+corner BOTTOM LEFT raw_x=3914 raw_y=3458
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=0 invert_y=0
+touch raw_x=223 raw_y=3427 x=43 y=401 xmin=0 xmax=4095 ymin=0 ymax=4095 row=11
+corner BOTTOM RIGHT raw_x=223 raw_y=3427
+touch calibration swap=0 invert_x=1 invert_y=0
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=2113 raw_y=1978 x=387 y=231 xmin=0 xmax=4095 ymin=0 ymax=4095 row=6
+center raw_x=2113 raw_y=1978 x=387 y=231 row=6
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1677 raw_y=3317 x=472 y=388 xmin=0 xmax=4095 ymin=0 ymax=4095 row=10
+CONTINUE after calibration result
+RESULT touchcal OBSERVE
+STEP OK touchcal
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1512 raw_y=905 x=504 y=106 xmin=0 xmax=4095 ymin=0 ymax=4095 row=3
+tap menu x=504 y=106 hit=bt
+ignored choice tap menu x=504 y=106 hit=bt
+bt
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1473 raw_y=1129 x=512 y=132 xmin=0 xmax=4095 ymin=0 ymax=4095 row=4
+tap menu x=512 y=132 hit=bt
+ignored choice tap menu x=512 y=132 hit=bt
+bt
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1537 raw_y=1152 x=499 y=135 xmin=0 xmax=4095 ymin=0 ymax=4095 row=4
+tap menu x=499 y=135 hit=bt
+ignored choice tap menu x=499 y=135 hit=bt
+bt
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1724 raw_y=1188 x=463 y=139 xmin=0 xmax=4095 ymin=0 ymax=4095 row=4
+tap menu x=463 y=139 hit=bt
+ignored choice tap menu x=463 y=139 hit=bt
+bt
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1506 raw_y=2286 x=505 y=267 xmin=0 xmax=4095 ymin=0 ymax=4095 row=7
+tap menu x=505 y=267 hit=camera
+ignored choice tap menu x=505 y=267 hit=camera
+camera
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=544 raw_y=1006 x=693 y=117 xmin=0 xmax=4095 ymin=0 ymax=4095 row=3
+tap menu x=693 y=117 hit=mcu
+ignored choice tap menu x=693 y=117 hit=mcu
+mcu
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=570 raw_y=2095 x=688 y=245 xmin=0 xmax=4095 ymin=0 ymax=4095 row=7
+tap menu x=688 y=245 hit=usb
+ignored choice tap menu x=688 y=245 hit=usb
+usb
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=3547 raw_y=3310 x=107 y=387 xmin=0 xmax=4095 ymin=0 ymax=4095 row=10
+tap menu x=107 y=387 hit=sd
+ignored choice tap menu x=107 y=387 hit=sd
+sd
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=3602 raw_y=2101 x=96 y=246 xmin=0 xmax=4095 ymin=0 ymax=4095 row=7
+tap menu x=96 y=246 hit=controls
+ignored choice tap menu x=96 y=246 hit=controls
+controls
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=3410 raw_y=1170 x=133 y=137 xmin=0 xmax=4095 ymin=0 ymax=4095 row=4
+tap menu x=133 y=137 hit=fm
+ignored choice tap menu x=133 y=137 hit=fm
+fm
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=2622 raw_y=3464 x=287 y=405 xmin=0 xmax=4095 ymin=0 ymax=4095 row=11
+tap menu x=287 y=405 hit=runall
+ignored choice tap menu x=287 y=405 hit=runall
+runall
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=2636 raw_y=3486 x=285 y=408 xmin=0 xmax=4095 ymin=0 ymax=4095 row=11
+tap menu x=285 y=408 hit=runall
+ignored choice tap menu x=285 y=408 hit=runall
+runall
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1726 raw_y=3322 x=462 y=389 xmin=0 xmax=4095 ymin=0 ymax=4095 row=10
+tap menu x=462 y=389 hit=finish
+ignored choice tap menu x=462 y=389 hit=finish
+finish
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1686 raw_y=3250 x=470 y=380 xmin=0 xmax=4095 ymin=0 ymax=4095 row=10
+tap menu x=470 y=380 hit=finish
+ignored choice tap menu x=470 y=380 hit=finish
+finish
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1479 raw_y=3246 x=511 y=380 xmin=0 xmax=4095 ymin=0 ymax=4095 row=10
+tap menu x=511 y=380 hit=finish
+ignored choice tap menu x=511 y=380 hit=finish
+finish
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1582 raw_y=3496 x=491 y=409 xmin=0 xmax=4095 ymin=0 ymax=4095 row=11
+tap menu x=491 y=409 hit=finish
+ignored choice tap menu x=491 y=409 hit=finish
+finish
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=2570 raw_y=3458 x=298 y=405 xmin=0 xmax=4095 ymin=0 ymax=4095 row=11
+tap menu x=298 y=405 hit=runall
+ignored choice tap menu x=298 y=405 hit=runall
+runall
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=2538 raw_y=2281 x=304 y=267 xmin=0 xmax=4095 ymin=0 ymax=4095 row=7
+tap menu x=304 y=267 hit=touch
+ignored choice tap menu x=304 y=267 hit=touch
+touch
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=3471 raw_y=993 x=122 y=116 xmin=0 xmax=4095 ymin=0 ymax=4095 row=3
+tap menu x=122 y=116 hit=fm
+ignored choice tap menu x=122 y=116 hit=fm
+fm
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1517 raw_y=1382 x=503 y=161 xmin=0 xmax=4095 ymin=0 ymax=4095 row=5
+tap menu x=503 y=161 hit=bt
+ignored choice tap menu x=503 y=161 hit=bt
+bt
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1467 raw_y=3287 x=513 y=385 xmin=0 xmax=4095 ymin=0 ymax=4095 row=10
+tap menu x=513 y=385 hit=finish
+ignored choice tap menu x=513 y=385 hit=finish
+finish
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1466 raw_y=3285 x=513 y=384 xmin=0 xmax=4095 ymin=0 ymax=4095 row=10
+tap menu x=513 y=384 hit=finish
+ignored choice tap menu x=513 y=384 hit=finish
+finish
+touch abs x=0..4095 y=0..4095 panel=800x480 swap=0 invert_x=1 invert_y=0
+touch raw_x=1314 raw_y=3086 x=543 y=361 xmin=0 xmax=4095 ymin=0 ymax=4095 row=10
+tap menu x=543 y=361 hit=finish
+ignored choice tap menu x=543 y=361 hit=finish
+finish

@@ -37,3 +37,19 @@ RAM-first boot and the 12 MHz SD configuration are unchanged: in-place initramfs
 - Kernel `zImage` remains `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`.
 
 The card was ejected after the live hashes matched.
+
+## 0090 return, 2026-12-23 after 5:25 PM ET
+
+The card came back in the PC reader. The return read did not write the card.
+
+- Return p2 matches installed 0090 `C6EB4076C3A36E23294DA516ED77BE4D550021A4D055383D20E3DEA8D37598B4`.
+- Return p3 is `9B6D74ADC47EA247ECFF36CB1ABE46973B4ED5D6C5861D63B2B296642BF95FB6`.
+- Calibration completed. Center matched the photo: `RAW_X=2113 RAW_Y=1978 X=387 Y=231`. CONTINUE ran.
+- 23 later menu taps hit named buttons, including FINISH 7 times. Every tap was ignored.
+- All 0090 tests remain `NOT TESTED`. FINISH and `SAFE TO REMOVE SD CARD` did not run.
+- 0089 FM 17 and AUDIO 121 records remain.
+- `read_menu_choice` logs the tap, then echoes the hit. `log()` also prints to stdout. `_choice=$(read_menu_choice menu)` therefore captured the log line plus the hit, and `run_choice` ignored it.
+- The first boot video shows the menu staying on `TAP A BUTTON` while buttons are tapped.
+- The second boot video shows `zcd-menu.sh` line 859 failing to append to `menu.log` with Input/output error after p3 became unwritable.
+
+Leave the card in the reader. Do not write a new image until Abe approves that write.

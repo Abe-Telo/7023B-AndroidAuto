@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, the 0089 menu photo, the 0089 return read, and the 0090 install on 2026-12-23. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu and left a p3 record. FINISH and safe removal did not run. 0090 is installed. The radio has not yet booted 0090. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, the 0090 photos and videos, and the 0090 return read on 2026-12-23. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu and left a p3 record. 0090 booted, completed calibration, and ignored every later menu tap. FINISH and safe removal did not run. The card is in the PC reader and was not written. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,18 +24,18 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked after the 0090 install on 2026-12-23. The card is ejected from the PC reader.
+Checked after the 0090 return read on 2026-12-23. The card is in the PC reader.
 
 | Item | State |
 |---|---|
 | SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261223-0090`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `C6EB4076C3A36E23294DA516ED77BE4D550021A4D055383D20E3DEA8D37598B4`. Initramfs `7A7A3DCFE820722E06632CCAF5AC6FFFFC51DF0256F777DA3DB667B1F31FC6AC`. Boot script `1260649B70CF51777D579F48CD72F9097911007B5B200D9636C16B528F8F20BA`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. |
-| Card location | Ejected from the PC reader after the 0090 install. Ready for the radio. |
-| Safe to remove | Yes. Verified and ejected from the PC reader. |
-| Latest physical test | 0089 return read after 3:21 PM ET. p3 still has the 0089 record. FINISH did not run. Cabin sound is still UNKNOWN. 0090 has not yet been booted. |
-| Latest diagnostic records | Live p2 `C6EB4076…`. Live p3 `CF0DBDAD…` still holds the 0089 record. Extract `extract-0089-return/`. |
-| Operations running | No SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` re-read before and after the 0090 write. FAT `zImage` hash unchanged. |
-| MP5 backup | Present. Rechecked before the 0090 write. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
+| Card location | In the PC reader after the 0090 return. `D:` is mounted. Leave the card in the reader. |
+| Safe to remove | No. Leave the card in the reader until Abe asks to eject it. |
+| Latest physical test | 0090 return read after 5:25 PM ET. Calibration completed. 23 menu taps were ignored. All 0090 tests remain `NOT TESTED`. FINISH did not run. Cabin sound is still UNKNOWN. |
+| Latest diagnostic records | Return p2 `C6EB4076…`. Return p3 `9B6D74AD…`. Extract `extract-0090-return/`. 0089 record remains. |
+| Operations running | No SD write, no SPI write, no MCU operation. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0090 return dump. FAT `zImage` hash unchanged. |
+| MP5 backup | Present. Rechecked during the 0090 return read. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
 Disk 0 is the NVMe boot drive `SDDPTQD-1T00-1124-WD`. Never write it.
@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `b3a9f4f` | Tracks origin after the 0090 install publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `1e5dd4f` | Tracks origin after the 0090 install HEAD record. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |
@@ -109,7 +109,7 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 
 ## Currently being developed
 
-Nothing is running on the radio. 0086 is the verified hardware baseline. A RAM-resident finish helper is host-validated and not installed. Factory Bluetooth payloads are recovered. Meanings other than the `0x95` name send and the `0x8C` keypad send stay UNKNOWN. Cabin sound is still UNKNOWN. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A. Do not require another Android Auto test yet.
+Nothing is running on the radio. 0086 is the verified hardware baseline. 0090 booted and completed calibration. Menu taps were ignored by a stdout capture bug. Factory Bluetooth payloads are recovered. Meanings other than the `0x95` name send and the `0x8C` keypad send stay UNKNOWN. Cabin sound is still UNKNOWN. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A. Do not require another Android Auto test yet.
 
 ## Outstanding technical problems
 
@@ -145,7 +145,7 @@ Nothing is running on the radio. 0086 is the verified hardware baseline. A RAM-r
 ## Exact next engineering steps
 
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
-2. The card is in the PC reader. `D:` is mounted. Safe to remove is No until eject. Do not rewrite the card. Do not rerun 0086. Finish the RAM-resident detach path, factory Bluetooth table, and hardware integration offline.
+2. The card is in the PC reader. `D:` is mounted. Safe to remove is No. Leave the card in the reader. Do not rewrite the card. Do not rerun 0086. Repair the 0090 menu-dispatch bug offline. Do not write a new image until Abe approves that write.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
 4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, 0083, 0084, 0085, or 0086.
 5. Do not raise volume. Do not send MCU `0x83`/`0x84`. Do not add undocumented tuner writes.
@@ -215,4 +215,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-0090 is installed and the card is ejected. Installed p2 `C6EB4076C3A36E23294DA516ED77BE4D550021A4D055383D20E3DEA8D37598B4`. Initramfs `7A7A3DCFE820722E06632CCAF5AC6FFFFC51DF0256F777DA3DB667B1F31FC6AC`. Boot script `1260649B70CF51777D579F48CD72F9097911007B5B200D9636C16B528F8F20BA`. p3 `CF0DBDAD83B4E71E23436353EFBB552A8FFD3916A975809FD7A8154E962961A8` still holds the 0089 record. 0089 AUDIO started 121 times and FM 17 times because a tap near `y=25` after each finished run landed on START. 0090 requires one press-and-release, shows large START/STOP/REPEAT/BACK/HOME buttons, and keeps each result on screen until REPEAT or HOME. OSTree DTB remains the 12 MHz file. 0086 remains the verified hardware baseline. Cabin sound is still UNKNOWN. UART_COM plugin index and baud remain UNKNOWN because the `startx` caller is unrecovered. Boot 0090. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics.
+The 0090 card is in the PC reader. Return p2 `C6EB4076C3A36E23294DA516ED77BE4D550021A4D055383D20E3DEA8D37598B4` matches installed 0090. Initramfs `7A7A3DCFE820722E06632CCAF5AC6FFFFC51DF0256F777DA3DB667B1F31FC6AC`. Boot script `1260649B70CF51777D579F48CD72F9097911007B5B200D9636C16B528F8F20BA`. Return p3 `9B6D74ADC47EA247ECFF36CB1ABE46973B4ED5D6C5861D63B2B296642BF95FB6` still holds the 0089 record. 0090 calibration completed. CONTINUE worked. 23 later menu taps hit named buttons and were ignored because `read_menu_choice` captured `log()` stdout with the hit name. All 0090 tests remain `NOT TESTED`. FINISH was tapped and ignored. A later video shows `menu.log` Input/output error at line 859. OSTree DTB remains the 12 MHz file. 0086 remains the verified hardware baseline. Cabin sound is still UNKNOWN. UART_COM plugin index and baud remain UNKNOWN because the `startx` caller is unrecovered. Leave the card in the reader. Do not write a new image. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics.
