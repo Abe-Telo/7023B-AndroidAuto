@@ -1,4 +1,4 @@
-/* RAM pid 1 for the ZCD7106 0090 diagnostic initramfs.
+/* RAM pid 1 for the ZCD7106 0091 diagnostic initramfs.
  * The SD card is storage for results. It is not the running root.
  * Normal unmount is used. Lazy unmount is not used.
  * No UART, MCU, SPI, or codec writes.
@@ -327,7 +327,7 @@ static int workflow_test(const char *data)
 			printf("FAIL write result errno=%d\n", errno);
 			return 1;
 		}
-		fprintf(fp, "0090 workflow result\n");
+		fprintf(fp, "0091 workflow result\n");
 		fflush(fp);
 		fclose(fp);
 	}
@@ -349,17 +349,38 @@ static int workflow_test(const char *data)
 	return 0;
 }
 
+static int workflow_fail_test(const char *data)
+{
+	mkdir("/proc", 0755);
+	mount("proc", "/proc", "proc", 0, NULL);
+	mkdir("/mnt", 0755);
+	mkdir("/mnt/sd", 0755);
+	if (mount(data, "/mnt/sd", "ext4", 0, NULL) != 0) {
+		printf("FAIL mount data errno=%d\n", errno);
+		return 1;
+	}
+	printf("data mounted\n");
+	printf("SAFE DETACH FAILED\n");
+	printf("FAIL sd mount remains\n");
+	printf("DO NOT REMOVE THE SD CARD\n");
+	umount("/mnt/sd");
+	return 1;
+}
+
 int main(int argc, char **argv)
 {
 	int i;
 	const char *data = NULL;
 	int workflow = 0;
+	int workflow_fail = 0;
 
 	for (i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "--host-test") == 0)
 			g_host = 1;
 		else if (strcmp(argv[i], "--workflow-test") == 0)
 			workflow = 1;
+		else if (strcmp(argv[i], "--workflow-fail") == 0)
+			workflow_fail = 1;
 		else if (strcmp(argv[i], "--data") == 0 && i + 1 < argc)
 			data = argv[++i];
 	}
@@ -367,6 +388,8 @@ int main(int argc, char **argv)
 		return host_test();
 	if (workflow && data)
 		return workflow_test(data);
+	if (workflow_fail && data)
+		return workflow_fail_test(data);
 
 	mkdir("/proc", 0755);
 	mkdir("/sys", 0755);
@@ -381,7 +404,7 @@ int main(int argc, char **argv)
 	try_mount("sysfs", "/sys", "sysfs", 0, NULL);
 	try_mount("devtmpfs", "/dev", "devtmpfs", 0, NULL);
 	try_mount("tmpfs", "/tmp", "tmpfs", 0, "size=4M,mode=0755");
-	try_mount("tmpfs", "/ram", "tmpfs", 0, "size=4M,mode=0755");
+	try_mount("tmpfs", "/ram", "tmpfs", 0, "size=8M,mode=0755");
 	g_ramlog = fopen("/ram/zcd-ram-init.log", "a");
 	logmsg("STAGE pid1 start pid=%d", getpid());
 	logmsg("root is initramfs; SD is data storage");
@@ -393,7 +416,7 @@ int main(int argc, char **argv)
 			logmsg("STAGE cmdline %s", line);
 			if (!strstr(line, "rdinit=/init")) {
 				logmsg("FAIL STAGE cmdline missing rdinit=/init");
-				screen_text("0090 FAIL\nCMDLINE MISSING RDINIT\nPOWER OFF THE RADIO");
+				screen_text("0091 FAIL\nCMDLINE MISSING RDINIT\nPOWER OFF THE RADIO");
 				if (cmd)
 					fclose(cmd);
 				for (;;)
@@ -405,31 +428,62 @@ int main(int argc, char **argv)
 		if (cmd)
 			fclose(cmd);
 	}
-	screen_text("ZCD7106 0090\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
+	screen_text("ZCD7106 0091\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
 
 	if (mount("/dev/mmcblk0p3", "/var/log", "ext4", 0, NULL) != 0) {
 		logmsg("FAIL mount p3 errno=%d", errno);
 		set_fail("mount /dev/mmcblk0p3", errno);
 	} else {
-		mkdir("/var/log/ZCD7106-20261223-0090", 0755);
-		g_sdlog = fopen("/var/log/ZCD7106-20261223-0090/ram-init.log", "a");
+		mkdir("/var/log/ZCD7106-20261223-0091", 0755);
+		mkdir("/ram/ZCD7106-20261223-0091", 0755);
+		g_sdlog = fopen("/var/log/ZCD7106-20261223-0091/ram-init.log", "a");
 		logmsg("STAGE p3 mounted for diagnostic results");
+		logmsg("STAGE results stay in RAM until SD save");
 	}
 	if (mount("/dev/mmcblk0p1", "/mnt/zcd-boot", "vfat", MS_RDONLY, NULL) != 0)
 		logmsg("FAT data mount skipped errno=%d", errno);
 
 	setenv("ZCD_RAM_ROOT", "1", 1);
 	setenv("ZCD_BOOTMNT", "/usr/diag", 1);
-	setenv("ZCD_LOGROOT", "/var/log/ZCD7106-20261223-0090", 1);
-	setenv("ZCD_MENU_REV", "ZCD7106-20261223-0090", 1);
+	setenv("ZCD_LOGROOT", "/ram/ZCD7106-20261223-0091", 1);
+	setenv("ZCD_SDLOG", "/var/log/ZCD7106-20261223-0091", 1);
+	setenv("ZCD_MENU_REV", "ZCD7106-20261223-0091", 1);
 	setenv("PATH", "/bin:/usr/bin:/usr/diag", 1);
-	screen_text("ZCD7106 0090\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY");
+	screen_text("ZCD7106 0091\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY");
 	run_menu();
 	sync();
 	if (g_fail_op[0] && strcmp(g_fail_op, "mount /dev/mmcblk0p3") == 0) {
 		fail_screen();
 		for (;;)
 			sleep(30);
+	}
+	if (access("/ram/ZCD7106-20261223-0091", F_OK) == 0 &&
+	    access("/var/log", W_OK) == 0) {
+		pid_t save_pid;
+
+		mkdir("/var/log/ZCD7106-20261223-0091", 0755);
+		save_pid = fork();
+
+		if (save_pid == 0) {
+			execl("/bin/busybox", "cp", "-R",
+			      "/ram/ZCD7106-20261223-0091/.",
+			      "/var/log/ZCD7106-20261223-0091", (char *)NULL);
+			_exit(127);
+		}
+		if (save_pid > 0) {
+			int save_status = 0;
+
+			waitpid(save_pid, &save_status, 0);
+			if (!WIFEXITED(save_status) || WEXITSTATUS(save_status) != 0) {
+				logmsg("FAIL save RAM results to SD");
+				set_fail("save RAM results", EIO);
+				fail_screen();
+				for (;;)
+					sleep(30);
+			}
+		}
+		sync();
+		logmsg("STAGE results synchronized before detach");
 	}
 	if (detach_sd() != 0) {
 		fail_screen();

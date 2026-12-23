@@ -5,20 +5,32 @@
 # Does not transmit unidentified commands. Does not write SPI or MCU.
 # Does not replay 0084 tones. MCU 0x83/0x84 stay unsent.
 # FM execute stays on the approved 106.7 path.
+# 0091 keeps diagnostic logs off the button-selection stdout.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261223-0090}
+REV=${ZCD_MENU_REV:-ZCD7106-20261223-0091}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
+LOG_FAIL=0
+LOG_FAIL_SHOWN=0
+SAVE_OK=1
 
-if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 	LOGROOT=${ZCD_LOGROOT:-/tmp/zcd-menu-log}
 	BOOTMNT=${ZCD_BOOTMNT:-/tmp/zcd-menu-boot}
+	SDROOT=${ZCD_SDLOG:-}
 else
-	LOGROOT=/var/log/$REV
+	LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
+	SDROOT=${ZCD_SDLOG:-/var/log/$REV}
 fi
 
 LOG=$LOGROOT/menu.log
-mkdir -p "$LOGROOT"
-: > "$LOG"
+RAMERR=$LOGROOT/helper.err
+ERRDST=$RAMERR
+if ! mkdir -p "$LOGROOT" 2>/dev/null; then
+	LOG_FAIL=1
+	ERRDST=/dev/null
+fi
+: > "$LOG" 2>/dev/null || LOG_FAIL=1
+: > "$RAMERR" 2>/dev/null || ERRDST=/dev/null
 {
 	echo "revision $REV"
 	echo "FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED"
@@ -31,32 +43,89 @@ mkdir -p "$LOGROOT"
 	echo "USB OBSERVE devices; AOAP UNSUPPORTED"
 	echo "SD OBSERVE 12 MHz configured limit and integrity"
 	echo "FINISH RAM detach; lazy unmount unused"
-} > "$LOGROOT/test-classes.txt"
+} > "$LOGROOT/test-classes.txt" 2>/dev/null || LOG_FAIL=1
 for _st in fm audio bluetooth mcu controls touch camera usb sd runall; do
-	echo "NOT TESTED" > "$LOGROOT/${_st}.diag"
-	echo "NOT TESTED" > "$LOGROOT/${_st}.hw"
+	echo "NOT TESTED" > "$LOGROOT/${_st}.diag" 2>/dev/null || LOG_FAIL=1
+	echo "NOT TESTED" > "$LOGROOT/${_st}.hw" 2>/dev/null || LOG_FAIL=1
 done
 
 fb_helper() {
 	helper_path zcd-fb-menu
 }
 
-screen() {
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
-		printf '%s\n' "$*" >> "$LOGROOT/screen.log"
+fb_ready() {
+	_fb=$(fb_helper)
+	[ -n "$_fb" ] || return 1
+	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		return 0
 	fi
+	[ -e /dev/fb0 ]
+}
+
+fb_draw() {
 	_fb=$(fb_helper)
-	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
-		"$_fb" --text "$*" 2>>"$LOG" && return 0
+	[ -n "$_fb" ] || return 1
+	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		if [ -d "$LOGROOT" ]; then
+			"$_fb" --host "$@" >>"$LOGROOT/screen.log" 2>>"$ERRDST" && return 0
+		else
+			"$_fb" --host "$@" >/dev/null 2>>"$ERRDST" && return 0
+		fi
+		return 1
 	fi
-	printf '\033[2J\033[H' > /dev/tty0 2>/dev/null || true
-	printf '%s\n' "$*" > /dev/tty0 2>/dev/null || true
+	"$_fb" "$@" 2>>"$ERRDST"
+}
+
+note_log_fail() {
+	LOG_FAIL=1
+	if [ "$LOG_FAIL_SHOWN" != 1 ]; then
+		LOG_FAIL_SHOWN=1
+		screen "LOG WRITE FAILED
+RESULTS STAY IN RAM
+MENU STILL USABLE"
+	fi
 }
 
 log() {
-	echo "$*" >> "$LOG"
-	echo "$*"
+	if ! echo "$*" >> "$LOG" 2>/dev/null; then
+		note_log_fail
+	fi
+}
+
+save_results_to_sd() {
+	if [ -z "$SDROOT" ]; then
+		return 0
+	fi
+	if ! mkdir -p "$SDROOT" 2>/dev/null; then
+		SAVE_OK=0
+		log "SD SAVE FAILED mkdir"
+		return 1
+	fi
+	if ! cp -R "$LOGROOT/." "$SDROOT/" 2>/dev/null; then
+		SAVE_OK=0
+		log "SD SAVE FAILED copy"
+		return 1
+	fi
+	sync
+	SAVE_OK=1
+	log "SD SAVE OK"
+	return 0
+}
+
+screen() {
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		printf '%s\n' "$*" >> "$LOGROOT/screen.log" 2>/dev/null || true
+		return 0
+	fi
+	if fb_ready; then
+		fb_draw --text "$*" && return 0
+	fi
+	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		printf '%s\n' "$*" >> "$LOGROOT/screen.log" 2>/dev/null || true
+		return 0
+	fi
+	printf '\033[2J\033[H' > /dev/tty0 2>/dev/null || true
+	printf '%s\n' "$*" > /dev/tty0 2>/dev/null || true
 }
 
 save_result() {
@@ -68,7 +137,7 @@ save_result() {
 		echo "status $_status"
 		echo "revision $REV"
 		echo "$*"
-	} > "$LOGROOT/${_res_name}-result.txt"
+	} > "$LOGROOT/${_res_name}-result.txt" 2>/dev/null || note_log_fail
 	log "RESULT $_res_name $_status"
 }
 
@@ -78,8 +147,8 @@ record_pair() {
 	_pair_hw=$3
 	_pair_class=$4
 	shift 4
-	echo "$_pair_diag" > "$LOGROOT/${_pair_name}.diag"
-	echo "$_pair_hw" > "$LOGROOT/${_pair_name}.hw"
+	echo "$_pair_diag" > "$LOGROOT/${_pair_name}.diag" 2>/dev/null || note_log_fail
+	echo "$_pair_hw" > "$LOGROOT/${_pair_name}.hw" 2>/dev/null || note_log_fail
 	save_result "$_pair_name" "$_pair_class" "diagnostic $_pair_diag hardware $_pair_hw $*"
 	log "DIAG $_pair_name $_pair_diag"
 	log "HARDWARE $_pair_name $_pair_hw"
@@ -108,15 +177,15 @@ last_line() {
 
 show_running() {
 	_fb=$(fb_helper)
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 		screen "$1
 $2
 $3
 STOP"
 		return 0
 	fi
-	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
-		"$_fb" --running "$1" "$2" "$3" 2>>"$LOG" && return 0
+	if fb_ready; then
+		fb_draw --running "$1" "$2" "$3" && return 0
 	fi
 	screen "$1
 $2
@@ -126,7 +195,7 @@ STOP"
 
 show_test_result() {
 	_fb=$(fb_helper)
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 		screen "$1
 DIAG $2
 HARDWARE $3
@@ -134,8 +203,8 @@ $4
 $5"
 		return 0
 	fi
-	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
-		"$_fb" --test-result "$1" "$2" "$3" "$4" "$5" 2>>"$LOG" && return 0
+	if fb_ready; then
+		fb_draw --test-result "$1" "$2" "$3" "$4" "$5" && return 0
 	fi
 	screen "$1
 DIAG $2
@@ -172,7 +241,7 @@ measure_lines() {
 
 wait_result() {
 	_fb=$(fb_helper)
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 		echo home
 		return 0
 	fi
@@ -180,7 +249,7 @@ wait_result() {
 		_xy=$(read_touch_xy)
 		[ -z "$_xy" ] && continue
 		set -- $_xy
-		_hit=$("$_fb" --hit-result "$1" "$2" 2>>"$LOG" || true)
+		_hit=$("$_fb" --hit-result "$1" "$2" 2>>"$ERRDST" || true)
 		if [ "$_hit" = repeat ] || [ "$_hit" = home ]; then
 			log "tap result x=$1 y=$2 hit=$_hit"
 			echo "$_hit"
@@ -193,7 +262,30 @@ wait_result() {
 run_named_live() {
 	_live_name=$1
 	_live_title=$2
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		run_named "$_live_name"
+		return 0
+	fi
+	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		measure_lines "$_live_name"
+		show_running "$_live_title" "$_l1" "$_l2"
+		_fb=$(fb_helper)
+		# Host tests finish at once, so the next tap usually belongs to
+		# the result screen. The running STOP band overlaps result HOME.
+		# Consume the tap here only when it is STOP and not REPEAT/HOME.
+		if [ -n "${ZCD_TOUCH_XY:-}" ] && [ -f "$ZCD_TOUCH_XY" ]; then
+			_xy=$(sed -n '1p' "$ZCD_TOUCH_XY")
+			if [ -n "$_xy" ]; then
+				set -- $_xy
+				_hit=$("$_fb" --hit-stop "$1" "$2" 2>>"$ERRDST" || true)
+				_res=$("$_fb" --hit-result "$1" "$2" 2>>"$ERRDST" || true)
+				if [ "$_hit" = stop ] && [ -z "$_res" ]; then
+					next_dispatch_xy >/dev/null
+					log "STOP $_live_name during run"
+					return 0
+				fi
+			fi
+		fi
 		run_named "$_live_name"
 		return 0
 	fi
@@ -205,10 +297,10 @@ run_named_live() {
 		_touch=$(helper_path zcd-touch-choice)
 		_fb=$(fb_helper)
 		if [ -n "$_touch" ] && [ -n "$_fb" ]; then
-			_xy=$("$_touch" --xy --wait-ms 400 2>>"$LOG" || true)
+			_xy=$("$_touch" --xy --wait-ms 400 2>>"$ERRDST" || true)
 			if [ -n "$_xy" ]; then
 				set -- $_xy
-				_hit=$("$_fb" --hit-stop "$1" "$2" 2>>"$LOG" || true)
+				_hit=$("$_fb" --hit-stop "$1" "$2" 2>>"$ERRDST" || true)
 				if [ "$_hit" = stop ]; then
 					log "STOP $_live_name during run"
 					kill "$_live_pid" 2>/dev/null || true
@@ -230,15 +322,17 @@ present_result() {
 	_pr_hw=$(cat "$LOGROOT/${_pr_name}.hw" 2>/dev/null || echo UNKNOWN)
 	measure_lines "$_pr_name"
 	show_test_result "$_pr_title" "$_pr_diag" "$_pr_hw" "$_l1" "$_l2"
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 		return 0
 	fi
 	while true; do
 		_pr_hit=$(wait_result)
 		if [ "$_pr_hit" = home ]; then
+			log "HOME $_pr_name"
 			return 0
 		fi
 		if [ "$_pr_hit" = repeat ]; then
+			log "REPEAT $_pr_name"
 			run_named_live "$_pr_name" "$_pr_title"
 			_pr_diag=$(cat "$LOGROOT/${_pr_name}.diag" 2>/dev/null || echo UNKNOWN)
 			_pr_hw=$(cat "$LOGROOT/${_pr_name}.hw" 2>/dev/null || echo UNKNOWN)
@@ -269,7 +363,7 @@ STOP returns to menu"
 	fi
 	log "FM station selection other than 106.7 is UNVERIFIED"
 	log "FM execute remains the approved 0086 106.7 path"
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "host-test FM menu skips live tuner writes"
 	else
 		_fmtest=$(helper_path zcd-fm-test.sh)
@@ -281,14 +375,14 @@ STOP returns to menu"
 	fi
 	_fm_diag=PASS
 	_fm_hw=UNKNOWN
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		_fm_hw=UNKNOWN
 	elif grep -q 'fm reception established' "$LOGROOT/fm-commands.log" 2>/dev/null || grep -q 'fm reception established' "$LOG"; then
 		_fm_hw=PASS
 	elif grep -q 'MENU FM START' "$LOG"; then
 		_fm_hw=FAIL
 	fi
-	if [ -z "$(helper_path zcd-fm-test.sh)" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
+	if [ -z "$(helper_path zcd-fm-test.sh)" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 		_fm_diag=FAIL
 	fi
 	record_pair fm "$_fm_diag" "$_fm_hw" FUNCTIONAL "approved 106.7 path; other stations UNVERIFIED; cabin UNKNOWN"
@@ -303,7 +397,7 @@ Volume change UNVERIFIED
 No MCU 0x83/0x84
 No 0084 tones"
 	_audio_diag=PASS
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "tinymix host-test"
 		log "Headphone Playback Switch Off, Off"
 		log "Headphone Playback Volume 0"
@@ -328,7 +422,7 @@ bt_window() {
 	_listen=$4
 	log "BT WINDOW $_label"
 	screen "$_prompt"
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "bt window host-test $_label"
 		return 0
 	fi
@@ -377,7 +471,7 @@ No unverified commands"
 	ls /sys/class/bluetooth >> "$LOG" 2>/dev/null || log "no bluetooth class"
 	_map=$(helper_path zcd-uart-map)
 	if [ -n "$_map" ]; then
-		if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 			"$_map" --host-test --dts "$BOOTMNT/uart.dts" --dmesg "$BOOTMNT/uart-dmesg.txt" >> "$LOG" 2>&1 || log "uart map host failed"
 		else
 			"$_map" >> "$LOG" 2>&1 || log "uart map failed"
@@ -410,7 +504,7 @@ Listen-only
 No transmit"
 	_map=$(helper_path zcd-uart-map)
 	if [ -n "$_map" ]; then
-		if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 			"$_map" --host-test --dts "$BOOTMNT/uart.dts" --dmesg "$BOOTMNT/uart-dmesg.txt" >> "$LOG" 2>&1 || log "uart map host failed"
 		else
 			"$_map" >> "$LOG" 2>&1 || log "uart map failed"
@@ -418,7 +512,7 @@ No transmit"
 	fi
 	_listen=$(helper_path zcd-uart-listen)
 	if [ -n "$_listen" ]; then
-		if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 			if [ -f "$BOOTMNT/uart2-sample.bin" ]; then
 				"$_listen" --file "$BOOTMNT/uart2-sample.bin" >> "$LOG" 2>&1 || true
 			else
@@ -454,7 +548,7 @@ run_controls() {
 Watch GPIO and input
 Press panel keys
 STOP ends watch"
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "gpio host-test"
 	else
 		echo "PA_DAT=$(devmem 0x01C20810 32)" >> "$LOG"
@@ -472,7 +566,7 @@ run_touch() {
 Touch the glass
 Coordinates stay on screen
 STOP ends watch"
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "touch host-test raw_x=2048 raw_y=1024 x=400 y=120"
 		screen "TOUCHSCREEN
 raw_x=2048 raw_y=1024
@@ -480,7 +574,7 @@ x=400 y=120"
 	elif [ -e /dev/input/event1 ]; then
 		_touch=$(helper_path zcd-touch-choice)
 		if [ -n "$_touch" ]; then
-			_coords=$("$_touch" --coords --rows 11 2>>"$LOG" || true)
+			_coords=$("$_touch" --coords --rows 11 2>>"$ERRDST" || true)
 			log "touch sample $_coords"
 			screen "TOUCHSCREEN
 $_coords
@@ -492,7 +586,7 @@ Touch recorded"
 		log "touch device event1 missing"
 	fi
 	_touch_hw=UNKNOWN
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || echo "${_coords:-}" | grep -q 'x='; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ] || echo "${_coords:-}" | grep -q 'x='; then
 		_touch_hw=PASS
 	elif [ ! -e /dev/input/event1 ]; then
 		_touch_hw=FAIL
@@ -532,7 +626,7 @@ run_sd() {
 	screen "SD SPEED AND INTEGRITY
 Read-only p2 sample
 12 MHz DTB is the configured limit"
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "mmc host-test"
 		log "mmc integrity repeated reads match"
 	else
@@ -561,16 +655,15 @@ Read-only p2 sample
 }
 
 show_menu() {
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 		screen "ZCD7106 MENU $REV
 FM AUDIO BLUETOOTH MCU
 CONTROLS TOUCH CAMERA USB
 SD RUN ALL FINISH"
 		return 0
 	fi
-	_fb=$(fb_helper)
-	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
-		"$_fb" --menu 2>>"$LOG" && return 0
+	if fb_ready; then
+		fb_draw --menu && return 0
 	fi
 	screen "ZCD7106 MENU $REV
 1 FM
@@ -588,7 +681,7 @@ SD RUN ALL FINISH"
 }
 
 show_actions() {
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 		screen "$1
 1 START
 2 STOP
@@ -597,9 +690,8 @@ show_actions() {
 5 HOME"
 		return 0
 	fi
-	_fb=$(fb_helper)
-	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
-		"$_fb" --actions "$1" 2>>"$LOG" && return 0
+	if fb_ready; then
+		fb_draw --actions "$1" && return 0
 	fi
 	screen "$1
 1 START
@@ -626,7 +718,7 @@ run_named() {
 run_test_screen() {
 	_menu_name=$1
 	_title=$2
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 		show_actions "$_title"
 		for _menu_act in ${ZCD_MENU_ACTIONS:-start back}; do
 			case "$_menu_act" in
@@ -647,7 +739,8 @@ run_test_screen() {
 			present_result "$_menu_name" "$_title"
 			;;
 		2|stop) log "STOP $_menu_name" ;;
-		4|back|5|home|"") log "HOME $_menu_name"; return 0 ;;
+		4|back) log "BACK $_menu_name"; return 0 ;;
+		5|home|"") log "HOME $_menu_name"; return 0 ;;
 		esac
 	done
 }
@@ -677,7 +770,7 @@ run_choice() {
 
 confirm_finish() {
 	log "FINISH requested; confirmation required"
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 		if [ "${ZCD_FINISH_CONFIRM:-0}" = 1 ]; then
 			log "FINISH confirmed"
 			return 0
@@ -686,8 +779,8 @@ confirm_finish() {
 		return 1
 	fi
 	_fb=$(fb_helper)
-	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
-		"$_fb" --confirm 2>>"$LOG" || true
+	if fb_ready; then
+		fb_draw --confirm || true
 	else
 		screen "CONFIRM FINISH
 1 CONFIRM SHUTDOWN
@@ -725,15 +818,20 @@ FM write and guided Bluetooth stay on their screens"
 finish_menu() {
 	log "MENU FINISH"
 	_fb=$(fb_helper)
-	if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
-		"$_fb" --text "FINISH
+	if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ] && fb_ready; then
+		fb_draw --text "FINISH
 SAVING RESULTS
-WAIT FOR SAFE TO REMOVE" 2>>"$LOG" || true
+WAIT FOR SAFE TO REMOVE" || true
 	fi
 	sync
 	mkdir -p /tmp/zcd-menu-results 2>/dev/null || true
 	cp -R "$LOGROOT/." /tmp/zcd-menu-results/ 2>/dev/null || true
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if ! save_results_to_sd; then
+		screen "POWER OFF THE RADIO
+DO NOT REMOVE THE SD CARD"
+		log "SAFE TO REMOVE withheld; SD save failed"
+	fi
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "SAFE TO REMOVE only after RAM detach"
 		return 0
 	fi
@@ -767,13 +865,24 @@ DO NOT REMOVE THE SD CARD"
 read_raw_touch() {
 	_touch=$(helper_path zcd-touch-choice)
 	if [ -n "$_touch" ]; then
-		"$_touch" --raw 2>>"$LOG" || true
+		"$_touch" --raw 2>>"$ERRDST" || true
 	fi
+}
+
+next_dispatch_xy() {
+	if [ -z "${ZCD_TOUCH_XY:-}" ] || [ ! -f "$ZCD_TOUCH_XY" ]; then
+		return 1
+	fi
+	_line=$(sed -n '1p' "$ZCD_TOUCH_XY")
+	[ -z "$_line" ] && return 1
+	sed -n '2,$p' "$ZCD_TOUCH_XY" > "$ZCD_TOUCH_XY.next"
+	mv "$ZCD_TOUCH_XY.next" "$ZCD_TOUCH_XY"
+	echo "$_line"
 }
 
 calibrate_touch() {
 	log "TOUCH CALIBRATION START"
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 		_touch=$(helper_path zcd-touch-choice)
 		if [ -n "$_touch" ]; then
 			_cal=$("$_touch" --calibrate 200 200 3800 200 200 3800 3800 3800)
@@ -783,14 +892,29 @@ calibrate_touch() {
 		log "STEP OK touchcal"
 		return 0
 	fi
+	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		_touch=$(helper_path zcd-touch-choice)
+		if [ -n "$_touch" ]; then
+			_cal=$("$_touch" --calibrate 200 200 3800 200 200 3800 3800 3800)
+			log "touch calibration $_cal"
+		fi
+		_fb=$(fb_helper)
+		if [ -n "$_fb" ]; then
+			fb_draw --cal-result "raw_x=2048 raw_y=1024 x=400 y=120 row=4" "$_cal" || true
+		fi
+		wait_continue
+		save_result touchcal OBSERVE "four-corner calibration and center check"
+		log "STEP OK touchcal"
+		return 0
+	fi
 	_tl=
 	_tr=
 	_bl=
 	_br=
 	for _corner in "TOP LEFT" "TOP RIGHT" "BOTTOM LEFT" "BOTTOM RIGHT"; do
 		_fb=$(fb_helper)
-		if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
-			"$_fb" --cal-corner "$_corner" 2>>"$LOG" || true
+		if fb_ready; then
+			fb_draw --cal-corner "$_corner" || true
 		else
 			screen "TOUCH CALIBRATION
 Tap the $_corner corner
@@ -822,17 +946,17 @@ Then release"
 		log "touch calibration incomplete"
 	fi
 	_fb=$(fb_helper)
-	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
-		"$_fb" --cal-center 2>>"$LOG" || true
+	if fb_ready; then
+		fb_draw --cal-center || true
 	else
 		screen "TOUCH CALIBRATION
 Tap the CENTER
 Coordinates will show"
 	fi
-	_coords=$("$_touch" --coords --rows 12 2>>"$LOG" || true)
+	_coords=$("$_touch" --coords --rows 12 2>>"$ERRDST" || true)
 	log "center $_coords"
-	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
-		"$_fb" --cal-result "$_coords" "$_cal" 2>>"$LOG" || true
+	if fb_ready; then
+		fb_draw --cal-result "$_coords" "$_cal" || true
 		wait_continue
 	else
 		screen "TOUCH CALIBRATION
@@ -849,14 +973,18 @@ read_touch_choice() {
 	_rows=${1:-12}
 	_touch=$(helper_path zcd-touch-choice)
 	if [ -n "$_touch" ]; then
-		"$_touch" --rows "$_rows" 2>>"$LOG" || true
+		"$_touch" --rows "$_rows" 2>>"$ERRDST" || true
 	fi
 }
 
 read_touch_xy() {
+	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		next_dispatch_xy
+		return 0
+	fi
 	_touch=$(helper_path zcd-touch-choice)
 	if [ -n "$_touch" ]; then
-		"$_touch" --xy 2>>"$LOG" || true
+		"$_touch" --xy 2>>"$ERRDST" || true
 	fi
 }
 
@@ -866,7 +994,7 @@ wait_continue() {
 		_xy=$(read_touch_xy)
 		[ -z "$_xy" ] && continue
 		set -- $_xy
-		_hit=$("$_fb" --hit-continue "$1" "$2" 2>>"$LOG" || true)
+		_hit=$("$_fb" --hit-continue "$1" "$2" 2>>"$ERRDST" || true)
 		if [ "$_hit" = continue ]; then
 			log "CONTINUE after calibration result"
 			return 0
@@ -877,16 +1005,22 @@ wait_continue() {
 read_menu_choice() {
 	_kind=$1
 	_fb=$(fb_helper)
-	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
+	if fb_ready; then
 		while true; do
 			_xy=$(read_touch_xy)
-			[ -z "$_xy" ] && continue
+			if [ -z "$_xy" ]; then
+				if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+					log "DISPATCH SCRIPT EMPTY"
+					return 1
+				fi
+				continue
+			fi
 			set -- $_xy
 			case "$_kind" in
-			menu) _hit=$("$_fb" --hit-menu "$1" "$2" 2>>"$LOG" || true) ;;
-			actions) _hit=$("$_fb" --hit-actions "$1" "$2" 2>>"$LOG" || true) ;;
-			confirm) _hit=$("$_fb" --hit-confirm "$1" "$2" 2>>"$LOG" || true) ;;
-			result) _hit=$("$_fb" --hit-result "$1" "$2" 2>>"$LOG" || true) ;;
+			menu) _hit=$("$_fb" --hit-menu "$1" "$2" 2>>"$ERRDST" || true) ;;
+			actions) _hit=$("$_fb" --hit-actions "$1" "$2" 2>>"$ERRDST" || true) ;;
+			confirm) _hit=$("$_fb" --hit-confirm "$1" "$2" 2>>"$ERRDST" || true) ;;
+			result) _hit=$("$_fb" --hit-result "$1" "$2" 2>>"$ERRDST" || true) ;;
 			*) _hit= ;;
 			esac
 			if [ -n "$_hit" ]; then
@@ -904,7 +1038,11 @@ read_menu_choice() {
 	esac
 }
 
-if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+if [ "$LOG_FAIL" = 1 ]; then
+	note_log_fail
+fi
+
+if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 	calibrate_touch
 	show_menu
 	for _choice in ${ZCD_MENU_SCRIPT:-1 2 3 4 5 6 7 8 9 10 12}; do
@@ -919,6 +1057,9 @@ while true; do
 	show_menu
 	_choice=$(read_menu_choice menu)
 	if [ -z "$_choice" ]; then
+		if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			break
+		fi
 		continue
 	fi
 	run_choice "$_choice" || break

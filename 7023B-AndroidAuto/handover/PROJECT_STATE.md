@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-23 after the 0090 return read. 0090 is the image on the card. The radio booted 0090. Calibration completed. Every later menu tap was ignored. FINISH and safe removal did not run. The 0089 diagnostic record remains on p3. 0086 remains the verified hardware baseline. The card is in the PC reader and was not written.
+Current subsystem state, verified 2026-12-23 after offline 0091 validation. 0090 is still the image on the card. The radio booted 0090. Calibration completed. Every later menu tap was ignored. FINISH and safe removal did not run. 0091 is prepared offline and is not installed. The 0089 diagnostic record remains on p3. 0086 remains the verified hardware baseline. The card is in the PC reader and was not written.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0090 return dump. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked during the 0090 return read. |
-| Prepared next revision | None installed. 0090 is on the card. The live menu-dispatch bug must be repaired offline before any later write. Do not write a new image until Abe approves that write. |
+| Prepared next revision | 0091 is prepared offline. Initramfs `A6F0EFDC7F82F56C7AC528A487C12963C85F2B0C37351674EA1681A6A7691B0C`. Boot script `E41844BBAD0A540AFED2AC0BCCAFC98A0586EA1707F73B3ECC32028D8C35AA35`. Host `PASS host_0091_ram`. Memory `MEMORY_0091_OK`. Predeploy `PREDEPLOY_0091_OK`. 0090 remains on the card. Do not write a new image until Abe approves that write. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -80,11 +80,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Touchscreen
 
 - Status: PARTIAL
-- Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. Kernel `sun4i-ts` sets ABS_X and ABS_Y to 0..4095. The 0090 return log shows four-corner calibration `swap=0 invert_x=1 invert_y=0` and a center tap at `x=387 y=231`. CONTINUE worked. Later taps hit BLUETOOTH, CAMERA, MCU, USB, SD, CONTROLS, FM, RUN ALL, TOUCH, and FINISH. Every one of those taps was ignored because `read_menu_choice` captured `log()` stdout together with the hit name.
-- Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`, `internal/0090-menu.jpg`, `internal/0090-cal-result.jpg`, `internal/0090-boot.mp4`, `internal/0090-boot-2.mp4`, `extract-0090-return/r90/menu-clean.log`, `docs/zcd7106-0090-graphical-menu.md`
-- Build: 0072, 0074, 0075, 0087, 0089, 0090. 0090 booted. The menu-dispatch bug is still on the card.
-- Blocker: 0090 menu taps do not start tests or FINISH. Cabin and glass results stay UNKNOWN until Abe reports them.
-- Next: Leave the card in the reader. Repair the 0090 choice capture offline. Do not write a new image until Abe approves that write. Do not rerun 0087 or 0088.
+- Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. Kernel `sun4i-ts` sets ABS_X and ABS_Y to 0..4095. The 0090 return log shows four-corner calibration `swap=0 invert_x=1 invert_y=0` and a center tap at `x=387 y=231`. CONTINUE worked. Later taps hit named buttons and were ignored because `read_menu_choice` captured `log()` stdout together with the hit name. Offline 0091 host dispatch ran every graphical button through the production path.
+- Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`, `internal/0090-menu.jpg`, `internal/0090-cal-result.jpg`, `internal/0090-boot.mp4`, `internal/0090-boot-2.mp4`, `extract-0090-return/r90/menu-clean.log`, `docs/zcd7106-0090-graphical-menu.md`, `docs/zcd7106-0091-menu-dispatch.md`
+- Build: 0072, 0074, 0075, 0087, 0089, 0090, 0091 offline. 0090 is still on the card. 0091 is not installed.
+- Blocker: The installed 0090 menu still ignores taps. Cabin and glass results stay UNKNOWN until Abe reports them.
+- Next: Leave the card in the reader. Do not write 0091 until Abe approves that write. Do not rerun 0087 or 0088.
 
 ### Physical buttons
 

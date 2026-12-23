@@ -154,6 +154,7 @@ int main(int argc, char **argv)
 	int map_y = -1;
 	int map_x = -1;
 	int coords = 0;
+	const char *host_replay = NULL;
 	struct axis ax = { 0, FALLBACK_ABS_MAX };
 	struct axis ay = { 0, FALLBACK_ABS_MAX };
 	struct cal cal;
@@ -176,6 +177,8 @@ int main(int argc, char **argv)
 			raw_only = 1;
 		else if (strcmp(argv[i], "--xy") == 0)
 			xy_only = 1;
+		else if (strcmp(argv[i], "--host-replay") == 0 && i + 1 < argc)
+			host_replay = argv[++i];
 		else if (strcmp(argv[i], "--wait-ms") == 0 && i + 1 < argc)
 			wait_ms = atoi(argv[++i]);
 		else if (strcmp(argv[i], "--calibrate") == 0 && i + 8 < argc) {
@@ -245,6 +248,50 @@ int main(int argc, char **argv)
 		apply_cal(map_x, ay.min, &ax, &ay, &cal, &sx, &sy);
 		printf("%d\n", sx);
 		return 0;
+	}
+
+	if (host_replay) {
+		FILE *fp = fopen(host_replay, "r");
+		char line[128];
+		int armed = 0;
+		int emitted = 0;
+
+		if (!fp)
+			return 1;
+		xy_only = 1;
+		while (fgets(line, sizeof(line), fp)) {
+			int rx = 0;
+			int ry = 0;
+
+			if (strncmp(line, "already_down", 12) == 0) {
+				down = 1;
+				armed = 0;
+			} else if (strncmp(line, "idle", 4) == 0) {
+				if (!down)
+					armed = 1;
+			} else if (sscanf(line, "down %d %d", &rx, &ry) == 2) {
+				x = rx;
+				y = ry;
+				if (armed)
+					down = 1;
+			} else if (strncmp(line, "up", 2) == 0) {
+				if (down && armed && y >= 0) {
+					int sx = 0;
+					int sy = 0;
+
+					if (x < 0)
+						x = ax.min;
+					apply_cal(x, y, &ax, &ay, &cal, &sx, &sy);
+					printf("%d %d\n", sx, sy);
+					emitted++;
+					fclose(fp);
+					return 0;
+				}
+				down = 0;
+			}
+		}
+		fclose(fp);
+		return emitted ? 0 : 1;
 	}
 
 	fd = open("/dev/input/event1", O_RDONLY | O_NONBLOCK);

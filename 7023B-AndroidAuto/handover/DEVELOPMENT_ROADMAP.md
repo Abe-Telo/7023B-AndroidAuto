@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-23, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 booted to the RAM diagnostic menu. 0090 booted, completed calibration, and ignored every later menu tap because choice capture included `log()` stdout. All 0090 tests remain `NOT TESTED`. FINISH did not run. Cabin sound is still UNKNOWN. The card is in the PC reader. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, 0088, or 0090. Do not require another Android Auto test yet.
+As of 2026-12-23, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 booted to the RAM diagnostic menu. 0090 booted, completed calibration, and ignored every later menu tap because choice capture included `log()` stdout. All 0090 tests remain `NOT TESTED`. FINISH did not run. 0091 is prepared offline as the dispatch and RAM-log correction. Cabin sound is still UNKNOWN. The card is in the PC reader. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, 0088, or 0090. Do not require another Android Auto test yet.
 
 ## Priority order
 
@@ -129,7 +129,7 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. Preserve 0086. The 0090 card is in the PC reader. Repair the 0090 menu-dispatch bug offline. Do not write a new image until Abe approves that write. Do not rerun 0086.
+2. Preserve 0086. The 0090 card is in the PC reader. 0091 is prepared offline and validated. Do not write 0091 until Abe approves that write. Do not rerun 0086.
 3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.
