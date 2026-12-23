@@ -18,6 +18,4 @@ Read on 2026-12-23 after Abe reported the card is in the PC and the radio reboot
 
 ## Meaning
 
-0088 RAM pid 1 mounts p3 and writes `ram-init.log` as soon as it starts. That file is absent, and p3 is unchanged. The returned card therefore has no record that 0088 Linux userspace started.
-
-The current radio symptom is reported with the card in the PC. Factory firmware boots from SPI when the card is absent. This read cannot show the factory screen, the power state, or a reboot loop on the radio.
+0088 RAM pid 1 mounts p3 and writes `ram-init.log` as soon as it starts. That file is absent, and p3 is unchanged. The later panic photo shows why: Linux 6.18.42 started, then panicked before root mount. See `PANIC.md`. 0088 userspace did not start.

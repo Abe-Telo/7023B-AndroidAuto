@@ -502,3 +502,10 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: Disk 0 and Disk 1 confirmed. Boot magic `eGON.BT0`. Return p2 `3E289DCE36FE60CEB9255A04857DE0BB55959B7728B22B3C0A6A309244108012` and return p3 `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144` match the pre-boot install state. Both filesystems are clean. No `ZCD7106-20261222-0088` log directory exists. Last saved Linux boot is still 0087. The card has no record that 0088 userspace started. The card was not written.
 - Repeat: no. Do not reinsert this 0088 card until the radio can start with the card removed. Do not rewrite the card.
 - Evidence: `f1c200s-linux-zcd/output/card-read/extract-0088-return/ANALYSIS.md`, `dump-0088-return.log`, `p2-0088-return.ext4`, `p3-0088-return.ext4`.
+
+### PANIC-0088-20261223
+
+- Purpose: read Abe's radio photo against the 0088 boot path. Do not write the card, SPI, or MCU.
+- Actual: The photo shows Linux 6.18.42, SD partitions, and `Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)`, then `Rebooting in 30 seconds`. The call trace ends in `mount_root_generic`. This is the 0088 path. The 0088 command line has `rdinit=/init` and no `root=`. The OSTree path uses `root=/dev/mmcblk0p2` and would not panic on block `0,0`. The kernel started and 0088 `/init` did not. The missing 0088 log matches that panic. The photo does not show whether U-Boot failed to hand over the initramfs or the kernel failed to use it. Factory boot with the card removed is still UNKNOWN.
+- Repeat: no. Leave the card in the PC. Do not put it back in the radio until the cause is known.
+- Evidence: `internal/0088-kernel-panic.jpg`, `f1c200s-linux-zcd/output/card-read/extract-0088-return/PANIC.md`.
