@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0090 return dump. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked during the 0090 return read. |
-| Prepared next revision | 0091 is prepared offline. Initramfs `A6F0EFDC7F82F56C7AC528A487C12963C85F2B0C37351674EA1681A6A7691B0C`. Boot script `E41844BBAD0A540AFED2AC0BCCAFC98A0586EA1707F73B3ECC32028D8C35AA35`. Host `PASS host_0091_ram`. Memory `MEMORY_0091_OK`. Predeploy `PREDEPLOY_0091_OK`. 0090 remains on the card. Do not write a new image until Abe approves that write. |
+| Prepared next revision | 0091 is prepared offline. Initramfs `A6F0EFDC7F82F56C7AC528A487C12963C85F2B0C37351674EA1681A6A7691B0C`. Boot script `E41844BBAD0A540AFED2AC0BCCAFC98A0586EA1707F73B3ECC32028D8C35AA35`. Host `PASS host_0091_ram`. Memory `MEMORY_0091_OK`. Predeploy `PREDEPLOY_0091_OK`. GitHub `3810af2`. 0090 remains on the card. Do not write a new image until Abe approves that write. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
