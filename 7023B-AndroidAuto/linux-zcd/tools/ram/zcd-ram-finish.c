@@ -32,6 +32,18 @@ static int g_host;
 static int g_simulate_fail;
 static int g_simulate_removed;
 static FILE *g_log;
+static FILE *g_ramlog;
+static char g_fail_op[96];
+static int g_fail_errno;
+
+static void screen_text(const char *text);
+static void draw_fb(int safe);
+
+static void set_fail(const char *op, int err)
+{
+	snprintf(g_fail_op, sizeof(g_fail_op), "%s", op);
+	g_fail_errno = err;
+}
 
 static void logmsg(const char *fmt, ...)
 {
@@ -48,6 +60,123 @@ static void logmsg(const char *fmt, ...)
 		fprintf(g_log, "\n");
 		fflush(g_log);
 	}
+	if (g_ramlog) {
+		va_start(ap, fmt);
+		vfprintf(g_ramlog, fmt, ap);
+		va_end(ap);
+		fprintf(g_ramlog, "\n");
+		fflush(g_ramlog);
+	}
+}
+
+static void open_logs(void)
+{
+	if (!g_log)
+		g_log = fopen("/var/log/zcd-ram-finish.log", "a");
+	if (!g_ramlog) {
+		mkdir("/ram", 0755);
+		mkdir("/ram/finish", 0755);
+		g_ramlog = fopen("/ram/finish/zcd-ram-finish.log", "a");
+	}
+}
+
+static void dump_file(const char *path, const char *title)
+{
+	FILE *fp = fopen(path, "r");
+	char line[512];
+
+	logmsg("%s", title);
+	if (!fp) {
+		logmsg("open %s failed errno=%d", path, errno);
+		return;
+	}
+	while (fgets(line, sizeof(line), fp)) {
+		size_t n = strlen(line);
+
+		if (n && line[n - 1] == '\n')
+			line[n - 1] = 0;
+		logmsg("%s", line);
+	}
+	fclose(fp);
+}
+
+static void dump_pid1(void)
+{
+	char buf[256];
+	ssize_t n;
+
+	n = readlink("/proc/1/exe", buf, sizeof(buf) - 1);
+	if (n > 0) {
+		buf[n] = 0;
+		logmsg("pid1 exe=%s", buf);
+	} else {
+		logmsg("pid1 exe unreadable errno=%d", errno);
+	}
+	n = readlink("/proc/1/root", buf, sizeof(buf) - 1);
+	if (n > 0) {
+		buf[n] = 0;
+		logmsg("pid1 root=%s", buf);
+	}
+	n = readlink("/proc/1/cwd", buf, sizeof(buf) - 1);
+	if (n > 0) {
+		buf[n] = 0;
+		logmsg("pid1 cwd=%s", buf);
+	}
+}
+
+static void persist_failure_log(void)
+{
+	FILE *src;
+	FILE *dst;
+	char line[512];
+
+	sync();
+	if (g_log)
+		fflush(g_log);
+	if (access("/var/log", W_OK) != 0) {
+		mkdir("/mnt", 0755);
+		mkdir("/mnt/p3save", 0755);
+		if (mount("/dev/mmcblk0p3", "/mnt/p3save", "ext4", 0, NULL) != 0 &&
+		    mount("/dev/mmcblk0p3", "/var/log", "ext4", 0, NULL) != 0)
+			logmsg("p3 remount for failure log failed errno=%d", errno);
+	}
+	src = fopen("/ram/finish/zcd-ram-finish.log", "r");
+	if (!src)
+		return;
+	dst = fopen("/var/log/zcd-ram-finish.log", "a");
+	if (!dst)
+		dst = fopen("/mnt/p3save/zcd-ram-finish.log", "a");
+	if (!dst) {
+		fclose(src);
+		logmsg("persist failure log failed errno=%d", errno);
+		return;
+	}
+	while (fgets(line, sizeof(line), src))
+		fputs(line, dst);
+	fclose(src);
+	fclose(dst);
+	sync();
+}
+
+static void fail_screen(void)
+{
+	char text[320];
+
+	if (g_fail_op[0])
+		snprintf(text, sizeof(text),
+			 "SAFE DETACH FAILED\nFAIL %s errno=%d\nPOWER OFF THE RADIO\nDO NOT REMOVE THE SD CARD",
+			 g_fail_op, g_fail_errno);
+	else
+		snprintf(text, sizeof(text),
+			 "SAFE DETACH FAILED\nPOWER OFF THE RADIO\nDO NOT REMOVE THE SD CARD");
+	screen_text(text);
+	draw_fb(0);
+	logmsg("SAFE DETACH FAILED");
+	if (g_fail_op[0])
+		logmsg("FAIL %s errno=%d", g_fail_op, g_fail_errno);
+	logmsg("POWER OFF THE RADIO");
+	logmsg("DO NOT REMOVE THE SD CARD");
+	persist_failure_log();
 }
 
 static int sd_mounts_remain(const char *mounts_path)
@@ -160,9 +289,12 @@ static int try_umount(const char *path)
 		logmsg("umount ok %s", path);
 		return 0;
 	}
-	if (errno == EINVAL || errno == ENOENT)
+	if (errno == EINVAL || errno == ENOENT) {
+		logmsg("umount skip %s errno=%d", path, errno);
 		return 0;
+	}
 	logmsg("umount fail %s errno=%d", path, errno);
+	set_fail(path, errno);
 	return 1;
 }
 
@@ -242,7 +374,10 @@ static void save_results_to_ram(void)
 		if (system("cp -R /oldroot/ram/finish/results/. /tmp/results/") != 0)
 			logmsg("copy finish results failed");
 	}
-	if (access("/oldroot/var/log/ZCD7106-20261222-0087", F_OK) == 0) {
+	if (access("/oldroot/var/log/ZCD7106-20261222-0088", F_OK) == 0) {
+		if (system("cp -R /oldroot/var/log/ZCD7106-20261222-0088/. /tmp/results/") != 0)
+			logmsg("copy log results failed");
+	} else if (access("/oldroot/var/log/ZCD7106-20261222-0087", F_OK) == 0) {
 		if (system("cp -R /oldroot/var/log/ZCD7106-20261222-0087/. /tmp/results/") != 0)
 			logmsg("copy log results failed");
 	}
@@ -262,11 +397,15 @@ static int relocate_mount(const char *from, const char *to)
 
 static int enter_ram_root(void)
 {
-	if (mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL) != 0)
+	if (mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL) != 0) {
 		logmsg("make-rprivate / failed errno=%d", errno);
+		set_fail("make-rprivate /", errno);
+		return 1;
+	}
 	mkdir(RAMROOT, 0755);
-	if (mount("tmpfs", RAMROOT, "tmpfs", 0, "mode=0755,size=32M") != 0) {
+	if (mount("tmpfs", RAMROOT, "tmpfs", 0, "mode=0755,size=12M") != 0) {
 		logmsg("tmpfs mount failed errno=%d", errno);
+		set_fail("tmpfs /ramroot", errno);
 		return 1;
 	}
 	mkdir(RAMROOT "/oldroot", 0755);
@@ -274,20 +413,31 @@ static int enter_ram_root(void)
 	mkdir(RAMROOT "/proc", 0755);
 	mkdir(RAMROOT "/sys", 0755);
 	mkdir(RAMROOT "/tmp", 0755);
-	if (relocate_mount("/dev", RAMROOT "/dev") != 0)
-		return 1;
-	if (relocate_mount("/proc", RAMROOT "/proc") != 0)
-		return 1;
-	if (relocate_mount("/sys", RAMROOT "/sys") != 0)
-		return 1;
-	if (chdir(RAMROOT) != 0)
-		return 1;
-	if (syscall(SYS_pivot_root, RAMROOT, RAMROOT "/oldroot") != 0) {
-		logmsg("pivot_root failed errno=%d", errno);
+	if (relocate_mount("/dev", RAMROOT "/dev") != 0) {
+		set_fail("move /dev", errno);
 		return 1;
 	}
-	if (chdir("/") != 0)
+	if (relocate_mount("/proc", RAMROOT "/proc") != 0) {
+		set_fail("move /proc", errno);
 		return 1;
+	}
+	if (relocate_mount("/sys", RAMROOT "/sys") != 0) {
+		set_fail("move /sys", errno);
+		return 1;
+	}
+	if (chdir(RAMROOT) != 0) {
+		set_fail("chdir /ramroot", errno);
+		return 1;
+	}
+	if (syscall(SYS_pivot_root, RAMROOT, RAMROOT "/oldroot") != 0) {
+		logmsg("pivot_root failed errno=%d", errno);
+		set_fail("pivot_root", errno);
+		return 1;
+	}
+	if (chdir("/") != 0) {
+		set_fail("chdir /", errno);
+		return 1;
+	}
 	logmsg("pivot_root ok; switch_root was not used");
 	return 0;
 }
@@ -343,6 +493,8 @@ static int detach_sd(void)
 
 	sync();
 	logmsg("diagnostic results flushed");
+	dump_file("/proc/mounts", "mounts before detach");
+	dump_pid1();
 	stop_sd_users();
 	save_results_to_ram();
 	rc |= try_umount("/oldroot/var/log");
@@ -357,12 +509,18 @@ static int detach_sd(void)
 	rc |= umount_remaining_sd();
 	if (umount("/oldroot") != 0) {
 		logmsg("umount oldroot failed errno=%d", errno);
+		set_fail("umount /oldroot", errno);
+		dump_pid1();
+		dump_file("/proc/mounts", "mounts after oldroot umount fail");
 		rc = 1;
 	} else {
 		logmsg("umount oldroot ok");
 	}
 	if (sd_mounts_remain("/proc/mounts")) {
 		logmsg("sd filesystem still mounted");
+		if (!g_fail_op[0])
+			set_fail("sd mount remains", EBUSY);
+		dump_file("/proc/mounts", "remaining mounts");
 		rc = 1;
 	} else {
 		logmsg("no sd filesystem remains mounted");
@@ -476,7 +634,9 @@ static int host_test(void)
 		return 1;
 	}
 	if (g_simulate_fail) {
+		set_fail("umount /oldroot", 16);
 		logmsg("SAFE DETACH FAILED");
+		logmsg("FAIL umount /oldroot errno=16");
 		logmsg("POWER OFF THE RADIO");
 		logmsg("DO NOT REMOVE THE SD CARD");
 		return 0;
@@ -513,28 +673,20 @@ int main(int argc, char **argv)
 	if (g_host)
 		return host_test();
 
-	g_log = fopen("/var/log/zcd-ram-finish.log", "a");
+	open_logs();
 	logmsg("ram finish start");
+	dump_file("/proc/mounts", "mounts at finish start");
+	dump_pid1();
 	sync();
-	if (g_log) {
-		fclose(g_log);
-		g_log = NULL;
-	}
 	if (enter_ram_root() != 0) {
-		screen_text("SAFE DETACH FAILED\nPOWER OFF THE RADIO\nDO NOT REMOVE THE SD CARD");
-		draw_fb(0);
-		logmsg("SAFE DETACH FAILED");
+		fail_screen();
 		for (;;)
 			sleep(30);
 	}
-	g_log = fopen("/tmp/zcd-ram-finish.log", "a");
+	open_logs();
 	rc = detach_sd();
 	if (rc != 0) {
-		screen_text("SAFE DETACH FAILED\nPOWER OFF THE RADIO\nDO NOT REMOVE THE SD CARD");
-		draw_fb(0);
-		logmsg("SAFE DETACH FAILED");
-		logmsg("POWER OFF THE RADIO");
-		logmsg("DO NOT REMOVE THE SD CARD");
+		fail_screen();
 		for (;;)
 			sleep(30);
 	}

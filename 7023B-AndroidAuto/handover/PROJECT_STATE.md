@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-22 after the 8:11 PM ET 0087 install. The live card holds 0087. 0086 remains the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock. The 0087 radio boot has not run yet.
+Current subsystem state, verified 2026-12-22 after the 9:45 PM ET 0087 return. The live card still holds 0087. 0086 remains the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock. 0087 booted, finished the menu immediately, and failed safe SD removal. 0088 is in offline preparation and is not ready for a card write.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -11,14 +11,14 @@ A register write or a successful function return is not enough to mark a cabin o
 | Item | State |
 |---|---|
 | Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261222-0087`. Installed p2 `2793A9B5B67BF18C6464C6132BA312DC497CCD0C9D60A609BFFB604E31BE6114`. FAT runner `21AC07A1F64C088FADAA7416F7ABF6602BADA42FE5F8145E6618AC85FAAFF650`. Menu `EF3D25C956C669CA992651FB27C6D851101B39B1D1E5BEE87751C5D23A2E8B4D`. Test list `FBA25DE540A0D1BA9B38471F4CC282D490A40E8656C63FB475EF7F5A912CB109`. FM test `4BAB503821FB003B5256481F6F82F589D5CB1AB0D37EEAA1438D2BE1783A54C8`. FM helper `708B8759DBF61347CD78DD824B8590DAE22519851A6E7063678F8DC59DFA487A`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | Ejected from the PC Realtek reader after the 0087 install. Ready for the radio. |
-| Card safe to remove | Yes. Windows eject completed. |
-| Latest completed physical test | 0086 diagnostic boot, read 5:31 PM ET. Abe classified 0086 at 5:53 PM ET as successfully establishing 12 MHz SD performance, storage integrity, FM reception, and stereo lock. All 7 steps `STEP OK`. `DIAG DONE` at 76 s. Uncached p2 reads 1139757 bytes/s. WLTW 106.7: RSSI 104, SNR 35, FSM RECEIVING, stereo locked. Cabin sound is still UNKNOWN. 0087 is installed and has not been booted on the radio. |
-| Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0086-return/`. Return dumps `p2-0086-return.ext4` and `p3-0086-return.ext4`. Pre-0087 live p2 `p2-0087-pre.ext4` hash `51502C2A5EB4A6DF690D3876DDFFE7D92E7F48A50CB042DCEBB806173D4DA6D9`. FAT preserved in `0086-fat-pre-0087/`. 0085, 0084, 0083, 0082, and 0081R1 dumps remain. |
+| Card location | In the PC Realtek reader after the 0087 return. `D:` is mounted. |
+| Card safe to remove | The card is in the PC reader. This return read did not write it. Do not rewrite it until 0088 is ready for approval. |
+| Latest completed physical test | 0087 diagnostic boot, reported 9:45 PM ET. The radio showed `SAFE DETACH FAILED`, `POWER OFF THE RADIO`, and `DO NOT REMOVE THE SD CARD`. `menu.log` is only `MENU FINISH`. No 0087 hardware test ran. Cabin sound is still UNKNOWN. 0086 remains the verified baseline. |
+| Latest diagnostic records | `f1c200s-linux-zcd/output/card-read/extract-0087-return/`. Return dumps `p2-0087-return.ext4` hash `CB9BFAC9BB4EF546CC50D6FB1CED77204E98D2127458F9FBC9ECFC10F09487C0` and `p3-0087-return.ext4` hash `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. FAT preserved in `0087-fat-return/`. 0086 and earlier dumps remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0087 install. FAT `zImage` hash unchanged. |
-| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked before the 0087 install. |
-| Prepared next revision | 0087 is installed. 0086 remains the verified hardware baseline. Linux `ttyS1` is UART0 and `ttyS2` is UART2. Do not rerun 0086. Do not rewrite the card again until the 0087 radio return is read. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0087 return dump. FAT `zImage` hash unchanged. |
+| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0087 return. |
+| Prepared next revision | 0088 offline sources fix touch mapping and shutdown error reporting. Safe removal still needs pid 1 to start from RAM. Do not rewrite the card. Do not request another car visit yet. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -80,11 +80,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Touchscreen
 
 - Status: PARTIAL
-- Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. 0072 set `TP_EN` and touch worked. 0074 Abe said touch was very slow.
-- Evidence: `app_config.fex`, 0075 log read, 0074 user report
-- Build: 0072, 0074, 0075
-- Blocker: Calibration and speed. SD clock contributes to UI lag.
-- Next: Do not rerun a touch-only car test. Fix calibration later against saved coordinates and a faster approved image.
+- Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. Kernel `sun4i-ts` sets ABS_X and ABS_Y to 0..4095. 0087 mapped raw Y with `/ 480`, so those Y values selected FINISH. 0072 set `TP_EN` and touch worked. 0074 Abe said touch was very slow.
+- Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`
+- Build: 0072, 0074, 0075, 0087
+- Blocker: 0087 menu mapping used the panel height instead of the 12-bit ABS range. Calibration of the glass corners is still incomplete.
+- Next: 0088 host mapping uses 0..4095. Do not rerun 0087. Do not rewrite the card until 0088 is ready for approval.
 
 ### Physical buttons
 

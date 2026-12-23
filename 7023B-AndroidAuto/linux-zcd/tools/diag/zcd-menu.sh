@@ -6,7 +6,7 @@
 # Does not replay 0084 tones. MCU 0x83/0x84 stay unsent.
 # FM execute stays on the approved 106.7 path.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261222-0087}
+REV=${ZCD_MENU_REV:-ZCD7106-20261222-0088}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 
 if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
@@ -451,7 +451,7 @@ read_touch_choice() {
 	_rows=${1:-10}
 	_touch=$(helper_path zcd-touch-choice)
 	if [ -n "$_touch" ]; then
-		"$_touch" --rows "$_rows" 2>/dev/null || true
+		"$_touch" --rows "$_rows" 2>>"$LOG" || true
 	fi
 }
 
