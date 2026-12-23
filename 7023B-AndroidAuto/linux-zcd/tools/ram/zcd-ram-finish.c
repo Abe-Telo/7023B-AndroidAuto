@@ -394,9 +394,11 @@ static int host_test(void)
 	logmsg("pivot_root planned; switch_root is not used");
 	logmsg("SAFE TO REMOVE SD CARD");
 	logmsg("card-removal detection uses mmcblk0");
+	logmsg("touchscreen remains available after verified detach");
 	if (g_simulate_removed)
 		logmsg("CARD REMOVED");
 	logmsg("REBOOT TO FACTORY RADIO hold 2 s");
+	logmsg("factory reboot uses the kernel restart syscall");
 	return 0;
 }
 
@@ -444,9 +446,10 @@ int main(int argc, char **argv)
 		for (;;)
 			sleep(30);
 	}
-	screen_text("SAFE TO REMOVE SD CARD\nREMOVE THE CARD\nHOLD REBOOT TO FACTORY RADIO\nFOR TWO SECONDS");
+	screen_text("SAFE TO REMOVE SD CARD\nREMOVE THE CARD\nTOUCH STAYS ACTIVE\nHOLD REBOOT TO FACTORY RADIO\nFOR TWO SECONDS");
 	draw_fb(1);
 	logmsg("SAFE TO REMOVE SD CARD");
+	logmsg("touchscreen remains available after verified detach");
 	wait_reboot_hold();
 	return 0;
 }

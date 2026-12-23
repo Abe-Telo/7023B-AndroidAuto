@@ -44,6 +44,6 @@ Userspace `fopen` of `b:\USER\UART_COM` does not pass the UART index or baud. Th
 - The factory UART IRQ numbers written into `uart.drv`
 - A recovered startup `55 AA` command after `UART_COM` opens
 
-Linux UART2 traffic is consistent with UART2. It is not a recovered plugin constant.
+Linux UART2 traffic is consistent with UART2. It is not a recovered plugin constant. The 0086 DTB and dmesg map Linux `ttyS2` to UART2 at MMIO `0x01C25800` and `ttyS1` to UART0 at MMIO `0x01C25000`. See `docs/zcd7106-0087-uart-map.md`.
 
 Do not transmit unidentified commands.

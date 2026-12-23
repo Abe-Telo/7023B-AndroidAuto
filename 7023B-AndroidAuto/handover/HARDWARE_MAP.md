@@ -41,7 +41,7 @@ F1C200S datasheet V1.1 and user manual:
 - TWI0 mux 3: PD12 SCK, PD0 SDA
 - PF0–PF5 only on port F
 
-Linux notes in this project already use `ttyS1` as UART0 on PE0/PE1 and `ttyS2` as UART2 on PE7/PE8.
+The 0086 DTB aliases are `serial0=/soc/serial@1c25400` UART1 disabled, `serial1=/soc/serial@1c25000` UART0, and `serial2=/soc/serial@1c25800` UART2. 0086 dmesg registered `ttyS1` at MMIO `0x1c25000` and `ttyS2` at MMIO `0x1c25800`. `ttyS0` was not registered. UART parent clock is APB. Kernel `base_baud=6250000` implies uartclk 100 MHz. Expected 115200 divisor is 54. Live DLL and `/proc/tty/driver/serial` error counters remain unread.
 
 ## Suspected or related-board only
 

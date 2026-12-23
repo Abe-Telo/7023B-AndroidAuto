@@ -21,7 +21,7 @@ Desktop Bluetooth wrappers are exported at `desktop.mod` slots `0x67c` through `
 | Open failure string | `open bt file handle failed!` | VERIFIED. `0x8940` |
 | Frame | `55 AA \| length \| command \| payload \| checksum` | VERIFIED from `uart_com.drv` |
 | Checksum | two's complement of the sum from `length` through payload | VERIFIED from `uart_com.drv` |
-| `MOpen` | `0xE2800F24`. `r2` port: 0=`b:\BUS\UART0`, 1=`b:\BUS\UART1`, 2=`b:\BUS\UART2`. `r3` baud. | VERIFIED |
+| Plugin `MIoctrl` | `0xE2800F24`. Plugin `r2` port: 0=`b:\BUS\UART0`, 1=`b:\BUS\UART1`, 2=`b:\BUS\UART2`. Plugin `r3` baud. Module `MOpen` is `0xE2800ECC`. | VERIFIED |
 | Default baud when `r3` is 0 | 115200 | VERIFIED. literal `0xE2800E20` |
 | UART index used at factory open | unrecovered | Userspace opens pass name and mode only. |
 | Pins | UART0 PE0/PE1; UART2 PE7/PE8 | VERIFIED as SoC pinmux. Which UART `UART_COM` opens is unrecovered. |

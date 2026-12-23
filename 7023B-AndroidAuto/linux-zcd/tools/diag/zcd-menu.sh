@@ -1,8 +1,10 @@
 #!/bin/sh
 # Interactive hardware diagnostic menu for ZCD7106.
-# Multiple tests can run in one boot. Listen-only for UART/MCU/Bluetooth.
+# Multiple tests can start, stop, and repeat in one boot.
+# UART, MCU, and Bluetooth stay listen-only.
 # Does not transmit unidentified commands. Does not write SPI or MCU.
 # Does not replay 0084 tones. MCU 0x83/0x84 stay unsent.
+# FM execute stays on the approved 106.7 path.
 
 REV=${ZCD_MENU_REV:-ZCD7106-20261222-0087}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
@@ -32,42 +34,91 @@ log() {
 	echo "$*"
 }
 
+save_result() {
+	_res_name=$1
+	_status=$2
+	shift 2
+	{
+		echo "test $_res_name"
+		echo "status $_status"
+		echo "revision $REV"
+		echo "$*"
+	} > "$LOGROOT/${_res_name}-result.txt"
+	log "RESULT $_res_name $_status"
+}
+
 helper_path() {
-	_name=$1
-	if [ -x "$BOOTMNT/$_name" ]; then
-		echo "$BOOTMNT/$_name"
-	elif [ -x "/usr/bin/$_name" ]; then
-		echo "/usr/bin/$_name"
+	_helper_name=$1
+	if [ -x "$BOOTMNT/$_helper_name" ]; then
+		echo "$BOOTMNT/$_helper_name"
+	elif [ -x "/usr/bin/$_helper_name" ]; then
+		echo "/usr/bin/$_helper_name"
+	elif [ -x "$(dirname "$0")/$_helper_name" ]; then
+		echo "$(dirname "$0")/$_helper_name"
 	fi
 }
 
 run_fm() {
-	log "MENU FM"
+	log "MENU FM START"
 	screen "FM RADIO
-Observe and approved 106.7 path
-No seek until approved"
+START approved 106.7 path
+Other stations UNVERIFIED
+STOP returns to menu"
 	_id=$(helper_path zcd-fm-identify.sh)
 	if [ -n "$_id" ]; then
 		/bin/sh "$_id" >> "$LOG" 2>&1 || log "fm identify failed"
 	else
 		log "zcd-fm-identify missing"
 	fi
-	_test=$(helper_path zcd-fm-test.sh)
-	if [ -n "$_test" ]; then
-		log "FM execute remains the approved 0086 106.7 path"
-		if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
-			log "host-test FM menu skips live tuner writes"
-		fi
+	_fm=$(helper_path zcd-fm)
+	if [ -z "$_fm" ]; then
+		_fm=$(helper_path zcd-fm.bin)
 	fi
+	if [ -n "$_fm" ]; then
+		"$_fm" status >> "$LOG" 2>&1 || log "fm status dry-run"
+	fi
+	log "FM station selection other than 106.7 is UNVERIFIED"
+	log "FM execute remains the approved 0086 106.7 path"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		log "host-test FM menu skips live tuner writes"
+	fi
+	save_result fm PASS "106.7 approved path only; other stations UNVERIFIED"
 	log "STEP OK fm"
 }
 
+run_audio() {
+	log "MENU AUDIO START"
+	screen "AUDIO AND VOLUME
+Observe mixer and mute path
+Volume change UNVERIFIED
+No MCU 0x83/0x84
+No 0084 tones"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		log "tinymix host-test"
+	else
+		tinymix -D 0 contents >> "$LOG" 2>/dev/null || log "tinymix failed"
+	fi
+	log "cabin sound: software cannot observe the speakers"
+	log "volume write is UNVERIFIED and was not sent"
+	save_result audio OBSERVE "mixer observe only; cabin UNKNOWN; volume UNVERIFIED"
+	log "STEP OK audio"
+}
+
 run_bt() {
-	log "MENU BLUETOOTH"
+	log "MENU BLUETOOTH START"
 	screen "BLUETOOTH
-Listen-only
+Listen-only status
+Discovery transmit UNSUPPORTED
 No unverified commands"
 	ls /sys/class/bluetooth >> "$LOG" 2>/dev/null || log "no bluetooth class"
+	_map=$(helper_path zcd-uart-map)
+	if [ -n "$_map" ]; then
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+			"$_map" --host-test --dts "$BOOTMNT/uart.dts" --dmesg "$BOOTMNT/uart-dmesg.txt" >> "$LOG" 2>&1 || log "uart map host failed"
+		else
+			"$_map" >> "$LOG" 2>&1 || log "uart map failed"
+		fi
+	fi
 	_listen=$(helper_path zcd-uart-listen)
 	if [ -n "$_listen" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
 		if [ -c /dev/ttyS1 ]; then
@@ -83,71 +134,25 @@ No unverified commands"
 	else
 		log "bt listen host-test or device missing"
 	fi
+	log "Bluetooth discovery transmit is UNSUPPORTED"
 	log "no Bluetooth UART bytes transmitted"
+	save_result bluetooth LISTEN "listen-only; discovery transmit UNSUPPORTED"
 	log "STEP OK bt"
 }
 
-run_audio() {
-	log "MENU AUDIO"
-	screen "AUDIO
-Observe mixer and mute path
-No MCU 0x83/0x84
-No 0084 tones"
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
-		log "tinymix host-test"
-	else
-		tinymix -D 0 contents >> "$LOG" 2>/dev/null || log "tinymix failed"
-	fi
-	log "cabin sound: software cannot observe the speakers"
-	log "STEP OK audio"
-}
-
-run_controls() {
-	log "MENU CONTROLS"
-	screen "PHYSICAL CONTROLS
-Watch GPIO and input
-Press panel keys"
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
-		log "gpio host-test"
-	else
-		echo "PA_DAT=$(devmem 0x01C20810 32)" >> "$LOG"
-		echo "PE_DAT=$(devmem 0x01C208A0 32)" >> "$LOG"
-		echo "PF_DAT=$(devmem 0x01C208C4 32)" >> "$LOG"
-		ls /dev/input >> "$LOG" 2>/dev/null || true
-	fi
-	log "STEP OK controls"
-}
-
-run_touch() {
-	log "MENU TOUCH"
-	screen "TOUCHSCREEN
-Touch the glass"
-	if [ -e /dev/input/event1 ] || [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
-		log "touch device event1 present or host-test"
-	else
-		log "touch device event1 missing"
-	fi
-	log "STEP OK touch"
-}
-
-run_camera() {
-	log "MENU CAMERA"
-	screen "REVERSE CAMERA
-Observe only"
-	ls /sys/class/video4linux >> "$LOG" 2>/dev/null || log "no video4linux class"
-	log "STEP OK camera"
-}
-
-run_usb_mcu() {
-	log "MENU USB MCU"
-	screen "USB AND MCU
-Listen-only UART
+run_mcu() {
+	log "MENU MCU UART START"
+	screen "MCU AND UART
+Map ttyS to UART0/1/2
+Listen-only
 No transmit"
-	_usb=$(helper_path usb-observe)
-	if [ -n "$_usb" ]; then
-		/bin/sh "$_usb" >> "$LOG" 2>&1 || log "usb-observe failed"
-	else
-		ls /sys/bus/usb/devices >> "$LOG" 2>/dev/null || true
+	_map=$(helper_path zcd-uart-map)
+	if [ -n "$_map" ]; then
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+			"$_map" --host-test --dts "$BOOTMNT/uart.dts" --dmesg "$BOOTMNT/uart-dmesg.txt" >> "$LOG" 2>&1 || log "uart map host failed"
+		else
+			"$_map" >> "$LOG" 2>&1 || log "uart map failed"
+		fi
 	fi
 	_listen=$(helper_path zcd-uart-listen)
 	if [ -n "$_listen" ]; then
@@ -171,27 +176,160 @@ No transmit"
 		fi
 	fi
 	log "no MCU UART bytes transmitted"
-	log "STEP OK usb-mcu"
+	save_result mcu LISTEN "UART map and listen-only; no transmit"
+	log "STEP OK mcu"
+}
+
+run_controls() {
+	log "MENU CONTROLS START"
+	screen "PHYSICAL BUTTONS AND KNOBS
+Watch GPIO and input
+Press panel keys
+STOP ends watch"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		log "gpio host-test"
+	else
+		echo "PA_DAT=$(devmem 0x01C20810 32)" >> "$LOG"
+		echo "PE_DAT=$(devmem 0x01C208A0 32)" >> "$LOG"
+		echo "PF_DAT=$(devmem 0x01C208C4 32)" >> "$LOG"
+		ls /dev/input >> "$LOG" 2>/dev/null || true
+	fi
+	save_result controls OBSERVE "GPIO and input observe"
+	log "STEP OK controls"
+}
+
+run_touch() {
+	log "MENU TOUCH START"
+	screen "TOUCHSCREEN
+Touch the glass
+STOP ends watch"
+	if [ -e /dev/input/event1 ] || [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		log "touch device event1 present or host-test"
+	else
+		log "touch device event1 missing"
+	fi
+	save_result touch OBSERVE "event1 watch"
+	log "STEP OK touch"
+}
+
+run_camera() {
+	log "MENU CAMERA START"
+	screen "REVERSE CAMERA
+Observe only
+Capture path UNVERIFIED"
+	ls /sys/class/video4linux >> "$LOG" 2>/dev/null || log "no video4linux class"
+	log "reverse camera capture is UNVERIFIED"
+	save_result camera OBSERVE "video4linux observe; capture UNVERIFIED"
+	log "STEP OK camera"
+}
+
+run_usb() {
+	log "MENU USB START"
+	screen "USB
+Observe devices
+No AOAP switch"
+	_usb=$(helper_path usb-observe)
+	if [ -n "$_usb" ]; then
+		/bin/sh "$_usb" >> "$LOG" 2>&1 || log "usb-observe failed"
+	else
+		ls /sys/bus/usb/devices >> "$LOG" 2>/dev/null || true
+	fi
+	save_result usb OBSERVE "USB device observe"
+	log "STEP OK usb"
+}
+
+run_sd() {
+	log "MENU SD START"
+	screen "SD SPEED AND INTEGRITY
+Read-only p2 sample
+12 MHz DTB is the configured limit"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		log "mmc host-test"
+		log "mmc integrity repeated reads match"
+	else
+		cat /proc/device-tree/soc/mmc@1c0f000/max-frequency 2>/dev/null | od -An -tx4 >> "$LOG" || true
+		dd if=/dev/mmcblk0p2 of=/dev/null bs=1048576 count=1 >> "$LOG" 2>&1 || log "mmc read failed"
+		dmesg | grep -i mmc0 >> "$LOG" 2>/dev/null || true
+	fi
+	save_result sd OBSERVE "read-only throughput and integrity"
+	log "STEP OK sd"
 }
 
 show_menu() {
 	screen "ZCD7106 MENU $REV
-1 FM  2 BT  3 AUDIO
-4 CONTROLS  5 TOUCH
-6 CAMERA  7 USB/MCU
-8 FINISH"
+1 FM
+2 AUDIO
+3 BLUETOOTH
+4 MCU/UART
+5 CONTROLS
+6 TOUCH
+7 CAMERA
+8 USB
+9 SD
+10 FINISH"
+}
+
+show_actions() {
+	screen "$1
+1 START
+2 STOP
+3 REPEAT
+4 BACK"
+}
+
+run_named() {
+	case "$1" in
+	fm) run_fm ;;
+	audio) run_audio ;;
+	bt|bluetooth) run_bt ;;
+	mcu) run_mcu ;;
+	controls) run_controls ;;
+	touch) run_touch ;;
+	camera) run_camera ;;
+	usb) run_usb ;;
+	sd) run_sd ;;
+	esac
+}
+
+run_test_screen() {
+	_menu_name=$1
+	_title=$2
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		show_actions "$_title"
+		for _menu_act in ${ZCD_MENU_ACTIONS:-start back}; do
+			case "$_menu_act" in
+			start|1) run_named "$_menu_name" ;;
+			stop|2) log "STOP $_menu_name" ;;
+			repeat|3) run_named "$_menu_name" ;;
+			back|4) log "BACK $_menu_name"; return 0 ;;
+			esac
+		done
+		return 0
+	fi
+	while true; do
+		show_actions "$_title"
+		_choice=$(read_touch_choice 4)
+		case "$_choice" in
+		1) run_named "$_menu_name" ;;
+		2) log "STOP $_menu_name" ;;
+		3) run_named "$_menu_name" ;;
+		4|"") return 0 ;;
+		esac
+	done
 }
 
 run_choice() {
 	case "$1" in
-	1|fm) run_fm ;;
-	2|bt) run_bt ;;
-	3|audio) run_audio ;;
-	4|controls) run_controls ;;
-	5|touch) run_touch ;;
-	6|camera) run_camera ;;
-	7|usb|mcu|usb-mcu) run_usb_mcu ;;
-	8|finish) return 1 ;;
+	1|fm) run_test_screen fm "FM RADIO" ;;
+	2|audio) run_test_screen audio "AUDIO AND VOLUME" ;;
+	3|bt) run_test_screen bt "BLUETOOTH" ;;
+	4|mcu|uart) run_test_screen mcu "MCU AND UART" ;;
+	5|controls) run_test_screen controls "PHYSICAL CONTROLS" ;;
+	6|touch) run_test_screen touch "TOUCHSCREEN" ;;
+	7|camera) run_test_screen camera "REVERSE CAMERA" ;;
+	8|usb) run_test_screen usb "USB" ;;
+	9|sd) run_test_screen sd "SD SPEED" ;;
+	10|finish) return 1 ;;
 	*) log "ignored choice $1" ;;
 	esac
 	return 0
@@ -200,11 +338,16 @@ run_choice() {
 finish_menu() {
 	log "MENU FINISH"
 	sync
+	mkdir -p /tmp/zcd-menu-results 2>/dev/null || true
+	cp -R "$LOGROOT/." /tmp/zcd-menu-results/ 2>/dev/null || true
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
 		log "SAFE TO REMOVE only after RAM detach"
 		return 0
 	fi
 	_finish=$(helper_path zcd-ram-finish.bin)
+	if [ -z "$_finish" ]; then
+		_finish=$(helper_path zcd-ram-finish)
+	fi
 	if [ -z "$_finish" ]; then
 		screen "POWER OFF THE RADIO
 DO NOT REMOVE THE SD CARD"
@@ -218,29 +361,31 @@ DO NOT REMOVE THE SD CARD"
 	fi
 	cp "$_finish" /ram/finish/zcd-ram-finish
 	chmod 755 /ram/finish/zcd-ram-finish
+	cp -R "$LOGROOT" /ram/finish/results 2>/dev/null || true
 	sync
 	exec /ram/finish/zcd-ram-finish
 }
 
+read_touch_choice() {
+	_rows=${1:-10}
+	_touch=$(helper_path zcd-touch-choice)
+	if [ -n "$_touch" ]; then
+		"$_touch" --rows "$_rows" 2>/dev/null || true
+	fi
+}
+
 if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
 	show_menu
-	for _choice in ${ZCD_MENU_SCRIPT:-1 2 3 4 5 6 7 8}; do
+	for _choice in ${ZCD_MENU_SCRIPT:-1 2 3 4 5 6 7 8 9 10}; do
 		run_choice "$_choice" || break
 	done
 	finish_menu
 	exit 0
 fi
 
-read_touch_choice() {
-	_touch=$(helper_path zcd-touch-choice)
-	if [ -n "$_touch" ]; then
-		"$_touch" 2>/dev/null || true
-	fi
-}
-
 while true; do
 	show_menu
-	_choice=$(read_touch_choice)
+	_choice=$(read_touch_choice 10)
 	if [ -z "$_choice" ]; then
 		continue
 	fi

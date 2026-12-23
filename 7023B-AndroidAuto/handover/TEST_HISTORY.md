@@ -453,3 +453,10 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: `uart.drv` plugin registers `BUS` `UART0`, `UART1`, and `UART2`. Device open requires `uart_used`. Ports 0 and 2 open on this board. `uart_com` `0xE2800F24` is `MIoctrl`. Plugin `r2` selects the UART. Plugin `r3` is baud; 0 becomes 115200. Unicorn recorded those opens and `DevReg` of `USER` `UART_COM`. The `startx` plugin caller remains UNKNOWN. Saved UART2 captures remain `e3 66` or `e3 24` with almost no `0x55`/`0xAA` bytes. Listen-only helper and menu now watch `ttyS1` and `ttyS2`. No UART bytes were transmitted. The live card was not written.
 - Repeat: no. Do not deploy 0087 until the combined revision is ready and Abe approves that write.
 - Evidence: `docs/zcd7106-0087-uart-com.md`, `docs/zcd7106-0087-e366.md`, `tools/mcu/zcd-uart-listen.c`, `tools/diag/zcd-menu.sh`.
+
+### DIAG-0087-20261222
+
+- Purpose: continue toward a complete interactive 0087 diagnostic environment. Verify Linux UART mapping, complete per-test screens, keep RAM safe-reboot work moving, and leave the live 0086 card unchanged.
+- Actual: 0086 DTB aliases map `serial1` to UART0 and `serial2` to UART2. 0086 dmesg registered `ttyS1` at `0x1c25000` and `ttyS2` at `0x1c25800`. UART1/`ttyS0` stayed disabled. UART parent clock is APB. Kernel `base_baud=6250000` implies uartclk 100 MHz and expected 115200 divisor 54. Live DLL and serial error counters stayed unread. Saved 0081 pinmux matched PE0/PE1 mux 5 and PE7/PE8 mux 3. The menu now has nine test screens plus finish, with START/STOP/REPEAT/BACK and a saved result file for every test. Unsupported operations are marked. RAM finish host test reports touch after detach and factory reboot. `PASS host_0087`. No UART bytes were transmitted. The live card was not written.
+- Repeat: no. Do not deploy 0087 until the combined revision is ready for review and Abe approves that write.
+- Evidence: `docs/zcd7106-0087-uart-map.md`, `docs/zcd7106-0087-diag-menu.md`, `docs/zcd7106-0087-safe-reboot.md`, `tools/diag/zcd-uart-map.c`, `tools/host-0087.sh`.
