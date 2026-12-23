@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-23 after the 0089 menu photo. 0089 booted to the RAM diagnostic menu. 0088 started Linux and panicked before `/init`. 0086 remains the verified hardware baseline.
+Current subsystem state, verified 2026-12-23 after the offline 0090 graphical-menu build. 0089 remains the image on the card and booted to the RAM diagnostic menu. 0088 started Linux and panicked before `/init`. 0086 remains the verified hardware baseline.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0089 install. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0089 install. |
-| Prepared next revision | 0089 booted to the menu. A later image for larger tap targets and a calibration pause needs Abe's approval before any card write. |
+| Prepared next revision | 0090 is built offline with a graphical menu, 187 by 132 pixel buttons, rectangle hit testing, and a calibration result that waits for CONTINUE. Initramfs `B5AB5F24C18466CFEC9017EBC8356C0962C668EC2218756F1B77FED42277AF80`. Boot script `24863A163389935C723A4E7C65BE6717B45DA22F10F2FE58EBD746A6EE4980A0`. Not installed. Needs Abe's approval before any card write. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -80,11 +80,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Touchscreen
 
 - Status: PARTIAL
-- Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. Kernel `sun4i-ts` sets ABS_X and ABS_Y to 0..4095. 0089 reached the menu, so touch input works well enough to leave calibration and show the menu. Abe said the menu rows are too small and he hits the wrong ones.
-- Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`, `internal/0089-menu.jpg`
-- Build: 0072, 0074, 0075, 0087, 0089
-- Blocker: The 0089 menu is a 12-line text list. Touch maps the full 480-pixel height into 12 equal bands of 40 pixels. The drawn text does not fill those bands, and the calibration result is overwritten as soon as the menu starts.
-- Next: Prepare larger tap targets and a calibration result that stays on screen until Abe taps CONTINUE. Do not write that image until he approves it. Do not rerun 0087 or 0088.
+- Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. Kernel `sun4i-ts` sets ABS_X and ABS_Y to 0..4095. 0089 reached the menu, so touch input works well enough to leave calibration and show the menu. Abe said the menu rows are too small and he hits the wrong ones. He then asked for a graphical menu with larger side-by-side buttons.
+- Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`, `internal/0089-menu.jpg`, `docs/zcd7106-0090-graphical-menu.md`
+- Build: 0072, 0074, 0075, 0087, 0089. Offline 0090 graphical menu is host-validated and not installed.
+- Blocker: The installed 0089 menu is still the 12-line text list with 40-pixel bands. 0090 is ready for review and is not on the card.
+- Next: Show Abe the offline 0090 menu. Do not write the card until he approves that image. Do not rerun 0087 or 0088.
 
 ### Physical buttons
 

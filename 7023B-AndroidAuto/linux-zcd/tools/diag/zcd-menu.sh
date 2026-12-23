@@ -6,7 +6,7 @@
 # Does not replay 0084 tones. MCU 0x83/0x84 stay unsent.
 # FM execute stays on the approved 106.7 path.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261223-0089}
+REV=${ZCD_MENU_REV:-ZCD7106-20261223-0090}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 
 if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
@@ -33,10 +33,18 @@ mkdir -p "$LOGROOT"
 	echo "FINISH RAM detach; lazy unmount unused"
 } > "$LOGROOT/test-classes.txt"
 
+fb_helper() {
+	helper_path zcd-fb-menu
+}
+
 screen() {
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
 		printf '%s\n' "$*" >> "$LOGROOT/screen.log"
 		return 0
+	fi
+	_fb=$(fb_helper)
+	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
+		"$_fb" --text "$*" 2>>"$LOG" && return 0
 	fi
 	printf '\033[2J\033[H' > /dev/tty0 2>/dev/null || true
 	printf '%s\n' "$*" > /dev/tty0 2>/dev/null || true
@@ -354,6 +362,17 @@ Read-only p2 sample
 }
 
 show_menu() {
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		screen "ZCD7106 MENU $REV
+FM AUDIO BLUETOOTH MCU
+CONTROLS TOUCH CAMERA USB
+SD RUN ALL FINISH"
+		return 0
+	fi
+	_fb=$(fb_helper)
+	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
+		"$_fb" --menu 2>>"$LOG" && return 0
+	fi
 	screen "ZCD7106 MENU $REV
 1 FM
 2 AUDIO
@@ -370,6 +389,18 @@ show_menu() {
 }
 
 show_actions() {
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		screen "$1
+1 START
+2 STOP
+3 REPEAT
+4 BACK"
+		return 0
+	fi
+	_fb=$(fb_helper)
+	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
+		"$_fb" --actions "$1" 2>>"$LOG" && return 0
+	fi
 	screen "$1
 1 START
 2 STOP
@@ -408,12 +439,12 @@ run_test_screen() {
 	fi
 	while true; do
 		show_actions "$_title"
-		_choice=$(read_touch_choice 4)
+		_choice=$(read_menu_choice actions)
 		case "$_choice" in
-		1) run_named "$_menu_name" ;;
-		2) log "STOP $_menu_name" ;;
-		3) run_named "$_menu_name" ;;
-		4|"") return 0 ;;
+		1|start) run_named "$_menu_name" ;;
+		2|stop) log "STOP $_menu_name" ;;
+		3|repeat) run_named "$_menu_name" ;;
+		4|back|"") return 0 ;;
 		esac
 	done
 }
@@ -451,12 +482,17 @@ confirm_finish() {
 		log "FINISH cancelled"
 		return 1
 	fi
-	screen "CONFIRM FINISH
+	_fb=$(fb_helper)
+	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
+		"$_fb" --confirm 2>>"$LOG" || true
+	else
+		screen "CONFIRM FINISH
 1 CONFIRM SHUTDOWN
 2 CANCEL
 A single tap does not shut down"
-	_choice=$(read_touch_choice 2)
-	if [ "$_choice" = 1 ]; then
+	fi
+	_choice=$(read_menu_choice confirm)
+	if [ "$_choice" = 1 ] || [ "$_choice" = confirm ]; then
 		log "FINISH confirmed"
 		return 0
 	fi
@@ -533,6 +569,7 @@ calibrate_touch() {
 			_cal=$("$_touch" --calibrate 200 200 3800 200 200 3800 3800 3800)
 			log "touch calibration $_cal"
 		fi
+		log "calibration result pause CONTINUE"
 		log "STEP OK touchcal"
 		return 0
 	fi
@@ -541,9 +578,14 @@ calibrate_touch() {
 	_bl=
 	_br=
 	for _corner in "TOP LEFT" "TOP RIGHT" "BOTTOM LEFT" "BOTTOM RIGHT"; do
-		screen "TOUCH CALIBRATION
+		_fb=$(fb_helper)
+		if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
+			"$_fb" --cal-corner "$_corner" 2>>"$LOG" || true
+		else
+			screen "TOUCH CALIBRATION
 Tap the $_corner corner
 Then release"
+		fi
 		_sample=$(read_raw_touch)
 		log "corner $_corner $_sample"
 		case "$_corner" in
@@ -569,15 +611,26 @@ Then release"
 	else
 		log "touch calibration incomplete"
 	fi
-	screen "TOUCH CALIBRATION
+	_fb=$(fb_helper)
+	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
+		"$_fb" --cal-center 2>>"$LOG" || true
+	else
+		screen "TOUCH CALIBRATION
 Tap the CENTER
 Coordinates will show"
+	fi
 	_coords=$("$_touch" --coords --rows 12 2>>"$LOG" || true)
 	log "center $_coords"
-	screen "TOUCH CALIBRATION
+	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
+		"$_fb" --cal-result "$_coords" "$_cal" 2>>"$LOG" || true
+		wait_continue
+	else
+		screen "TOUCH CALIBRATION
 $_coords
 $_cal
-Menu starts next"
+Tap CONTINUE when ready"
+		read_touch_choice 12 >/dev/null || true
+	fi
 	save_result touchcal OBSERVE "four-corner calibration and center check"
 	log "STEP OK touchcal"
 }
@@ -588,6 +641,56 @@ read_touch_choice() {
 	if [ -n "$_touch" ]; then
 		"$_touch" --rows "$_rows" 2>>"$LOG" || true
 	fi
+}
+
+read_touch_xy() {
+	_touch=$(helper_path zcd-touch-choice)
+	if [ -n "$_touch" ]; then
+		"$_touch" --xy 2>>"$LOG" || true
+	fi
+}
+
+wait_continue() {
+	_fb=$(fb_helper)
+	while true; do
+		_xy=$(read_touch_xy)
+		[ -z "$_xy" ] && continue
+		set -- $_xy
+		_hit=$("$_fb" --hit-continue "$1" "$2" 2>>"$LOG" || true)
+		if [ "$_hit" = continue ]; then
+			log "CONTINUE after calibration result"
+			return 0
+		fi
+	done
+}
+
+read_menu_choice() {
+	_kind=$1
+	_fb=$(fb_helper)
+	if [ -n "$_fb" ] && [ -e /dev/fb0 ]; then
+		while true; do
+			_xy=$(read_touch_xy)
+			[ -z "$_xy" ] && continue
+			set -- $_xy
+			case "$_kind" in
+			menu) _hit=$("$_fb" --hit-menu "$1" "$2" 2>>"$LOG" || true) ;;
+			actions) _hit=$("$_fb" --hit-actions "$1" "$2" 2>>"$LOG" || true) ;;
+			confirm) _hit=$("$_fb" --hit-confirm "$1" "$2" 2>>"$LOG" || true) ;;
+			*) _hit= ;;
+			esac
+			if [ -n "$_hit" ]; then
+				log "tap $_kind x=$1 y=$2 hit=$_hit"
+				echo "$_hit"
+				return 0
+			fi
+			log "tap $_kind x=$1 y=$2 missed button"
+		done
+	fi
+	case "$_kind" in
+	menu) read_touch_choice 12 ;;
+	actions) read_touch_choice 4 ;;
+	confirm) read_touch_choice 2 ;;
+	esac
 }
 
 if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
@@ -603,7 +706,7 @@ fi
 calibrate_touch
 while true; do
 	show_menu
-	_choice=$(read_touch_choice 12)
+	_choice=$(read_menu_choice menu)
 	if [ -z "$_choice" ]; then
 		continue
 	fi

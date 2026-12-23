@@ -16,12 +16,6 @@ The title line is also inside the first band, so a tap near the title can select
 
 `calibrate_touch` shows the four corner prompts, then the center coordinates and `swap` / `invert_x` / `invert_y`. It then returns immediately. The menu clears the screen. There is no pause and no CONTINUE tap.
 
-## Proposed change, not installed
+## Later offline image
 
-- Draw large on-screen buttons instead of a tiny text list.
-- Use two menu pages if needed, so each button is tall enough for a finger.
-- Map a tap to the button rectangle under the finger, not to 12 equal full-height bands.
-- After calibration, keep the result on screen until Abe taps a large CONTINUE button.
-- Keep listen-only Bluetooth and MCU, RUN ALL, safe SD removal, and the two-second touchscreen factory reboot.
-
-Do not write this change to the card until Abe approves that image.
+0090 implements that change offline: a graphical menu, large side-by-side buttons, rectangle hit testing, and a calibration result that waits for CONTINUE. See `docs/zcd7106-0090-graphical-menu.md`. Do not write 0090 to the card until Abe approves that image.

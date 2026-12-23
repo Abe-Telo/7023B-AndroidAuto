@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-23, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 booted to the RAM diagnostic menu. Cabin sound is still UNKNOWN. Abe wants larger menu tap targets and a readable calibration pause. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, or 0088. Do not require another Android Auto test yet.
+As of 2026-12-23, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 booted to the RAM diagnostic menu. Cabin sound is still UNKNOWN. Offline 0090 has a graphical menu with larger side-by-side buttons and a calibration pause. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, or 0088. Do not require another Android Auto test yet.
 
 ## Priority order
 
@@ -129,7 +129,7 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. Preserve 0086. 0089 reached the menu. Prepare larger tap targets and a calibration pause offline. Do not write that image until Abe approves it. Do not rerun 0086.
+2. Preserve 0086. 0089 reached the menu. Offline 0090 is ready for review. Do not write that image until Abe approves it. Do not rerun 0086.
 3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.

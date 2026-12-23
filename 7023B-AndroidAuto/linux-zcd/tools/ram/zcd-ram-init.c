@@ -1,4 +1,4 @@
-/* RAM pid 1 for the ZCD7106 0089 diagnostic initramfs.
+/* RAM pid 1 for the ZCD7106 0090 diagnostic initramfs.
  * The SD card is storage for results. It is not the running root.
  * Normal unmount is used. Lazy unmount is not used.
  * No UART, MCU, SPI, or codec writes.
@@ -305,7 +305,7 @@ static int workflow_test(const char *data)
 			printf("FAIL write result errno=%d\n", errno);
 			return 1;
 		}
-		fprintf(fp, "0089 workflow result\n");
+		fprintf(fp, "0090 workflow result\n");
 		fflush(fp);
 		fclose(fp);
 	}
@@ -371,7 +371,7 @@ int main(int argc, char **argv)
 			logmsg("STAGE cmdline %s", line);
 			if (!strstr(line, "rdinit=/init")) {
 				logmsg("FAIL STAGE cmdline missing rdinit=/init");
-				screen_text("0089 FAIL\nCMDLINE MISSING RDINIT\nPOWER OFF THE RADIO");
+				screen_text("0090 FAIL\nCMDLINE MISSING RDINIT\nPOWER OFF THE RADIO");
 				if (cmd)
 					fclose(cmd);
 				for (;;)
@@ -383,14 +383,14 @@ int main(int argc, char **argv)
 		if (cmd)
 			fclose(cmd);
 	}
-	screen_text("ZCD7106 0089\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
+	screen_text("ZCD7106 0090\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
 
 	if (mount("/dev/mmcblk0p3", "/var/log", "ext4", 0, NULL) != 0) {
 		logmsg("FAIL mount p3 errno=%d", errno);
 		set_fail("mount /dev/mmcblk0p3", errno);
 	} else {
-		mkdir("/var/log/ZCD7106-20261223-0089", 0755);
-		g_sdlog = fopen("/var/log/ZCD7106-20261223-0089/ram-init.log", "a");
+		mkdir("/var/log/ZCD7106-20261223-0090", 0755);
+		g_sdlog = fopen("/var/log/ZCD7106-20261223-0090/ram-init.log", "a");
 		logmsg("STAGE p3 mounted for diagnostic results");
 	}
 	if (mount("/dev/mmcblk0p1", "/mnt/zcd-boot", "vfat", MS_RDONLY, NULL) != 0)
@@ -398,10 +398,10 @@ int main(int argc, char **argv)
 
 	setenv("ZCD_RAM_ROOT", "1", 1);
 	setenv("ZCD_BOOTMNT", "/usr/diag", 1);
-	setenv("ZCD_LOGROOT", "/var/log/ZCD7106-20261223-0089", 1);
-	setenv("ZCD_MENU_REV", "ZCD7106-20261223-0089", 1);
+	setenv("ZCD_LOGROOT", "/var/log/ZCD7106-20261223-0090", 1);
+	setenv("ZCD_MENU_REV", "ZCD7106-20261223-0090", 1);
 	setenv("PATH", "/bin:/usr/bin:/usr/diag", 1);
-	screen_text("ZCD7106 0089\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY");
+	screen_text("ZCD7106 0090\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY");
 	run_menu();
 	sync();
 	if (g_fail_op[0] && strcmp(g_fail_op, "mount /dev/mmcblk0p3") == 0) {

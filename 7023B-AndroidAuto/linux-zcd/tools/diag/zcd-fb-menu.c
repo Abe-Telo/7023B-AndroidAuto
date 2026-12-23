@@ -1,0 +1,631 @@
+/* Graphical diagnostic menu for the 800x480 ZCD7106 panel.
+ * Draws large side-by-side buttons on /dev/fb0 and maps a tap to the
+ * button rectangle under the finger. Does not transmit UART bytes.
+ * Does not write SPI, MCU, amplifier, or codec registers.
+ */
+#define _DEFAULT_SOURCE
+#include <fcntl.h>
+#include <linux/fb.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/ioctl.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+#define PANEL_W 800
+#define PANEL_H 480
+#define GAP 10
+#define TITLE_H 44
+#define COLS 4
+#define ROWS 3
+
+struct rect {
+	int x0;
+	int y0;
+	int x1;
+	int y1;
+	const char *id;
+	const char *label;
+};
+
+struct canvas {
+	unsigned char *px;
+	int w;
+	int h;
+	int stride;
+	int bpp;
+	int fd;
+	int mapped;
+};
+
+/* 5x7 glyphs for digits, capitals, space, and a few marks. */
+static const unsigned char FONT[][7] = {
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00}, /* space */
+	{0x0E,0x11,0x13,0x15,0x19,0x11,0x0E}, /* 0 */
+	{0x04,0x0C,0x04,0x04,0x04,0x04,0x0E}, /* 1 */
+	{0x0E,0x11,0x01,0x06,0x08,0x10,0x1F}, /* 2 */
+	{0x1F,0x02,0x04,0x02,0x01,0x11,0x0E}, /* 3 */
+	{0x02,0x06,0x0A,0x12,0x1F,0x02,0x02}, /* 4 */
+	{0x1F,0x10,0x1E,0x01,0x01,0x11,0x0E}, /* 5 */
+	{0x06,0x08,0x10,0x1E,0x11,0x11,0x0E}, /* 6 */
+	{0x1F,0x01,0x02,0x04,0x08,0x08,0x08}, /* 7 */
+	{0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E}, /* 8 */
+	{0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C}, /* 9 */
+	{0x0E,0x11,0x11,0x1F,0x11,0x11,0x11}, /* A */
+	{0x1E,0x11,0x11,0x1E,0x11,0x11,0x1E}, /* B */
+	{0x0E,0x11,0x10,0x10,0x10,0x11,0x0E}, /* C */
+	{0x1E,0x11,0x11,0x11,0x11,0x11,0x1E}, /* D */
+	{0x1F,0x10,0x10,0x1E,0x10,0x10,0x1F}, /* E */
+	{0x1F,0x10,0x10,0x1E,0x10,0x10,0x10}, /* F */
+	{0x0E,0x11,0x10,0x17,0x11,0x11,0x0F}, /* G */
+	{0x11,0x11,0x11,0x1F,0x11,0x11,0x11}, /* H */
+	{0x0E,0x04,0x04,0x04,0x04,0x04,0x0E}, /* I */
+	{0x01,0x01,0x01,0x01,0x11,0x11,0x0E}, /* J */
+	{0x11,0x12,0x14,0x18,0x14,0x12,0x11}, /* K */
+	{0x10,0x10,0x10,0x10,0x10,0x10,0x1F}, /* L */
+	{0x11,0x1B,0x15,0x15,0x11,0x11,0x11}, /* M */
+	{0x11,0x19,0x15,0x13,0x11,0x11,0x11}, /* N */
+	{0x0E,0x11,0x11,0x11,0x11,0x11,0x0E}, /* O */
+	{0x1E,0x11,0x11,0x1E,0x10,0x10,0x10}, /* P */
+	{0x0E,0x11,0x11,0x11,0x15,0x12,0x0D}, /* Q */
+	{0x1E,0x11,0x11,0x1E,0x14,0x12,0x11}, /* R */
+	{0x0F,0x10,0x10,0x0E,0x01,0x01,0x1E}, /* S */
+	{0x1F,0x04,0x04,0x04,0x04,0x04,0x04}, /* T */
+	{0x11,0x11,0x11,0x11,0x11,0x11,0x0E}, /* U */
+	{0x11,0x11,0x11,0x11,0x11,0x0A,0x04}, /* V */
+	{0x11,0x11,0x11,0x15,0x15,0x1B,0x11}, /* W */
+	{0x11,0x11,0x0A,0x04,0x0A,0x11,0x11}, /* X */
+	{0x11,0x11,0x0A,0x04,0x04,0x04,0x04}, /* Y */
+	{0x1F,0x01,0x02,0x04,0x08,0x10,0x1F}, /* Z */
+	{0x00,0x00,0x00,0x1F,0x00,0x00,0x00}, /* - */
+	{0x00,0x00,0x00,0x00,0x00,0x0C,0x0C}, /* . */
+	{0x00,0x0C,0x0C,0x00,0x0C,0x0C,0x00}, /* : */
+	{0x01,0x02,0x04,0x08,0x10,0x00,0x00}, /* / */
+	{0x0E,0x11,0x01,0x02,0x04,0x00,0x04}, /* ? */
+	{0x00,0x00,0x1F,0x00,0x1F,0x00,0x00}, /* = */
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x1F}, /* _ */
+};
+
+static int glyph_index(char c)
+{
+	if (c >= 'a' && c <= 'z')
+		c = (char)(c - 'a' + 'A');
+	if (c == ' ')
+		return 0;
+	if (c >= '0' && c <= '9')
+		return 1 + (c - '0');
+	if (c >= 'A' && c <= 'Z')
+		return 11 + (c - 'A');
+	if (c == '-')
+		return 37;
+	if (c == '.')
+		return 38;
+	if (c == ':')
+		return 39;
+	if (c == '/')
+		return 40;
+	if (c == '?')
+		return 41;
+	if (c == '=')
+		return 42;
+	if (c == '_')
+		return 43;
+	return 41;
+}
+
+static unsigned rgb(unsigned r, unsigned g, unsigned b, int bpp)
+{
+	if (bpp == 16)
+		return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
+	return (r << 16) | (g << 8) | b;
+}
+
+static void put_pixel(struct canvas *cv, int x, int y, unsigned color)
+{
+	unsigned char *p;
+	int bytes;
+
+	if (x < 0 || y < 0 || x >= cv->w || y >= cv->h)
+		return;
+	bytes = cv->bpp / 8;
+	p = cv->px + y * cv->stride + x * bytes;
+	if (bytes == 2) {
+		p[0] = (unsigned char)(color & 0xff);
+		p[1] = (unsigned char)((color >> 8) & 0xff);
+	} else {
+		p[0] = (unsigned char)(color & 0xff);
+		p[1] = (unsigned char)((color >> 8) & 0xff);
+		p[2] = (unsigned char)((color >> 16) & 0xff);
+		p[3] = 0;
+	}
+}
+
+static void fill_rect(struct canvas *cv, int x0, int y0, int x1, int y1, unsigned color)
+{
+	int x, y;
+
+	if (x0 < 0)
+		x0 = 0;
+	if (y0 < 0)
+		y0 = 0;
+	if (x1 > cv->w)
+		x1 = cv->w;
+	if (y1 > cv->h)
+		y1 = cv->h;
+	for (y = y0; y < y1; y++)
+		for (x = x0; x < x1; x++)
+			put_pixel(cv, x, y, color);
+}
+
+static void draw_char(struct canvas *cv, int x, int y, char c, int scale, unsigned color)
+{
+	const unsigned char *g = FONT[glyph_index(c)];
+	int row, col, dx, dy;
+
+	for (row = 0; row < 7; row++) {
+		for (col = 0; col < 5; col++) {
+			if (g[row] & (1 << (4 - col))) {
+				for (dy = 0; dy < scale; dy++)
+					for (dx = 0; dx < scale; dx++)
+						put_pixel(cv, x + col * scale + dx,
+							  y + row * scale + dy, color);
+			}
+		}
+	}
+}
+
+static void draw_text(struct canvas *cv, int x, int y, const char *text, int scale, unsigned color)
+{
+	int i;
+
+	for (i = 0; text[i]; i++) {
+		draw_char(cv, x, y, text[i], scale, color);
+		x += 6 * scale;
+	}
+}
+
+static int text_width(const char *text, int scale)
+{
+	return (int)strlen(text) * 6 * scale;
+}
+
+static void draw_centered(struct canvas *cv, struct rect *r, const char *text, int scale, unsigned color)
+{
+	int tw = text_width(text, scale);
+	int th = 7 * scale;
+	int x = r->x0 + ((r->x1 - r->x0) - tw) / 2;
+	int y = r->y0 + ((r->y1 - r->y0) - th) / 2;
+
+	draw_text(cv, x, y, text, scale, color);
+}
+
+static void menu_buttons(struct rect *out)
+{
+	static const char *ids[] = {
+		"fm", "audio", "bt", "mcu",
+		"controls", "touch", "camera", "usb",
+		"sd", "runall", "finish", ""
+	};
+	static const char *labels[] = {
+		"FM", "AUDIO", "BLUETOOTH", "MCU",
+		"CONTROLS", "TOUCH", "CAMERA", "USB",
+		"SD", "RUN ALL", "FINISH", ""
+	};
+	int bw = (PANEL_W - GAP * (COLS + 1)) / COLS;
+	int bh = (PANEL_H - TITLE_H - GAP * (ROWS + 1)) / ROWS;
+	int i;
+
+	for (i = 0; i < COLS * ROWS; i++) {
+		int col = i % COLS;
+		int row = i / COLS;
+
+		out[i].x0 = GAP + col * (bw + GAP);
+		out[i].y0 = TITLE_H + GAP + row * (bh + GAP);
+		out[i].x1 = out[i].x0 + bw;
+		out[i].y1 = out[i].y0 + bh;
+		out[i].id = ids[i];
+		out[i].label = labels[i];
+	}
+}
+
+static void action_buttons(struct rect *out)
+{
+	static const char *ids[] = { "start", "stop", "repeat", "back" };
+	static const char *labels[] = { "START", "STOP", "REPEAT", "BACK" };
+	int bw = (PANEL_W - GAP * 3) / 2;
+	int bh = (PANEL_H - TITLE_H - GAP * 3) / 2;
+	int i;
+
+	for (i = 0; i < 4; i++) {
+		int col = i % 2;
+		int row = i / 2;
+
+		out[i].x0 = GAP + col * (bw + GAP);
+		out[i].y0 = TITLE_H + GAP + row * (bh + GAP);
+		out[i].x1 = out[i].x0 + bw;
+		out[i].y1 = out[i].y0 + bh;
+		out[i].id = ids[i];
+		out[i].label = labels[i];
+	}
+}
+
+static void confirm_buttons(struct rect *out)
+{
+	out[0].x0 = GAP;
+	out[0].y0 = 160;
+	out[0].x1 = PANEL_W / 2 - GAP / 2;
+	out[0].y1 = 400;
+	out[0].id = "confirm";
+	out[0].label = "CONFIRM";
+	out[1].x0 = PANEL_W / 2 + GAP / 2;
+	out[1].y0 = 160;
+	out[1].x1 = PANEL_W - GAP;
+	out[1].y1 = 400;
+	out[1].id = "cancel";
+	out[1].label = "CANCEL";
+}
+
+static void continue_button(struct rect *out)
+{
+	out->x0 = 80;
+	out->y0 = 360;
+	out->x1 = 720;
+	out->y1 = 460;
+	out->id = "continue";
+	out->label = "CONTINUE";
+}
+
+static const char *hit_rects(struct rect *rects, int n, int x, int y)
+{
+	int i;
+
+	for (i = 0; i < n; i++) {
+		if (!rects[i].id[0])
+			continue;
+		if (x >= rects[i].x0 && x < rects[i].x1 &&
+		    y >= rects[i].y0 && y < rects[i].y1)
+			return rects[i].id;
+	}
+	return "";
+}
+
+static void paint_buttons(struct canvas *cv, struct rect *rects, int n, unsigned fill, unsigned text)
+{
+	int i;
+
+	for (i = 0; i < n; i++) {
+		int scale = 3;
+
+		if (!rects[i].id[0])
+			continue;
+		fill_rect(cv, rects[i].x0, rects[i].y0, rects[i].x1, rects[i].y1, fill);
+		if (text_width(rects[i].label, 4) < (rects[i].x1 - rects[i].x0 - 16))
+			scale = 4;
+		if (text_width(rects[i].label, scale) >= (rects[i].x1 - rects[i].x0 - 8))
+			scale = 2;
+		draw_centered(cv, &rects[i], rects[i].label, scale, text);
+	}
+}
+
+static void paint_title(struct canvas *cv, const char *title)
+{
+	unsigned bg = rgb(12, 28, 48, cv->bpp);
+	unsigned fg = rgb(240, 240, 240, cv->bpp);
+
+	fill_rect(cv, 0, 0, cv->w, cv->h, bg);
+	draw_text(cv, 16, 12, title, 3, fg);
+}
+
+static int open_fb(struct canvas *cv)
+{
+	struct fb_var_screeninfo vinfo;
+	struct fb_fix_screeninfo finfo;
+
+	memset(cv, 0, sizeof(*cv));
+	cv->fd = open("/dev/fb0", O_RDWR);
+	if (cv->fd < 0)
+		return -1;
+	if (ioctl(cv->fd, FBIOGET_VSCREENINFO, &vinfo) != 0 ||
+	    ioctl(cv->fd, FBIOGET_FSCREENINFO, &finfo) != 0) {
+		close(cv->fd);
+		return -1;
+	}
+	cv->w = (int)vinfo.xres;
+	cv->h = (int)vinfo.yres;
+	cv->stride = (int)finfo.line_length;
+	cv->bpp = (int)vinfo.bits_per_pixel;
+	cv->px = mmap(NULL, finfo.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, cv->fd, 0);
+	if (cv->px == MAP_FAILED) {
+		close(cv->fd);
+		return -1;
+	}
+	cv->mapped = 1;
+	return 0;
+}
+
+static void close_fb(struct canvas *cv)
+{
+	if (cv->mapped)
+		munmap(cv->px, (size_t)cv->stride * (size_t)cv->h);
+	if (cv->fd >= 0)
+		close(cv->fd);
+}
+
+static int open_mem(struct canvas *cv)
+{
+	memset(cv, 0, sizeof(*cv));
+	cv->w = PANEL_W;
+	cv->h = PANEL_H;
+	cv->bpp = 32;
+	cv->stride = PANEL_W * 4;
+	cv->fd = -1;
+	cv->px = calloc((size_t)cv->stride, (size_t)cv->h);
+	return cv->px ? 0 : -1;
+}
+
+static int write_ppm(struct canvas *cv, const char *path)
+{
+	FILE *fp = fopen(path, "wb");
+	int x, y, bytes = cv->bpp / 8;
+
+	if (!fp)
+		return -1;
+	fprintf(fp, "P6\n%d %d\n255\n", cv->w, cv->h);
+	for (y = 0; y < cv->h; y++) {
+		for (x = 0; x < cv->w; x++) {
+			unsigned char *p = cv->px + y * cv->stride + x * bytes;
+			unsigned char rgbv[3];
+
+			if (bytes == 2) {
+				unsigned v = (unsigned)p[0] | ((unsigned)p[1] << 8);
+				rgbv[0] = (unsigned char)(((v >> 11) & 0x1f) << 3);
+				rgbv[1] = (unsigned char)(((v >> 5) & 0x3f) << 2);
+				rgbv[2] = (unsigned char)((v & 0x1f) << 3);
+			} else {
+				rgbv[0] = p[2];
+				rgbv[1] = p[1];
+				rgbv[2] = p[0];
+			}
+			fwrite(rgbv, 1, 3, fp);
+		}
+	}
+	fclose(fp);
+	return 0;
+}
+
+static void draw_menu(struct canvas *cv)
+{
+	struct rect buttons[12];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	menu_buttons(buttons);
+	paint_title(cv, "ZCD7106 0090  TAP A BUTTON");
+	paint_buttons(cv, buttons, 12, fill, text);
+}
+
+static void draw_actions(struct canvas *cv, const char *title)
+{
+	struct rect buttons[4];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	action_buttons(buttons);
+	paint_title(cv, title && title[0] ? title : "TEST");
+	paint_buttons(cv, buttons, 4, fill, text);
+}
+
+static void draw_confirm(struct canvas *cv)
+{
+	struct rect buttons[2];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	confirm_buttons(buttons);
+	paint_title(cv, "CONFIRM FINISH");
+	draw_text(cv, 40, 80, "A SINGLE TAP DOES NOT SHUT DOWN", 3,
+		  rgb(240, 240, 240, cv->bpp));
+	paint_buttons(cv, buttons, 2, fill, text);
+}
+
+static void draw_corner(struct canvas *cv, const char *corner)
+{
+	struct rect box;
+	unsigned fill = rgb(196, 140, 24, cv->bpp);
+	unsigned text = rgb(20, 20, 20, cv->bpp);
+	int size = 140;
+
+	paint_title(cv, "TOUCH CALIBRATION");
+	draw_text(cv, 40, 200, "TAP THE MARKED CORNER", 3, rgb(240, 240, 240, cv->bpp));
+	draw_text(cv, 40, 240, corner, 4, rgb(255, 220, 80, cv->bpp));
+	if (strcmp(corner, "TOP LEFT") == 0) {
+		box.x0 = 8; box.y0 = TITLE_H + 8; box.x1 = 8 + size; box.y1 = TITLE_H + 8 + size;
+	} else if (strcmp(corner, "TOP RIGHT") == 0) {
+		box.x0 = PANEL_W - 8 - size; box.y0 = TITLE_H + 8; box.x1 = PANEL_W - 8; box.y1 = TITLE_H + 8 + size;
+	} else if (strcmp(corner, "BOTTOM LEFT") == 0) {
+		box.x0 = 8; box.y0 = PANEL_H - 8 - size; box.x1 = 8 + size; box.y1 = PANEL_H - 8;
+	} else {
+		box.x0 = PANEL_W - 8 - size; box.y0 = PANEL_H - 8 - size; box.x1 = PANEL_W - 8; box.y1 = PANEL_H - 8;
+	}
+	box.id = "corner";
+	box.label = "TAP";
+	fill_rect(cv, box.x0, box.y0, box.x1, box.y1, fill);
+	draw_centered(cv, &box, "TAP", 4, text);
+}
+
+static void draw_center(struct canvas *cv)
+{
+	struct rect box;
+	unsigned fill = rgb(196, 140, 24, cv->bpp);
+
+	paint_title(cv, "TOUCH CALIBRATION");
+	draw_text(cv, 180, 80, "TAP THE CENTER MARK", 3, rgb(240, 240, 240, cv->bpp));
+	box.x0 = 330; box.y0 = 170; box.x1 = 470; box.y1 = 310;
+	box.id = "center";
+	box.label = "CENTER";
+	fill_rect(cv, box.x0, box.y0, box.x1, box.y1, fill);
+	draw_centered(cv, &box, "CENTER", 3, rgb(20, 20, 20, cv->bpp));
+}
+
+static void draw_result(struct canvas *cv, const char *line1, const char *line2)
+{
+	struct rect button;
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+
+	continue_button(&button);
+	paint_title(cv, "CALIBRATION RESULT");
+	draw_text(cv, 40, 90, "READ THIS RESULT", 3, rgb(240, 240, 240, cv->bpp));
+	if (line1)
+		draw_text(cv, 40, 150, line1, 3, rgb(255, 220, 80, cv->bpp));
+	if (line2)
+		draw_text(cv, 40, 200, line2, 3, rgb(255, 220, 80, cv->bpp));
+	draw_text(cv, 40, 270, "TAP CONTINUE WHEN READY", 3, rgb(240, 240, 240, cv->bpp));
+	paint_buttons(cv, &button, 1, fill, rgb(255, 255, 255, cv->bpp));
+}
+
+static void draw_message(struct canvas *cv, const char *text)
+{
+	char line[64];
+	int y = 70;
+	int n = 0;
+
+	paint_title(cv, "ZCD7106 0090");
+	while (*text && y < PANEL_H - 20) {
+		if (*text == '\n' || n == 40) {
+			line[n] = 0;
+			draw_text(cv, 24, y, line, 3, rgb(240, 240, 240, cv->bpp));
+			y += 32;
+			n = 0;
+			if (*text == '\n')
+				text++;
+			continue;
+		}
+		line[n++] = *text++;
+	}
+	if (n) {
+		line[n] = 0;
+		draw_text(cv, 24, y, line, 3, rgb(240, 240, 240, cv->bpp));
+	}
+}
+
+static int present(struct canvas *cv, const char *ppm)
+{
+	if (ppm)
+		return write_ppm(cv, ppm);
+	return 0;
+}
+
+int main(int argc, char **argv)
+{
+	struct canvas cv;
+	const char *ppm = NULL;
+	const char *mode = NULL;
+	const char *arg1 = "";
+	const char *arg2 = "";
+	int host = 0;
+	int x = -1;
+	int y = -1;
+	int i;
+
+	for (i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "--ppm") == 0 && i + 1 < argc)
+			ppm = argv[++i];
+		else if (strcmp(argv[i], "--host") == 0)
+			host = 1;
+		else if (strcmp(argv[i], "--menu") == 0)
+			mode = "menu";
+		else if (strcmp(argv[i], "--actions") == 0) {
+			mode = "actions";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--confirm") == 0)
+			mode = "confirm";
+		else if (strcmp(argv[i], "--cal-corner") == 0) {
+			mode = "corner";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--cal-center") == 0)
+			mode = "center";
+		else if (strcmp(argv[i], "--cal-result") == 0) {
+			mode = "result";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+			if (i + 1 < argc)
+				arg2 = argv[++i];
+		} else if (strcmp(argv[i], "--text") == 0) {
+			mode = "text";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--hit-menu") == 0 && i + 2 < argc) {
+			mode = "hit-menu";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-actions") == 0 && i + 2 < argc) {
+			mode = "hit-actions";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-confirm") == 0 && i + 2 < argc) {
+			mode = "hit-confirm";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-continue") == 0 && i + 2 < argc) {
+			mode = "hit-continue";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		}
+	}
+
+	if (mode && strncmp(mode, "hit-", 4) == 0) {
+		struct rect buttons[12];
+
+		if (strcmp(mode, "hit-menu") == 0) {
+			menu_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 12, x, y));
+		} else if (strcmp(mode, "hit-actions") == 0) {
+			action_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 4, x, y));
+		} else if (strcmp(mode, "hit-confirm") == 0) {
+			confirm_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 2, x, y));
+		} else {
+			continue_button(buttons);
+			printf("%s\n", hit_rects(buttons, 1, x, y));
+		}
+		return 0;
+	}
+
+	if (!mode) {
+		fprintf(stderr, "usage: zcd-fb-menu --menu|--actions|--confirm|--cal-corner|--cal-center|--cal-result|--text|--hit-*\n");
+		return 1;
+	}
+
+	if (host || ppm) {
+		if (open_mem(&cv) != 0)
+			return 1;
+	} else if (open_fb(&cv) != 0) {
+		return 1;
+	}
+
+	if (strcmp(mode, "menu") == 0)
+		draw_menu(&cv);
+	else if (strcmp(mode, "actions") == 0)
+		draw_actions(&cv, arg1);
+	else if (strcmp(mode, "confirm") == 0)
+		draw_confirm(&cv);
+	else if (strcmp(mode, "corner") == 0)
+		draw_corner(&cv, arg1);
+	else if (strcmp(mode, "center") == 0)
+		draw_center(&cv);
+	else if (strcmp(mode, "result") == 0)
+		draw_result(&cv, arg1, arg2);
+	else
+		draw_message(&cv, arg1);
+
+	present(&cv, ppm);
+	if (host || ppm)
+		free(cv.px);
+	else
+		close_fb(&cv);
+	return 0;
+}

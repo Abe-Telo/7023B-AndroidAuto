@@ -146,6 +146,7 @@ int main(int argc, char **argv)
 	int waited = 0;
 	int rows = 12;
 	int raw_only = 0;
+	int xy_only = 0;
 	int calibrate = 0;
 	int corners[8] = { 0 };
 	int i;
@@ -172,6 +173,8 @@ int main(int argc, char **argv)
 			coords = 1;
 		else if (strcmp(argv[i], "--raw") == 0)
 			raw_only = 1;
+		else if (strcmp(argv[i], "--xy") == 0)
+			xy_only = 1;
 		else if (strcmp(argv[i], "--calibrate") == 0 && i + 8 < argc) {
 			int n;
 
@@ -272,6 +275,8 @@ int main(int argc, char **argv)
 						x, y, sx, sy, ax.min, ax.max, ay.min, ay.max, row);
 					if (raw_only)
 						printf("raw_x=%d raw_y=%d\n", x, y);
+					else if (xy_only)
+						printf("%d %d\n", sx, sy);
 					else if (coords)
 						printf("raw_x=%d raw_y=%d x=%d y=%d row=%d\n",
 						       x, y, sx, sy, row);
