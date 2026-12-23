@@ -481,3 +481,10 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: `PASS host_0088` and `HOST_0088_OK`. Touch host mapping of Y 853 and 1429 now returns rows 3 and 4. Finish helper host fail path prints `FAIL umount /oldroot errno=16`. RAM init host test states that pid 1 must start from RAM. The current boot script still loads no initramfs, so 0088 is not ready for a card write or another car visit. No UART bytes were transmitted. Live card was not written. `D:` remains mounted.
 - Repeat: no. Do not deploy 0088 until the RAM pid 1 boot path is integrated, validated, and Abe approves that write.
 - Evidence: `docs/zcd7106-0088-safe-reboot.md`, `tools/host-0088.sh`, `tools/diag/zcd-touch-choice.c`, `tools/ram/zcd-ram-finish.c`, `tools/ram/zcd-ram-init.c`.
+
+### DEV-0088-RAM-20261222
+
+- Purpose: develop 0088 as a RAM-first standalone diagnostic. Start pid 1 from an initramfs, keep the SD card as storage, fix touch scaling, require FINISH confirmation, and validate save and detach on the host. Do not write the card.
+- Actual: Kernel image contains `Unpacking initramfs` and `rdinit=`. Built initramfs unpacked 8395903 bytes and compressed to 4155642 bytes, inside the 26696K available RAM and the 6 MB load slot. `/init` is static ARM. Boot script loads the initramfs at `0x81000000` and calls `bootz` with that initrd. Production OSTree boot remains when the p2 flag is absent. Touch helper reads both axis ranges and maps X and Y onto 800x480. FINISH requires confirmation. `RUN ALL` runs the independent tests. Host workflow mounted a data disk, saved a result, unmounted, and printed `SAFE TO REMOVE SD CARD`. `PASS host_0088_ram` and `HOST_0088_RAM_OK`. The radio has not booted this initramfs. Live card was not written. No SPI or MCU write. No UART transmit.
+- Repeat: no. Wait for Abe's deployment approval. Do not request a car visit before that approval.
+- Evidence: `docs/zcd7106-0088-safe-reboot.md`, `output/0088/memory.txt`, `output/0088/workflow.txt`, `tools/build-0088-initramfs.sh`, `tools/host-0088-ram.sh`.

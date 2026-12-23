@@ -44,7 +44,7 @@ cp "$ROOT/output/decode-0087-dtb-uart.dts" "$WORK/boot/uart.dts"
 cp "$ROOT/output/card-read/extract-0086-return/p3/messages" "$WORK/boot/uart-dmesg.txt"
 cp "$ROOT/output/card-read/extract-0081/uart2-raw.bin" "$WORK/boot/uart2-sample.bin"
 chmod 755 "$WORK/boot/zcd-uart-listen" "$WORK/boot/zcd-uart-map"
-ZCD_HOST_TEST=1 ZCD_BOOTMNT="$WORK/boot" ZCD_LOGROOT="$WORK/log" \
+ZCD_HOST_TEST=1 ZCD_FINISH_CONFIRM=1 ZCD_BOOTMNT="$WORK/boot" ZCD_LOGROOT="$WORK/log" \
 	ZCD_MENU_ACTIONS='start repeat back' \
 	/bin/sh "$ROOT/tools/diag/zcd-menu.sh"
 grep -q 'STEP OK fm' "$WORK/log/menu.log"

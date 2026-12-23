@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-22 after the 9:45 PM ET 0087 return. The live card still holds 0087. 0086 remains the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock. 0087 booted, finished the menu immediately, and failed safe SD removal. 0088 is in offline preparation and is not ready for a card write.
+Current subsystem state, verified 2026-12-22 after offline 0088 RAM-first development. The live card still holds 0087. 0086 remains the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock. 0087 booted, finished the menu immediately, and failed safe SD removal. 0088 is built offline and waits for deployment approval. The card was not written.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0087 return dump. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0087 return. |
-| Prepared next revision | 0088 offline sources fix touch mapping and shutdown error reporting. Safe removal still needs pid 1 to start from RAM. Do not rewrite the card. Do not request another car visit yet. |
+| Prepared next revision | 0088 RAM-first initramfs is built. `/init` is static ARM pid 1. Unpacked size 8395903 bytes. Compressed initramfs `d9033d576ad52c34e5a5b03827c8dd21ae9d0daef14e9738c92d27e4675f62c8`. Boot script `3b753d42853ea3792e7d4c39279775eea0368a43d74f7eb2b0286d1b7401b822`. Host validation `HOST_0088_RAM_OK`. Wait for deployment approval. Do not rewrite the card. Do not request another car visit until that approval. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -84,7 +84,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`
 - Build: 0072, 0074, 0075, 0087
 - Blocker: 0087 menu mapping used the panel height instead of the 12-bit ABS range. Calibration of the glass corners is still incomplete.
-- Next: 0088 host mapping uses 0..4095. Do not rerun 0087. Do not rewrite the card until 0088 is ready for approval.
+- Next: 0088 reads both driver axis ranges and maps them onto 800x480. Glass-corner calibration is still incomplete. Do not rerun 0087. Wait for 0088 deployment approval.
 
 ### Physical buttons
 

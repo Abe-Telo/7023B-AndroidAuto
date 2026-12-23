@@ -64,6 +64,8 @@ helper_path() {
 	_helper_name=$1
 	if [ -x "$BOOTMNT/$_helper_name" ]; then
 		echo "$BOOTMNT/$_helper_name"
+	elif [ -x "/usr/diag/$_helper_name" ]; then
+		echo "/usr/diag/$_helper_name"
 	elif [ -x "/usr/bin/$_helper_name" ]; then
 		echo "/usr/bin/$_helper_name"
 	elif [ -x "$(dirname "$0")/$_helper_name" ]; then
@@ -273,13 +275,28 @@ run_touch() {
 	log "MENU TOUCH START"
 	screen "TOUCHSCREEN
 Touch the glass
+Coordinates stay on screen
 STOP ends watch"
-	if [ -e /dev/input/event1 ] || [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
-		log "touch device event1 present or host-test"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		log "touch host-test raw_x=2048 raw_y=1024 x=400 y=120"
+		screen "TOUCHSCREEN
+raw_x=2048 raw_y=1024
+x=400 y=120"
+	elif [ -e /dev/input/event1 ]; then
+		_touch=$(helper_path zcd-touch-choice)
+		if [ -n "$_touch" ]; then
+			_coords=$("$_touch" --coords --rows 11 2>>"$LOG" || true)
+			log "touch sample $_coords"
+			screen "TOUCHSCREEN
+$_coords
+Touch recorded"
+		else
+			log "touch helper missing"
+		fi
 	else
 		log "touch device event1 missing"
 	fi
-	save_result touch OBSERVE "event1 watch"
+	save_result touch OBSERVE "event1 coordinates from driver axis ranges"
 	log "STEP OK touch"
 }
 
@@ -347,7 +364,8 @@ show_menu() {
 7 CAMERA
 8 USB
 9 SD
-10 FINISH"
+10 RUN ALL
+11 FINISH"
 }
 
 show_actions() {
@@ -410,10 +428,56 @@ run_choice() {
 	7|camera) run_test_screen camera "REVERSE CAMERA" ;;
 	8|usb) run_test_screen usb "USB" ;;
 	9|sd) run_test_screen sd "SD SPEED" ;;
-	10|finish) return 1 ;;
+	10|all|runall) run_all ;;
+	11|finish)
+		if confirm_finish; then
+			return 1
+		fi
+		;;
 	*) log "ignored choice $1" ;;
 	esac
 	return 0
+}
+
+confirm_finish() {
+	log "FINISH requested; confirmation required"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		if [ "${ZCD_FINISH_CONFIRM:-0}" = 1 ]; then
+			log "FINISH confirmed"
+			return 0
+		fi
+		log "FINISH cancelled"
+		return 1
+	fi
+	screen "CONFIRM FINISH
+1 CONFIRM SHUTDOWN
+2 CANCEL
+A single tap does not shut down"
+	_choice=$(read_touch_choice 2)
+	if [ "$_choice" = 1 ]; then
+		log "FINISH confirmed"
+		return 0
+	fi
+	log "FINISH cancelled"
+	return 1
+}
+
+run_all() {
+	log "RUN ALL independent tests"
+	screen "RUN ALL
+Independent observe and listen tests
+FM write and guided Bluetooth stay on their screens"
+	run_audio
+	run_mcu
+	run_controls
+	run_touch
+	run_camera
+	run_usb
+	run_sd
+	log "RUN ALL skipped FM tuner writes"
+	log "RUN ALL skipped guided Bluetooth phone session"
+	save_result runall OBSERVE "independent tests only; FM and guided Bluetooth skipped"
+	log "STEP OK runall"
 }
 
 finish_menu() {
@@ -423,6 +487,11 @@ finish_menu() {
 	cp -R "$LOGROOT/." /tmp/zcd-menu-results/ 2>/dev/null || true
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
 		log "SAFE TO REMOVE only after RAM detach"
+		return 0
+	fi
+	if [ "${ZCD_RAM_ROOT:-0}" = 1 ]; then
+		sync
+		log "RAM pid 1 will detach SD storage"
 		return 0
 	fi
 	_finish=$(helper_path zcd-ram-finish.bin)
@@ -448,7 +517,7 @@ DO NOT REMOVE THE SD CARD"
 }
 
 read_touch_choice() {
-	_rows=${1:-10}
+	_rows=${1:-11}
 	_touch=$(helper_path zcd-touch-choice)
 	if [ -n "$_touch" ]; then
 		"$_touch" --rows "$_rows" 2>>"$LOG" || true
@@ -457,7 +526,7 @@ read_touch_choice() {
 
 if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
 	show_menu
-	for _choice in ${ZCD_MENU_SCRIPT:-1 2 3 4 5 6 7 8 9 10}; do
+	for _choice in ${ZCD_MENU_SCRIPT:-1 2 3 4 5 6 7 8 9 10 11}; do
 		run_choice "$_choice" || break
 	done
 	finish_menu
@@ -466,7 +535,7 @@ fi
 
 while true; do
 	show_menu
-	_choice=$(read_touch_choice 10)
+	_choice=$(read_touch_choice 11)
 	if [ -z "$_choice" ]; then
 		continue
 	fi

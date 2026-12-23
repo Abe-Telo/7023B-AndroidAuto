@@ -1,8 +1,8 @@
 /* Read one resistive tap and print a 1-based row.
- * Default is 10 main-menu rows.
- * sun4i-ts reports ABS_X/ABS_Y in 0..4095, not 0..479.
- * 0075 captured ABS_Y 853 and 1429. Those values must not collapse
- * onto the last row.
+ * sun4i-ts reports ABS_X and ABS_Y from the driver, normally 0..4095.
+ * 0087 treated raw Y as 0..479, so saved 0075 Y 853 and 1429 became FINISH.
+ * Panel size is 800x480. Orientation stays the driver orientation until a
+ * four-corner capture exists. 0075 did not record named corner taps.
  * Does not transmit UART bytes.
  */
 #define _DEFAULT_SOURCE
@@ -15,61 +15,162 @@
 #include <unistd.h>
 
 #define FALLBACK_ABS_MAX 4095
+#define PANEL_W 800
+#define PANEL_H 480
 
-static int map_row(int y, int min, int max, int rows)
+struct axis {
+	int min;
+	int max;
+};
+
+struct cal {
+	int swap;
+	int invert_x;
+	int invert_y;
+	int width;
+	int height;
+};
+
+static int clamp_int(int v, int lo, int hi)
 {
-	int span;
-	int row;
+	if (v < lo)
+		return lo;
+	if (v > hi)
+		return hi;
+	return v;
+}
+
+static int map_span(int value, int min, int max, int span)
+{
+	int range;
 
 	if (max <= min)
 		max = min + FALLBACK_ABS_MAX;
-	if (y < min)
-		y = min;
-	if (y > max)
-		y = max;
-	span = max - min + 1;
-	row = (y - min) * rows / span;
-	if (row < 0)
-		row = 0;
+	value = clamp_int(value, min, max);
+	range = max - min + 1;
+	return (value - min) * span / range;
+}
+
+static int map_row(int y, int min, int max, int rows)
+{
+	int row = map_span(y, min, max, rows);
+
 	if (row > rows - 1)
 		row = rows - 1;
 	return row + 1;
 }
 
-static void load_abs_y(int fd, int *min, int *max)
+static void load_abs(int fd, int code, struct axis *axis)
 {
 	struct input_absinfo info;
 
-	*min = 0;
-	*max = FALLBACK_ABS_MAX;
-	if (ioctl(fd, EVIOCGABS(ABS_Y), &info) == 0 && info.maximum > info.minimum) {
-		*min = info.minimum;
-		*max = info.maximum;
+	axis->min = 0;
+	axis->max = FALLBACK_ABS_MAX;
+	if (ioctl(fd, EVIOCGABS(code), &info) == 0 && info.maximum > info.minimum) {
+		axis->min = info.minimum;
+		axis->max = info.maximum;
 	}
+}
+
+static void load_cal(struct cal *cal)
+{
+	FILE *fp;
+	char line[128];
+	char key[32];
+	int value;
+
+	cal->swap = 0;
+	cal->invert_x = 0;
+	cal->invert_y = 0;
+	cal->width = PANEL_W;
+	cal->height = PANEL_H;
+	fp = fopen("/etc/zcd-touch.cal", "r");
+	if (!fp)
+		return;
+	while (fgets(line, sizeof(line), fp)) {
+		if (sscanf(line, "%31s %d", key, &value) != 2)
+			continue;
+		if (strcmp(key, "swap") == 0)
+			cal->swap = value;
+		else if (strcmp(key, "invert_x") == 0)
+			cal->invert_x = value;
+		else if (strcmp(key, "invert_y") == 0)
+			cal->invert_y = value;
+		else if (strcmp(key, "width") == 0 && value > 0)
+			cal->width = value;
+		else if (strcmp(key, "height") == 0 && value > 0)
+			cal->height = value;
+	}
+	fclose(fp);
+}
+
+static void apply_cal(int raw_x, int raw_y, struct axis *ax, struct axis *ay,
+		      struct cal *cal, int *sx, int *sy)
+{
+	int x = raw_x;
+	int y = raw_y;
+	struct axis *mx = ax;
+	struct axis *my = ay;
+	int px;
+	int py;
+
+	if (cal->swap) {
+		int tmp = x;
+
+		x = y;
+		y = tmp;
+		mx = ay;
+		my = ax;
+	}
+	px = map_span(x, mx->min, mx->max, cal->width);
+	py = map_span(y, my->min, my->max, cal->height);
+	if (px > cal->width - 1)
+		px = cal->width - 1;
+	if (py > cal->height - 1)
+		py = cal->height - 1;
+	if (cal->invert_x)
+		px = cal->width - 1 - px;
+	if (cal->invert_y)
+		py = cal->height - 1 - py;
+	*sx = px;
+	*sy = py;
 }
 
 int main(int argc, char **argv)
 {
 	int fd;
 	struct input_event ev;
+	int x = -1;
 	int y = -1;
 	int down = 0;
 	int waited = 0;
-	int rows = 10;
+	int rows = 11;
 	int i;
-	int min = 0;
-	int max = FALLBACK_ABS_MAX;
 	int map_y = -1;
+	int map_x = -1;
+	int coords = 0;
+	struct axis ax = { 0, FALLBACK_ABS_MAX };
+	struct axis ay = { 0, FALLBACK_ABS_MAX };
+	struct cal cal;
 
+	load_cal(&cal);
 	for (i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "--rows") == 0 && i + 1 < argc)
 			rows = atoi(argv[++i]);
 		else if (strcmp(argv[i], "--map-y") == 0 && i + 1 < argc)
 			map_y = atoi(argv[++i]);
+		else if (strcmp(argv[i], "--map-x") == 0 && i + 1 < argc)
+			map_x = atoi(argv[++i]);
 		else if (strcmp(argv[i], "--min") == 0 && i + 1 < argc)
-			min = atoi(argv[++i]);
+			ay.min = ax.min = atoi(argv[++i]);
 		else if (strcmp(argv[i], "--max") == 0 && i + 1 < argc)
-			max = atoi(argv[++i]);
+			ay.max = ax.max = atoi(argv[++i]);
+		else if (strcmp(argv[i], "--coords") == 0)
+			coords = 1;
+		else if (strcmp(argv[i], "--swap") == 0)
+			cal.swap = 1;
+		else if (strcmp(argv[i], "--invert-y") == 0)
+			cal.invert_y = 1;
 	}
 	if (rows < 1)
 		rows = 1;
@@ -77,27 +178,56 @@ int main(int argc, char **argv)
 		rows = 12;
 
 	if (map_y >= 0) {
-		printf("%d\n", map_row(map_y, min, max, rows));
+		int sx;
+		int sy;
+
+		apply_cal(ax.min, map_y, &ax, &ay, &cal, &sx, &sy);
+		printf("%d\n", map_row(sy, 0, cal.height - 1, rows));
+		return 0;
+	}
+	if (map_x >= 0) {
+		int sx;
+		int sy;
+
+		apply_cal(map_x, ay.min, &ax, &ay, &cal, &sx, &sy);
+		printf("%d\n", sx);
 		return 0;
 	}
 
 	fd = open("/dev/input/event1", O_RDONLY | O_NONBLOCK);
 	if (fd < 0)
 		return 1;
-	load_abs_y(fd, &min, &max);
+	load_abs(fd, ABS_X, &ax);
+	load_abs(fd, ABS_Y, &ay);
+	fprintf(stderr, "touch abs x=%d..%d y=%d..%d panel=%dx%d swap=%d invert_x=%d invert_y=%d\n",
+		ax.min, ax.max, ay.min, ay.max, cal.width, cal.height,
+		cal.swap, cal.invert_x, cal.invert_y);
 	while (waited < 1500) {
 		while (read(fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
+			if (ev.type == EV_ABS && ev.code == ABS_X)
+				x = ev.value;
 			if (ev.type == EV_ABS && ev.code == ABS_Y)
 				y = ev.value;
 			if (ev.type == EV_KEY && ev.code == BTN_TOUCH) {
 				if (ev.value) {
 					down = 1;
 				} else if (down && y >= 0) {
-					int row = map_row(y, min, max, rows);
+					int sx = 0;
+					int sy = 0;
+					int row;
 
-					fprintf(stderr, "touch y=%d min=%d max=%d row=%d\n",
-						y, min, max, row);
-					printf("%d\n", row);
+					if (x < 0)
+						x = ax.min;
+					apply_cal(x, y, &ax, &ay, &cal, &sx, &sy);
+					row = map_row(sy, 0, cal.height - 1, rows);
+					fprintf(stderr,
+						"touch raw_x=%d raw_y=%d x=%d y=%d xmin=%d xmax=%d ymin=%d ymax=%d row=%d\n",
+						x, y, sx, sy, ax.min, ax.max, ay.min, ay.max, row);
+					if (coords)
+						printf("raw_x=%d raw_y=%d x=%d y=%d row=%d\n",
+						       x, y, sx, sy, row);
+					else
+						printf("%d\n", row);
 					close(fd);
 					return 0;
 				}
