@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-23 after 0089 was installed and ejected. 0088 started Linux and panicked before `/init`. 0089 keeps the RAM-first diagnostic and stops the panic reboot loop. The card now holds 0089. 0086 remains the verified hardware baseline.
+Current subsystem state, verified 2026-12-23 after the 0089 menu photo. 0089 booted to the RAM diagnostic menu. 0088 started Linux and panicked before `/init`. 0086 remains the verified hardware baseline.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -11,14 +11,14 @@ A register write or a successful function return is not enough to mark a cabin o
 | Item | State |
 |---|---|
 | Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261223-0089`. Installed p2 `5B0C9F5AD59DBF72B7774C7079945ACC1898B913569EA9602B2D8EDBC1172213`. Initramfs `18947A07EFA093D402559A5B8B9534541100A38C310A82CF1C91865D03A3C830`. FAT boot script `00FFED5DADD71D8304451EF1EB5DD80E78E5C0EF3AA9B3EA8C9049FDE4F94A7E`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | Ejected from the PC reader after the 0089 install verify. `D:` is gone. |
-| Card safe to remove | Yes. The PC eject finished. The radio has not booted 0089 yet. |
-| Latest completed physical test | 0088 panic photo, 2026-12-23. Linux 6.18.42 started from the SD card and panicked on `unknown-block(0,0)`, then rebooted after 30 seconds. That matches the 0088 command line, which has no `root=`. 0088 `/init` did not start. Factory boot with the card removed is still UNKNOWN. |
+| Card location | Not in the PC reader. The 0089 menu photo shows the card booted in the radio. |
+| Card safe to remove | Not yet from the radio. Use FINISH, wait for `SAFE TO REMOVE SD CARD`, then remove the card. |
+| Latest completed physical test | 0089 menu photo, 2026-12-23 3:08 PM ET. The screen shows `ZCD7106 MENU ZCD7106-20261223-0089` and the full menu through `12 FINISH`. RAM pid 1 started. Abe said the menu rows are too small and he hits the wrong ones. He wants larger tap targets, a readable calibration result, and a pause so he can read that result. Factory boot with the card removed is still UNKNOWN. |
 | Latest diagnostic records | Pre-install live p2 `3E289DCE36FE60CEB9255A04857DE0BB55959B7728B22B3C0A6A309244108012` and live p3 `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. Live 0089 p2 `p2-0089-live.ext4` `5B0C9F5AD59DBF72B7774C7079945ACC1898B913569EA9602B2D8EDBC1172213`. Live p3 still `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. FAT preserved in `0089-fat-pre/` and `0089-fat-install/`. 0086, 0087, and 0088 dumps remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0089 install. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0089 install. |
-| Prepared next revision | 0089 is installed. The radio boot has not run. Initramfs `18947A07EFA093D402559A5B8B9534541100A38C310A82CF1C91865D03A3C830`. Boot script `00FFED5DADD71D8304451EF1EB5DD80E78E5C0EF3AA9B3EA8C9049FDE4F94A7E`. |
+| Prepared next revision | 0089 booted to the menu. A later image for larger tap targets and a calibration pause needs Abe's approval before any card write. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -80,11 +80,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Touchscreen
 
 - Status: PARTIAL
-- Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. Kernel `sun4i-ts` sets ABS_X and ABS_Y to 0..4095. 0087 mapped raw Y with `/ 480`, so those Y values selected FINISH. 0072 set `TP_EN` and touch worked. 0074 Abe said touch was very slow.
-- Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`
-- Build: 0072, 0074, 0075, 0087
-- Blocker: 0087 menu mapping used the panel height instead of the 12-bit ABS range. Calibration of the glass corners is still incomplete.
-- Next: 0089 keeps the four-corner calibration and the touchscreen factory reboot. Do not rerun 0087 or 0088.
+- Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. Kernel `sun4i-ts` sets ABS_X and ABS_Y to 0..4095. 0089 reached the menu, so touch input works well enough to leave calibration and show the menu. Abe said the menu rows are too small and he hits the wrong ones.
+- Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`, `internal/0089-menu.jpg`
+- Build: 0072, 0074, 0075, 0087, 0089
+- Blocker: The 0089 menu is a 12-line text list. Touch maps the full 480-pixel height into 12 equal bands of 40 pixels. The drawn text does not fill those bands, and the calibration result is overwritten as soon as the menu starts.
+- Next: Prepare larger tap targets and a calibration result that stays on screen until Abe taps CONTINUE. Do not write that image until he approves it. Do not rerun 0087 or 0088.
 
 ### Physical buttons
 

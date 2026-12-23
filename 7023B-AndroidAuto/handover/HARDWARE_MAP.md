@@ -19,7 +19,7 @@ Known and suspected hardware for this 7023B radio. Confirmed measurements are se
 | LCD pins | PD18 clock, PD19 DE, data pins on PD including PD7–PD11, mux 2 | Factory script, F1C200S mux table |
 | IIS pins | PD7–PD11 mux 3 in `iis_para` | Named in the script. Live factory use is not shown. LCD mux 2 owns those pins while the panel is on. |
 | Backlight PWM | PE12 function 4 PWM0 | Factory script; 0076 saw PE12 high |
-| Touch | Resistive, `touchpanel_type=0`, SoC RTP `0x01C24800`, PA0–PA3. Linux `sun4i-ts` ABS range 0..4095. 0075 ABS_Y 853 and 1429. 0089 keeps the four-corner calibration, the 800x480 map, and the two-second touchscreen factory reboot. | `app_config.fex`, 0075, `sun4i-ts.c`, 0087 menu, 0088 touch helper, 0089 RAM init |
+| Touch | Resistive, `touchpanel_type=0`, SoC RTP `0x01C24800`, PA0–PA3. Linux `sun4i-ts` ABS range 0..4095. 0075 ABS_Y 853 and 1429. 0089 reached the menu after four-corner calibration. Abe said the 12 menu rows are too small. The current mapper splits 480 pixels into 12 bands of 40 pixels. | `app_config.fex`, 0075, `sun4i-ts.c`, 0087 menu, 0088 touch helper, 0089 RAM init, 0089 menu photo |
 | Volume knob | PF4/PF5, IRQs 68/69 | 0075 car log |
 | UART0 | PE0 RX, PE1 TX, mux 5, script port 0 | SPI sys_config, 1-based ports |
 | UART2 | PE7 TX, PE8 RX, mux 3, script port 2 | SPI sys_config, 1-based ports |
