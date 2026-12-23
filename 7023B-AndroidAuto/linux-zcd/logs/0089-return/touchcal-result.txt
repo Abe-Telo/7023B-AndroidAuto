@@ -1,0 +1,4 @@
+test touchcal
+status OBSERVE
+revision ZCD7106-20261223-0089
+four-corner calibration and center check

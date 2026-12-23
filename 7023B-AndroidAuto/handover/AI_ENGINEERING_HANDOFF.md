@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, the 0089 menu photo, and the offline 0090 graphical-menu build on 2026-12-23. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu. 0090 is built offline and is not installed. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, the 0089 menu photo, the offline 0090 graphical-menu build, and the 0089 return read on 2026-12-23. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu and left a p3 record. FINISH and safe removal did not run. 0090 is built offline and is not installed. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,18 +24,18 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked after the 0089 menu photo on 2026-12-23. The card is not in the PC reader.
+Checked after the 0089 return read on 2026-12-23. The card is in the PC reader.
 
 | Item | State |
 |---|---|
 | SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261223-0089`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `5B0C9F5AD59DBF72B7774C7079945ACC1898B913569EA9602B2D8EDBC1172213`. Initramfs `18947A07EFA093D402559A5B8B9534541100A38C310A82CF1C91865D03A3C830`. Boot script `00FFED5DADD71D8304451EF1EB5DD80E78E5C0EF3AA9B3EA8C9049FDE4F94A7E`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. |
-| Card location | In the radio for the 0089 menu photo. Not in the PC reader. |
-| Safe to remove | Not from the radio until FINISH shows `SAFE TO REMOVE SD CARD`. |
-| Latest physical test | 0089 menu photo, 3:08 PM ET. Screen: `ZCD7106 MENU ZCD7106-20261223-0089` with FM through RUN ALL and FINISH. Abe said the rows are too small. Cabin sound is still UNKNOWN. |
-| Latest diagnostic records | Pre-install p2 `3E289DCE…`, p3 `CF2A39B5…`. Live p2 `5B0C9F5A…`. Live p3 unchanged. FAT preserved in `0089-fat-pre/` and `0089-fat-install/`. |
+| Card location | In the PC reader. `D:` is mounted. |
+| Safe to remove | Yes from the PC reader after this read-only return. The radio did not run FINISH or `SAFE TO REMOVE SD CARD`. |
+| Latest physical test | 0089 return read after 3:21 PM ET. p3 has the 0089 record. FINISH did not run. Cabin sound is still UNKNOWN. |
+| Latest diagnostic records | Return p2 `5B0C9F5A…` matches installed 0089. Return p3 `CF0DBDAD…`. Extract `extract-0089-return/`. FAT preserved in `0089-fat-return/`. |
 | Operations running | No SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0089 install. FAT `zImage` hash unchanged. |
-| MP5 backup | Present. Rechecked after the 0089 install. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read on the 0089 return. FAT `zImage` hash unchanged. |
+| MP5 backup | Present. Rechecked on the 0089 return. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
 Disk 0 is the NVMe boot drive `SDDPTQD-1T00-1124-WD`. Never write it.
@@ -215,4 +215,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-0089 remains on the card and booted to the menu. Installed p2 `5B0C9F5AD59DBF72B7774C7079945ACC1898B913569EA9602B2D8EDBC1172213`. OSTree DTB remains the 12 MHz file. 0086 remains the verified hardware baseline. Cabin sound is still UNKNOWN. UART_COM plugin index and baud remain UNKNOWN because the `startx` caller is unrecovered. `uart_com` `0xE2800F24` is `MIoctrl`, not `MOpen`. Offline 0090 draws a graphical menu with 187 by 132 pixel buttons and keeps the calibration result on screen until CONTINUE. Initramfs `B5AB5F24C18466CFEC9017EBC8356C0962C668EC2218756F1B77FED42277AF80`. Do not write the card until Abe approves that image. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics.
+The card is in the PC reader after the 0089 boot. Return p2 `5B0C9F5AD59DBF72B7774C7079945ACC1898B913569EA9602B2D8EDBC1172213` matches installed 0089. Return p3 `CF0DBDAD83B4E71E23436353EFBB552A8FFD3916A975809FD7A8154E962961A8` has `ZCD7106-20261223-0089`. Calibration completed. FM started 17 times and recorded reception on WLTW 106.7. AUDIO started 121 times. Bluetooth listen stopped during the pause window. FINISH and `SAFE TO REMOVE SD CARD` did not run. OSTree DTB remains the 12 MHz file. 0086 remains the verified hardware baseline. Cabin sound is still UNKNOWN. UART_COM plugin index and baud remain UNKNOWN because the `startx` caller is unrecovered. Offline 0090 is ready for review. Do not write the card until Abe approves that image. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics.

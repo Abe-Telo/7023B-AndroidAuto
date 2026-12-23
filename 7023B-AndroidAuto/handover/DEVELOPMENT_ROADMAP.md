@@ -129,7 +129,7 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. Preserve 0086. 0089 reached the menu. Offline 0090 is ready for review. Do not write that image until Abe approves it. Do not rerun 0086.
+2. Preserve 0086. The 0089 return card is in the PC. Offline 0090 is ready for review. Do not write that image until Abe approves it. Do not rerun 0086.
 3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.
