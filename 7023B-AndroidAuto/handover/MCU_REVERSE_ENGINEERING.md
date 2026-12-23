@@ -80,7 +80,7 @@ MCU-to-host commands handled by the driver: `0x0F` through `0x1F`. Jump table at
 | `0x10`, `0x11` | `0xE2800610`, `0xE2800634` | Copy 7 bytes and post an event |
 | `0x12` | `0xE2800658` | Store version-like bytes. Can send host `0x0F` |
 | `0x13` | `0xE28006E8` | Copy key byte and status bits. Post event type `0x1A`. Key `1` is remapped to `0x80` |
-| `0x14` | `0xE280082C` | Store source/mode. If mode is 3, send host `0x94` |
+| `0x14` | `0xE280082C` | Store source/mode. If stored source becomes 3, send host `0x94` |
 | `0x15` | `0xE280089C` | Copy up to 30 bytes into a status buffer |
 | `0x16`, `0x17` | `0xE280095C`, `0xE2800A14` | Copy a counted payload, then notify |
 | `0x18`, `0x1A` | `0xE2800CF0` | Ignore |

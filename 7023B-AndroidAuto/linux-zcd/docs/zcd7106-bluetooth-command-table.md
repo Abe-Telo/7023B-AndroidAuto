@@ -30,13 +30,14 @@ Desktop Bluetooth wrappers are exported at `desktop.mod` slots `0x67c` through `
 
 ## Initialization sequence recovered so far
 
-1. `app_root_scene.c` reads `product_para` / `bt_name`. On failure it uses the literal `CAR-KIT`.
-2. It sends host `0x95` with that name string. Desktop slot `0x6d0`, wrapper `0x8bfc`.
-3. It reads the mode byte with ioctl 9.
-4. A second path reads `bt_para` / `bt_name` and sends host `0x95` again.
-5. A later config path at `0x8fd64` reads `bt_pw` and falls back to `0000`. That window stores the PIN locally. The UART command that applies the PIN is unrecovered.
+1. `init` `0x540` calls desktop slot `0x670`, `bt_open` at `0x8680`. That helper sets an opened flag. It does not open `UART_COM`.
+2. `app_root_scene.c` reads `product_para` / `bt_name`. On failure it uses the literal `CAR-KIT`.
+3. It sends host `0x95` with that name string. Desktop slot `0x6d0`, wrapper `0x8bfc`.
+4. It reads the source byte with ioctl 8, desktop slot `0x67c` at `0xbd84`. The returned value is discarded on this path.
+5. A second path reads `bt_para` / `bt_name` and sends host `0x95` again.
+6. A later config path at `0x8fd64` reads `bt_pw` and falls back to `0000`. That window stores the PIN locally. The UART command that applies the PIN is unrecovered.
 
-Confidence: STRONG for the name send. PIN apply remains UNKNOWN.
+Confidence: STRONG for the name send. PIN apply remains UNKNOWN. `bt_open` is VERIFIED as the init caller of slot `0x670`.
 
 ## Generic send format
 
@@ -66,17 +67,17 @@ Computed frames below were not transmitted. Payload-0 frames use length 1 and pa
 | host to MCU | `0x85` | `00` | `55 AA 01 85 00 7A` | desktop `0x8994`, slot `0x688` | UNKNOWN. UI sends it when a local state is 5 or 6. | STRONG that the bytes are used |
 | host to MCU | `0x86` | `00` | `55 AA 01 86 00 79` | desktop `0x89b4`, slot `0x68c` | UNKNOWN. UI sends it when a local state is 4 or 7. | STRONG |
 | host to MCU | `0x87` | `00` | `55 AA 01 87 00 78` | desktop `0x8974`, slot `0x684` | UNKNOWN. UI sends it when a local state is 4 or 7. | STRONG |
-| host to MCU | `0x88` | `00` | `55 AA 01 88 00 77` | desktop `0x8b28` if mode != 5; `0x8b68` if mode == 5 | UNKNOWN. Mode-gated pair. Theme has play/pause art. That mapping is not proven. | STRONG that the bytes are used |
-| host to MCU | `0x8A` | `00` | `55 AA 01 8A 00 75` | desktop `0x8bc8`, slot `0x6c8` | UNKNOWN. UI handler requires local state 4. Theme has hangup art. That mapping is not proven. | STRONG |
-| host to MCU | `0x8B` | `00` | `55 AA 01 8B 00 74` | desktop `0x8ba8`, slot `0x6c4` | UNKNOWN. UI handler requires local state 4. Theme has answer art. That mapping is not proven. | STRONG |
-| host to MCU | `0x8C` | one keypad byte | `55 AA 01 8C 31 42` for ASCII `1` | desktop `0x8a14`, slot `0x694`; keypad handlers `0x164f4` through `0x17108` | Send one keypad character. Handlers store `0`-`9`, `+`, `#`, `*` into buffer `0xd3250`, then send `0x8C`. Mode 7 is required. | STRONG as keypad send. Hands-free DTMF use is PARTIAL. |
+| host to MCU | `0x88` | `00` | `55 AA 01 88 00 77` | desktop `0x8b28` if ioctl 8 source != 5; `0x8b68` if source == 5. UI `0x17b08` reads slot `0x67c`. | UNKNOWN. Source-gated pair. Theme has play/pause art. That mapping is not proven. | STRONG that the bytes are used |
+| host to MCU | `0x8A` | `00` | `55 AA 01 8A 00 75` | desktop `0x8bc8`, slot `0x6c8` | UNKNOWN. UI handler `0x17a44` requires local state 4. Theme has hangup art. That mapping is not proven. | STRONG |
+| host to MCU | `0x8B` | `00` | `55 AA 01 8B 00 74` | desktop `0x8ba8`, slot `0x6c4` | UNKNOWN. UI handler `0x17a44` requires local state 4. Theme has answer art. That mapping is not proven. | STRONG |
+| host to MCU | `0x8C` | one keypad byte | `55 AA 01 8C 31 42` for ASCII `1` | desktop `0x8a14`, slot `0x694`; keypad handlers `0x164f4` through `0x17108` | Send one keypad character. Handlers store `0`-`9`, `+`, `#`, `*` into buffer `0xd3250`, send `0x8C`, then clear that buffer with helper `0x12720`. Mode 7 is required. | STRONG as keypad send. Hands-free DTMF use is PARTIAL. |
 | host to MCU | `0x8D` | caller buffer, max 30 | not a fixed frame | desktop `0x89f4`, slot `0x690`; helper `0x127c0`; list handlers `0x17e18` / `0x17fa4` | Counted string send. List handlers copy a selected item, then send `0x8D`. | STRONG as counted send. Dial-from-list use is PARTIAL. |
 | host to MCU | `0x8F` | `00` | `55 AA 01 8F 00 70` | desktop `0x89d4`, slot `0x698`; helper `0x127c0` | UNKNOWN. Sent when two local flags are 0. | STRONG |
 | host to MCU | `0x90` | `00` | `55 AA 01 90 00 6F` | desktop `0x8a74`, slot `0x6a4` | UNKNOWN. Sent when mode is at least 2. | STRONG |
 | host to MCU | `0x91` | `00` | `55 AA 01 91 00 6E` | desktop `0x8ab4` / `0x8ad4` / `0x8af4` | UNKNOWN. Three wrappers selected by a local byte 0, 1, or 2. Theme has previous/next art. That mapping is not proven. | STRONG |
 | host to MCU | `0x92` | `00` | `55 AA 01 92 00 6D` | desktop `0x8a94`, slot `0x6a8` | UNKNOWN. `app_bt` sends it near a `%02d` timer display. | STRONG |
 | host to MCU | `0x93` | `00` | `55 AA 01 93 00 6C` | desktop `0x8a34` / `0x8a54` | UNKNOWN. Two wrappers. | STRONG |
-| host to MCU | `0x94` | `00` | `55 AA 01 94 00 6B` | `uart_com` receive `0x14` | UNKNOWN. Driver sends this when receive mode is 3. | STRONG |
+| host to MCU | `0x94` | `00` | `55 AA 01 94 00 6B` | `uart_com` receive `0x14` | UNKNOWN. Driver sends this when the stored source becomes 3. Mode is not the trigger. | STRONG |
 | host to MCU | `0x95` | name string | `55 AA 07 95 43 41 52 2D 4B 49 54 79` for `CAR-KIT` | desktop `0x8bfc`, `app_root` `0xbc2c` / `0xbd74` / `0xbdf0` / `0xbe04` | Set Bluetooth name | VERIFIED as the name send |
 | host to MCU | `0x83` | `00` | `55 AA 01 83 00 7C` | `dsk_volume.c` `0xD8FC` | mute or zero candidate | STRONG indication. Behavior not established. Do not transmit. |
 | host to MCU | `0x84` | `00` | `55 AA 01 84 00 7B` | `dsk_volume.c` `0xD8FC` | unmute candidate | STRONG indication. Behavior not established. Do not transmit. |
@@ -97,7 +98,7 @@ Receive buffer layout after `55 AA`: `[0]=length`, `[1]=command`, `[2]=payload[0
 
 | Receive | Handler | What the code does | Confidence |
 |---|---|---|---|
-| `0x14` | `0xE280082C` | payload[0] is source, ioctl 8. payload[1] is mode, ioctl 9. If mode is 3, send host `0x94` payload 0. Mode 4 skips clearing the 30-byte buffer. | VERIFIED |
+| `0x14` | `0xE280082C` | payload[0] is source, stored at `0xE2802F9E`, ioctl 8, desktop slot `0x67c`. payload[1] is mode, stored at `0xE2802F9F`, ioctl 9, desktop slot `0x6f4`. If the stored source becomes 3, send host `0x94` payload 0. Source 4 skips clearing the 30-byte buffer. | VERIFIED |
 | `0x15` | `0xE280089C` | copy up to 30 bytes into the first status buffer, ioctl 10 | VERIFIED |
 | `0x19` | `0xE2800AD8` | copy up to 30 payload bytes into the second status buffer, ioctl 11 | VERIFIED |
 | `0x1D` | `0xE2800B68` | copy 6 payload bytes. ioctl 14 later returns 6 bytes. | VERIFIED as a 6-byte report |

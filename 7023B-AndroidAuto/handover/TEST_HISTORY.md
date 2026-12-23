@@ -418,3 +418,10 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: Abe classified 0086 as successfully establishing 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0086 is preserved as a verified hardware baseline. Cabin sound remains UNKNOWN. A RAM-resident finish helper was written and host-validated. It uses `pivot_root`, not `switch_root`. Factory Bluetooth decode recovered payload-0 frames, desktop export slots, host `0x95` as the name send, and host `0x8C` as the keypad send. No UART bytes were transmitted. Live card still holds 0086. `D:` remains mounted.
 - Repeat: no. Do not deploy the finish helper until Abe approves that write.
 - Evidence: `f1c200s-linux-zcd/docs/zcd7106-0087-safe-reboot.md`, `docs/zcd7106-bluetooth-command-table.md`, `tools/ram/zcd-ram-finish.c`.
+
+### FOLLOWUP-0087-20261222
+
+- Purpose: merge the late read-only Bluetooth and RAM-finish investigations, correct published errors, and keep the live 0086 card unchanged.
+- Actual: Receive `0x14` sends host `0x94` when stored source becomes 3, not when mode is 3. Ioctl 8 is desktop slot `0x67c` and returns source. Ioctl 9 is slot `0x6f4` and returns mode. Host `0x88` is gated on ioctl 8 source 5. Host `0x8C` sends one keypad character because helper `0x12720` clears buffer `0xd3250` after each send. The RAM helper now unmounts OSTree `/sysroot` and remaining `mmcblk` mounts before the old root. No UART bytes were transmitted. The live card was not written.
+- Repeat: no. Do not deploy the finish helper until Abe approves that write.
+- Evidence: `f1c200s-linux-zcd/docs/zcd7106-bluetooth-command-table.md`, `tools/ram/zcd-ram-finish.c`, `MCU_REVERSE_ENGINEERING.md`.

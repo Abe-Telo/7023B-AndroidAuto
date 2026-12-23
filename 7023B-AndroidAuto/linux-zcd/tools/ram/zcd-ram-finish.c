@@ -204,6 +204,51 @@ static int enter_ram_root(void)
 	return 0;
 }
 
+static int umount_remaining_sd(void)
+{
+	FILE *fp;
+	char line[512];
+	char *paths[32];
+	int n = 0;
+	int i;
+	int j;
+	int rc = 0;
+
+	fp = fopen("/proc/mounts", "r");
+	if (!fp)
+		return 1;
+	while (n < 32 && fgets(line, sizeof(line), fp)) {
+		char dev[128];
+		char mnt[256];
+
+		if (sscanf(line, "%127s %255s", dev, mnt) != 2)
+			continue;
+		if (strstr(dev, "mmcblk") == NULL && strstr(dev, "/dev/root") == NULL)
+			continue;
+		paths[n] = strdup(mnt);
+		if (paths[n])
+			n++;
+	}
+	fclose(fp);
+
+	for (i = 0; i < n; i++) {
+		for (j = i + 1; j < n; j++) {
+			if (strlen(paths[j]) > strlen(paths[i])) {
+				char *tmp = paths[i];
+				paths[i] = paths[j];
+				paths[j] = tmp;
+			}
+		}
+	}
+	for (i = 0; i < n; i++) {
+		if (strcmp(paths[i], "/oldroot") == 0)
+			continue;
+		rc |= try_umount(paths[i]);
+		free(paths[i]);
+	}
+	return rc;
+}
+
 static int detach_sd(void)
 {
 	int rc = 0;
@@ -211,9 +256,14 @@ static int detach_sd(void)
 	sync();
 	rc |= try_umount("/oldroot/var/log");
 	rc |= try_umount("/oldroot/mnt/zcd-boot");
+	rc |= try_umount("/oldroot/sysroot");
+	rc |= try_umount("/oldroot/sysroot.tmp");
+	rc |= try_umount("/oldroot/usr");
+	rc |= try_umount("/oldroot/var");
 	rc |= try_umount("/oldroot/boot");
 	rc |= try_umount("/oldroot/tmp");
 	rc |= try_umount("/oldroot/run");
+	rc |= umount_remaining_sd();
 	if (umount("/oldroot") != 0) {
 		logmsg("umount oldroot failed errno=%d", errno);
 		rc = 1;
