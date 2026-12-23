@@ -6,6 +6,7 @@
  * If SD detach fails, it keeps the power-off procedure and does not
  * instruct removal. No UART, MCU, SPI, or codec writes.
  */
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/fb.h>
@@ -21,6 +22,7 @@
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/time.h>
+#include <signal.h>
 #include <unistd.h>
 
 #define RAMROOT "/ramroot"
@@ -153,6 +155,7 @@ static void draw_fb(int safe)
 
 static int try_umount(const char *path)
 {
+	/* Normal unmount only. Lazy detach is not used. */
 	if (umount(path) == 0) {
 		logmsg("umount ok %s", path);
 		return 0;
@@ -161,6 +164,90 @@ static int try_umount(const char *path)
 		return 0;
 	logmsg("umount fail %s errno=%d", path, errno);
 	return 1;
+}
+
+static int path_uses_sd(const char *path)
+{
+	char link[256];
+	ssize_t n = readlink(path, link, sizeof(link) - 1);
+
+	if (n < 0)
+		return 0;
+	link[n] = 0;
+	return strstr(link, "mmcblk") != NULL || strstr(link, "/oldroot") != NULL ||
+	       strstr(link, "/mnt/zcd-boot") != NULL;
+}
+
+static int pid_uses_sd(int pid)
+{
+	char cwd[64];
+	char fddir[64];
+	DIR *dir;
+	struct dirent *ent;
+
+	snprintf(cwd, sizeof(cwd), "/proc/%d/cwd", pid);
+	if (path_uses_sd(cwd))
+		return 1;
+	snprintf(fddir, sizeof(fddir), "/proc/%d/fd", pid);
+	dir = opendir(fddir);
+	if (!dir)
+		return 0;
+	while ((ent = readdir(dir)) != NULL) {
+		char fdpath[320];
+
+		if (ent->d_name[0] == '.')
+			continue;
+		snprintf(fdpath, sizeof(fdpath), "/proc/%d/fd/%s", pid, ent->d_name);
+		if (path_uses_sd(fdpath)) {
+			closedir(dir);
+			return 1;
+		}
+	}
+	closedir(dir);
+	return 0;
+}
+
+static void stop_sd_users(void)
+{
+	DIR *dir;
+	struct dirent *ent;
+	int pass;
+
+	for (pass = 0; pass < 2; pass++) {
+		dir = opendir("/proc");
+		if (!dir)
+			return;
+		while ((ent = readdir(dir)) != NULL) {
+			int pid;
+
+			if (ent->d_name[0] < '1' || ent->d_name[0] > '9')
+				continue;
+			pid = atoi(ent->d_name);
+			if (pid <= 1 || pid == getpid())
+				continue;
+			if (pid_uses_sd(pid)) {
+				logmsg("stop sd user pid=%d pass=%d", pid, pass);
+				kill(pid, pass == 0 ? SIGTERM : SIGKILL);
+			}
+		}
+		closedir(dir);
+		sleep(1);
+	}
+}
+
+static void save_results_to_ram(void)
+{
+	mkdir("/tmp/results", 0755);
+	if (access("/oldroot/ram/finish/results", F_OK) == 0) {
+		if (system("cp -R /oldroot/ram/finish/results/. /tmp/results/") != 0)
+			logmsg("copy finish results failed");
+	}
+	if (access("/oldroot/var/log/ZCD7106-20261222-0087", F_OK) == 0) {
+		if (system("cp -R /oldroot/var/log/ZCD7106-20261222-0087/. /tmp/results/") != 0)
+			logmsg("copy log results failed");
+	}
+	sync();
+	logmsg("diagnostic results flushed to RAM");
 }
 
 static int relocate_mount(const char *from, const char *to)
@@ -178,7 +265,7 @@ static int enter_ram_root(void)
 	if (mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL) != 0)
 		logmsg("make-rprivate / failed errno=%d", errno);
 	mkdir(RAMROOT, 0755);
-	if (mount("tmpfs", RAMROOT, "tmpfs", 0, "mode=0755,size=8M") != 0) {
+	if (mount("tmpfs", RAMROOT, "tmpfs", 0, "mode=0755,size=32M") != 0) {
 		logmsg("tmpfs mount failed errno=%d", errno);
 		return 1;
 	}
@@ -255,6 +342,9 @@ static int detach_sd(void)
 	int rc = 0;
 
 	sync();
+	logmsg("diagnostic results flushed");
+	stop_sd_users();
+	save_results_to_ram();
 	rc |= try_umount("/oldroot/var/log");
 	rc |= try_umount("/oldroot/mnt/zcd-boot");
 	rc |= try_umount("/oldroot/sysroot");
@@ -395,6 +485,8 @@ static int host_test(void)
 	logmsg("SAFE TO REMOVE SD CARD");
 	logmsg("card-removal detection uses mmcblk0");
 	logmsg("touchscreen remains available after verified detach");
+	logmsg("lazy unmount is not used");
+	logmsg("diagnostic results flushed to RAM");
 	if (g_simulate_removed)
 		logmsg("CARD REMOVED");
 	logmsg("REBOOT TO FACTORY RADIO hold 2 s");

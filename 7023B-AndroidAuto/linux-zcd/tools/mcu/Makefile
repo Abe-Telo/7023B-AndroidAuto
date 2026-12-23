@@ -21,8 +21,8 @@ test: test_zcd_mcu_frame
 	./test_zcd_mcu_frame
 
 arm: zcd-mcu-parse.c zcd-uart-listen.c zcd_mcu_frame.c zcd_mcu_frame.h
-	$(ARM_CC) $(CFLAGS) -o zcd-mcu-parse.arm zcd-mcu-parse.c zcd_mcu_frame.c
-	$(ARM_CC) $(CFLAGS) -o zcd-uart-listen.arm zcd-uart-listen.c zcd_mcu_frame.c
+	$(ARM_CC) $(CFLAGS) -static -o zcd-mcu-parse.arm zcd-mcu-parse.c zcd_mcu_frame.c
+	$(ARM_CC) $(CFLAGS) -static -o zcd-uart-listen.arm zcd-uart-listen.c zcd_mcu_frame.c
 
 clean:
 	rm -f zcd-mcu-parse test_zcd_mcu_frame zcd-mcu-parse.arm zcd-uart-listen zcd-uart-listen.arm

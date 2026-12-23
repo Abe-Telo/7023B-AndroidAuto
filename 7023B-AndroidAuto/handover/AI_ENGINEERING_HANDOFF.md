@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, and logs on 2026-12-22 after the 7:48 PM ET interactive 0087 diagnostic pass. The live card holds 0086. 0086 is the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, and logs on 2026-12-22 after the 8:11 PM ET 0087 install. The live card holds 0087. 0086 remains the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock. The 0087 radio boot has not run yet. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,18 +24,18 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked after the 0086 return on 2026-12-22. The radio booted 0086.
+Checked after the 0087 install on 2026-12-22. The radio has not yet booted 0087.
 
 | Item | State |
 |---|---|
-| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0086`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Live p2 after this boot `5905221C5200FA58197F40DEA9ACA3F703F7EA034A71A44FADEA00EC6C2C3410`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. FAT runner `00CD68A43C72D900CAFF17F663B9446CEF40D3CF398E5027BE1764597D9C7285`. Test list `F8291A4BC7AD0E577CE674B5E43B9CD42B9B3ED6D21E9ACC0BD824D839F8816C`. FM test `4BAB503821FB003B5256481F6F82F589D5CB1AB0D37EEAA1438D2BE1783A54C8`. |
+| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261222-0087`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `2793A9B5B67BF18C6464C6132BA312DC497CCD0C9D60A609BFFB604E31BE6114`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. FAT runner `21AC07A1F64C088FADAA7416F7ABF6602BADA42FE5F8145E6618AC85FAAFF650`. Menu `EF3D25C956C669CA992651FB27C6D851101B39B1D1E5BEE87751C5D23A2E8B4D`. Test list `FBA25DE540A0D1BA9B38471F4CC282D490A40E8656C63FB475EF7F5A912CB109`. FM test `4BAB503821FB003B5256481F6F82F589D5CB1AB0D37EEAA1438D2BE1783A54C8`. |
 | Card location | In the PC Realtek reader. `D:` mounted. Not ejected. |
 | Safe to remove | No. Eject `D:` in Windows first. |
-| Latest physical test | 0086 diagnostic boot read 5:31 PM ET. Abe classified 0086 at 5:53 PM ET as 12 MHz SD PASS, storage integrity PASS, FM reception PASS, stereo lock PASS. Cabin sound is still UNKNOWN. |
-| Latest diagnostic records | `extract-0086-return/`. Return dumps `p2-0086-return.ext4` and `p3-0086-return.ext4`. 0085 dumps remain. |
-| Operations running | No SPI write, no MCU operation. No card write on this return. |
-| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0086 return dump. FAT `zImage` hash unchanged. |
-| MP5 backup | Present. Rechecked on the 0086 return. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
+| Latest physical test | 0086 diagnostic boot read 5:31 PM ET. Abe classified 0086 at 5:53 PM ET as 12 MHz SD PASS, storage integrity PASS, FM reception PASS, stereo lock PASS. Cabin sound is still UNKNOWN. 0087 is installed and has not been booted. |
+| Latest diagnostic records | `extract-0086-return/`. Return dumps `p2-0086-return.ext4` and `p3-0086-return.ext4`. Pre-0087 live p2 `p2-0087-pre.ext4`. FAT preserved in `0086-fat-pre-0087/`. |
+| Operations running | No SPI write, no MCU operation. 0087 p2 and FAT diagnostic files were written after Abe approved deployment at 7:55 PM ET. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0087 install. FAT `zImage` hash unchanged. |
+| MP5 backup | Present. Rechecked before the 0087 install. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
 Disk 0 is the NVMe boot drive `SDDPTQD-1T00-1124-WD`. Never write it.
@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `8047f4f` | Tracks origin after the UART map and interactive 0087 diagnostic publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `3fe8580` | Tracks origin after the UART map and interactive 0087 diagnostic publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |
@@ -215,4 +215,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-0086 is the verified hardware baseline. Live p2 after that boot `5905221C5200FA58197F40DEA9ACA3F703F7EA034A71A44FADEA00EC6C2C3410`. OSTree DTB is the 12 MHz file. Cabin sound is still UNKNOWN. UART_COM plugin index and baud remain UNKNOWN because the `startx` caller is unrecovered. `uart_com` `0xE2800F24` is `MIoctrl`, not `MOpen`. The RAM-resident finish helper is not installed. Do not rewrite the card. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, and all existing diagnostics.
+0087 is installed. Installed p2 `2793A9B5B67BF18C6464C6132BA312DC497CCD0C9D60A609BFFB604E31BE6114`. OSTree DTB remains the 12 MHz file. 0086 remains the verified hardware baseline. Cabin sound is still UNKNOWN. UART_COM plugin index and baud remain UNKNOWN because the `startx` caller is unrecovered. `uart_com` `0xE2800F24` is `MIoctrl`, not `MOpen`. The 0087 radio boot has not run. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics.

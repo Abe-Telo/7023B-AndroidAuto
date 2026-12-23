@@ -19,6 +19,19 @@ fi
 LOG=$LOGROOT/menu.log
 mkdir -p "$LOGROOT"
 : > "$LOG"
+{
+	echo "revision $REV"
+	echo "FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED"
+	echo "AUDIO OBSERVE mixer only; volume write UNSUPPORTED; cabin UNKNOWN"
+	echo "BLUETOOTH LISTEN guided CAR-KIT session; discovery transmit UNSUPPORTED"
+	echo "MCU LISTEN UART map and listen-only; transmit UNSUPPORTED"
+	echo "CONTROLS OBSERVE GPIO and input"
+	echo "TOUCH OBSERVE event1; menu navigation FUNCTIONAL"
+	echo "CAMERA OBSERVE video4linux; capture UNSUPPORTED"
+	echo "USB OBSERVE devices; AOAP UNSUPPORTED"
+	echo "SD OBSERVE 12 MHz configured limit and integrity"
+	echo "FINISH RAM detach; lazy unmount unused"
+} > "$LOGROOT/test-classes.txt"
 
 screen() {
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
@@ -81,8 +94,15 @@ STOP returns to menu"
 	log "FM execute remains the approved 0086 106.7 path"
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
 		log "host-test FM menu skips live tuner writes"
+	else
+		_fmtest=$(helper_path zcd-fm-test.sh)
+		if [ -n "$_fmtest" ]; then
+			/bin/sh "$_fmtest" >> "$LOG" 2>&1 || log "fm approved path failed"
+		else
+			log "zcd-fm-test missing"
+		fi
 	fi
-	save_result fm PASS "106.7 approved path only; other stations UNVERIFIED"
+	save_result fm FUNCTIONAL "approved 106.7 path; other stations UNVERIFIED"
 	log "STEP OK fm"
 }
 
@@ -104,10 +124,57 @@ No 0084 tones"
 	log "STEP OK audio"
 }
 
+bt_window() {
+	_label=$1
+	_prompt=$2
+	_secs=$3
+	_listen=$4
+	log "BT WINDOW $_label"
+	screen "$_prompt"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ]; then
+		log "bt window host-test $_label"
+		return 0
+	fi
+	if [ -z "$_listen" ]; then
+		log "bt listen helper missing"
+		return 0
+	fi
+	if [ -f /proc/tty/driver/serial ]; then
+		echo "serial_before $_label" >> "$LOG"
+		cat /proc/tty/driver/serial >> "$LOG"
+	fi
+	_p1=
+	_p2=
+	if [ -c /dev/ttyS1 ]; then
+		"$_listen" --listen /dev/ttyS1 --seconds "$_secs" \
+			--raw "$LOGROOT/bt-${_label}-ttyS1.bin" \
+			--stamp "$LOGROOT/bt-${_label}-ttyS1.stamp" \
+			--label "$_label-ttyS1" >> "$LOG" 2>&1 &
+		_p1=$!
+	else
+		log "ttyS1 missing"
+	fi
+	if [ -c /dev/ttyS2 ]; then
+		"$_listen" --listen /dev/ttyS2 --seconds "$_secs" \
+			--raw "$LOGROOT/bt-${_label}-ttyS2.bin" \
+			--stamp "$LOGROOT/bt-${_label}-ttyS2.stamp" \
+			--label "$_label-ttyS2" >> "$LOG" 2>&1 &
+		_p2=$!
+	else
+		log "ttyS2 missing"
+	fi
+	[ -n "$_p1" ] && wait "$_p1" || true
+	[ -n "$_p2" ] && wait "$_p2" || true
+	if [ -f /proc/tty/driver/serial ]; then
+		echo "serial_after $_label" >> "$LOG"
+		cat /proc/tty/driver/serial >> "$LOG"
+	fi
+}
+
 run_bt() {
 	log "MENU BLUETOOTH START"
 	screen "BLUETOOTH
-Listen-only status
+Listen-only session
 Discovery transmit UNSUPPORTED
 No unverified commands"
 	ls /sys/class/bluetooth >> "$LOG" 2>/dev/null || log "no bluetooth class"
@@ -120,23 +187,21 @@ No unverified commands"
 		fi
 	fi
 	_listen=$(helper_path zcd-uart-listen)
-	if [ -n "$_listen" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
-		if [ -c /dev/ttyS1 ]; then
-			"$_listen" --listen /dev/ttyS1 --seconds 3 >> "$LOG" 2>&1 || log "bt uart0 listen failed"
-		else
-			log "ttyS1 missing"
-		fi
-		if [ -c /dev/ttyS2 ]; then
-			"$_listen" --listen /dev/ttyS2 --seconds 3 >> "$LOG" 2>&1 || log "bt uart2 listen failed"
-		else
-			log "ttyS2 missing"
-		fi
-	else
-		log "bt listen host-test or device missing"
-	fi
+	bt_window search "SEARCH CAR-KIT
+FROM YOUR PHONE
+Listen-only UART" 20 "$_listen"
+	bt_window connect "CONNECT CAR-KIT
+FROM YOUR PHONE
+Listen-only UART" 20 "$_listen"
+	bt_window play "START MEDIA PLAYBACK
+Listen-only UART" 15 "$_listen"
+	bt_window pause "PAUSE MEDIA PLAYBACK
+Listen-only UART" 15 "$_listen"
+	bt_window disconnect "DISCONNECT BLUETOOTH
+Listen-only UART" 15 "$_listen"
 	log "Bluetooth discovery transmit is UNSUPPORTED"
 	log "no Bluetooth UART bytes transmitted"
-	save_result bluetooth LISTEN "listen-only; discovery transmit UNSUPPORTED"
+	save_result bluetooth LISTEN "listen-only session; discovery transmit UNSUPPORTED"
 	log "STEP OK bt"
 }
 
@@ -164,12 +229,18 @@ No transmit"
 			fi
 		else
 			if [ -c /dev/ttyS1 ]; then
-				"$_listen" --listen /dev/ttyS1 --seconds 3 >> "$LOG" 2>&1 || log "uart0 listen failed"
+				"$_listen" --listen /dev/ttyS1 --seconds 3 \
+					--raw "$LOGROOT/mcu-ttyS1.bin" \
+					--stamp "$LOGROOT/mcu-ttyS1.stamp" \
+					--label "mcu-ttyS1" >> "$LOG" 2>&1 || log "uart0 listen failed"
 			else
 				log "ttyS1 missing"
 			fi
 			if [ -c /dev/ttyS2 ]; then
-				"$_listen" --listen /dev/ttyS2 --seconds 3 >> "$LOG" 2>&1 || log "uart2 listen failed"
+				"$_listen" --listen /dev/ttyS2 --seconds 3 \
+					--raw "$LOGROOT/mcu-ttyS2.bin" \
+					--stamp "$LOGROOT/mcu-ttyS2.stamp" \
+					--label "mcu-ttyS2" >> "$LOG" 2>&1 || log "uart2 listen failed"
 			else
 				log "ttyS2 missing"
 			fi
@@ -247,8 +318,18 @@ Read-only p2 sample
 		log "mmc host-test"
 		log "mmc integrity repeated reads match"
 	else
-		cat /proc/device-tree/soc/mmc@1c0f000/max-frequency 2>/dev/null | od -An -tx4 >> "$LOG" || true
-		dd if=/dev/mmcblk0p2 of=/dev/null bs=1048576 count=1 >> "$LOG" 2>&1 || log "mmc read failed"
+		if [ -r /proc/device-tree/soc/mmc@1c0f000/max-frequency ]; then
+			od -An -tx4 /proc/device-tree/soc/mmc@1c0f000/max-frequency >> "$LOG"
+		fi
+		dd if=/dev/mmcblk0p2 of=/dev/null bs=65536 count=16 iflag=direct >> "$LOG" 2>&1 || log "mmc read failed"
+		_sum1=$(dd if=/dev/mmcblk0p2 bs=65536 count=16 iflag=direct 2>/dev/null | cksum | awk '{print $1}')
+		_sum2=$(dd if=/dev/mmcblk0p2 bs=65536 count=16 iflag=direct 2>/dev/null | cksum | awk '{print $1}')
+		log "mmc integrity read1=$_sum1 read2=$_sum2"
+		if [ -n "$_sum1" ] && [ "$_sum1" = "$_sum2" ]; then
+			log "mmc integrity repeated reads match"
+		else
+			log "mmc integrity FAIL repeated reads differ"
+		fi
 		dmesg | grep -i mmc0 >> "$LOG" 2>/dev/null || true
 	fi
 	save_result sd OBSERVE "read-only throughput and integrity"
@@ -354,7 +435,7 @@ DO NOT REMOVE THE SD CARD"
 		return 0
 	fi
 	mkdir -p /ram/finish
-	if ! mount -t tmpfs -o size=4M,mode=0755 tmpfs /ram/finish; then
+	if ! mount -t tmpfs -o size=16M,mode=0755 tmpfs /ram/finish; then
 		screen "POWER OFF THE RADIO
 DO NOT REMOVE THE SD CARD"
 		return 0

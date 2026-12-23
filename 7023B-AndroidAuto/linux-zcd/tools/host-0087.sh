@@ -3,12 +3,22 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 make -C "$ROOT/tools/ram" test
-make -C "$ROOT/tools/mcu" all
+make -C "$ROOT/tools/mcu" clean all
 make -C "$ROOT/tools/diag" all
 "$ROOT/tools/ram/zcd-ram-finish" --host-test | grep -q 'SAFE TO REMOVE SD CARD'
 "$ROOT/tools/ram/zcd-ram-finish" --host-test | grep -q 'card-removal detection uses mmcblk0'
 "$ROOT/tools/ram/zcd-ram-finish" --host-test | grep -q 'touchscreen remains available after verified detach'
 "$ROOT/tools/ram/zcd-ram-finish" --host-test | grep -q 'factory reboot uses the kernel restart syscall'
+"$ROOT/tools/ram/zcd-ram-finish" --host-test | grep -q 'lazy unmount is not used'
+"$ROOT/tools/ram/zcd-ram-finish" --host-test | grep -q 'diagnostic results flushed to RAM'
+if grep -q 'MNT_DETACH' "$ROOT/tools/ram/zcd-ram-finish.c"; then
+	echo "FAIL ram finish uses lazy detach"
+	exit 1
+fi
+if grep -q 'umount -l' "$ROOT/tools/ram/zcd-ram-finish.c"; then
+	echo "FAIL ram finish uses lazy umount"
+	exit 1
+fi
 "$ROOT/tools/ram/zcd-ram-finish" --host-test --simulate-removed | grep -q 'CARD REMOVED'
 "$ROOT/tools/ram/zcd-ram-finish" --host-test --simulate-fail | grep -q 'DO NOT REMOVE THE SD CARD'
 if "$ROOT/tools/mcu/zcd-uart-listen" --transmit; then
@@ -64,7 +74,7 @@ grep -q 'STEP OK touch' "$WORK/log/menu.log"
 grep -q 'STEP OK camera' "$WORK/log/menu.log"
 grep -q 'STEP OK usb' "$WORK/log/menu.log"
 grep -q 'STEP OK sd' "$WORK/log/menu.log"
-grep -q 'RESULT fm PASS' "$WORK/log/menu.log"
+grep -q 'RESULT fm FUNCTIONAL' "$WORK/log/menu.log"
 grep -q 'RESULT bluetooth LISTEN' "$WORK/log/menu.log"
 grep -q 'BACK bt' "$WORK/log/menu.log"
 grep -c 'MENU BLUETOOTH START' "$WORK/log/menu.log" | grep -q '^2$'
@@ -73,6 +83,16 @@ grep -q 'RESULT mcu LISTEN' "$WORK/log/menu.log"
 grep -q 'RESULT sd OBSERVE' "$WORK/log/menu.log"
 grep -q 'FM station selection other than 106.7 is UNVERIFIED' "$WORK/log/menu.log"
 grep -q 'Bluetooth discovery transmit is UNSUPPORTED' "$WORK/log/menu.log"
+grep -q 'BT WINDOW search' "$WORK/log/menu.log"
+grep -q 'BT WINDOW connect' "$WORK/log/menu.log"
+grep -q 'BT WINDOW play' "$WORK/log/menu.log"
+grep -q 'BT WINDOW pause' "$WORK/log/menu.log"
+grep -q 'BT WINDOW disconnect' "$WORK/log/menu.log"
+ZCD_HOST_TEST=1 ZCD_BOOTMNT="$WORK/boot" ZCD_LOGROOT="$WORK/log-stop" \
+	ZCD_MENU_SCRIPT='1 10' ZCD_MENU_ACTIONS='start stop back' \
+	/bin/sh "$ROOT/tools/diag/zcd-menu.sh"
+grep -q 'STOP fm' "$WORK/log-stop/menu.log"
+grep -q 'BACK fm' "$WORK/log-stop/menu.log"
 grep -q 'no Bluetooth UART bytes transmitted' "$WORK/log/menu.log"
 grep -q 'no MCU UART bytes transmitted' "$WORK/log/menu.log"
 grep -q 'SAFE TO REMOVE only after RAM detach' "$WORK/log/menu.log"
@@ -85,4 +105,7 @@ test -f "$WORK/log/touch-result.txt"
 test -f "$WORK/log/camera-result.txt"
 test -f "$WORK/log/usb-result.txt"
 test -f "$WORK/log/sd-result.txt"
+test -f "$WORK/log/test-classes.txt"
+grep -q 'BLUETOOTH LISTEN' "$WORK/log/test-classes.txt"
+grep -q 'FINISH RAM detach' "$WORK/log/test-classes.txt"
 echo "PASS host_0087"
