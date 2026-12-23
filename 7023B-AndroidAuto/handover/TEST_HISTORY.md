@@ -495,3 +495,10 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: Pre-deploy validation `PREDEPLOY_0088_OK`. Load addresses do not overlap. Peak estimate 16877471 bytes is inside 27336704 available bytes. All dynamic libraries are in the initramfs. Disk 0 and Disk 1 confirmed. Pre-install p2 `CB9BFAC9BB4EF546CC50D6FB1CED77204E98D2127458F9FBC9ECFC10F09487C0`. Pre-install p3 `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. Installed p2 `3E289DCE36FE60CEB9255A04857DE0BB55959B7728B22B3C0A6A309244108012`. Live dump matched. Filesystem clean. Initramfs `27CFFC7ABF1838D068CC120017804AD351422EB0646621AE43DBF594F70B58FA`. Boot script `67271EEF3C04E59BFBF2791C6F4B3C4784A493B475478F87B7EDC33F359AA954` loads `/boot/zcd-0088.cpio.gz` and keeps the OSTree fallback. `uEnv.txt` still names the 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. Recovery DTBs and `zImage` unchanged. p3 unchanged. Boot magic `eGON.BT0`. SPI hash unchanged. The radio has not yet booted 0088.
 - Repeat: no for this install. The one installed 0088 physical test may run. Do not rewrite the card again for this revision.
 - Evidence: `f1c200s-linux-zcd/output/install-0088.log`, `p2-0088.ext4`, `p2-0088-live.ext4`, `p2-0088-pre.ext4`, `p3-0088-pre.ext4`.
+
+### RETURN-0088-20261223
+
+- Purpose: read the returned 0088 card without writing. Abe reported the radio reboots and does not turn on.
+- Actual: Disk 0 and Disk 1 confirmed. Boot magic `eGON.BT0`. Return p2 `3E289DCE36FE60CEB9255A04857DE0BB55959B7728B22B3C0A6A309244108012` and return p3 `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144` match the pre-boot install state. Both filesystems are clean. No `ZCD7106-20261222-0088` log directory exists. Last saved Linux boot is still 0087. The card has no record that 0088 userspace started. The card was not written.
+- Repeat: no. Do not reinsert this 0088 card until the radio can start with the card removed. Do not rewrite the card.
+- Evidence: `f1c200s-linux-zcd/output/card-read/extract-0088-return/ANALYSIS.md`, `dump-0088-return.log`, `p2-0088-return.ext4`, `p3-0088-return.ext4`.

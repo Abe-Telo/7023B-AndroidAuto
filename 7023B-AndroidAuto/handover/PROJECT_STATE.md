@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-22 after Abe approved 0088 deployment at 10:22 PM ET. 0088 is installed. 0086 remains the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock. 0087 booted, finished the menu immediately, and failed safe SD removal. The 0088 radio test has not run yet.
+Current subsystem state, verified 2026-12-23 after the 0088 card return. Abe reported the radio reboots and does not turn on. The returned card has no 0088 log and p2/p3 hashes are unchanged from the install. 0086 remains the verified hardware baseline.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -11,9 +11,9 @@ A register write or a successful function return is not enough to mark a cabin o
 | Item | State |
 |---|---|
 | Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261222-0088`. Installed p2 `3E289DCE36FE60CEB9255A04857DE0BB55959B7728B22B3C0A6A309244108012`. Initramfs `27CFFC7ABF1838D068CC120017804AD351422EB0646621AE43DBF594F70B58FA`. FAT boot script `67271EEF3C04E59BFBF2791C6F4B3C4784A493B475478F87B7EDC33F359AA954`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | Ejected from the PC Realtek reader after the 0088 install verify. |
-| Card safe to remove | Yes, after the PC eject. The radio has not booted 0088 yet. |
-| Latest completed physical test | 0087 diagnostic boot, reported 9:45 PM ET. The radio showed `SAFE DETACH FAILED`, `POWER OFF THE RADIO`, and `DO NOT REMOVE THE SD CARD`. `menu.log` is only `MENU FINISH`. No 0087 hardware test ran. Cabin sound is still UNKNOWN. 0086 remains the verified baseline. |
+| Card location | In the PC Realtek reader after the 0088 return. `D:` is mounted. |
+| Card safe to remove | The card is in the PC reader. This return read did not write it. |
+| Latest completed physical test | 0088 return reported 2026-12-23 2:07 PM ET. Abe said the radio reboots and does not turn on. The card has no 0088 result files. p2 and p3 hashes match the install. Last saved Linux boot is still 0087. |
 | Latest diagnostic records | Pre-install dumps `p2-0088-pre.ext4` `CB9BFAC9BB4EF546CC50D6FB1CED77204E98D2127458F9FBC9ECFC10F09487C0` and `p3-0088-pre.ext4` `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. Live p2 `p2-0088-live.ext4` `3E289DCE36FE60CEB9255A04857DE0BB55959B7728B22B3C0A6A309244108012`. Live p3 still `CF2A39B53C4D95C60120B06DE59A614BE40E80EAA617CD5EA0765C8033B0B144`. FAT preserved in `0088-fat-pre/`. 0087 and earlier dumps remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0088 install. FAT `zImage` hash unchanged. |
