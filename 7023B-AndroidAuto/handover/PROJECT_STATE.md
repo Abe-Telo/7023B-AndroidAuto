@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-25 after the 0093 return and the offline 0094 preparation. The card still holds 0093. The 0093 return is the latest completed physical test. Cabin sound FAIL stands. Abe marked factory startup NOT HEARD after AuxDevice source `0x49`, chip volume `0x09`, factory analog readback, and two `tinyplay` passes at UI 30. 0094 is prepared offline and is not deployed. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0093 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader.
+Current subsystem state, verified 2026-12-25 after the 0093 return, the offline 0094 preparation, and the offline 0095 review correction. The card still holds 0093. The 0093 return is the latest completed physical test. Cabin sound FAIL stands. Abe marked factory startup NOT HEARD after AuxDevice source `0x49`, chip volume `0x09`, factory analog readback, and two `tinyplay` passes at UI 30. 0094 and 0095 are prepared offline and are not deployed. 0095 is the next combined diagnostic. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0093 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` at offset 8192 before and after the 0093 p2 write. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0093 return read. |
-| Prepared next revision | 0094 is prepared offline and not deployed. Initramfs `7B88AEAF78FFD8DDD08219BA4BF9C711ADC8111E05E5D6DC5E85773DF5FED6C3`. Boot script `DFF8CC4F82ED404B97D4B27978F165871CEE6A27E897E7CC3B1E7DCB2D0E3ED3`. Predeploy `PREDEPLOY_0094_OK`. Camera path no longer uses `basename`. CONTROLS starts UI volume at 20 and stays muted. AUDIO records the 0093 cabin FAIL and does not repeat factory startup or tone. |
+| Prepared next revision | 0095 is prepared offline and not deployed. Initramfs `309BA13B6B52703149BC816211AB2EED6614EAD31DA444BDE1485442E7E9D905`. Boot script `AAA4CE8ADDEFCEF0C0A5C299617E72AA280699067BDC03BCD26DB18AD93D62D7`. Predeploy `PREDEPLOY_0095_OK`. Diagnostic boot skips the inherited PE4 LED pulse and the inherited DRAM header rewrite. Camera preview stops on `VIDIOC_S_INPUT` failure, uses elapsed timeout and negotiated stride. UART listen compares UART0 and UART2 at 115200 and 460800. CONTROLS reports knob directions, touch, and panel keys separately. 0094 remains an earlier offline build and was not installed. |
 | MCU backup | Does not exist. |
 
 ## Subsystems

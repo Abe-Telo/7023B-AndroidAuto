@@ -3,7 +3,7 @@
 # Reads PE11 only. Does not drive GPIO. Does not open the camera.
 # Does not transmit UART bytes. Does not write SPI or MCU.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261225-0094}
+REV=${ZCD_MENU_REV:-ZCD7106-20261225-0095}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
 HOST=${ZCD_HOST_TEST:-0}
 SECONDS_WATCH=${ZCD_REVERSE_SECONDS:-8}

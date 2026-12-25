@@ -51,6 +51,10 @@ Linux 0093 applied the recovered factory startup. The cabin stayed silent. AuxDe
 
 Do not assume the MCU or harness A5 is responsible without evidence.
 
+- FACTORY-CODE: PE4 is `led_b`, not an amplifier enable. The inherited 0093 boot pulse on PE4 is an unsupported Lctech ESP32 assumption. It is not a proven cause of the cabin FAIL.
+- Rear RCA labels A-OUT-L and A-OUT-R are observe-only. No RCA GPIO write is authorized.
+- I2C ACK from slave `0x44` is chip communication. It is not cabin sound.
+
 ## MCU commands 0x83 and 0x84
 
 - FACTORY-CODE: desktop helper `0xD8FC` sends host `0x83` when the caller argument is 0, otherwise `0x84`. Payload 0.

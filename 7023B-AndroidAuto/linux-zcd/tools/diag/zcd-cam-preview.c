@@ -1,6 +1,8 @@
 /* Reverse-camera preview for the ZCD7106 RAM diagnostic.
  * Loads no firmware. Does not transmit UART bytes. Does not write SPI or MCU.
  * Captures TVD NV12 and blits the luma plane to /dev/fb0.
+ * VIDIOC_S_INPUT failure stops the preview. Timeout uses elapsed monotonic time.
+ * Row addressing uses the negotiated bytesperline stride.
  */
 #define _DEFAULT_SOURCE
 #include <errno.h>
@@ -12,6 +14,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <time.h>
 #include <unistd.h>
 
 #define PANEL_W 800
@@ -44,6 +47,59 @@ static unsigned rgb16(unsigned y)
 	return (v << 11) | ((y >> 2) << 5) | v;
 }
 
+static long mono_ms(void)
+{
+	struct timespec ts;
+
+	if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0)
+		return 0;
+	return (long)ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
+}
+
+static unsigned luma_at(const unsigned char *src, unsigned stride,
+			unsigned width, unsigned height, unsigned x, unsigned y)
+{
+	if (x >= width)
+		x = width - 1;
+	if (y >= height)
+		y = height - 1;
+	return src[y * stride + x];
+}
+
+static int host_self_test(void)
+{
+	unsigned char frame[8 * 4];
+	unsigned stride = 8;
+	unsigned width = 4;
+	unsigned height = 4;
+	unsigned x;
+	unsigned y;
+
+	memset(frame, 0, sizeof(frame));
+	for (y = 0; y < height; y++) {
+		for (x = 0; x < width; x++)
+			frame[y * stride + x] = (unsigned char)(10 * y + x);
+		/* Padding bytes must not be treated as luma. */
+		frame[y * stride + 4] = 0xff;
+		frame[y * stride + 5] = 0xff;
+		frame[y * stride + 6] = 0xff;
+		frame[y * stride + 7] = 0xff;
+	}
+	if (luma_at(frame, stride, width, height, 3, 2) != 23) {
+		fprintf(stderr, "FAIL stride sample used padding or packed width\n");
+		return 1;
+	}
+	if (luma_at(frame, width, width, height, 3, 2) == 23) {
+		fprintf(stderr, "FAIL packed-width addressing matched padded stride\n");
+		return 1;
+	}
+	printf("cam-preview host-test stride=%u width=%u sample=%u\n",
+	       stride, width, luma_at(frame, stride, width, height, 3, 2));
+	printf("cam-preview host-test timeout=elapsed-monotonic\n");
+	printf("cam-preview host-test s_input_fail=stop\n");
+	return 0;
+}
+
 int main(int argc, char **argv)
 {
 	const char *dev = "/dev/video1";
@@ -66,6 +122,9 @@ int main(int argc, char **argv)
 	int frames = 0;
 	int width = 720;
 	int height = 576;
+	unsigned cam_stride = 720;
+	long t0;
+	long now;
 
 	for (i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "--host-test") == 0)
@@ -76,17 +135,18 @@ int main(int argc, char **argv)
 			input = atoi(argv[++i]);
 		else if (strcmp(argv[i], "--seconds") == 0 && i + 1 < argc)
 			seconds = atoi(argv[++i]);
+		else {
+			fprintf(stderr, "unsupported argument %s\n", argv[i]);
+			return 1;
+		}
 	}
 	if (seconds < 1)
 		seconds = 1;
 	if (seconds > 20)
 		seconds = 20;
 
-	if (host) {
-		printf("cam-preview host-test device=%s input=%d seconds=%d\n",
-		       dev, input, seconds);
-		return 0;
-	}
+	if (host)
+		return host_self_test();
 
 	vfd = open(dev, O_RDWR | O_NONBLOCK);
 	if (vfd < 0) {
@@ -100,8 +160,12 @@ int main(int argc, char **argv)
 	}
 	printf("cam-preview driver=%s card=%s device=%s input=%d\n",
 	       cap.driver, cap.card, dev, input);
-	if (xioctl(vfd, VIDIOC_S_INPUT, &input) != 0)
+	if (xioctl(vfd, VIDIOC_S_INPUT, &input) != 0) {
 		fprintf(stderr, "VIDIOC_S_INPUT %d: %s\n", input, strerror(errno));
+		close(vfd);
+		return 1;
+	}
+	printf("cam-preview input now %d\n", input);
 
 	memset(&fmt, 0, sizeof(fmt));
 	fmt.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
@@ -116,7 +180,11 @@ int main(int argc, char **argv)
 	}
 	width = (int)fmt.fmt.pix.width;
 	height = (int)fmt.fmt.pix.height;
-	printf("cam-preview format %dx%d fourcc=%c%c%c%c\n", width, height,
+	cam_stride = fmt.fmt.pix.bytesperline;
+	if (cam_stride < (unsigned)width)
+		cam_stride = (unsigned)width;
+	printf("cam-preview format %dx%d stride=%u fourcc=%c%c%c%c\n",
+	       width, height, cam_stride,
 	       fmt.fmt.pix.pixelformat & 0xff,
 	       (fmt.fmt.pix.pixelformat >> 8) & 0xff,
 	       (fmt.fmt.pix.pixelformat >> 16) & 0xff,
@@ -186,7 +254,8 @@ int main(int argc, char **argv)
 		goto fail;
 	}
 
-	for (i = 0; i < seconds * 12; i++) {
+	t0 = mono_ms();
+	for (;;) {
 		fd_set fds;
 		struct timeval tv;
 		unsigned char *src;
@@ -194,11 +263,16 @@ int main(int argc, char **argv)
 		int x;
 		int bpp = (int)vinfo.bits_per_pixel;
 		int stride = (int)finfo.line_length;
+		long remain;
 
+		now = mono_ms();
+		if (now - t0 >= (long)seconds * 1000L)
+			break;
+		remain = (long)seconds * 1000L - (now - t0);
 		FD_ZERO(&fds);
 		FD_SET(vfd, &fds);
-		tv.tv_sec = 1;
-		tv.tv_usec = 0;
+		tv.tv_sec = remain > 1000 ? 1 : 0;
+		tv.tv_usec = remain > 1000 ? 0 : (remain > 0 ? remain * 1000 : 0);
 		if (select(vfd + 1, &fds, NULL, NULL, &tv) <= 0)
 			continue;
 		memset(&buf, 0, sizeof(buf));
@@ -213,7 +287,11 @@ int main(int argc, char **argv)
 
 			for (x = 0; x < PANEL_W; x++) {
 				int sx = x * width / PANEL_W;
-				unsigned luma = src[sy * width + sx];
+				unsigned luma = luma_at(src, cam_stride,
+							(unsigned)width,
+							(unsigned)height,
+							(unsigned)sx,
+							(unsigned)sy);
 
 				if (bpp == 16) {
 					unsigned c = rgb16(luma);
@@ -233,7 +311,9 @@ int main(int argc, char **argv)
 			break;
 	}
 
-	printf("cam-preview frames=%d\n", frames);
+	now = mono_ms();
+	printf("cam-preview frames=%d elapsed_ms=%ld stride=%u\n",
+	       frames, now - t0, cam_stride);
 	{
 		enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
 

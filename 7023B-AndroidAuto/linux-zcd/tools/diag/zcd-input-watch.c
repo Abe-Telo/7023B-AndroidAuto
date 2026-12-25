@@ -1,6 +1,7 @@
-/* Watch Linux input events for the ZCD7106 volume knob and keys.
+/* Watch Linux input events for the ZCD7106 volume knob, touchscreen, and keys.
  * Optional real-time UI volume tracking. Listen-only.
  * Does not transmit UART bytes. Does not write SPI or MCU.
+ * Touch events, knob events, and panel-key events are reported separately.
  */
 #define _DEFAULT_SOURCE
 #include <dirent.h>
@@ -63,6 +64,11 @@ static void write_vol_file(const char *path, int vol)
 	fclose(fp);
 }
 
+static int is_touch_code(unsigned code)
+{
+	return code == BTN_TOUCH || code == BTN_TOOL_FINGER || code == BTN_TOOL_PEN;
+}
+
 int main(int argc, char **argv)
 {
 	int fds[16];
@@ -71,7 +77,11 @@ int main(int argc, char **argv)
 	int i;
 	int seconds = 2;
 	int loops;
-	int got = 0;
+	int knob = 0;
+	int knob_cw = 0;
+	int knob_ccw = 0;
+	int touch = 0;
+	int panel = 0;
 	int vol = -1;
 	int vmax = 30;
 	int track = 0;
@@ -92,6 +102,9 @@ int main(int argc, char **argv)
 		} else if (strcmp(argv[argi], "--vol-file") == 0 && argi + 1 < argc) {
 			volfile = argv[++argi];
 			track = 1;
+		} else {
+			fprintf(stderr, "unsupported argument %s\n", argv[argi]);
+			return 1;
 		}
 	}
 	if (host) {
@@ -100,10 +113,13 @@ int main(int argc, char **argv)
 			vol = clamp_vol(vol < 0 ? 20 : vol, vmax);
 			write_vol_file(volfile, vol);
 			printf("CONTROLS UI VOLUME start %d muted\n", vol);
-			printf("KNOB host-test REL_WHEEL value=1 dir=up vol=%d\n",
+			printf("KNOB host-test REL_WHEEL value=1 dir=cw vol=%d\n",
 			       clamp_vol(vol + 1, vmax));
-			printf("KNOB host-test REL_WHEEL value=-1 dir=down vol=%d\n",
+			printf("KNOB host-test REL_WHEEL value=-1 dir=ccw vol=%d\n",
 			       vol);
+			printf("TOUCH host-test code=%u value=1\n", BTN_TOUCH);
+			printf("PANEL host-test none\n");
+			printf("CONTROLS SUMMARY knob_cw=1 knob_ccw=1 touch=1 panel=0\n");
 		}
 		return 0;
 	}
@@ -127,6 +143,7 @@ int main(int argc, char **argv)
 	fflush(stdout);
 	if (n == 0) {
 		printf("input-watch no /dev/input/event nodes\n");
+		printf("CONTROLS SUMMARY knob_cw=0 knob_ccw=0 touch=0 panel=0\n");
 		return 0;
 	}
 	for (loops = 0; loops < seconds * 20; loops++) {
@@ -135,29 +152,48 @@ int main(int argc, char **argv)
 
 			while (read(fds[i], &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
 				if (ev.type == EV_REL && ev.code == REL_WHEEL) {
+					const char *dir = ev.value > 0 ? "cw" :
+						(ev.value < 0 ? "ccw" : "hold");
+
+					if (ev.value > 0)
+						knob_cw++;
+					else if (ev.value < 0)
+						knob_ccw++;
+					knob++;
 					if (track) {
-						const char *dir = ev.value > 0 ? "up" :
-							(ev.value < 0 ? "down" : "hold");
 						vol = clamp_vol(vol + ev.value, vmax);
 						write_vol_file(volfile, vol);
 						printf("KNOB %s REL_WHEEL value=%d dir=%s vol=%d\n",
 						       names[i], ev.value, dir, vol);
 					} else {
-						printf("KNOB %s REL_WHEEL value=%d\n",
-						       names[i], ev.value);
+						printf("KNOB %s REL_WHEEL value=%d dir=%s\n",
+						       names[i], ev.value, dir);
 					}
 					fflush(stdout);
-					got++;
-				} else if (ev.type == EV_KEY && ev.value != 2) {
-					printf("KEY %s code=%u value=%d\n", names[i], ev.code, ev.value);
+				} else if (ev.type == EV_ABS) {
+					touch++;
+					printf("TOUCH %s abs code=%u value=%d\n",
+					       names[i], ev.code, ev.value);
 					fflush(stdout);
-					got++;
+				} else if (ev.type == EV_KEY && ev.value != 2) {
+					if (is_touch_code(ev.code)) {
+						touch++;
+						printf("TOUCH %s code=%u value=%d\n",
+						       names[i], ev.code, ev.value);
+					} else {
+						panel++;
+						printf("PANEL %s code=%u value=%d\n",
+						       names[i], ev.code, ev.value);
+					}
+					fflush(stdout);
 				}
 			}
 		}
 		usleep(50000);
 	}
-	printf("input-watch events=%d\n", got);
+	printf("input-watch knob=%d touch=%d panel=%d\n", knob, touch, panel);
+	printf("CONTROLS SUMMARY knob_cw=%d knob_ccw=%d touch=%d panel=%d\n",
+	       knob_cw, knob_ccw, touch, panel);
 	if (track)
 		printf("CONTROLS UI VOLUME end %d muted\n", vol);
 	for (i = 0; i < n; i++)

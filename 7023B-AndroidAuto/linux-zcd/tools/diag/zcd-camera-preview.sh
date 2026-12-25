@@ -5,7 +5,7 @@
 # Open only a node whose name is the TVD decoder. Do not guess another node.
 # Node names come from ${path##*/}. Does not transmit UART bytes. Does not write SPI or MCU.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261225-0094}
+REV=${ZCD_MENU_REV:-ZCD7106-20261225-0095}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
 HOST=${ZCD_HOST_TEST:-0}
 MODDIR=${ZCD_MODDIR:-/lib/modules/6.18.42}
@@ -60,10 +60,51 @@ load_mod() {
 	return 1
 }
 
+discover_tvd() {
+	ls "$SYSFS" >> "$LOG" 2>/dev/null || log "no video4linux class"
+	ls "$DEVROOT"/video* >> "$LOG" 2>/dev/null || log "no $DEVROOT/video nodes"
+	DEV=
+	for n in "$SYSFS"/video*; do
+		[ -e "$n/name" ] || continue
+		_name=$(cat "$n/name" 2>/dev/null || true)
+		_node=$(node_base "$n")
+		log "VIDEO node $_node name=$_name"
+		case "$_name" in
+		*tvd*|*TVD*|*"TV decoder"*)
+			DEV=$DEVROOT/$_node
+			;;
+		esac
+	done
+	if [ -z "$DEV" ]; then
+		log "COMMAND camera TVD node missing"
+		return 1
+	fi
+	_chosen=$(node_base "$DEV")
+	_chosen_name=$(cat "$SYSFS/$_chosen/name" 2>/dev/null || true)
+	log "CAMERA chosen $DEV name=$_chosen_name"
+	case "$_chosen_name" in
+	*tvd*|*TVD*|*"TV decoder"*)
+		;;
+	*)
+		log "COMMAND camera refused non-TVD node $DEV name=$_chosen_name"
+		return 1
+		;;
+	esac
+	return 0
+}
+
 if [ "$HOST" = 1 ]; then
 	log "CAMERA host-test preview"
 	log "COMMAND host-test insmod sun4i_tvd"
-	log "COMMAND host-test cam-preview --device /dev/video1 --input 1"
+	if [ -d "$SYSFS" ]; then
+		if discover_tvd; then
+			log "COMMAND host-test discovered $DEV"
+		else
+			log "COMMAND host-test discovery failed"
+			exit 1
+		fi
+	fi
+	log "COMMAND host-test cam-preview --device ${DEV:-/dev/video1} --input 1"
 	exit 0
 fi
 
@@ -78,36 +119,9 @@ if ! load_mod sun4i_tvd "$MODDIR/kernel/drivers/media/platform/sunxi/sun4i-tvd/s
 fi
 
 sleep 1
-ls "$SYSFS" >> "$LOG" 2>/dev/null || true
-ls "$DEVROOT"/video* >> "$LOG" 2>/dev/null || true
-
-DEV=
-for n in "$SYSFS"/video*; do
-	[ -e "$n/name" ] || continue
-	_name=$(cat "$n/name" 2>/dev/null || true)
-	_node=$(node_base "$n")
-	log "VIDEO node $_node name=$_name"
-	case "$_name" in
-	*tvd*|*TVD*|*"TV decoder"*)
-		DEV=$DEVROOT/$_node
-		;;
-	esac
-done
-if [ -z "$DEV" ]; then
-	log "COMMAND camera TVD node missing"
+if ! discover_tvd; then
 	exit 1
 fi
-_chosen=$(node_base "$DEV")
-_chosen_name=$(cat "$SYSFS/$_chosen/name" 2>/dev/null || true)
-log "CAMERA chosen $DEV name=$_chosen_name"
-case "$_chosen_name" in
-*tvd*|*TVD*|*"TV decoder"*)
-	;;
-*)
-	log "COMMAND camera refused non-TVD node $DEV name=$_chosen_name"
-	exit 1
-	;;
-esac
 
 if [ "$SELECT_ONLY" = 1 ]; then
 	log "CAMERA select-only $DEV"

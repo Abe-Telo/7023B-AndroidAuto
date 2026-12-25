@@ -1,6 +1,6 @@
 # Proposed next hardware test
 
-Status: 0094 prepared offline. Not deployed. The card still holds 0093.
+Status: 0095 prepared offline. Not deployed. The card still holds 0093. 0094 was an earlier offline build and was not installed.
 
 Do not write the card until Abe approves this named test.
 
@@ -15,15 +15,26 @@ Other 0093 facts:
 - UART2 still has 0 `55 AA` frames and about 58 percent framing errors.
 - After factory analog `OM_DACA=0xCC068614`, playback left `OM_DACA=0xCCE6861E`. HPVOL moved from 20 to 30. HPCOM_FC bits 23:22 and COMPTEN bit 21 also changed.
 
-## What 0094 adds
+## What 0095 adds
 
-Keep the working graphical interface, RAM-first boot, SD result save, safe removal, and touchscreen factory reboot.
+Keep the working graphical interface, RAM-first boot, 12 MHz SD configuration, SD result save, safe removal, and touchscreen factory reboot.
 
-1. CAMERA: node names use `${n##*/}`. Already-loaded TVD `insmod` is success. Independent PE11 reverse-trigger watch runs first and does not drive GPIO. Then live TVD preview. Ask SEEN / NOT SEEN / REPEAT / SKIP.
-2. CONTROLS: displayed UI volume starts at 20. Each knob event logs direction and resulting volume in real time. Playback stays muted. Front-panel keys stay under investigation. A3 KEY function stays unverified until wiring is confirmed.
-3. AUDIO: records the 0093 cabin FAIL. Does not repeat factory startup or tone tests. Reads codec registers, I2C, GPIO, and a short UART2 listen. MCU `0x83`/`0x84` stay unsent. A5 stays undriven.
-4. MCU: listen-only UART2 at 115200 and 460800. Transmit stays disabled.
-5. Predeployment checks the packaged RAM filesystem. Missing executables, libraries, and applets fail the check. The packaged camera selection path is executed against a fake TVD sysfs.
+1. BOOT: skip the inherited PE4 pulse. Factory `led_b` is PE4. Skip the inherited DRAM header rewrite. Do not treat either skip as an audio or MCU fix.
+2. CAMERA: node names use `${n##*/}`. Already-loaded TVD `insmod` is success. `VIDIOC_S_INPUT` failure stops preview. Timeout uses elapsed time. Rendering uses the negotiated stride. Host tests run TVD discovery. Independent PE11 reverse-trigger watch runs first. Ask SEEN / NOT SEEN / REPEAT / SKIP.
+3. CONTROLS: UI volume starts at 20. Clockwise and counterclockwise are tested separately. Touchscreen, knob, and panel-key events are reported separately. Playback stays muted. A3 KEY function stays unverified until wiring is confirmed.
+4. AUDIO: records the 0093 cabin FAIL. Does not repeat factory startup or tone tests. Reads codec registers, I2C, GPIO, and a short UART2 listen. Distinguishes chip ACK from cabin sound. MCU `0x83`/`0x84` stay unsent. A5 stays undriven. Rear RCA outputs stay observe-only.
+5. MCU: listen-only UART0 and UART2 at 115200 and 460800, with termios readback, monotonic timestamps, receive-error deltas, and factory checksum validation. Transmit stays disabled.
+6. Predeployment checks the packaged RAM filesystem, including repeat camera selection, unsupported UART arguments, and packaged helper strings.
+
+## What the next physical test will establish
+
+- Whether skipping the inherited PE4 pulse changes boot, LED, camera, UART, or cabin behavior.
+- Whether the restored TVD preview shows a live picture.
+- Whether UART0 or UART2 at 115200 or 460800 yields factory `55 AA` frames or lower framing errors.
+- Whether clockwise and counterclockwise knob steps both appear, and whether any panel-key event appears.
+- Whether cabin sound remains FAIL with no new amplifier or MCU command.
+
+Do not request another car visit for a minor software-only correction. This combined 0095 image is the next meaningful physical test, and only after Abe approves deployment.
 
 ## Safety
 

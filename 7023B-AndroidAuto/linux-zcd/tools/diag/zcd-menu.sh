@@ -11,7 +11,7 @@
 # FM execute stays on the approved 106.7 path.
 # Diagnostic logs stay off the button-selection stdout.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261225-0094}
+REV=${ZCD_MENU_REV:-ZCD7106-20261225-0095}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 LOG_FAIL=0
 LOG_FAIL_SHOWN=0
@@ -40,8 +40,8 @@ fi
 	echo "FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED"
 	echo "AUDIO INVESTIGATE 0093 cabin FAIL; no factory startup; no tone; HEARD unused"
 	echo "BLUETOOTH LISTEN guided CAR-KIT session; discovery transmit UNSUPPORTED"
-	echo "MCU LISTEN UART map and listen-only 115200 and 460800; transmit UNSUPPORTED"
-	echo "CONTROLS OBSERVE live knob and keys; UI volume starts 20; playback muted"
+	echo "MCU LISTEN UART0 and UART2 at 115200 and 460800; transmit UNSUPPORTED"
+	echo "CONTROLS OBSERVE knob cw/ccw, touch, and panel keys separately; UI volume starts 20; playback muted"
 	echo "TOUCH OBSERVE event1; menu navigation FUNCTIONAL"
 	echo "CAMERA PREVIEW TVD input 1; reverse PE11 watch independent; SEEN NOT SEEN REPEAT SKIP"
 	echo "USB OBSERVE devices; AOAP UNSUPPORTED"
@@ -664,6 +664,9 @@ A5 not driven"
 		log "AUDIO OM_DACA factory init 0xCC068614; 0093 after playback 0xCCE6861E; after mute 0xC0E68600"
 		log "AUDIO HPVOL moved 20 to 30; HPCOM_FC bits 23:22 and COMPTEN bit 21 set after playback"
 		log "AUDIO amplifier enable hardware mute A5 MCU init external routing remain unresolved"
+		log "AUDIO inherited boot PE4 pulse is factory led_b, not an amplifier enable"
+		log "AUDIO rear RCA A-OUT-L A-OUT-R observed only; no RCA GPIO write"
+		log "AUDIO I2C ACK is chip communication, not cabin sound"
 		_listen=$(helper_path zcd-uart-listen)
 		if [ -n "$_listen" ]; then
 			if [ -c /dev/ttyS2 ]; then
@@ -704,19 +707,19 @@ bt_window() {
 	_p1=
 	_p2=
 	if [ -c /dev/ttyS1 ]; then
-		"$_listen" --listen /dev/ttyS1 --seconds "$_secs" \
-			--raw "$LOGROOT/bt-${_label}-ttyS1.bin" \
-			--stamp "$LOGROOT/bt-${_label}-ttyS1.stamp" \
-			--label "$_label-ttyS1" >> "$LOG" 2>&1 &
+		"$_listen" --listen /dev/ttyS1 --baud 115200 --seconds "$_secs" \
+			--raw "$LOGROOT/bt-${_label}-ttyS1-115200.bin" \
+			--stamp "$LOGROOT/bt-${_label}-ttyS1-115200.stamp" \
+			--label "$_label-ttyS1-115200" >> "$LOG" 2>&1 &
 		_p1=$!
 	else
 		log "ttyS1 missing"
 	fi
 	if [ -c /dev/ttyS2 ]; then
-		"$_listen" --listen /dev/ttyS2 --seconds "$_secs" \
-			--raw "$LOGROOT/bt-${_label}-ttyS2.bin" \
-			--stamp "$LOGROOT/bt-${_label}-ttyS2.stamp" \
-			--label "$_label-ttyS2" >> "$LOG" 2>&1 &
+		"$_listen" --listen /dev/ttyS2 --baud 115200 --seconds "$_secs" \
+			--raw "$LOGROOT/bt-${_label}-ttyS2-115200.bin" \
+			--stamp "$LOGROOT/bt-${_label}-ttyS2-115200.stamp" \
+			--label "$_label-ttyS2-115200" >> "$LOG" 2>&1 &
 		_p2=$!
 	else
 		log "ttyS2 missing"
@@ -759,7 +762,7 @@ Listen-only UART" 15 "$_listen"
 Listen-only UART" 15 "$_listen"
 	_parse=$(helper_path zcd-mcu-parse)
 	if [ -n "$_parse" ]; then
-		for _f in "$LOGROOT"/bt-*-ttyS2.bin; do
+		for _f in "$LOGROOT"/bt-*-ttyS2*.bin; do
 			[ -f "$_f" ] || continue
 			"$_parse" "$_f" >> "$LOG" 2>&1 || true
 		done
@@ -775,7 +778,8 @@ Listen-only UART" 15 "$_listen"
 run_mcu() {
 	log "MENU MCU UART START"
 	screen "MCU AND UART
-Map ttyS to UART0/1/2
+UART0 and UART2
+115200 and 460800
 Listen-only
 No transmit"
 	_map=$(helper_path zcd-uart-map)
@@ -795,32 +799,23 @@ No transmit"
 				log "listen-only host-test"
 			fi
 		else
-			if [ -c /dev/ttyS1 ]; then
-				"$_listen" --listen /dev/ttyS1 --seconds 3 \
-					--raw "$LOGROOT/mcu-ttyS1.bin" \
-					--stamp "$LOGROOT/mcu-ttyS1.stamp" \
-					--label "mcu-ttyS1" >> "$LOG" 2>&1 || log "uart0 listen failed"
-			else
-				log "ttyS1 missing"
-			fi
-			if [ -c /dev/ttyS2 ]; then
-				"$_listen" --listen /dev/ttyS2 --baud 115200 --seconds 3 \
-					--raw "$LOGROOT/mcu-ttyS2.bin" \
-					--stamp "$LOGROOT/mcu-ttyS2.stamp" \
-					--label "mcu-ttyS2-115200" >> "$LOG" 2>&1 || log "uart2 115200 listen failed"
-				"$_listen" --listen /dev/ttyS2 --baud 460800 --seconds 3 \
-					--raw "$LOGROOT/mcu-ttyS2-460800.bin" \
-					--stamp "$LOGROOT/mcu-ttyS2-460800.stamp" \
-					--label "mcu-ttyS2-460800" >> "$LOG" 2>&1 || log "uart2 460800 listen failed"
-			else
-				log "ttyS2 missing"
-			fi
+			"$_listen" --compare --dir "$LOGROOT" --prefix mcu --seconds 3 \
+				>> "$LOG" 2>&1 || log "uart compare listen failed"
 		fi
 	fi
 	_parse=$(helper_path zcd-mcu-parse)
 	if [ -n "$_parse" ]; then
-		if [ -f "$LOGROOT/mcu-ttyS2.bin" ]; then
-			"$_parse" "$LOGROOT/mcu-ttyS2.bin" >> "$LOG" 2>&1 || true
+		if [ -f "$LOGROOT/mcu-ttyS2-115200.bin" ]; then
+			"$_parse" "$LOGROOT/mcu-ttyS2-115200.bin" >> "$LOG" 2>&1 || true
+		fi
+		if [ -f "$LOGROOT/mcu-ttyS2-460800.bin" ]; then
+			"$_parse" "$LOGROOT/mcu-ttyS2-460800.bin" >> "$LOG" 2>&1 || true
+		fi
+		if [ -f "$LOGROOT/mcu-ttyS1-115200.bin" ]; then
+			"$_parse" "$LOGROOT/mcu-ttyS1-115200.bin" >> "$LOG" 2>&1 || true
+		fi
+		if [ -f "$LOGROOT/mcu-ttyS1-460800.bin" ]; then
+			"$_parse" "$LOGROOT/mcu-ttyS1-460800.bin" >> "$LOG" 2>&1 || true
 		elif [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 			log "mcu parse host-test 55AA candidates 0 e324"
 		fi
@@ -891,8 +886,10 @@ STOP ends watch"
 		else
 			log "input-watch host-test REL_WHEEL=0 keys=0"
 			echo "CONTROLS UI VOLUME start 20 muted" >> "$LOGROOT/controls-watch.log"
-			echo "KNOB host-test REL_WHEEL value=1 dir=up vol=21" >> "$LOGROOT/controls-watch.log"
-			echo "KNOB host-test REL_WHEEL value=-1 dir=down vol=20" >> "$LOGROOT/controls-watch.log"
+			echo "KNOB host-test REL_WHEEL value=1 dir=cw vol=21" >> "$LOGROOT/controls-watch.log"
+			echo "KNOB host-test REL_WHEEL value=-1 dir=ccw vol=20" >> "$LOGROOT/controls-watch.log"
+			echo "TOUCH host-test code=330 value=1" >> "$LOGROOT/controls-watch.log"
+			echo "CONTROLS SUMMARY knob_cw=1 knob_ccw=1 touch=1 panel=0" >> "$LOGROOT/controls-watch.log"
 		fi
 		cat "$LOGROOT/controls-watch.log" >> "$LOG" 2>/dev/null || true
 		_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
@@ -945,20 +942,56 @@ PLAYBACK MUTED"
 		cat "$LOGROOT/controls-watch.log" >> "$LOG" 2>/dev/null || true
 		_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
 		log "CONTROLS UI VOLUME $_cvol"
-		if grep -q '^KNOB ' "$LOGROOT/controls-watch.log" 2>/dev/null || grep -q '^KEY ' "$LOGROOT/controls-watch.log" 2>/dev/null; then
+		_knob_cw=0
+		_knob_ccw=0
+		_touch_n=0
+		_panel_n=0
+		if grep -q 'dir=cw' "$LOGROOT/controls-watch.log" 2>/dev/null; then
+			_knob_cw=1
+			log "CONTROLS knob clockwise seen"
+		else
+			log "CONTROLS knob clockwise not seen"
+		fi
+		if grep -q 'dir=ccw' "$LOGROOT/controls-watch.log" 2>/dev/null; then
+			_knob_ccw=1
+			log "CONTROLS knob counterclockwise seen"
+		else
+			log "CONTROLS knob counterclockwise not seen"
+		fi
+		if grep -q '^TOUCH ' "$LOGROOT/controls-watch.log" 2>/dev/null; then
+			_touch_n=1
+			log "CONTROLS touchscreen events recorded separately"
+		else
+			log "CONTROLS no touchscreen event in this watch"
+		fi
+		if grep -q '^PANEL ' "$LOGROOT/controls-watch.log" 2>/dev/null; then
+			_panel_n=1
+			log "CONTROLS panel-key events recorded; mapping still under investigation"
+		else
+			log "CONTROLS no panel-key event; A3 KEY function unverified"
+		fi
+		if [ "$_knob_cw" = 1 ] && [ "$_knob_ccw" = 1 ]; then
 			_controls_hw=PASS
-			log "PHYSICAL controls PASS knob or key event seen"
+			log "PHYSICAL knob PASS both directions"
+		elif [ "$_knob_cw" = 1 ] || [ "$_knob_ccw" = 1 ]; then
+			_controls_hw=UNKNOWN
+			log "PHYSICAL knob UNKNOWN one direction only"
 		else
-			log "PHYSICAL controls UNKNOWN no knob or key event"
+			_controls_hw=UNKNOWN
+			log "PHYSICAL knob UNKNOWN no knob event"
 		fi
-		if grep -q '^KEY ' "$LOGROOT/controls-watch.log" 2>/dev/null; then
-			log "CONTROLS key events recorded; front-panel mapping still under investigation"
+		if [ "$_panel_n" = 1 ]; then
+			log "PHYSICAL panel UNKNOWN mapping unverified"
 		else
-			log "CONTROLS no front-panel key; A3 KEY function unverified"
+			log "PHYSICAL panel UNKNOWN no panel-key event"
 		fi
+		if [ "$_touch_n" = 1 ]; then
+			log "PHYSICAL touch events seen during controls; touchscreen result stays on TOUCH"
+		fi
+		log "PHYSICAL controls not marked working from a single event class"
 	fi
 	mute_controls_aux
-	record_pair controls PASS "$_controls_hw" OBSERVE "knob volume from UI 20; playback muted; front-panel keys watched"
+	record_pair controls PASS "$_controls_hw" OBSERVE "knob cw/ccw separate; touch and panel reported separately; playback muted"
 	log "STEP OK controls"
 }
 
