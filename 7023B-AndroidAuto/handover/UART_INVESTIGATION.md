@@ -17,6 +17,8 @@ FACTORY-CODE from `uart_com.drv`:
 
 UNRESOLVED: the `startx` plugin caller, the factory UART index, and the live factory baud.
 
+0095 listen-only compare, not yet run on the radio: UART0 `ttyS1` and UART2 `ttyS2`, each at 115200 and 460800, with termios readback, monotonic timestamps, receive-error deltas, separate raw files, and factory `55 AA` checksum validation. Transmit stays disabled.
+
 2026-12-25 offline scan of the SPI backup, extracted tree, and `uart_com.drv`:
 
 - FACTORY-CODE: unpacked `uart_com.drv` V5.17 contains `b:\BUS\UART0`, `b:\BUS\UART1`, and `b:\BUS\UART2`. Those names are the plugin port table. They are not a recovered default index.
@@ -88,6 +90,6 @@ Do not send guessed commands.
 
 ## Next listen-only work
 
-A later approved image may compare UART2 receive at 115200 and 460800, record framing-error counts, and keep transmit disabled. That is a receive-only baud check. It is not a command test. Do not deploy it until Abe approves the write.
+0095 prepares a listen-only compare of UART0 and UART2 at 115200 and 460800, with termios readback, monotonic timestamps, receive-error deltas, separate raw files, and factory checksum validation. Transmit stays disabled. That is a receive-only baud and port check. It is not a command test. Do not deploy it until Abe approves the write.
 
 Do not send a factory poll until the live baud, port, and exact query bytes are technically verified.

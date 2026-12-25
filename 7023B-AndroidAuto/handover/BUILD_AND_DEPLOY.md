@@ -25,14 +25,22 @@ Validate a hardware driver on the diagnostic track before putting it in the prod
 
 ## Build
 
-The Linux tree is `f1c200s-linux-zcd`. Diagnostic RAM images are built by the revision host scripts, currently `tools/host-0093-ram.sh`. Host checks used for 0093:
+The Linux tree is `f1c200s-linux-zcd`. Diagnostic RAM images are built by the revision host scripts, currently `tools/host-0095-ram.sh`. Host checks used for 0095:
 
-- `PASS audio_listen_host`
-- `PASS production_dispatch`
-- `PASS host_0093_ram`
-- `MEMORY_0093_OK`
+- `PASS host_0095_ram`
+- `MEMORY_0095_OK`
+- `PACKAGED_LIBS_OK`
+- `PACKAGED_CAMERA_PATH_OK`
 - `IMAGE_CHECK_OK`
-- `PREDEPLOY_0093_OK`
+- `PREDEPLOY_0095_OK`
+
+Prepared 0095 hashes, not installed:
+
+- Initramfs `F2E3DCBB41CDDE270776AB068AE283FC33DB33BA66FB03B3D6EDE0F444D4D98F`
+- Boot script `3A4858ED7D2215980AEE97AD627A2323E88B2D5BA25FA3912CD2ABC1514C77B5`
+- Init `5D2251FC09A83DE2A90057F7DC15DB0D41647C17FD2219B08CAA689B38AB7F90`
+
+0094 remains an earlier offline build and was not installed.
 
 The 612 MB SD images stay out of git.
 
@@ -45,13 +53,17 @@ The 612 MB SD images stay out of git.
 5. Read back hashes. Eject only after a successful verify.
 6. Do not write SPI or MCU. Do not flash donor firmware.
 
-## Known 0093 software defects for a later image
+## 0093 software defects and the 0095 offline fix
 
-These are recorded. They are not deployed.
+These 0093 defects are recorded. 0095 is prepared offline and is not deployed. 0094 remains an earlier offline build and was not installed.
 
-- Camera preview failed because the RAM image has no `basename` applet. A later image should use `${n##*/}` or package `basename`.
-- Already-loaded `insmod sun4i_tvd` was treated as fatal.
-- CONTROLS summed knob events from 0 and clamped negatives, so a net counterclockwise turn left UI volume at 0.
+- Camera preview failed because the RAM image has no `basename` applet. 0095 uses `${n##*/}`.
+- Already-loaded `insmod sun4i_tvd` was treated as fatal. 0095 treats that as success.
+- 0095 preview stops if `VIDIOC_S_INPUT` fails, times out by elapsed monotonic time, and uses the negotiated row stride.
+- CONTROLS summed knob events from 0 and clamped negatives. 0095 tests clockwise and counterclockwise separately, and reports touch and panel-key events separately.
+- Installed 0093 boot still pulses PE4 as an inherited ESP32 reset. Factory `led_b` is PE4. 0095 diagnostic boot skips that pulse and the inherited DRAM header rewrite.
+- UART listen compares UART0 and UART2 at 115200 and 460800, with termios readback and receive-error deltas.
+- Predeployment fails if a packaged executable, library, or applet is missing.
 
 ## GitHub
 

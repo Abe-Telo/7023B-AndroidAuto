@@ -90,6 +90,8 @@ The 0086 DTB aliases are `serial0=/soc/serial@1c25400` UART1 disabled, `serial1=
 | Camera | CVBS / TVD channel 1 | 0080 showed a picture. hsync lock was still reported missing. |
 | Front USB VBUS | Radio sources 5 V | Socket is USB-A host. Voltage not measured. |
 | Wi-Fi | Probably absent | No chip identified. |
+| PE4 | Factory `led_b`, GPIO mux 0 | Inherited Lctech boot treats PE4 as ESP32 EN. 0093 boot pulses it. 0095 diagnostic boot skips that pulse. |
+| PE5 | Factory touch `int`, GPIO mux 0 | Inherited Lctech comment treats PE5 as Wi-Fi C3 reset. Diagnostic boot does not drive PE5. |
 
 ## UART and baud
 
