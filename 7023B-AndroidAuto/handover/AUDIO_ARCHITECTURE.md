@@ -77,6 +77,6 @@ Do not assume the MCU or harness A5 is responsible without evidence.
 
 1. Keep offline decode of mute, standby, amplifier enable, A5, MCU initialization, and external audio routing.
 2. Recover who drives TDA7388-class STBY/MUTE if that chip class is later confirmed.
-3. 0094 AUDIO reads the live `OM_DACA` value and does not replay factory startup or tone.
+3. 0095 AUDIO reads codec, I2C, and GPIO state and does not replay factory startup or tone. Cabin audio is not newly tested.
 4. Continue recovering the actual MCU communication protocol and verified runtime commands. Do not send `0x83`/`0x84`.
-5. Do not deploy a new SD image until Abe approves that write.
+5. 0095 is installed. Do not write another SD image until Abe approves that write.

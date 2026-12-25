@@ -90,6 +90,6 @@ Do not send guessed commands.
 
 ## Next listen-only work
 
-0095 prepares a listen-only compare of UART0 and UART2 at 115200 and 460800, with termios readback, monotonic timestamps, receive-error deltas, separate raw files, and factory checksum validation. Transmit stays disabled. That is a receive-only baud and port check. It is not a command test. Do not deploy it until Abe approves the write.
+0095 is installed with a listen-only compare of UART0 and UART2 at 115200 and 460800, 10 seconds per port and baud, with termios readback, monotonic timestamps, receive-error deltas, separate raw files, and factory checksum validation. Transmit stays disabled. That is a receive-only baud and port check. It is not a command test. Run it from the combined procedure in `NEXT_HARDWARE_TEST.md`.
 
 Do not send a factory poll until the live baud, port, and exact query bytes are technically verified.
