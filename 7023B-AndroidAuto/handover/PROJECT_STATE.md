@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-25 after the 0093 return read at 2:53 PM ET and the later offline UART, audio, and compatibility review. The card still holds 0093. The 0093 return is the latest completed physical test. Cabin sound FAIL stands. Abe marked factory startup NOT HEARD after AuxDevice source `0x49`, chip volume `0x09`, factory analog readback, and two `tinyplay` passes at UI 30. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0093 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader.
+Current subsystem state, verified 2026-12-25 after the 0093 return and the offline 0094 preparation. The card still holds 0093. The 0093 return is the latest completed physical test. Cabin sound FAIL stands. Abe marked factory startup NOT HEARD after AuxDevice source `0x49`, chip volume `0x09`, factory analog readback, and two `tinyplay` passes at UI 30. 0094 is prepared offline and is not deployed. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0093 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` at offset 8192 before and after the 0093 p2 write. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0093 return read. |
-| Prepared next revision | 0093 remains on the card. No new image is prepared. Camera preview needs `basename` replaced or packaged, and already-loaded TVD `insmod` treated as success. CONTROLS volume stayed at UI 0 because the knob net delta was `-41`. |
+| Prepared next revision | 0094 is prepared offline and not deployed. Initramfs `7B88AEAF78FFD8DDD08219BA4BF9C711ADC8111E05E5D6DC5E85773DF5FED6C3`. Boot script `DFF8CC4F82ED404B97D4B27978F165871CEE6A27E897E7CC3B1E7DCB2D0E3ED3`. Predeploy `PREDEPLOY_0094_OK`. Camera path no longer uses `basename`. CONTROLS starts UI volume at 20 and stays muted. AUDIO records the 0093 cabin FAIL and does not repeat factory startup or tone. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -84,7 +84,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`, `extract-0093-return/ZCD7106-20261225-0093/menu.log`, `extract-0093-return/ANALYSIS.md`
 - Build: 0072, 0074, 0075, 0087, 0089, 0090, 0091, 0092, 0093. 0093 booted and saved results.
 - Blocker: Cabin sound FAIL stands. 0093 camera preview never opened TVD because `basename` is missing.
-- Next: Keep 0093 results. Do not rerun 0087 or 0088. A later image needs the camera script fix before another camera car test.
+- Next: Keep 0093 results. Do not rerun 0087 or 0088. 0094 contains the camera script fix and is not deployed.
 
 ### Physical buttons
 
@@ -94,7 +94,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Build: 0075, 0079, 0080, 0081
 - Blocker: Front buttons did not appear on the watched SoC pins. Saved UART2 `e3 66` frames are not button ids.
 - Latest 0093 measurement: CONTROLS recorded only touch `event1` code 330. No front-panel key appeared.
-- Next: Keep listen-only. Do not send a guessed button poll. Harness A3 KEY function stays unverified until its wiring is confirmed. Do not treat that label as a front-panel key.
+- Next: Keep listen-only. Do not send a guessed button poll. 0094 CONTROLS continues the front-panel key watch. Harness A3 KEY function stays unverified until its wiring is confirmed. Do not treat that label as a front-panel key.
 
 ### Volume knob
 
@@ -103,7 +103,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: 0075 and 0081 logs, `extract-0093-return/ZCD7106-20261225-0093/controls-watch.log`
 - Build: 0074, 0075, 0081, 0093
 - Blocker: Second knob never produced PE9/PE10 IRQs. 0093 CONTROLS summed all knob events from 0 and clamped negatives, so a net counterclockwise turn left UI volume at 0.
-- Next: Keep PF4/PF5 as the verified volume knob. A later CONTROLS mapping should apply each window delta from the current UI volume. `key_ic` reads `key_ic_para` knob pins and also talks to `UART_COM`. Treat the second knob as an MCU or unread path. Do not repeat the same PE9/PE10 watch.
+- Next: Keep PF4/PF5 as the verified volume knob. 0094 CONTROLS starts the displayed value at 20, logs each event, direction, and resulting volume, and keeps playback muted. `key_ic` reads `key_ic_para` knob pins and also talks to `UART_COM`. Treat the second knob as an MCU or unread path. Continue the front-panel button investigation. Do not repeat the same PE9/PE10 watch.
 
 ### Audio codec and amplifier
 
@@ -112,7 +112,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `extract-0093-return/ZCD7106-20261225-0093/audio-commands.log`, `extract-0093-return/ZCD7106-20261225-0093/menu.log`, `extract-0093-return/ANALYSIS.md`
 - Build: 0093
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. 0093 applied recovered factory AuxDevice startup and the cabin stayed silent. Amplifier enable remains unconfirmed. Harness A5 is labeled Power Antenna/amplifier Turn On. Factory firmware and Linux are not known to drive A5.
-- Next: Factory `sys_config` `mute_para` count is 0. Desktop mute helper `0xD8FC` sends MCU `0x83`/`0x84`. Those frames stay unsent. Do not send guessed amplifier bytes. A5 amplifier activation stays an open investigation. Do not drive unknown pins. Cabin sound FAIL stands. Do not repeat audio listen tests unless a new routing correction is identified. See `AUDIO_ARCHITECTURE.md`.
+- Next: Factory `sys_config` `mute_para` count is 0. Desktop mute helper `0xD8FC` sends MCU `0x83`/`0x84`. Those frames stay unsent. Do not send guessed amplifier bytes. A5 amplifier activation stays an open investigation. Do not drive unknown pins. Cabin sound FAIL stands. 0094 AUDIO records that FAIL and reads codec, I2C, and GPIO state. It does not repeat factory startup or tone. `OM_DACA` changed from factory `0xCC068614` to playback `0xCCE6861E`: HPVOL 20 to 30, HPCOM_FC bits 23:22 set, COMPTEN bit 21 set. After mute `OM_DACA=0xC0E68600`. See `AUDIO_ARCHITECTURE.md`.
 
 ### Bluetooth
 
@@ -149,7 +149,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: 0079, 0080, 0081 logs
 - Build: 0079–0081
 - Blocker: PE11 did not change during the reverse step. The reverse wire may be MCU-side, or the step did not assert the factory pin.
-- Next: Factory firmware names `reverse_det`, `back_io`, and `Parking_det`. No named MCU reverse UART command was found. Do not repeat the same PE11 watch.
+- Next: Factory firmware names `reverse_det`, `back_io`, and `Parking_det`. No named MCU reverse UART command was found. 0094 adds an independent PE11 read-only watch because 0093 never completed camera preview. Do not drive PE11.
 
 ### Backup camera
 
@@ -159,7 +159,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Build: 0080, 0081
 - Blocker: hsync-lock status disagrees with the visible 0080 picture. Reverse trigger did not coincide with PE11.
 - Latest 0093 measurement: TVD loaded and appeared as a node named `sun4i-tvd` on `/dev/video3`. Preview failed because the RAM image has no `basename` applet. The script then chose `/dev/` and refused it. REPEAT failed because `insmod sun4i_tvd` returned File exists and the script treated that as fatal. Abe skipped. Hardware UNKNOWN. No preview picture was shown.
-- Next: Treat 0080 as the last visible-picture result. A later image should replace `basename` with `${n##*/}` or package `basename`, and treat already-loaded TVD `insmod` as success. Do not claim a 0093 camera picture.
+- Next: Treat 0080 as the last visible-picture result. 0094 camera preview uses `${n##*/}`, treats already-loaded TVD `insmod` as success, and runs an independent PE11 reverse-trigger watch. Packaged RAM validation selected `/dev/video3` without `basename`. Do not claim a 0093 camera picture. Do not deploy 0094 until Abe approves that write.
 
 ### Android Auto
 
