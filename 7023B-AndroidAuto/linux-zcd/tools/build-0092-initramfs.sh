@@ -64,10 +64,10 @@ done
 if [ -f "$ROOT/output/card-read/0087-fat-return/zcd-fm.bin" ]; then
 	cp "$ROOT/output/card-read/0087-fat-return/zcd-fm.bin" "$STAGE/usr/diag/zcd-fm.bin"
 fi
-if [ -f "$ROOT/output/card-read/0087-fat-return/zcd-aux.bin" ]; then
-	cp "$ROOT/output/card-read/0087-fat-return/zcd-aux.bin" "$STAGE/usr/diag/zcd-aux.bin"
-elif [ -x "$ROOT/tools/audio/zcd-aux.arm" ]; then
+if [ -x "$ROOT/tools/audio/zcd-aux.arm" ]; then
 	cp "$ROOT/tools/audio/zcd-aux.arm" "$STAGE/usr/diag/zcd-aux.bin"
+elif [ -f "$ROOT/output/card-read/0087-fat-return/zcd-aux.bin" ]; then
+	cp "$ROOT/output/card-read/0087-fat-return/zcd-aux.bin" "$STAGE/usr/diag/zcd-aux.bin"
 fi
 chmod 755 "$STAGE/usr/diag/zcd-fm.bin" "$STAGE/usr/diag/zcd-aux.bin" 2>/dev/null || true
 if [ -x "$ROOT/output/target/usr/bin/tinymix" ]; then

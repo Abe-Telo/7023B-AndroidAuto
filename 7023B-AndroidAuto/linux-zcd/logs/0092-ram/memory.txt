@@ -1,4 +1,4 @@
-unpacked_bytes 9973566
-cpio_bytes 9984000
-gzip_bytes 4779663
+unpacked_bytes 9976632
+cpio_bytes 9987072
+gzip_bytes 4779969
 available_ram_kb 26696

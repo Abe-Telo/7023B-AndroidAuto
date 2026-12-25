@@ -143,8 +143,9 @@ apply_fm_analog() {
 }
 
 play_tone() {
-	log "playback tone file=$TONE vol=$VOL"
+	log "playback tone file=$TONE vol=$VOL repeats=2"
 	if [ "$HOST" = 1 ]; then
+		log "host-test tinyplay $TONE"
 		log "host-test tinyplay $TONE"
 		return 0
 	fi
@@ -154,7 +155,11 @@ play_tone() {
 	fi
 	tinyplay "$TONE"
 	_rc=$?
-	log "playback result rc=$_rc"
+	log "playback result rc=$_rc pass=1"
+	[ "$_rc" -eq 0 ] || return $_rc
+	tinyplay "$TONE"
+	_rc=$?
+	log "playback result rc=$_rc pass=2"
 	return $_rc
 }
 
@@ -218,14 +223,56 @@ step_fm_listen() {
 	log "AUDIO STEP fm-listen done"
 }
 
+step_bt_listen() {
+	log "AUDIO STEP bt-listen CAR-KIT source 0x50 UI volume $VOL"
+	log "play phone audio to CAR-KIT during this window"
+	restore_mute
+	aux_run plan-bt --vol "$VOL" || return 1
+	codec_set "Headphone Playback Volume" "$VOL" || true
+	codec_set "Headphone Playback Switch" 1 1 || true
+	apply_codec_analog || return 1
+	log "BT listen start source=0x50 seconds=8"
+	if [ "$HOST" = 1 ]; then
+		log "host-test BT listen"
+	else
+		sleep 8
+	fi
+	restore_mute
+	log "AUDIO STEP bt-listen done"
+}
+
+step_line_listen() {
+	log "AUDIO STEP line-listen source 0x41 UI volume $VOL"
+	log "plug a LINE IN cable if one is available"
+	restore_mute
+	aux_run plan-aux --vol "$VOL" || return 1
+	codec_set "Headphone Source Playback Route" Mixer || true
+	codec_set "Left Mixer FM In Playback Switch" 1 || true
+	codec_set "Right Mixer FM In Playback Switch" 1 || true
+	codec_set "FM In Playback Volume" 4 || true
+	codec_set "Headphone Playback Volume" "$VOL" || true
+	codec_set "Headphone Playback Switch" 1 1 || true
+	apply_fm_analog || return 1
+	log "LINE IN listen start source=0x41 seconds=8"
+	if [ "$HOST" = 1 ]; then
+		log "host-test LINE IN listen"
+	else
+		sleep 8
+	fi
+	restore_mute
+	log "AUDIO STEP line-listen done"
+}
+
 trap restore_mute EXIT INT TERM
 
 case "${1:-}" in
 codec-tone) step_codec_tone ;;
 aux-tone) step_aux_tone ;;
 fm-listen) step_fm_listen ;;
+bt-listen) step_bt_listen ;;
+line-listen) step_line_listen ;;
 *)
-	echo "usage: zcd-audio-listen.sh codec-tone|aux-tone|fm-listen" >&2
+	echo "usage: zcd-audio-listen.sh codec-tone|aux-tone|fm-listen|bt-listen|line-listen" >&2
 	exit 2
 	;;
 esac

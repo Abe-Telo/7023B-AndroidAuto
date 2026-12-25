@@ -91,9 +91,13 @@ int main(int argc, char **argv)
 					 ZCD_AUX_MAX_CMDS);
 	else if (strcmp(mode, "plan-fm") == 0)
 		n = zcd_aux_factory_init(0x42, ui_vol, seq, ZCD_AUX_MAX_CMDS);
+	else if (strcmp(mode, "plan-aux") == 0)
+		n = zcd_aux_factory_init(0x41, ui_vol, seq, ZCD_AUX_MAX_CMDS);
+	else if (strcmp(mode, "plan-bt") == 0)
+		n = zcd_aux_factory_init(0x50, ui_vol, seq, ZCD_AUX_MAX_CMDS);
 	else {
 		fprintf(stderr,
-			"usage: zcd-aux [plan-factory|plan-low|plan-mute|plan-vol|plan-fm --vol N] [--execute]\n");
+			"usage: zcd-aux [plan-factory|plan-low|plan-mute|plan-vol|plan-fm|plan-aux|plan-bt --vol N] [--execute]\n");
 		return 2;
 	}
 

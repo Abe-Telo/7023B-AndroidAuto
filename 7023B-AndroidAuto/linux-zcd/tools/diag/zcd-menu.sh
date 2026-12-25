@@ -25,7 +25,7 @@ else
 fi
 
 LOG=$LOGROOT/menu.log
-RAMERR=$LOGROOT/helper.err
+RAMERR=$LOGROOT/helper.er
 ERRDST=$RAMERR
 if ! mkdir -p "$LOGROOT" 2>/dev/null; then
 	LOG_FAIL=1
@@ -501,6 +501,8 @@ No MCU 0x83/0x84"
 	run_audio_step codec-tone "CODEC TONE"
 	run_audio_step aux-tone "AUXDEVICE TONE"
 	run_audio_step fm-listen "FM 106.7"
+	run_audio_step bt-listen "PLAY CAR-KIT AUDIO"
+	run_audio_step line-listen "LINE IN CABLE"
 	_audio_hw=FAIL
 	if [ "$_audio_heard" = 1 ]; then
 		_audio_hw=PASS
@@ -1013,7 +1015,7 @@ calibrate_touch() {
 			fb_draw --cal-corner "$_corner" || true
 		else
 			screen "TOUCH CALIBRATION
-Tap the $_corner corner
+Tap the $_corner corne
 Then release"
 		fi
 		_sample=$(read_raw_touch)

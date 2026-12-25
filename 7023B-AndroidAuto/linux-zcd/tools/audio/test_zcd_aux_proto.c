@@ -21,6 +21,8 @@ int main(void)
 		return fail("vol 20");
 	if (zcd_aux_vol_byte(5) != 0x31)
 		return fail("vol 5");
+	if (zcd_aux_vol_byte(30) != 0x09)
+		return fail("vol 30");
 	if (zcd_aux_vol_byte(39) != 0x00)
 		return fail("vol 39");
 	if (zcd_aux_vol_byte(99) != 0x00)
@@ -51,6 +53,16 @@ int main(void)
 		return fail("factory tone/vol");
 	if (seq[9] != 0x67 || seq[10] != 0x77)
 		return fail("factory tone again");
+
+	n = zcd_aux_factory_init(0x41, 30, seq, ZCD_AUX_MAX_CMDS);
+	if (n != 11 || seq[0] != 0x41 || seq[1] != 0x41 || seq[8] != 0x09)
+		return fail("aux source 0x41");
+	n = zcd_aux_factory_init(0x50, 30, seq, ZCD_AUX_MAX_CMDS);
+	if (n != 11 || seq[0] != 0x50 || seq[1] != 0x50 || seq[8] != 0x09)
+		return fail("bt source 0x50");
+	n = zcd_aux_factory_init(0x42, 30, seq, ZCD_AUX_MAX_CMDS);
+	if (n != 11 || seq[0] != 0x42 || seq[1] != 0x42 || seq[8] != 0x09)
+		return fail("fm source 0x42");
 
 	n = zcd_aux_low_test(seq, ZCD_AUX_MAX_CMDS);
 	if (n != 16)

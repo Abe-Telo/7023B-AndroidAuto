@@ -125,6 +125,10 @@ PY
 make -C "$ROOT/tools/audio" all
 make -C "$ROOT/tools/diag" all
 "$ROOT/tools/audio/zcd-aux" plan-vol --vol 30 | grep -q 'cmd 0x09'
+"$ROOT/tools/audio/zcd-aux" plan-fm --vol 30 | grep -q 'cmd 0x42'
+"$ROOT/tools/audio/zcd-aux" plan-aux --vol 30 | grep -q 'cmd 0x41'
+"$ROOT/tools/audio/zcd-aux" plan-bt --vol 30 | grep -q 'cmd 0x50'
+"$ROOT/tools/audio/test_zcd_aux_proto"
 if "$ROOT/tools/diag/zcd-reg" write 0x01C20810 0; then
 	echo "FAIL zcd-reg accepted a non-codec register"
 	exit 1
@@ -135,10 +139,17 @@ mkdir -p "$LISTEN"
 ZCD_HOST_TEST=1 ZCD_LOGROOT="$LISTEN" /bin/sh "$ROOT/tools/diag/zcd-audio-listen.sh" codec-tone
 ZCD_HOST_TEST=1 ZCD_LOGROOT="$LISTEN" /bin/sh "$ROOT/tools/diag/zcd-audio-listen.sh" aux-tone
 ZCD_HOST_TEST=1 ZCD_LOGROOT="$LISTEN" /bin/sh "$ROOT/tools/diag/zcd-audio-listen.sh" fm-listen
+ZCD_HOST_TEST=1 ZCD_LOGROOT="$LISTEN" /bin/sh "$ROOT/tools/diag/zcd-audio-listen.sh" bt-listen
+ZCD_HOST_TEST=1 ZCD_LOGROOT="$LISTEN" /bin/sh "$ROOT/tools/diag/zcd-audio-listen.sh" line-listen
 grep -q 'AUDIO STEP codec-tone done' "$LISTEN/audio-commands.log"
 grep -q 'AUDIO STEP aux-tone done' "$LISTEN/audio-commands.log"
 grep -q 'AUDIO STEP fm-listen done' "$LISTEN/audio-commands.log"
+grep -q 'AUDIO STEP bt-listen done' "$LISTEN/audio-commands.log"
+grep -q 'AUDIO STEP line-listen done' "$LISTEN/audio-commands.log"
 grep -q 'plan-vol --vol 30' "$LISTEN/audio-commands.log"
+grep -q 'plan-bt --vol 30' "$LISTEN/audio-commands.log"
+grep -q 'plan-aux --vol 30' "$LISTEN/audio-commands.log"
+grep -q 'repeats=2' "$LISTEN/audio-commands.log"
 echo "PASS audio_listen_host"
 
 WORK=${TMPDIR:-/tmp}/zcd-menu-host-0092-ram
@@ -179,6 +190,8 @@ cat > "$DISP/taps.txt" << 'EOF'
 600 280
 200 280
 600 280
+600 280
+200 280
 600 410
 136 360
 497 120
@@ -268,8 +281,12 @@ grep -q 'STEP OK audio' "$DISP/log/menu.log"
 grep -q 'tap heard x=600 y=280 hit=no step=CODEC TONE' "$DISP/log/menu.log"
 grep -q 'tap heard x=200 y=280 hit=yes step=AUXDEVICE TONE' "$DISP/log/menu.log"
 grep -q 'tap heard x=600 y=280 hit=no step=FM 106.7' "$DISP/log/menu.log"
+grep -q 'tap heard x=600 y=280 hit=no step=PLAY CAR-KIT AUDIO' "$DISP/log/menu.log"
+grep -q 'tap heard x=200 y=280 hit=yes step=LINE IN CABLE' "$DISP/log/menu.log"
 grep -q 'AUDIO HEARD aux-tone' "$DISP/log/menu.log"
+grep -q 'AUDIO HEARD line-listen' "$DISP/log/menu.log"
 grep -q 'AUDIO SILENT codec-tone' "$DISP/log/menu.log"
+grep -q 'AUDIO SILENT bt-listen' "$DISP/log/menu.log"
 grep -q 'AUDIO listen skipped' "$DISP/log/menu.log"
 grep -q 'STEP OK bt' "$DISP/log/menu.log"
 grep -q 'STEP OK mcu' "$DISP/log/menu.log"
