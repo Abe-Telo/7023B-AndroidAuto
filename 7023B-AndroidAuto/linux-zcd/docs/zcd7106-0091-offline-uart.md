@@ -1,6 +1,6 @@
 # 0091 offline MCU, Bluetooth, audio, and hardware integration
 
-Read-only, 2026-12-23. No UART bytes were transmitted. No SPI, MCU, or SD write happened. Previously verified hardware initialization tests were not repeated. SPI firmware was not extracted again.
+Read-only, 2026-12-23. No UART bytes were transmitted. SPI and MCU were not written. 0091 was later installed on the SD card on 2026-12-24. Previously verified hardware initialization tests were not repeated. SPI firmware was not extracted again.
 
 ## Listen-only parse of the saved UART2 capture
 

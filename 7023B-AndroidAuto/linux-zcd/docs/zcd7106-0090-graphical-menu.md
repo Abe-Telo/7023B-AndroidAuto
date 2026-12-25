@@ -52,4 +52,4 @@ The card came back in the PC reader. The return read did not write the card.
 - The first boot video shows the menu staying on `TAP A BUTTON` while buttons are tapped.
 - The second boot video shows `zcd-menu.sh` line 859 failing to append to `menu.log` with Input/output error after p3 became unwritable.
 
-Leave the card in the reader. Do not write a new image until Abe approves that write.
+0091 was later installed as the dispatch correction. See `docs/zcd7106-0091-menu-dispatch.md`.

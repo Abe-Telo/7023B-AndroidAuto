@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-23 after offline 0091 validation. 0090 is still the image on the card. The radio booted 0090. Calibration completed. Every later menu tap was ignored. FINISH and safe removal did not run. 0091 is prepared offline and is not installed. The 0089 diagnostic record remains on p3. 0086 remains the verified hardware baseline. The card is in the PC reader and was not written.
+Current subsystem state, verified 2026-12-24 after the approved 0091 install. 0091 is on the card. Live p2, initramfs, boot script, 12 MHz DTB, kernel, recovery DTBs, and p3 were re-read after the write. The radio has not yet booted 0091. 0090 booted, completed calibration, and ignored every later menu tap. FINISH and safe removal did not run on 0090. The 0089 diagnostic record remains on p3. 0086 remains the verified hardware baseline. The card was ejected after live verify.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -10,15 +10,15 @@ A register write or a successful function return is not enough to mark a cabin o
 
 | Item | State |
 |---|---|
-| Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261223-0090`. Installed p2 `C6EB4076C3A36E23294DA516ED77BE4D550021A4D055383D20E3DEA8D37598B4`. Initramfs `7A7A3DCFE820722E06632CCAF5AC6FFFFC51DF0256F777DA3DB667B1F31FC6AC`. FAT boot script `1260649B70CF51777D579F48CD72F9097911007B5B200D9636C16B528F8F20BA`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | In the PC reader after the 0090 return. `D:` is mounted. Leave the card in the reader. |
-| Card safe to remove | No. The card stays in the reader until Abe asks to eject it. |
-| Latest completed physical test | 0090 return read, 2026-12-23 after 5:25 PM ET. Return p2 matches installed 0090. Calibration completed: `swap=0 invert_x=1 invert_y=0`, center `x=387 y=231`. CONTINUE ran. 23 later menu taps hit named buttons and were all ignored. Every 0090 test remains `NOT TESTED`. FINISH was tapped 7 times and ignored. `SAFE TO REMOVE SD CARD` did not run. A later video shows `menu.log` Input/output error at line 859. 0089 FM 17 and AUDIO 121 records remain. Cabin sound is UNKNOWN. |
-| Latest diagnostic records | Return p2 `C6EB4076C3A36E23294DA516ED77BE4D550021A4D055383D20E3DEA8D37598B4`. Return p3 `9B6D74ADC47EA247ECFF36CB1ABE46973B4ED5D6C5861D63B2B296642BF95FB6`. Extract `extract-0090-return/`. 0089 and 0086 dumps remain. |
+| Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261223-0091`. Installed p2 `4D2646B326E4EA0A65E0C28E05F9DC1A33F549C951E2497BC11BD7677C6DD368`. Initramfs `A6F0EFDC7F82F56C7AC528A487C12963C85F2B0C37351674EA1681A6A7691B0C`. FAT boot script `E41844BBAD0A540AFED2AC0BCCAFC98A0586EA1707F73B3ECC32028D8C35AA35`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
+| Card location | Ejected from the PC reader after the 0091 live verify. Ready for the car. |
+| Card safe to remove | Yes. The card was ejected after install, live dump, and `VERIFY_0091_LIVE_OK`. |
+| Latest completed physical test | 0090 return read, 2026-12-23 after 5:25 PM ET. Return p2 matches installed 0090. Calibration completed: `swap=0 invert_x=1 invert_y=0`, center `x=387 y=231`. CONTINUE ran. 23 later menu taps hit named buttons and were all ignored. Every 0090 test remains `NOT TESTED`. FINISH was tapped 7 times and ignored. `SAFE TO REMOVE SD CARD` did not run. A later video shows `menu.log` Input/output error at line 859. 0089 FM 17 and AUDIO 121 records remain. Cabin sound is UNKNOWN. 0091 has not yet booted in the radio. |
+| Latest diagnostic records | Installed 0091 p2 `4D2646B326E4EA0A65E0C28E05F9DC1A33F549C951E2497BC11BD7677C6DD368`. Live p3 `9B6D74ADC47EA247ECFF36CB1ABE46973B4ED5D6C5861D63B2B296642BF95FB6` still holds the 0089 record. Extract `extract-0090-return/`. 0089 and 0086 dumps remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0090 return dump. FAT `zImage` hash unchanged. |
-| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked during the 0090 return read. |
-| Prepared next revision | 0091 is prepared offline. Initramfs `A6F0EFDC7F82F56C7AC528A487C12963C85F2B0C37351674EA1681A6A7691B0C`. Boot script `E41844BBAD0A540AFED2AC0BCCAFC98A0586EA1707F73B3ECC32028D8C35AA35`. Host `PASS host_0091_ram`. Memory `MEMORY_0091_OK`. Predeploy `PREDEPLOY_0091_OK`. GitHub `3810af2`. 0090 remains on the card. Do not write a new image until Abe approves that write. |
+| Raw boot-magic re-read this session | `eGON.BT0` re-read during the 0091 install readback. FAT `zImage` hash unchanged. |
+| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked during the 0091 pre-install hash. |
+| Prepared next revision | 0091 is installed. Initramfs `A6F0EFDC7F82F56C7AC528A487C12963C85F2B0C37351674EA1681A6A7691B0C`. Boot script `E41844BBAD0A540AFED2AC0BCCAFC98A0586EA1707F73B3ECC32028D8C35AA35`. Host `PASS host_0091_ram`. Memory `MEMORY_0091_OK`. Predeploy `PREDEPLOY_0091_OK`. Live verify `VERIFY_0091_LIVE_OK`. GitHub prep `3810af2`. The radio has not yet booted 0091. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -82,9 +82,9 @@ A register write or a successful function return is not enough to mark a cabin o
 - Status: PARTIAL
 - Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. Kernel `sun4i-ts` sets ABS_X and ABS_Y to 0..4095. The 0090 return log shows four-corner calibration `swap=0 invert_x=1 invert_y=0` and a center tap at `x=387 y=231`. CONTINUE worked. Later taps hit named buttons and were ignored because `read_menu_choice` captured `log()` stdout together with the hit name. Offline 0091 host dispatch ran every graphical button through the production path.
 - Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`, `internal/0090-menu.jpg`, `internal/0090-cal-result.jpg`, `internal/0090-boot.mp4`, `internal/0090-boot-2.mp4`, `extract-0090-return/r90/menu-clean.log`, `docs/zcd7106-0090-graphical-menu.md`, `docs/zcd7106-0091-menu-dispatch.md`
-- Build: 0072, 0074, 0075, 0087, 0089, 0090, 0091 offline. 0090 is still on the card. 0091 is not installed.
-- Blocker: The installed 0090 menu still ignores taps. Cabin and glass results stay UNKNOWN until Abe reports them.
-- Next: Leave the card in the reader. Do not write 0091 until Abe approves that write. Do not rerun 0087 or 0088.
+- Build: 0072, 0074, 0075, 0087, 0089, 0090, 0091 installed. 0091 is on the card. The radio has not yet booted 0091.
+- Blocker: 0090 ignored menu taps. 0091 is installed and not yet physically tested. Cabin and glass results stay UNKNOWN until Abe reports them.
+- Next: Put the ejected card in the radio and boot 0091. Do not rerun 0087 or 0088. Do not rewrite the card again for this revision.
 
 ### Physical buttons
 
