@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-24 after offline 0092 preparation. 0091 booted. Calibration completed. Menu taps started named tests. FINISH saved the RAM results. Abe reported that he heard no cabin audio and saw no backup-camera picture. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. 0092 is prepared offline as a five-path AUDIO listen-confirm test at UI volume 30. The 0089 and 0090 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader and was not written.
+Current subsystem state, verified 2026-12-24 after offline 0092 validation. 0091 booted. Calibration completed. Menu taps started named tests. FINISH saved the RAM results. Abe reported that he heard no cabin audio and saw no backup-camera picture. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. 0092 is validated offline: muted start, UI volume ceiling 30, five listen paths, HEARD / NOT HEARD / REPEAT / SKIP, packaged `devmem` and I2C utilities. Reverse-camera preview is not implemented. The 0089 and 0090 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | Not re-read. PhysicalDrive1 needs elevation, and the UAC prompt was canceled. FAT boot script and p2 hashes match installed 0091. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked during the 0091 return FAT hash. |
-| Prepared next revision | 0092 is prepared offline. Initramfs `82065F03306592BA0F2B122717B4081B4B555E99B91FF2F8EA8C2883891347F7`. Boot script `93A1031B60C8DAC53359CE595D5489251EBB9D4C365BBCBA185A030BB88C0E56`. AUDIO START sends codec, AuxDevice `0x49`, FM `0x42`, Bluetooth `0x50`, and LINE IN `0x41` at UI volume 30 and asks DID YOU HEAR THAT? after each path. Abe approved that path list at 9:42 PM ET. Do not write a new image until Abe approves that write. |
+| Prepared next revision | 0092 is validated offline. Initramfs `447EF3CD4DD1CF51A5B3736FD961488FB8AFA9BEA18EA79679B67EB198F60633`. Boot script `89D035BC0CAB2F090BE8854638C087D84DBD2637F6C5216926E9319250F96D82`. AUDIO START begins muted, ramps to UI volume 30, and asks HEARD / NOT HEARD / REPEAT / SKIP after codec, AuxDevice `0x49`, FM `0x42`, Bluetooth `0x50`, and LINE IN `0x41`. Abe approved 0092 deployment at 9:56 PM ET, subject to that verification. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -107,11 +107,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Audio codec and amplifier
 
 - Status: PARTIAL
-- Latest measurement: 0091 AUDIO only listed the mixer. Abe reported that he heard no cabin audio. 0086 established FM reception, then ran both cabin listen windows at UI volume 5. 0082 and 0084 already tried UI volume 5 and factory default 20. Cabin sound FAIL stands for those boots where Abe reported silence. 0092 is prepared to send codec, AuxDevice `0x49`, FM `0x42`, Bluetooth `0x50`, and LINE IN `0x41` at UI volume 30 and record YES/NO after each path.
+- Latest measurement: 0091 AUDIO only listed the mixer. Abe reported that he heard no cabin audio. 0086 established FM reception, then ran both cabin listen windows at UI volume 5. 0082 and 0084 already tried UI volume 5 and factory default 20. Cabin sound FAIL stands for those boots where Abe reported silence. 0092 starts muted, ramps to UI volume 30, and records HEARD / NOT HEARD / REPEAT / SKIP after codec, AuxDevice `0x49`, FM `0x42`, Bluetooth `0x50`, and LINE IN `0x41`.
 - Evidence: `extract-0086-return/r86/fm-commands.log`, `extract-0086-return/r86/board-probe.log`, `extract-0084-return/r84/audio-commands.log`
 - Build: 0086
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. Linux never initializes that processor. An uninitialized PT2313/TDA7313-class processor can leave cabin speakers muted or attenuated even if the codec path is on. 0074 powered the codec and the cabin stayed silent. 0081 and 0081R1 left the headphone path off, so those runs do not retest the cabin.
-- Next: Do not rerun 0086. Do not replay 0084. MCU `0x83`/`0x84` remain unsent. Factory source bytes `0x41`, `0x42`, `0x49`, and `0x50` are recovered. AuxDevice plus codec did not produce cabin sound on 0082 or 0084. Amplifier enable remains unconfirmed. 0092 uses UI volume 30, inside the factory 0–39 table. Do not write the card until Abe approves 0092 deployment.
+- Next: Do not rerun 0086. Do not replay 0084. MCU `0x83`/`0x84` remain unsent. Factory source bytes `0x41`, `0x42`, `0x49`, and `0x50` are recovered. AuxDevice plus codec did not produce cabin sound on 0082 or 0084. Amplifier enable remains unconfirmed. 0092 uses UI volume 30, inside the factory 0–39 table. Cabin sound stays UNKNOWN until Abe reports HEARD or NOT HEARD.
 
 ### Bluetooth
 
@@ -156,7 +156,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: 0080 and 0081 car reads
 - Build: 0080, 0081
 - Blocker: hsync-lock status disagrees with the visible 0080 picture. Reverse trigger did not coincide with PE11.
-- Next: Do not repeat the camera car step unless a new decode or wiring fact changes the test. Treat 0080 as the visible-picture result.
+- Next: 0092 CAMERA lists video nodes and records that reverse preview is not implemented. Treat 0080 as the visible-picture result. Do not claim a 0092 camera picture.
 
 ### Android Auto
 

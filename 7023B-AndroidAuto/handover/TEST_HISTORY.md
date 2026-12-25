@@ -598,5 +598,12 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 
 - Purpose: rebuild 0092 offline after restoring `helper.err` and `Tap the $_corner corner` in the menu script. Keep the five-path AUDIO listen list. Do not write the card, SPI, or MCU.
 - Actual: Host `PASS audio_listen_host`. Production dispatch recorded five YES/NO answers. Host `PASS host_0092_ram`. Memory `MEMORY_0092_OK`. Predeploy `PREDEPLOY_0092_OK`. Initramfs `82065F03306592BA0F2B122717B4081B4B555E99B91FF2F8EA8C2883891347F7`. Boot script `93A1031B60C8DAC53359CE595D5489251EBB9D4C365BBCBA185A030BB88C0E56`. In-place initramfs `0x81000000-0x8148EFBF`. The card was not written.
-- Repeat: no. Do not write the card until Abe approves 0092 deployment.
+- Repeat: no. See PREP-0092D-20261224.
+- Evidence: `f1c200s-linux-zcd/docs/zcd7106-0092-audio-listen.md`, `output/0092/predeploy-0092.log`, `output/0092/memory-predeploy.txt`.
+
+### PREP-0092D-20261224
+
+- Purpose: apply Abe's 9:56 PM ET 0092 deployment conditions. Confirm packaged `devmem` and hardware-control utilities. Start muted, ramp to UI volume 30, play a longer tone, wait for Bluetooth READY, offer HEARD / NOT HEARD / REPEAT / SKIP, keep SKIP from counting as a failed path, restore mute, report camera preview status, watch live knob and keys, and keep MCU/Bluetooth listen-only. Do not write SPI or MCU. Do not send unverified commands.
+- Actual: Packaged gzip unpack found executable `devmem`, `i2cget`, `i2cset`, `i2cdump`, `i2cdetect`, `tinyplay`, `tinymix`, `zcd-aux.bin`, `zcd-fm.bin`, `zcd-reg`, and `zcd-input-watch`. AUDIO starts muted, ramps to UI volume 30, plays the 1 second tone four times, and asks HEARD / NOT HEARD / REPEAT / SKIP. Bluetooth and LINE IN wait for READY or SKIP. CAMERA records that reverse preview is not implemented. Host `PASS audio_listen_host`. Production dispatch recorded NOT HEARD, HEARD, NOT HEARD, READY then NOT HEARD, and LINE IN SKIP. Host `PASS host_0092_ram`. Memory `MEMORY_0092_OK`. Image `IMAGE_CHECK_OK`. Predeploy `PREDEPLOY_0092_OK`. Initramfs `447EF3CD4DD1CF51A5B3736FD961488FB8AFA9BEA18EA79679B67EB198F60633`. Boot script `89D035BC0CAB2F090BE8854638C087D84DBD2637F6C5216926E9319250F96D82`. In-place initramfs `0x81000000-0x813d7357`. The card was still unwritten at the end of this offline check.
+- Repeat: no. Install only the validated hashes above.
 - Evidence: `f1c200s-linux-zcd/docs/zcd7106-0092-audio-listen.md`, `output/0092/predeploy-0092.log`, `output/0092/memory-predeploy.txt`.

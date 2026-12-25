@@ -54,8 +54,10 @@ test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-actions 400 360)" = "home"
 test -z "$("$ROOT/tools/diag/zcd-fb-menu" --hit-actions 140 25)"
 test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-confirm 200 280)" = "confirm"
 test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-confirm 600 280)" = "cancel"
-test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-heard 200 280)" = "yes"
-test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-heard 600 280)" = "no"
+test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-heard 200 220)" = "heard"
+test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-heard 600 220)" = "notheard"
+test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-heard 200 380)" = "repeat"
+test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-heard 600 380)" = "skip"
 test -z "$("$ROOT/tools/diag/zcd-fb-menu" --hit-heard 400 40)"
 test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-continue 400 410)" = "continue"
 test -z "$("$ROOT/tools/diag/zcd-fb-menu" --hit-continue 400 200)"
@@ -149,9 +151,21 @@ grep -q 'AUDIO STEP line-listen done' "$LISTEN/audio-commands.log"
 grep -q 'plan-vol --vol 30' "$LISTEN/audio-commands.log"
 grep -q 'plan-bt --vol 30' "$LISTEN/audio-commands.log"
 grep -q 'plan-aux --vol 30' "$LISTEN/audio-commands.log"
-grep -q 'repeats=2' "$LISTEN/audio-commands.log"
+grep -q 'repeats=4' "$LISTEN/audio-commands.log"
+grep -q 'VOLUME start muted then ramp to 30' "$LISTEN/audio-commands.log"
+grep -q 'REGISTER before-codec' "$LISTEN/audio-commands.log"
+grep -q 'AUDIO STEP codec-tone source DAC' "$LISTEN/audio-commands.log"
+grep -q 'AUDIO STEP bt-listen CAR-KIT source 0x50' "$LISTEN/audio-commands.log"
+grep -q 'AUDIO STEP line-listen source 0x41' "$LISTEN/audio-commands.log"
 grep -q 'helper.err' "$ROOT/tools/diag/zcd-menu.sh"
 grep -q 'Tap the $_corner corner' "$ROOT/tools/diag/zcd-menu.sh"
+"$ROOT/tools/diag/zcd-fb-menu" --hit-heard 200 220 | grep -q heard
+"$ROOT/tools/diag/zcd-fb-menu" --hit-heard 600 220 | grep -q notheard
+"$ROOT/tools/diag/zcd-fb-menu" --hit-heard 200 380 | grep -q repeat
+"$ROOT/tools/diag/zcd-fb-menu" --hit-heard 600 380 | grep -q skip
+"$ROOT/tools/diag/zcd-fb-menu" --hit-ready 200 280 | grep -q ready
+"$ROOT/tools/diag/zcd-fb-menu" --hit-ready 600 280 | grep -q skip
+"$ROOT/tools/diag/zcd-input-watch" --host-test | grep -q 'input-watch host-test'
 echo "PASS audio_listen_host"
 
 WORK=${TMPDIR:-/tmp}/zcd-menu-host-0092-ram
@@ -189,11 +203,12 @@ cat > "$DISP/taps.txt" << 'EOF'
 136 360
 300 120
 136 155
-600 280
+600 220
+200 220
+600 220
 200 280
+600 220
 600 280
-600 280
-200 280
 600 410
 136 360
 497 120
@@ -280,15 +295,16 @@ grep -q 'tap confirm x=200 y=280 hit=confirm' "$DISP/log/menu.log"
 grep -q 'tap confirm x=600 y=280 hit=cancel' "$DISP/log/menu.log"
 grep -q 'STEP OK fm' "$DISP/log/menu.log"
 grep -q 'STEP OK audio' "$DISP/log/menu.log"
-grep -q 'tap heard x=600 y=280 hit=no step=CODEC TONE' "$DISP/log/menu.log"
-grep -q 'tap heard x=200 y=280 hit=yes step=AUXDEVICE TONE' "$DISP/log/menu.log"
-grep -q 'tap heard x=600 y=280 hit=no step=FM 106.7' "$DISP/log/menu.log"
-grep -q 'tap heard x=600 y=280 hit=no step=PLAY CAR-KIT AUDIO' "$DISP/log/menu.log"
-grep -q 'tap heard x=200 y=280 hit=yes step=LINE IN CABLE' "$DISP/log/menu.log"
+grep -q 'tap heard x=600 y=220 hit=notheard step=CODEC TONE' "$DISP/log/menu.log"
+grep -q 'tap heard x=200 y=220 hit=heard step=AUXDEVICE TONE' "$DISP/log/menu.log"
+grep -q 'tap heard x=600 y=220 hit=notheard step=FM 106.7' "$DISP/log/menu.log"
+grep -q 'tap ready x=200 y=280 hit=ready step=PLAY CAR-KIT AUDIO' "$DISP/log/menu.log"
+grep -q 'tap heard x=600 y=220 hit=notheard step=PLAY CAR-KIT AUDIO' "$DISP/log/menu.log"
+grep -q 'tap ready x=600 y=280 hit=skip step=LINE IN CABLE' "$DISP/log/menu.log"
 grep -q 'AUDIO HEARD aux-tone' "$DISP/log/menu.log"
-grep -q 'AUDIO HEARD line-listen' "$DISP/log/menu.log"
-grep -q 'AUDIO SILENT codec-tone' "$DISP/log/menu.log"
-grep -q 'AUDIO SILENT bt-listen' "$DISP/log/menu.log"
+grep -q 'AUDIO SKIP line-listen' "$DISP/log/menu.log"
+grep -q 'AUDIO NOT HEARD codec-tone' "$DISP/log/menu.log"
+grep -q 'AUDIO NOT HEARD bt-listen' "$DISP/log/menu.log"
 grep -q 'AUDIO listen skipped' "$DISP/log/menu.log"
 grep -q 'STEP OK bt' "$DISP/log/menu.log"
 grep -q 'STEP OK mcu' "$DISP/log/menu.log"
@@ -442,6 +458,10 @@ grep -qx 'usr/bin/tinyplay' "$OUT/initramfs.list"
 grep -qx 'usr/bin/tinymix' "$OUT/initramfs.list"
 grep -qx 'usr/share/sounds/zcd-tone-low.wav' "$OUT/initramfs.list"
 grep -qx 'bin/devmem' "$OUT/initramfs.list"
+grep -qx 'usr/bin/i2cdetect' "$OUT/initramfs.list"
+grep -qx 'usr/bin/i2cset' "$OUT/initramfs.list"
+grep -qx 'usr/bin/i2cdump' "$OUT/initramfs.list"
+grep -qx 'usr/diag/zcd-input-watch' "$OUT/initramfs.list"
 grep -qx 'usr/diag/zcd-aux.bin' "$OUT/initramfs.list"
 grep -qx 'usr/diag/zcd-fm.bin' "$OUT/initramfs.list"
 grep -qx 'usr/diag/zcd-uart-listen' "$OUT/initramfs.list"
@@ -450,9 +470,18 @@ file "$OUT/initramfs/init" | grep -q 'statically linked'
 file "$OUT/initramfs/init" | grep -q 'ARM'
 file "$OUT/initramfs/usr/diag/zcd-fb-menu" | grep -q 'ARM'
 test -x "$OUT/initramfs/init"
+test -e "$OUT/initramfs/bin/devmem"
+test -x "$OUT/initramfs/bin/devmem"
+test -e "$OUT/initramfs/usr/bin/i2cdetect"
+test -x "$OUT/initramfs/usr/bin/i2cdetect"
+test -e "$OUT/initramfs/usr/bin/i2cset"
+test -x "$OUT/initramfs/usr/bin/i2cdump"
+test -x "$OUT/initramfs/usr/diag/zcd-input-watch"
 gzip -t "$OUT/zcd-0092.cpio.gz"
 grep -q 'ZCD7106-20261224-0092' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'UI volume 30' "$OUT/initramfs/usr/bin/zcd-menu.sh"
+grep -q 'NOT HEARD' "$OUT/initramfs/usr/bin/zcd-menu.sh"
+grep -q 'preview not implemented' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'DID YOU HEAR THAT?' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q '/ram/$REV' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 

@@ -473,11 +473,39 @@ static void draw_running(struct canvas *cv, const char *title, const char *line1
 
 static void heard_buttons(struct rect *out)
 {
+	static const char *ids[] = { "heard", "notheard", "repeat", "skip" };
+	static const char *labels[] = { "HEARD", "NOT HEARD", "REPEAT", "SKIP" };
+	int i;
+
+	for (i = 0; i < 4; i++) {
+		int col = i % 2;
+		int row = i / 2;
+
+		out[i].x0 = GAP + col * ((PANEL_W / 2));
+		out[i].y0 = 150 + row * 155;
+		out[i].x1 = out[i].x0 + (PANEL_W / 2) - GAP - GAP / 2;
+		out[i].y1 = out[i].y0 + 140;
+		out[i].id = ids[i];
+		out[i].label = labels[i];
+	}
+}
+
+static void ready_buttons(struct rect *out)
+{
 	confirm_buttons(out);
-	out[0].id = "yes";
-	out[0].label = "YES";
-	out[1].id = "no";
-	out[1].label = "NO";
+	out[0].id = "ready";
+	out[0].label = "READY";
+	out[1].id = "skip";
+	out[1].label = "SKIP";
+}
+
+static void volume_buttons(struct rect *out)
+{
+	confirm_buttons(out);
+	out[0].id = "voldown";
+	out[0].label = "VOL DOWN";
+	out[1].id = "volup";
+	out[1].label = "VOL UP";
 }
 
 static void draw_confirm(struct canvas *cv)
@@ -495,7 +523,7 @@ static void draw_confirm(struct canvas *cv)
 
 static void draw_heard(struct canvas *cv, const char *step)
 {
-	struct rect buttons[2];
+	struct rect buttons[4];
 	unsigned fill = rgb(28, 92, 156, cv->bpp);
 	unsigned text = rgb(255, 255, 255, cv->bpp);
 
@@ -503,8 +531,39 @@ static void draw_heard(struct canvas *cv, const char *step)
 	paint_title(cv, "DID YOU HEAR THAT?");
 	draw_text(cv, 40, 70, step && step[0] ? step : "AUDIO STEP", 3,
 		  rgb(255, 220, 80, cv->bpp));
-	draw_text(cv, 40, 110, "YES RECORDS THIS SOUND PATH", 2,
+	draw_text(cv, 40, 110, "SKIP IS NOT A FAILED PATH", 2,
 		  rgb(240, 240, 240, cv->bpp));
+	paint_buttons(cv, buttons, 4, fill, text);
+}
+
+static void draw_ready(struct canvas *cv, const char *step)
+{
+	struct rect buttons[2];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	ready_buttons(buttons);
+	paint_title(cv, "WAIT FOR AUDIO SOURCE");
+	draw_text(cv, 40, 70, step && step[0] ? step : "AUDIO SOURCE", 3,
+		  rgb(255, 220, 80, cv->bpp));
+	draw_text(cv, 40, 110, "READY STARTS THE LISTEN WINDOW", 2,
+		  rgb(240, 240, 240, cv->bpp));
+	paint_buttons(cv, buttons, 2, fill, text);
+}
+
+static void draw_volume(struct canvas *cv, const char *step, const char *vol)
+{
+	struct rect buttons[2];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+	char line[64];
+
+	volume_buttons(buttons);
+	paint_title(cv, "AUDIO VOLUME");
+	draw_text(cv, 40, 70, step && step[0] ? step : "AUDIO STEP", 3,
+		  rgb(255, 220, 80, cv->bpp));
+	snprintf(line, sizeof(line), "UI VOLUME %s  CEILING 30", vol && vol[0] ? vol : "0");
+	draw_text(cv, 40, 110, line, 2, rgb(240, 240, 240, cv->bpp));
 	paint_buttons(cv, buttons, 2, fill, text);
 }
 
@@ -663,6 +722,16 @@ int main(int argc, char **argv)
 			mode = "heard";
 			if (i + 1 < argc)
 				arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--ready") == 0) {
+			mode = "ready";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--volume") == 0) {
+			mode = "volume";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+			if (i + 1 < argc)
+				arg2 = argv[++i];
 		}
 		else if (strcmp(argv[i], "--cal-corner") == 0) {
 			mode = "corner";
@@ -721,6 +790,14 @@ int main(int argc, char **argv)
 			mode = "hit-heard";
 			x = atoi(argv[++i]);
 			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-ready") == 0 && i + 2 < argc) {
+			mode = "hit-ready";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-volume") == 0 && i + 2 < argc) {
+			mode = "hit-volume";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
 		} else if (strcmp(argv[i], "--hit-continue") == 0 && i + 2 < argc) {
 			mode = "hit-continue";
 			x = atoi(argv[++i]);
@@ -753,6 +830,12 @@ int main(int argc, char **argv)
 			printf("%s\n", hit_rects(buttons, 2, x, y));
 		} else if (strcmp(mode, "hit-heard") == 0) {
 			heard_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 4, x, y));
+		} else if (strcmp(mode, "hit-ready") == 0) {
+			ready_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 2, x, y));
+		} else if (strcmp(mode, "hit-volume") == 0) {
+			volume_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 2, x, y));
 		} else if (strcmp(mode, "hit-result") == 0) {
 			result_buttons(buttons);
@@ -784,6 +867,10 @@ int main(int argc, char **argv)
 		draw_confirm(&cv);
 	else if (strcmp(mode, "heard") == 0)
 		draw_heard(&cv, arg1);
+	else if (strcmp(mode, "ready") == 0)
+		draw_ready(&cv, arg1);
+	else if (strcmp(mode, "volume") == 0)
+		draw_volume(&cv, arg1, arg2);
 	else if (strcmp(mode, "corner") == 0)
 		draw_corner(&cv, arg1);
 	else if (strcmp(mode, "center") == 0)

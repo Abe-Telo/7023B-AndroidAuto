@@ -51,7 +51,10 @@ sys
 tmp
 usr
 usr/bin
+usr/bin/i2cdetect
+usr/bin/i2cdump
 usr/bin/i2cget
+usr/bin/i2cset
 usr/bin/tinymix
 usr/bin/tinyplay
 usr/bin/zcd-audio-listen.sh
@@ -66,6 +69,7 @@ usr/diag/zcd-fm-identify.sh
 usr/diag/zcd-fm-test.sh
 usr/diag/zcd-fm.bin
 usr/diag/zcd-hw-observe
+usr/diag/zcd-input-watch
 usr/diag/zcd-mcu-parse
 usr/diag/zcd-menu.sh
 usr/diag/zcd-reg
@@ -73,7 +77,10 @@ usr/diag/zcd-touch-choice
 usr/diag/zcd-uart-listen
 usr/diag/zcd-uart-map
 usr/sbin
+usr/sbin/i2cdetect
+usr/sbin/i2cdump
 usr/sbin/i2cget
+usr/sbin/i2cset
 usr/share
 usr/share/sounds
 usr/share/sounds/zcd-tone-low.wav

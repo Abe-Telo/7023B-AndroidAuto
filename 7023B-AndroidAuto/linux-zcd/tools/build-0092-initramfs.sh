@@ -30,6 +30,10 @@ for app in mount umount sync mkdir cat ls grep dd od sleep echo cp date cut \
 	head awk cksum dmesg tee chmod rm mv wc tr sed uname devmem printf kill; do
 	ln -sf busybox "$STAGE/bin/$app"
 done
+for app in i2cget i2cset i2cdump i2cdetect; do
+	ln -sf ../../bin/busybox "$STAGE/usr/sbin/$app"
+	ln -sf ../../bin/busybox "$STAGE/usr/bin/$app"
+done
 
 cp "$ROOT/output/target/lib/ld-linux.so.3" "$STAGE/lib/"
 cp "$ROOT/output/target/lib/libc.so.6" "$STAGE/lib/"
@@ -44,6 +48,7 @@ fi
 cp "$ROOT/tools/diag/zcd-touch-choice.arm" "$STAGE/usr/diag/zcd-touch-choice"
 cp "$ROOT/tools/diag/zcd-fb-menu.arm" "$STAGE/usr/diag/zcd-fb-menu"
 cp "$ROOT/tools/diag/zcd-reg.arm" "$STAGE/usr/diag/zcd-reg"
+cp "$ROOT/tools/diag/zcd-input-watch.arm" "$STAGE/usr/diag/zcd-input-watch"
 cp "$ROOT/tools/diag/zcd-uart-map.arm" "$STAGE/usr/diag/zcd-uart-map"
 cp "$ROOT/tools/mcu/zcd-uart-listen.arm" "$STAGE/usr/diag/zcd-uart-listen"
 cp "$ROOT/tools/mcu/zcd-mcu-parse.arm" "$STAGE/usr/diag/zcd-mcu-parse"
@@ -78,10 +83,6 @@ if [ -x "$ROOT/output/target/usr/bin/tinyplay" ]; then
 fi
 if [ -f "$ROOT/rootfs-overlay/usr/share/sounds/zcd-tone-low.wav" ]; then
 	cp "$ROOT/rootfs-overlay/usr/share/sounds/zcd-tone-low.wav" "$STAGE/usr/share/sounds/zcd-tone-low.wav"
-fi
-if [ -x "$ROOT/output/target/usr/sbin/i2cget" ]; then
-	cp "$ROOT/output/target/usr/sbin/i2cget" "$STAGE/usr/sbin/i2cget"
-	cp "$ROOT/output/target/usr/sbin/i2cget" "$STAGE/usr/bin/i2cget"
 fi
 chmod -R a+rX "$STAGE"
 

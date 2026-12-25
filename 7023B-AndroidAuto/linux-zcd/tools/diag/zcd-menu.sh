@@ -3,8 +3,9 @@
 # Multiple tests can start, stop, and repeat in one boot.
 # UART, MCU, and Bluetooth stay listen-only.
 # Does not transmit unidentified commands. Does not write SPI or MCU.
-# AUDIO sends verified codec, AuxDevice, FM, Bluetooth, and LINE IN paths at UI volume 30.
-# After each path the menu asks DID YOU HEAR THAT?
+# AUDIO sends verified codec, AuxDevice, FM, Bluetooth, and LINE IN paths.
+# Volume starts muted, ramps to UI ceiling 30, and can be changed on screen.
+# After each path the menu offers HEARD, NOT HEARD, REPEAT, and SKIP.
 # MCU 0x83/0x84 stay unsent.
 # FM execute stays on the approved 106.7 path.
 # 0092 keeps diagnostic logs off the button-selection stdout.
@@ -36,12 +37,12 @@ fi
 {
 	echo "revision $REV"
 	echo "FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED"
-	echo "AUDIO LISTEN verified sound paths at UI volume 30; cabin from YES/NO"
+	echo "AUDIO LISTEN verified sound paths; muted start; UI volume 30 ceiling; HEARD NOT HEARD REPEAT SKIP"
 	echo "BLUETOOTH LISTEN guided CAR-KIT session; discovery transmit UNSUPPORTED"
 	echo "MCU LISTEN UART map and listen-only; transmit UNSUPPORTED"
-	echo "CONTROLS OBSERVE GPIO and input"
+	echo "CONTROLS OBSERVE live knob and keys where Linux reports them"
 	echo "TOUCH OBSERVE event1; menu navigation FUNCTIONAL"
-	echo "CAMERA OBSERVE video4linux; capture UNSUPPORTED"
+	echo "CAMERA OBSERVE video4linux; reverse preview not implemented"
 	echo "USB OBSERVE devices; AOAP UNSUPPORTED"
 	echo "SD OBSERVE 12 MHz configured limit and integrity"
 	echo "FINISH RAM detach; lazy unmount unused"
@@ -229,7 +230,7 @@ measure_lines() {
 		;;
 	audio)
 		_l1=$(last_line "$LOG" "AUDIO HEARD")
-		_l2=$(last_line "$LOG" "AUDIO SILENT")
+		_l2=$(last_line "$LOG" "AUDIO NOT HEARD")
 		[ -z "$_l1" ] && _l1=$(last_line "$LOG" "AUDIO STEP")
 		;;
 	sd)
@@ -237,6 +238,14 @@ measure_lines() {
 		;;
 	touch)
 		_l1=$(last_line "$LOG" "touch sample")
+		;;
+	controls)
+		_l1=$(last_line "$LOGROOT/controls-watch.log" "KNOB ")
+		_l2=$(last_line "$LOGROOT/controls-watch.log" "KEY ")
+		[ -z "$_l1" ] && _l1=$(last_line "$LOG" "KNOB ")
+		[ -z "$_l2" ] && _l2=$(last_line "$LOG" "KEY ")
+		[ -z "$_l1" ] && _l1="TURN THE VOLUME KNOB"
+		[ -z "$_l2" ] && _l2="PRESS PANEL KEYS"
 		;;
 	esac
 	[ -z "$_l1" ] && _l1="DIAGNOSTIC RUNNING"
@@ -400,8 +409,8 @@ ask_heard() {
 	_heard_step=$1
 	_fb=$(fb_helper)
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
-		log "AUDIO SILENT $_heard_step host-test"
-		echo no
+		log "AUDIO NOT HEARD $_heard_step host-test"
+		echo notheard
 		return 0
 	fi
 	if fb_ready; then
@@ -409,15 +418,17 @@ ask_heard() {
 	else
 		screen "DID YOU HEAR THAT?
 $_heard_step
-1 YES
-2 NO"
+1 HEARD
+2 NOT HEARD
+3 REPEAT
+4 SKIP"
 	fi
 	while true; do
 		_xy=$(read_touch_xy)
 		if [ -z "$_xy" ]; then
 			if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 				log "DISPATCH SCRIPT EMPTY during heard"
-				echo no
+				echo notheard
 				return 0
 			fi
 			continue
@@ -428,7 +439,7 @@ $_heard_step
 		else
 			_hit=
 		fi
-		if [ "$_hit" = yes ] || [ "$_hit" = no ]; then
+		if [ "$_hit" = heard ] || [ "$_hit" = notheard ] || [ "$_hit" = repeat ] || [ "$_hit" = skip ]; then
 			log "tap heard x=$1 y=$2 hit=$_hit step=$_heard_step"
 			echo "$_hit"
 			return 0
@@ -437,48 +448,173 @@ $_heard_step
 	done
 }
 
+ask_ready() {
+	_ready_step=$1
+	_fb=$(fb_helper)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		echo ready
+		return 0
+	fi
+	if fb_ready; then
+		fb_draw --ready "$_ready_step" || true
+	else
+		screen "WAIT FOR AUDIO SOURCE
+$_ready_step
+1 READY
+2 SKIP"
+	fi
+	while true; do
+		_xy=$(read_touch_xy)
+		if [ -z "$_xy" ]; then
+			if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+				log "DISPATCH SCRIPT EMPTY during ready"
+				echo skip
+				return 0
+			fi
+			continue
+		fi
+		set -- $_xy
+		if [ -n "$_fb" ]; then
+			_hit=$("$_fb" --hit-ready "$1" "$2" 2>>"$ERRDST" || true)
+		else
+			_hit=
+		fi
+		if [ "$_hit" = ready ] || [ "$_hit" = skip ]; then
+			log "tap ready x=$1 y=$2 hit=$_hit step=$_ready_step"
+			echo "$_hit"
+			return 0
+		fi
+		log "tap ready x=$1 y=$2 missed button"
+	done
+}
+
+write_audio_vol() {
+	_wv=$1
+	if [ "$_wv" -lt 0 ]; then
+		_wv=0
+	fi
+	if [ "$_wv" -gt 30 ]; then
+		_wv=30
+	fi
+	echo "$_wv" > "$LOGROOT/audio.vol" 2>/dev/null || true
+	echo "$_wv"
+}
+
+run_audio_listen_live() {
+	_listen=$1
+	_step_id=$2
+	_step_label=$3
+	_vol=0
+	write_audio_vol 0 >/dev/null
+	rm -f "$LOGROOT/audio.manual"
+	ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" ZCD_AUDIO_VOL=30 ZCD_AUDIO_VOLFILE="$LOGROOT/audio.vol" \
+		/bin/sh "$_listen" "$_step_id" >> "$LOG" 2>&1 &
+	_apid=$!
+	_fb=$(fb_helper)
+	while kill -0 "$_apid" 2>/dev/null; do
+		_vol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 0)
+		if fb_ready; then
+			fb_draw --volume "$_step_label" "$_vol" || true
+		else
+			screen "AUDIO VOLUME
+$_step_label
+UI VOLUME $_vol
+CEILING 30"
+		fi
+		_touch=$(helper_path zcd-touch-choice)
+		if [ -n "$_touch" ] && [ -n "$_fb" ]; then
+			_xy=$("$_touch" --xy --wait-ms 400 2>>"$ERRDST" || true)
+			if [ -n "$_xy" ]; then
+				set -- $_xy
+				_hit=$("$_fb" --hit-volume "$1" "$2" 2>>"$ERRDST" || true)
+				if [ "$_hit" = volup ]; then
+					_vol=$((_vol + 1))
+					write_audio_vol "$_vol" >/dev/null
+					echo manual > "$LOGROOT/audio.manual"
+					log "VOLUME manual up UI $_vol step=$_step_id"
+				elif [ "$_hit" = voldown ]; then
+					_vol=$((_vol - 1))
+					write_audio_vol "$_vol" >/dev/null
+					echo manual > "$LOGROOT/audio.manual"
+					log "VOLUME manual down UI $_vol step=$_step_id"
+				fi
+			fi
+		else
+			sleep 1
+		fi
+	done
+	wait "$_apid" 2>/dev/null || true
+	rm -f "$LOGROOT/audio.manual"
+}
+
 run_audio_step() {
 	_step_id=$1
 	_step_label=$2
+	_need_ready=$3
 	_listen=$(helper_path zcd-audio-listen.sh)
-	log "AUDIO STEP $_step_id UI volume 30"
-	screen "AUDIO AND VOLUME
+	while true; do
+		log "AUDIO STEP $_step_id UI ceiling 30"
+		screen "AUDIO AND VOLUME
 $_step_label
-UI VOLUME 30
-LISTEN"
-	if [ -z "$_listen" ]; then
-		log "zcd-audio-listen missing"
-		_audio_diag=FAIL
-		log "AUDIO SILENT $_step_id send-missing"
-		return 1
-	fi
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-		ZCD_HOST_TEST=1 ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" ZCD_AUDIO_VOL=30 \
-			/bin/sh "$_listen" "$_step_id" >> "$LOG" 2>&1 || log "audio step $_step_id host failed"
-	else
-		ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" ZCD_AUDIO_VOL=30 \
-			/bin/sh "$_listen" "$_step_id" >> "$LOG" 2>&1 || log "audio step $_step_id send failed"
-	fi
-	_ans=$(ask_heard "$_step_label")
-	if [ "$_ans" = yes ]; then
-		log "AUDIO HEARD $_step_id"
-		_audio_heard=1
-		echo "HEARD" > "$LOGROOT/audio-${_step_id}.heard" 2>/dev/null || note_log_fail
-	else
-		log "AUDIO SILENT $_step_id"
-		echo "SILENT" > "$LOGROOT/audio-${_step_id}.heard" 2>/dev/null || note_log_fail
-	fi
+START MUTED
+RAMP TO 30"
+		if [ "$_need_ready" = ready ]; then
+			_ready=$(ask_ready "$_step_label")
+			if [ "$_ready" = skip ]; then
+				log "AUDIO SKIP $_step_id source-unavailable"
+				log "PHYSICAL $_step_id UNKNOWN skip"
+				echo "SKIP" > "$LOGROOT/audio-${_step_id}.heard" 2>/dev/null || note_log_fail
+				return 0
+			fi
+			log "AUDIO READY $_step_id"
+		fi
+		if [ -z "$_listen" ]; then
+			log "zcd-audio-listen missing"
+			_audio_diag=FAIL
+			log "COMMAND $_step_id missing"
+			log "PHYSICAL $_step_id UNKNOWN"
+			return 1
+		fi
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			ZCD_HOST_TEST=1 ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" ZCD_AUDIO_VOL=30 \
+				/bin/sh "$_listen" "$_step_id" >> "$LOG" 2>&1 || log "audio step $_step_id host failed"
+		else
+			run_audio_listen_live "$_listen" "$_step_id" "$_step_label" || log "audio step $_step_id send failed"
+		fi
+		_ans=$(ask_heard "$_step_label")
+		if [ "$_ans" = repeat ]; then
+			log "AUDIO REPEAT $_step_id"
+			continue
+		fi
+		if [ "$_ans" = heard ]; then
+			log "AUDIO HEARD $_step_id"
+			log "PHYSICAL $_step_id PASS heard"
+			_audio_heard=1
+			echo "HEARD" > "$LOGROOT/audio-${_step_id}.heard" 2>/dev/null || note_log_fail
+		elif [ "$_ans" = skip ]; then
+			log "AUDIO SKIP $_step_id"
+			log "PHYSICAL $_step_id UNKNOWN skip"
+			echo "SKIP" > "$LOGROOT/audio-${_step_id}.heard" 2>/dev/null || note_log_fail
+		else
+			log "AUDIO NOT HEARD $_step_id"
+			log "PHYSICAL $_step_id FAIL not-heard"
+			_audio_notheard=1
+			echo "NOT HEARD" > "$LOGROOT/audio-${_step_id}.heard" 2>/dev/null || note_log_fail
+		fi
+		return 0
+	done
 }
 
 run_audio() {
 	log "MENU AUDIO START"
 	screen "AUDIO AND VOLUME
 Verified sound paths
-UI volume 30
-Ask after each sound
+Start muted ramp to UI volume 30
+HEARD NOT HEARD REPEAT SKIP
 No MCU 0x83/0x84"
 	_audio_diag=PASS
 	_audio_heard=0
+	_audio_notheard=0
 	if [ "${ZCD_AUDIO_SKIP_LISTEN:-0}" = 1 ]; then
 		log "AUDIO listen skipped"
 		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
@@ -501,14 +637,17 @@ No MCU 0x83/0x84"
 	run_audio_step codec-tone "CODEC TONE"
 	run_audio_step aux-tone "AUXDEVICE TONE"
 	run_audio_step fm-listen "FM 106.7"
-	run_audio_step bt-listen "PLAY CAR-KIT AUDIO"
-	run_audio_step line-listen "LINE IN CABLE"
-	_audio_hw=FAIL
+	run_audio_step bt-listen "PLAY CAR-KIT AUDIO" ready
+	run_audio_step line-listen "LINE IN CABLE" ready
+	_audio_hw=UNKNOWN
 	if [ "$_audio_heard" = 1 ]; then
 		_audio_hw=PASS
+	elif [ "$_audio_notheard" = 1 ]; then
+		_audio_hw=FAIL
 	fi
-	log "cabin sound recorded from YES/NO answers"
-	record_pair audio "$_audio_diag" "$_audio_hw" LISTEN "UI volume 30; YES/NO after each verified path"
+	log "cabin sound recorded from HEARD NOT HEARD REPEAT SKIP"
+	log "COMMAND REGISTER PHYSICAL are recorded separately"
+	record_pair audio "$_audio_diag" "$_audio_hw" LISTEN "muted start; UI ceiling 30; SKIP is not a failed path"
 	log "STEP OK audio"
 }
 
@@ -642,18 +781,41 @@ No transmit"
 run_controls() {
 	log "MENU CONTROLS START"
 	screen "PHYSICAL BUTTONS AND KNOBS
-Watch GPIO and input
+Turn the volume knob
 Press panel keys
 STOP ends watch"
+	: > "$LOGROOT/controls-watch.log" 2>/dev/null || true
+	_controls_hw=UNKNOWN
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "gpio host-test"
+		log "input-watch host-test REL_WHEEL=0 keys=0"
+		echo "input-watch host-test REL_WHEEL=0 keys=0" >> "$LOGROOT/controls-watch.log"
 	else
-		echo "PA_DAT=$(devmem 0x01C20810 32)" >> "$LOG"
-		echo "PE_DAT=$(devmem 0x01C208A0 32)" >> "$LOG"
-		echo "PF_DAT=$(devmem 0x01C208C4 32)" >> "$LOG"
+		log "COMMAND controls devmem PA PE PF"
+		echo "REGISTER PA_DAT=$(devmem 0x01C20810 32)" >> "$LOG"
+		echo "REGISTER PE_DAT=$(devmem 0x01C208A0 32)" >> "$LOG"
+		echo "REGISTER PF_DAT=$(devmem 0x01C208C4 32)" >> "$LOG"
 		ls /dev/input >> "$LOG" 2>/dev/null || true
+		_watch=$(helper_path zcd-input-watch)
+		_i=0
+		while [ "$_i" -lt 16 ]; do
+			if [ -n "$_watch" ]; then
+				"$_watch" --seconds 2 >> "$LOGROOT/controls-watch.log" 2>&1 || log "input-watch failed"
+			else
+				log "zcd-input-watch missing"
+				break
+			fi
+			_i=$((_i + 1))
+		done
+		cat "$LOGROOT/controls-watch.log" >> "$LOG" 2>/dev/null || true
+		if grep -q '^KNOB ' "$LOGROOT/controls-watch.log" 2>/dev/null || grep -q '^KEY ' "$LOGROOT/controls-watch.log" 2>/dev/null; then
+			_controls_hw=PASS
+			log "PHYSICAL controls PASS knob or key event seen"
+		else
+			log "PHYSICAL controls UNKNOWN no knob or key event"
+		fi
 	fi
-	record_pair controls PASS UNKNOWN OBSERVE "GPIO and input observe"
+	record_pair controls PASS "$_controls_hw" OBSERVE "live GPIO and input watch; physical keys stay UNKNOWN until seen"
 	log "STEP OK controls"
 }
 
@@ -695,11 +857,15 @@ Touch recorded"
 run_camera() {
 	log "MENU CAMERA START"
 	screen "REVERSE CAMERA
-Observe only
-Capture path UNVERIFIED"
+Preview is not implemented
+Observe video nodes only"
 	ls /sys/class/video4linux >> "$LOG" 2>/dev/null || log "no video4linux class"
+	ls /dev/video* >> "$LOG" 2>/dev/null || log "no /dev/video nodes"
+	log "COMMAND camera observe rc=$?"
+	log "REGISTER camera none"
+	log "PHYSICAL camera preview not implemented"
 	log "reverse camera capture is UNVERIFIED"
-	record_pair camera PASS UNKNOWN OBSERVE "video4linux observe; capture UNVERIFIED"
+	record_pair camera PASS UNKNOWN OBSERVE "preview not implemented; video nodes listed"
 	log "STEP OK camera"
 }
 
