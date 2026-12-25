@@ -640,5 +640,12 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 
 - Purpose: record Abe's harness-label photo. Name A3 KEY as the ignition wire and A5 as the labeled amplifier/antenna turn-on. Check whether factory firmware or Linux is known to drive A5. Do not write the card, SPI, or MCU. Do not drive any pin from this label alone.
 - Actual: Photo `harness-label.jpg` shows A1 Parking Sensor Control Wires +12V, A2 Parking single check, A3 KEY, A4 B+, A5 Power Antenna/amplifier Turn On, A6 Head Lamp, A7 ACC, A8 GND, B1–B8 speaker pairs, 10A FUSE, and RCA A-OUT-R, A-OUT-L, V-OUT1, V-OUT2, V-IN, CAM-IN, ANT. SPI backup hash stayed `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. `mute_para` count is 0. SPI has no `antenna`, `pa_ctrl`, or `pa_gpio` string. Factory firmware and Linux 0092/0093 are not known to drive A5. MCU drive of A5 stays UNKNOWN. The card was not written.
-- Repeat: no. Leave the card in the PC reader. Do not deploy 0093 until Abe approves that write.
+- Repeat: no. A3 KEY function was later recorded as unverified until wiring is confirmed.
 - Evidence: `harness-label.jpg`, `HARDWARE_MAP.md`, `f1c200s-linux-zcd/output/check-harness-a5.txt`, `check-harness-sysconfig.txt`, `check-harness-mutepara.txt`.
+
+### INSTALL-0093-20261225
+
+- Purpose: after Abe approved 0093, verify the image, keep A5 amplifier activation open, record A3 KEY as unverified until wiring is confirmed, install 0093, verify, and eject. No SPI or MCU firmware writes. No guessed hardware commands. MCU `0x83`/`0x84` stay unsent.
+- Actual: Pre-install review found that live 0092 `/dev/video0` is `sun4i-frontend-m2m`. 0093 camera preview was corrected to open only a TVD-named node. CONTROLS now shows live UI volume. Rebuilt initramfs `B0C66571B80ED41F58266954F3097288A19CB60E5B4C1A5126DDAB28D9A4E14B`. Boot script `85ED527370D4BA1B6E785DC769C9B16BF9681A4DACD4AB7C60B4A788C82D9E15`. Pre-install p2 `84E8F2118BBFE5297E5D09DF20AFCC6D19E20E46EF618D6642A1F63694564086`. Pre-install p3 `733C99047E95EEF27354F654010DF029D7881B682670E0A6E1687A9FB946728A`. Installed p2 `5841C1380C4E6325AC42BD7C2FAFCCA2B269265F96A9A0C6F28DB79350265F60`. p3 unchanged. Kernel, 12 MHz DTB, and recovery DTBs unchanged. SPI backup hash unchanged. `VERIFY_0093_LIVE_OK`. Card ejected at 2:45 PM ET. 0093 has not been booted on the radio.
+- Repeat: no. Next is the 0093 car test. Prioritize reverse-camera preview, volume knob, front-panel buttons, factory audio startup, and Bluetooth/MCU listen.
+- Evidence: `f1c200s-linux-zcd/output/dump-0093-pre.log`, `install-0093.log`, `dump-0093-live.log`, `eject-0093.log`, `output/0093/predeploy-0093.log`, `output/0093/mcu-amp-offline.txt`.

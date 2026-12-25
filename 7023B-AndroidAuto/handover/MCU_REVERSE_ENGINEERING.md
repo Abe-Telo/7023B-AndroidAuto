@@ -111,7 +111,7 @@ Userspace:
 
 These names come from extracted firmware. None of these host bytes were sent.
 
-**Keys.** Receive `0x13` is the MCU key report. Harness A3 KEY is the ignition wire. It is a separate name from that MCU key report. `key_ic` stores event type `0x1A` as the current MCU key. `key_ic` ioctl 20 matches nine GUI ids `0x215`, `0x224`, `0x216`, `0x20D`, `0x26D`, `0x20C`, `0x218`, `0x217`, `0x223` and sends host `0x9D` with payload high byte, low byte, and table index 0–8. `key_ic` also reads `key_ic_para` knob pins and prints `set PE0 as input`. PE0 is UART0 RX in the factory script. That GPIO use is not confirmed on this board.
+**Keys.** Receive `0x13` is the MCU key report. Harness A3 KEY label text is KEY. Its function stays unverified until the wiring is confirmed. It is a separate name from that MCU key report. `key_ic` stores event type `0x1A` as the current MCU key. `key_ic` ioctl 20 matches nine GUI ids `0x215`, `0x224`, `0x216`, `0x20D`, `0x26D`, `0x20C`, `0x218`, `0x217`, `0x223` and sends host `0x9D` with payload high byte, low byte, and table index 0–8. `key_ic` also reads `key_ic_para` knob pins and prints `set PE0 as input`. PE0 is UART0 RX in the factory script. That GPIO use is not confirmed on this board.
 
 **Reverse.** `desktop.mod` reads script name `reverse_det` beside `key_ic_para`. `epos.img.dec` has `back_io`. `app_root` has `Parking_det`. No named MCU reverse UART command was found.
 
@@ -262,7 +262,9 @@ An SD extraction utility was not prepared. The factory update path does not dump
 - Userspace `0x9F` caller is unnamed.
 - GET_SYS_STATE ioctl number is unnamed. The callback slot `+0x704` is named. The filler of that slot is unnamed.
 - Cabin-amplifier MCU command is unnamed. Desktop `0xD8FC` sends `0x83`/`0x84`. Behavior is not established. Do not transmit those frames.
-- Harness A5 is labeled Power Antenna/amplifier Turn On. MCU drive of A5 stays UNKNOWN. MCU firmware is unread. Do not drive A5 from the label.
+- Harness A5 is labeled Power Antenna/amplifier Turn On. Amplifier activation stays an open investigation. MCU drive of A5 stays UNKNOWN. MCU firmware is unread. Do not drive A5 or any unknown pin.
+- Harness A3 KEY function stays unverified until its wiring is confirmed.
+- 2026-12-25 offline scan found no `antenna`, `amplifier`, `amp_en`, `pa_ctrl`, or `pa_gpio` string in the extracted factory firmware. `app_root` `standby` strings are `app_standby.c`. `epos` standby strings are the SoC `standby.bin` / `HID\POWER` path, with wakeup sources KEY, USB, EXT_POWER, IR. Desktop `mov #0x83` and `mov #0x84` remain only at `0xD914` and `0xD974`. Those frames stay unsent.
 - 0081 audio is inconclusive. Do not treat it as an amplifier or MCU failure.
 - Factory playback is the SoC codec. IIS on PD7–PD11 conflicts with LCD mux 2.
 - Chip identity needs a board photo. No motherboard photograph is on file as of 1:32 AM ET.
@@ -273,6 +275,6 @@ An SD extraction utility was not prepared. The factory update path does not dump
 
 ## Left untouched
 
-Disk 0, the SPI chip, `spi-original.bin`, MCU V129.49, UART transmit, I2C writes, and the front USB-A port. The 1:43 PM ET check did not write the card, SPI, or MCU. The 2026-12-25 0093 offline decode kept listen-only UART. 0092 UART2 captures remain 0 `55 AA` and use the `e3 24` family. Desktop mute helper `0xD8FC` sends host `0x83` or `0x84`. Those frames stay unsent. Factory Bluetooth audio uses AuxDevice source `0x50`. Bluetooth volume UART command remains unrecovered.
+Disk 0, the SPI chip, `spi-original.bin`, MCU V129.49, UART transmit, and the front USB-A port. The approved 0093 install wrote only SD p2 and the FAT boot script. SPI and MCU were not written. Listen-only UART stayed in force. 0092 UART2 captures remain 0 `55 AA` and use the `e3 24` family. Desktop mute helper `0xD8FC` sends host `0x83` or `0x84`. Those frames stay unsent. Factory Bluetooth audio uses AuxDevice source `0x50`. Bluetooth volume UART command remains unrecovered.
 
 Longer notes: `internal/zcd7106-mcu-update-handler.md`, `internal/zcd7106-mp5-mcu-path.md`, `internal/zcd7106-ac6925c-review.md`, `internal/zcd7106-mcu-offline-decode.md`, `internal/zcd7106-passive-capture-plan.md`, `internal/zcd7106-corrected-audio-diag.md`, `internal/zcd7106-factory-audio-architecture.md`, `internal/zcd7106-bench-session-hold.md`.

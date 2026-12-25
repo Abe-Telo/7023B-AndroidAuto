@@ -1,0 +1,233 @@
+0093 offline MCU/amp/standby scan
+No UART bytes transmitted. MCU 0x83/0x84 stay unsent.
+A5 is not driven. A3 KEY function stays unverified until wiring is confirmed.
+
+scanned_files 129
+==== app_config.bin bytes=3396 ====
+  SelMute at 0x6c8
+==== app_config.fex bytes=3348 ====
+  SelMute at 0xa47
+  MUTE at 0xa18
+==== apps/app_root.axf bytes=250996 ====
+==== apps/app_root.axf.sec0.dec bytes=826536 ====
+  standby at 0x937b4, 0x937c0, 0x93ecc, 0x94098, 0xc9b18
+  SelMute at 0xbd3c
+  mute at 0xa1bd1, 0xa1c0a, 0xa1cbb, 0xa1cf0
+  UART_COM at 0xd40, 0xbca0
+==== apps/app_root.axf.sec1.dec bytes=37956 ====
+==== apps/init.axf bytes=26136 ====
+==== apps/init.axf.sec0.dec bytes=64356 ====
+  UART_COM at 0x8f44
+==== apps/init.axf.sec1.dec bytes=14868 ====
+==== apps/lang.bin bytes=352576 ====
+==== apps/theme.bin bytes=1311536 ====
+  MUTE at 0x819, 0xa60, 0x5aa0, 0x5ae0, 0x5f5c, 0x5f9c, 0x859c
+==== drv/AuxDevice.drv bytes=2976 ====
+==== drv/AuxDevice.drv.sec0.dec bytes=7808 ====
+==== drv/audio.drv bytes=27420 ====
+==== drv/audio.drv.sec0.dec bytes=65404 ====
+  mute at 0x74cd
+==== drv/fm.drv bytes=5128 ====
+==== drv/fm.drv.sec0.dec bytes=11032 ====
+==== drv/monitor.drv bytes=12416 ====
+==== drv/monitor.drv.sec0.dec bytes=35520 ====
+==== drv/pwm.drv bytes=2756 ====
+==== drv/pwm.drv.sec0.dec bytes=6084 ====
+==== drv/sdmmc.drv bytes=10312 ====
+==== drv/sdmmc.drv.sec0.dec bytes=24464 ====
+==== drv/touchpanel_cap.drv bytes=17144 ====
+==== drv/touchpanel_cap.drv.sec0.dec bytes=44828 ====
+==== drv/touchpanel_res.drv bytes=15748 ====
+==== drv/touchpanel_res.drv.sec0.dec bytes=42468 ====
+==== drv/uart.drv bytes=6224 ====
+==== drv/uart.drv.sec0.dec bytes=14416 ====
+==== drv/usb_host0.drv bytes=156392 ====
+==== drv/usb_host0.drv.sec0.dec bytes=401488 ====
+==== drv/usb_host0.drv.sec1.dec bytes=2536 ====
+==== drv/usbd_msc.drv bytes=24688 ====
+==== drv/usbd_msc.drv.sec0.dec bytes=62080 ====
+==== epos.img.dec bytes=394672 ====
+  standby at 0x42348, 0x42687, 0x426b3, 0x58f5c
+==== mod/cedar/adec_aac.drv bytes=61556 ====
+==== mod/cedar/adec_aac.drv.sec0.dec bytes=117756 ====
+==== mod/cedar/adec_alac.drv bytes=16624 ====
+==== mod/cedar/adec_alac.drv.sec0.dec bytes=38892 ====
+==== mod/cedar/adec_amr.drv bytes=72320 ====
+==== mod/cedar/adec_amr.drv.sec0.dec bytes=158408 ====
+==== mod/cedar/adec_amr.drv.sec1.dec bytes=5720 ====
+==== mod/cedar/adec_ape.drv bytes=30368 ====
+==== mod/cedar/adec_ape.drv.sec0.dec bytes=75140 ====
+==== mod/cedar/adec_atr.drv bytes=24192 ====
+==== mod/cedar/adec_atr.drv.sec0.dec bytes=50280 ====
+==== mod/cedar/adec_cok.drv bytes=37196 ====
+==== mod/cedar/adec_cok.drv.sec0.dec bytes=67480 ====
+==== mod/cedar/adec_com.plg.sec0.dec bytes=21240 ====
+==== mod/cedar/adec_flc.drv bytes=19392 ====
+==== mod/cedar/adec_flc.drv.sec0.dec bytes=47296 ====
+==== mod/cedar/adec_flc.drv.sec1.dec bytes=1072 ====
+==== mod/cedar/adec_mp3.drv bytes=34640 ====
+==== mod/cedar/adec_mp3.drv.sec0.dec bytes=79440 ====
+==== mod/cedar/adec_ogg.drv bytes=66976 ====
+==== mod/cedar/adec_ogg.drv.sec0.dec bytes=122224 ====
+==== mod/cedar/adec_ogg.drv.sec1.dec bytes=1376 ====
+==== mod/cedar/adec_pcm.drv bytes=32140 ====
+==== mod/cedar/adec_pcm.drv.sec0.dec bytes=70736 ====
+==== mod/cedar/adec_ra.drv bytes=42796 ====
+==== mod/cedar/adec_ra.drv.sec0.dec bytes=81764 ====
+==== mod/cedar/adec_spr.drv bytes=27688 ====
+==== mod/cedar/adec_spr.drv.sec0.dec bytes=51248 ====
+==== mod/cedar/adec_spr.drv.sec1.dec bytes=8908 ====
+==== mod/cedar/adec_xxa3.drv bytes=49284 ====
+==== mod/cedar/adec_xxa3.drv.sec0.dec bytes=84256 ====
+==== mod/cedar/adec_xxa3.drv.sec1.dec bytes=9488 ====
+==== mod/cedar/adec_xxaa.drv bytes=42948 ====
+==== mod/cedar/adec_xxaa.drv.sec0.dec bytes=82100 ====
+==== mod/cedar/adec_xxam.drv bytes=122316 ====
+==== mod/cedar/adec_xxam.drv.sec0.dec bytes=277572 ====
+==== mod/cedar/adec_xxas.drv bytes=87240 ====
+==== mod/cedar/adec_xxas.drv.sec0.dec bytes=86100 ====
+==== mod/cedar/adec_xxas.drv.sec1.dec bytes=80236 ====
+==== mod/cedar/aenc.plg.sec0.dec bytes=3620 ====
+==== mod/cedar/aply.plg.sec0.dec bytes=15052 ====
+==== mod/cedar/ardr_sw.plg.sec0.dec bytes=46900 ====
+==== mod/cedar/ardr_sw.plg.sec1.dec bytes=3144 ====
+==== mod/cedar/arec.plg.sec0.dec bytes=7956 ====
+==== mod/cedar/avs.drv bytes=3916 ====
+==== mod/cedar/avs.drv.sec0.dec bytes=8404 ====
+==== mod/cedar/ldec_itx.plg.sec0.dec bytes=266208 ====
+==== mod/cedar/ldec_lrc.plg.sec0.dec bytes=14932 ====
+==== mod/cedar/ldec_smi.plg.sec0.dec bytes=17316 ====
+==== mod/cedar/ldec_srt.plg.sec0.dec bytes=14368 ====
+==== mod/cedar/ldec_ssa.plg.sec0.dec bytes=15912 ====
+==== mod/cedar/ldec_sub.plg.sec0.dec bytes=24140 ====
+==== mod/cedar/ldec_txt.plg.sec0.dec bytes=14872 ====
+==== mod/cedar/muxer.plg.sec0.dec bytes=15836 ====
+==== mod/cedar/psr_audio.plg.sec0.dec bytes=73712 ====
+==== mod/cedar/psr_audio.plg.sec1.dec bytes=1100 ====
+==== mod/cedar/psr_video.plg.sec0.dec bytes=670896 ====
+  mute at 0xdb9b, 0x92700
+==== mod/cedar/psr_video.plg.sec1.dec bytes=3708 ====
+==== mod/cedar/vcoder.plg.sec0.dec bytes=17128 ====
+==== mod/cedar/vdec_com.plg.sec0.dec bytes=20624 ====
+==== mod/cedar/vdecoder.drv bytes=197460 ====
+==== mod/cedar/vdecoder.drv.sec0.dec bytes=474104 ====
+==== mod/cedar/vdecoder.drv.sec1.dec bytes=128464 ====
+==== mod/cedar/vply.plg.sec0.dec bytes=28156 ====
+==== mod/cedar.mod bytes=27896 ====
+==== mod/cedar.mod.sec0.dec bytes=75444 ====
+==== mod/cedar.mod.sec1.dec bytes=3252 ====
+==== mod/charset.bin bytes=73145 ====
+==== mod/charset.mod bytes=207432 ====
+==== mod/charset.mod.sec0.dec bytes=484228 ====
+==== mod/charset.mod.sec1.dec bytes=4096 ====
+==== mod/desktop.mod bytes=52020 ====
+==== mod/desktop.mod.sec0.dec bytes=139544 ====
+  mute at 0x3376
+  UART_COM at 0x8900, 0xd0b0
+==== mod/desktop.mod.sec1.dec bytes=1424 ====
+==== mod/ginkgo.mod bytes=2096 ====
+==== mod/ginkgo.mod.sec0.dec bytes=5260 ====
+==== mod/orange.mod bytes=129380 ====
+==== mod/orange.mod.sec0.dec bytes=315616 ====
+==== mod/orange.mod.sec1.dec bytes=2584 ====
+==== mod/update.mod bytes=4976 ====
+==== mod/update.mod.sec0.dec bytes=10656 ====
+==== mod/willow/pdec_bmp.plg.sec0.dec bytes=15072 ====
+==== mod/willow/pdec_gif.plg.sec0.dec bytes=16448 ====
+==== mod/willow/pdec_jpg.plg.sec0.dec bytes=31396 ====
+==== mod/willow/pdec_png.plg.sec0.dec bytes=27980 ====
+==== mod/willow/pshow.plg.sec0.dec bytes=87776 ====
+==== mod/willow/psr_bmp.plg.sec0.dec bytes=14968 ====
+==== mod/willow/psr_gif.plg.sec0.dec bytes=16204 ====
+==== mod/willow/psr_jpg.plg.sec0.dec bytes=20876 ====
+==== mod/willow/psr_png.plg.sec0.dec bytes=15468 ====
+==== mod/willow/willow.mod bytes=6524 ====
+==== mod/willow/willow.mod.sec0.dec bytes=18664 ====
+==== standby.bin bytes=9788 ====
+==== uart.drv bytes=6100 ====
+==== uart.drv.sec0.dec bytes=13896 ====
+==== desktop mute helper 0xd8fc window 0xd8dc-0xd99c ====
+0000d8dc: ebffff50
+0000d8e0: e3a00000
+0000d8e4: e5c40000
+0000d8e8: e3a00000
+0000d8ec: e8bd8010
+0000d8f0: e51f0068
+0000d8f4: e1d000d0
+0000d8f8: e12fff1e
+0000d8fc: e51f1074
+0000d900: e92d4010
+0000d904: e3500000
+0000d908: e5810008
+0000d90c: 1a000002
+0000d910: e3a01000
+0000d914: e3a00083
+0000d918: ea000016
+0000d91c: e3a0000a
+0000d920: ebfffbad
+0000d924: e1b04000
+0000d928: 0a000005
+0000d92c: ebffecd2
+0000d930: e3500001
+0000d934: 0a000002
+0000d938: e5d40000
+0000d93c: e3500000
+0000d940: 0afffff2
+0000d944: ebffeccc
+0000d948: e3500001
+0000d94c: 1a000004
+0000d950: e3540000
+0000d954: 0a000002
+0000d958: e5d40001
+0000d95c: e3500000
+0000d960: 0affffea
+0000d964: ebfff71d
+0000d968: e3500001
+0000d96c: 0affffe7
+0000d970: e3a01000
+0000d974: e3a00084
+0000d978: ebfffda3
+0000d97c: e3a00000
+0000d980: e8bd8010
+0000d984: e51f00fc
+0000d988: e5900008
+0000d98c: e3500001
+0000d990: 13a00000
+0000d994: 03a00001
+0000d998: e12fff1e
+==== desktop mute caller 0x13c4 window 0x1394-0x1414 ====
+00001394: 13520002
+00001398: 1a000001
+0000139c: e3e00000
+000013a0: e8bd81f0
+000013a4: e1500004
+000013a8: c1a04000
+000013ac: ca000001
+000013b0: e1510004
+000013b4: b1a04001
+000013b8: eb003171
+000013bc: e1a07000
+000013c0: e3a00000
+000013c4: eb00314c
+000013c8: e5950000
+000013cc: e1a03004
+000013d0: e5900000
+000013d4: e3a02000
+000013d8: e3a0100b
+000013dc: eb0036ee
+000013e0: e1b05000
+000013e4: 05960018
+000013e8: 05804004
+000013ec: e3a0001e
+000013f0: ef00010e
+000013f4: e3570000
+000013f8: 13a00001
+000013fc: 1b00313e
+00001400: e1a00005
+00001404: e8bd81f0
+00001408: e92d400e
+0000140c: e1a0e00d
+00001410: e3a02000
+desktop mov #0x83 at 0xd914
+desktop mov #0x84 at 0xd974
+uart.drv raw 0x83 count_capped 12

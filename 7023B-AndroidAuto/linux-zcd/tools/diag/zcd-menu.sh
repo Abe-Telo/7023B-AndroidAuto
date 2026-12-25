@@ -241,11 +241,16 @@ measure_lines() {
 		;;
 	controls)
 		_l1=$(last_line "$LOGROOT/controls-watch.log" "KNOB ")
-		_l2=$(last_line "$LOGROOT/controls-watch.log" "KEY ")
+		_cvol_live=0
+		if [ -f "$LOGROOT/audio.vol" ]; then
+			_cvol_live=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 0)
+		fi
+		_l2="UI VOLUME $_cvol_live"
+		_ckey=$(last_line "$LOGROOT/controls-watch.log" "KEY ")
+		[ -z "$_ckey" ] && _ckey=$(last_line "$LOG" "KEY ")
+		[ -n "$_ckey" ] && _l2="UI VOLUME $_cvol_live $_ckey"
 		[ -z "$_l1" ] && _l1=$(last_line "$LOG" "KNOB ")
-		[ -z "$_l2" ] && _l2=$(last_line "$LOG" "KEY ")
 		[ -z "$_l1" ] && _l1="TURN THE VOLUME KNOB"
-		[ -z "$_l2" ] && _l2="PRESS PANEL KEYS"
 		;;
 	esac
 	[ -z "$_l1" ] && _l1="DIAGNOSTIC RUNNING"
@@ -875,6 +880,7 @@ STOP ends watch"
 				_cvol=30
 			fi
 			apply_controls_vol "$_cvol"
+			log "CONTROLS UI VOLUME $_cvol"
 			_i=$((_i + 1))
 		done
 		cat "$LOGROOT/controls-watch.log" >> "$LOG" 2>/dev/null || true

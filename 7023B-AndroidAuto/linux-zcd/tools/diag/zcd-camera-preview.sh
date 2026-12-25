@@ -1,6 +1,8 @@
 #!/bin/sh
 # Load the recovered TVD path and show a reverse-camera preview.
 # Factory cvbs_para channel 1. 0080 used /dev/video1 input 1.
+# Live 0092 /dev/video0 is sun4i-frontend-m2m, not the camera.
+# Open only a node whose name is the TVD decoder. Do not guess another node.
 # Does not transmit UART bytes. Does not write SPI or MCU.
 
 REV=${ZCD_MENU_REV:-ZCD7106-20261225-0093}
@@ -57,18 +59,26 @@ for n in /sys/class/video4linux/video*; do
 	_name=$(cat "$n/name" 2>/dev/null || true)
 	log "VIDEO node $(basename "$n") name=$_name"
 	case "$_name" in
-	*tvd*|*TVD*|*sun4i*)
+	*tvd*|*TVD*|*"TV decoder"*)
 		DEV=/dev/$(basename "$n")
 		;;
 	esac
 done
-if [ -z "$DEV" ] && [ -e /dev/video1 ]; then
-	DEV=/dev/video1
-fi
 if [ -z "$DEV" ]; then
 	log "COMMAND camera TVD node missing"
 	exit 1
 fi
+_chosen=$(basename "$DEV")
+_chosen_name=$(cat "/sys/class/video4linux/$_chosen/name" 2>/dev/null || true)
+log "CAMERA chosen $DEV name=$_chosen_name"
+case "$_chosen_name" in
+*tvd*|*TVD*|*"TV decoder"*)
+	;;
+*)
+	log "COMMAND camera refused non-TVD node $DEV name=$_chosen_name"
+	exit 1
+	;;
+esac
 
 PREVIEW=
 for p in /usr/diag/zcd-cam-preview /usr/bin/zcd-cam-preview; do

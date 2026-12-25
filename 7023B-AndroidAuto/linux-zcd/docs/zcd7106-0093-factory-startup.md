@@ -92,8 +92,8 @@ RUN ALL skips this interactive listen.
 
 ## Other hardware in this image
 
-- CAMERA loads `v4l2-jpeg`, `sunxi-cedrus`, and `sun4i_tvd`, opens the TVD node or `/dev/video1`, captures input 1, and shows an 8 second preview. The screen then asks SEEN / NOT SEEN / REPEAT / SKIP.
-- CONTROLS starts muted, maps knob `REL_WHEEL` delta onto AuxDevice `plan-vol` with ceiling 30, watches keys, then restores `plan-mute`.
+- CAMERA loads `v4l2-jpeg`, `sunxi-cedrus`, and `sun4i_tvd`, opens only a TVD-named node, captures input 1, and shows an 8 second preview. Live 0092 `/dev/video0` is `sun4i-frontend-m2m`. The preview refuses a non-TVD node. The screen then asks SEEN / NOT SEEN / REPEAT / SKIP.
+- CONTROLS starts muted, maps knob `REL_WHEEL` delta onto AuxDevice `plan-vol` with ceiling 30, shows live UI volume, watches keys, then restores `plan-mute`.
 - MCU and Bluetooth stay listen-only.
 
 ## Packaged RAM utilities
@@ -119,6 +119,6 @@ qemu-arm is not installed on the build host, so ARM binaries were checked as exe
 - `IMAGE_CHECK_OK`
 - `PREDEPLOY_0093_OK`
 
-Initramfs `013C717299DD8F62BCEA6117FA2F3A120BD3CB020D100E7F48C1F960C076F76B`. Boot script `48B8F5F9A8CAC5CCB4C6DF158F78356C5D3BFC6A6631F91AE8689166AF2D6B26`. In-place initramfs `0x81000000-0x81428204`. Kernel remains `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`.
+Initramfs `B0C66571B80ED41F58266954F3097288A19CB60E5B4C1A5126DDAB28D9A4E14B`. Boot script `85ED527370D4BA1B6E785DC769C9B16BF9681A4DACD4AB7C60B4A788C82D9E15`. In-place initramfs `0x81000000-0x814282C8`. Kernel remains `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`.
 
-The card still holds 0092. Do not deploy 0093 until Abe approves that write.
+Abe approved the 0093 write. Installed p2 `5841C1380C4E6325AC42BD7C2FAFCCA2B269265F96A9A0C6F28DB79350265F60`. p3 stayed `733C99047E95EEF27354F654010DF029D7881B682670E0A6E1687A9FB946728A`. The card is ejected. 0093 has not been booted on the radio.

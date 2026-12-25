@@ -37,6 +37,10 @@ Common 0092 four-byte units include `e32426fe`, `e324a6ff`, and `e324a6fe`. Inve
 
 Factory desktop and `app_root` select AuxDevice source `0x50` for the Bluetooth region. That I2C source byte is recovered. The UART command that starts Bluetooth audio, and any Bluetooth volume UART command, remain unrecovered. 0093 does not send guessed Bluetooth UART bytes.
 
+## Offline amp, standby, and mute scan
+
+2026-12-25 scan of extracted factory firmware found no `antenna`, `amplifier`, `amp_en`, `pa_ctrl`, or `pa_gpio` string. `app_root` standby strings are `standby\app_standby.c`. `epos` standby strings are the SoC `d:\standby.bin` / `HID\POWER` path. Desktop `0x83`/`0x84` remain the only recovered mute/unmute UART candidates. Cabin behavior is not established. A5 amplifier activation stays an open investigation. Do not drive unknown pins. A3 KEY function stays unverified until its wiring is confirmed.
+
 ## 0093 car tests
 
 MCU and Bluetooth stay listen-only. After capture, 0093 parses the new files and logs the recovered unsent frames. It does not transmit.

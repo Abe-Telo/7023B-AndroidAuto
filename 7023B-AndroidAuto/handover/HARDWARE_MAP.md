@@ -57,9 +57,9 @@ Recorded 2026-12-25 from Abe's photo `harness-label.jpg`. The photo has no capti
 | Fuse | 10A FUSE |
 | RCA | A-OUT-R, A-OUT-L, V-OUT1, V-OUT2, V-IN, CAM-IN, ANT |
 
-A3 KEY on this label is the ignition wire. Front-panel keys are a separate MCU path.
+A3 KEY label text is KEY. Its function stays unverified until the wiring is confirmed. Front-panel keys are a separate MCU path.
 
-A5 is the labeled power-antenna and amplifier turn-on wire. Factory `sys_config` `mute_para` count is 0. The SPI backup has no `antenna`, `pa_ctrl`, or `pa_gpio` string. Factory `audio.drv` `paNotMuteBit` is the SoC codec. Desktop mute helper sends MCU `0x83`/`0x84`. Those frames stay unsent, and they are not proven to be A5. MCU V129.49 firmware is unread, so MCU drive of A5 stays UNKNOWN. Linux 0092 on the card and offline 0093 do not drive A5. CONTROLS only reads PA, PE, and PF data registers. The board net, polarity, and live voltage of A5 stay UNKNOWN.
+A5 is the labeled power-antenna and amplifier turn-on wire. Amplifier activation stays an open investigation. Factory `sys_config` `mute_para` count is 0. The SPI backup has no `antenna`, `pa_ctrl`, or `pa_gpio` string. Factory `audio.drv` `paNotMuteBit` is the SoC codec. Desktop mute helper sends MCU `0x83`/`0x84`. Those frames stay unsent, and they are not proven to be A5. MCU V129.49 firmware is unread, so MCU drive of A5 stays UNKNOWN. Linux 0093 does not drive A5. CONTROLS only reads PA, PE, and PF data registers. The board net, polarity, and live voltage of A5 stay UNKNOWN. Do not drive unknown pins.
 
 ## Datasheet pins that match the factory script
 
