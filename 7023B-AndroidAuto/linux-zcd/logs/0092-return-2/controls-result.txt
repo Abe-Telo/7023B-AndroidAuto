@@ -1,0 +1,4 @@
+test controls
+status OBSERVE
+revision ZCD7106-20261224-0092
+diagnostic PASS hardware PASS live GPIO and input watch; physical keys stay UNKNOWN until seen

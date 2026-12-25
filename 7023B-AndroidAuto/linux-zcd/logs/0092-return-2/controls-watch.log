@@ -1,0 +1,150 @@
+input-watch devices=4 seconds=2
+KEY event1 code=330 value=1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+input-watch events=5
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=10
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+input-watch events=4
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+input-watch events=9
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=2
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+input-watch events=4
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=28
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=31
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=9
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=8
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+input-watch events=8

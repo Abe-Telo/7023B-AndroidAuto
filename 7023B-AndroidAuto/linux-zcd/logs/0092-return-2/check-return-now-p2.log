@@ -1,0 +1,21 @@
+e2fsck 1.47.0 (5-Feb-2023)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+buildroot: 2023/32768 files (0.1% non-contiguous), 31422/131072 blocks
+==== p2 boot files ====
+ls: cannot access '/mnt/p2ret/boot/zcd-0093.cpio.gz': No such file or directory
+ls: cannot access '/mnt/p2ret/boot/zcd-0093.flag': No such file or directory
+-rw-r--r-- 1 root root     473 Dec 22 04:10 /mnt/p2ret/boot/loader/uEnv.txt
+-rw-r--r-- 1 root root 4027223 Dec 25 03:12 /mnt/p2ret/boot/zcd-0092.cpio.gz
+-rw-r--r-- 1 root root      22 Dec 25 03:12 /mnt/p2ret/boot/zcd-0092.flag
+447ef3cd4dd1cf51a5b3736fd961488fb8afa9bea18ea79679b67eb198f60633  /mnt/p2ret/boot/zcd-0092.cpio.gz
+b8e76ddb4f667c392c8b245aa48b50fe82caf4aa1b51ea87bb5acfb9e94f69e2  /mnt/p2ret/boot/zcd-0092.flag
+0093 image absent
+0093 flag absent
+kernel_image=/boot/ostree/buildroot-d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/vmlinuz-6.18.42
+fdt_file=/boot/ostree/buildroot-d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/devicetree-6.18.42
+bootargs=init=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0/usr/lib/ostree/ostree-prepare-root ostree=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0
+P2_CHECK_OK

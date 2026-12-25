@@ -1,0 +1,11 @@
+revision ZCD7106-20261224-0092
+FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED
+AUDIO LISTEN verified sound paths; muted start; UI volume 30 ceiling; HEARD NOT HEARD REPEAT SKIP
+BLUETOOTH LISTEN guided CAR-KIT session; discovery transmit UNSUPPORTED
+MCU LISTEN UART map and listen-only; transmit UNSUPPORTED
+CONTROLS OBSERVE live knob and keys where Linux reports them
+TOUCH OBSERVE event1; menu navigation FUNCTIONAL
+CAMERA OBSERVE video4linux; reverse preview not implemented
+USB OBSERVE devices; AOAP UNSUPPORTED
+SD OBSERVE 12 MHz configured limit and integrity
+FINISH RAM detach; lazy unmount unused

@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, the 0090 photos and videos, the 0090 return read, the offline 0091 validation, the approved 0091 install, the 0091 return read, the approved 0092 install, the 0092 return read, and the offline 0093 preparation on 2026-12-25. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu and left a p3 record. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. 0092 booted, ran the five AUDIO listen paths at UI volume 30, and saved results at FINISH. Abe marked codec tone, AuxDevice `0x49`, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped LINE IN. Cabin sound FAIL stands. Abe corrected at 1:30 PM ET that the reboot did work. 0093 is prepared offline. The card still holds 0092. The card is in the PC reader. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, the 0090 photos and videos, the 0090 return read, the offline 0091 validation, the approved 0091 install, the 0091 return read, the approved 0092 install, the 0092 return read, the offline 0093 preparation, and the second 0092 return read on 2026-12-25. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu and left a p3 record. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. 0092 booted, ran AUDIO at UI volume 30, and saved results at FINISH. On the second 0092 boot Abe marked codec tone, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped AuxDevice `0x49` and LINE IN. Cabin sound FAIL stands. CONTROLS recorded 117 volume-knob steps. 0093 is prepared offline. The card still holds 0092. The card is in the PC reader. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,16 +24,16 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked after the 0092 return read and the offline 0093 preparation on 2026-12-25. The card is in the PC reader. The card still holds 0092. 0093 was not deployed.
+Checked after the second 0092 return read on 2026-12-25 at 2:14 PM ET. The card is in the PC reader. The card still holds 0092. 0093 was not deployed.
 
 | Item | State |
 |---|---|
 | SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261224-0092`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `84E8F2118BBFE5297E5D09DF20AFCC6D19E20E46EF618D6642A1F63694564086`. Initramfs `447EF3CD4DD1CF51A5B3736FD961488FB8AFA9BEA18EA79679B67EB198F60633`. Boot script `89D035BC0CAB2F090BE8854638C087D84DBD2637F6C5216926E9319250F96D82`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. |
-| Card location | In the PC reader after the 0092 car test. Leave it there. |
+| Card location | In the PC reader after the second 0092 car test. Leave it there. |
 | Safe to remove | The return dump is complete. Do not write the card. |
-| Latest physical test | 0092 return read after 1:25 PM ET. Calibration completed. AUDIO ran at UI volume 30. Abe marked codec, AuxDevice, FM, and Bluetooth NOT HEARD and skipped LINE IN. FINISH saved results. Abe corrected at 1:30 PM ET that the reboot did work. Cabin sound FAIL stands. |
+| Latest physical test | Second 0092 return read after 2:14 PM ET. Calibration completed. AUDIO ran at UI volume 30. Abe marked codec, FM, and Bluetooth NOT HEARD and skipped AuxDevice and LINE IN. CONTROLS recorded 117 knob steps. FINISH saved results. Cabin sound FAIL stands. |
 | Prepared next revision | 0093 offline. Initramfs `013C717299DD8F62BCEA6117FA2F3A120BD3CB020D100E7F48C1F960C076F76B`. Boot script `48B8F5F9A8CAC5CCB4C6DF158F78356C5D3BFC6A6631F91AE8689166AF2D6B26`. `PREDEPLOY_0093_OK`. Not installed. |
-| Latest diagnostic records | Return p2 `84E8F211…`. Return p3 `1C8C3EBB…` holds the 0092, 0091, 0090, and 0089 records. |
+| Latest diagnostic records | Return p2 `84E8F211…`. Return p3 `733C9904…` holds the latest 0092, 0091, 0090, and 0089 records. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` before and after the 0092 p2 write. |
 | MP5 backup | Present. Rechecked after the 0092 install. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
@@ -110,7 +110,7 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 
 ## Currently being developed
 
-Nothing is running on the radio. 0086 is the verified hardware baseline. 0092 cabin sound FAIL stands. 0093 is prepared offline: recovered factory AuxDevice startup, listen-only UART parse, TVD camera preview, and knob/touch volume mapped onto recovered AuxDevice bytes. MCU `0x83`/`0x84` stay unsent. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A. Do not require another Android Auto test yet. Do not deploy 0093 until Abe approves that write.
+Nothing is running on the radio. 0086 is the verified hardware baseline. The second 0092 boot left cabin sound FAIL. CONTROLS saw the volume knob; 0092 does not apply that knob to AuxDevice volume. 0093 is prepared offline: recovered factory AuxDevice startup, listen-only UART parse, TVD camera preview, and knob/touch volume mapped onto recovered AuxDevice bytes. MCU `0x83`/`0x84` stay unsent. 0081R1 remains the known-working fallback. Direct PC communication remains blocked by front USB-A. Do not require another Android Auto test yet. Do not deploy 0093 until Abe approves that write.
 
 ## Outstanding technical problems
 
@@ -146,7 +146,7 @@ Nothing is running on the radio. 0086 is the verified hardware baseline. 0092 ca
 ## Exact next engineering steps
 
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
-2. 0092 return is recorded. Cabin sound FAIL stands. 0093 is prepared offline. The card is in the PC reader and still holds 0092. Do not write 0093 until Abe approves that write. Do not rerun 0086.
+2. The second 0092 return is recorded. Cabin sound FAIL stands. CONTROLS saw the knob. 0093 is prepared offline. The card is in the PC reader and still holds 0092. Do not write 0093 until Abe approves that write. Do not rerun 0086.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
 4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, 0083, 0084, 0085, or 0086.
 5. 0093 uses UI volume 30, inside the factory 0–39 table. Do not send MCU `0x83`/`0x84`. Do not add undocumented tuner writes. Do not transmit guessed UART bytes.

@@ -1,0 +1,541 @@
+AUDIO STEP codec-tone source DAC UI ceiling 30
+REGISTER before-codec DAC_DPC=0x00000000 OM_DACA=0x00000000 ADC_MIXER=0x03034004
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00000000 OM_DACA=0x00000000 ADC_MIXER=0x03034004
+restore mute done
+COMMAND tinymix -D 0 set Headphone Source Playback Route DAC
+COMMAND tinymix result rc=0 Headphone Source Playback Route DAC
+COMMAND tinymix -D 0 set Headphone Playback Switch 1 1
+COMMAND tinymix result rc=0 Headphone Playback Switch 1 1
+factory analog method=1 OM_DACA=0xCC068614
+REGISTER before-codec-analog DAC_DPC=0x00000000 OM_DACA=0x0C000000 ADC_MIXER=0x03034004
+REGISTER readback OM_DACA=0xCC068614 expected=0xCC068614
+VOLUME start muted then ramp to 30
+VOLUME UI 0 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 0
+COMMAND tinymix result rc=0 Headphone Playback Volume 0
+COMMAND tinymix -D 0 set DAC Playback Volume 0
+COMMAND tinymix result rc=0 DAC Playback Volume 0
+VOLUME UI 5 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 5
+COMMAND tinymix result rc=0 Headphone Playback Volume 5
+COMMAND tinymix -D 0 set DAC Playback Volume 5
+COMMAND tinymix result rc=0 DAC Playback Volume 5
+VOLUME UI 10 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 10
+COMMAND tinymix result rc=0 Headphone Playback Volume 10
+COMMAND tinymix -D 0 set DAC Playback Volume 10
+COMMAND tinymix result rc=0 DAC Playback Volume 10
+VOLUME UI 15 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 15
+COMMAND tinymix result rc=0 Headphone Playback Volume 15
+COMMAND tinymix -D 0 set DAC Playback Volume 15
+COMMAND tinymix result rc=0 DAC Playback Volume 15
+VOLUME UI 20 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 20
+COMMAND tinymix result rc=0 Headphone Playback Volume 20
+COMMAND tinymix -D 0 set DAC Playback Volume 20
+COMMAND tinymix result rc=0 DAC Playback Volume 20
+VOLUME UI 25 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 25
+COMMAND tinymix result rc=0 Headphone Playback Volume 25
+COMMAND tinymix -D 0 set DAC Playback Volume 25
+COMMAND tinymix result rc=0 DAC Playback Volume 25
+VOLUME UI 30 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+VOLUME UI 30 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+playback tone file=/usr/share/sounds/zcd-tone-low.wav repeats=4
+VOLUME UI 30 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND playback result rc=0 pass=1
+VOLUME UI 30 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND playback result rc=0 pass=2
+VOLUME UI 30 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND playback result rc=0 pass=3
+VOLUME UI 30 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND playback result rc=0 pass=4
+REGISTER after-codec DAC_DPC=0x80021000 OM_DACA=0xCCE6861E ADC_MIXER=0x03034004
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x80021000 OM_DACA=0xC0E68600 ADC_MIXER=0x03034004
+restore mute done
+AUDIO STEP codec-tone done
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x80021000 OM_DACA=0xC0E68600 ADC_MIXER=0x03034004
+restore mute done
+AUDIO STEP aux-tone source 0x49 UI ceiling 30
+REGISTER before-aux DAC_DPC=0x00021000 OM_DACA=0x00060600 ADC_MIXER=0x03034004
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0x00060600 ADC_MIXER=0x03034004
+restore mute done
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 0
+COMMAND aux result rc=0 plan-vol --vol 0
+COMMAND tinymix -D 0 set Headphone Source Playback Route DAC
+COMMAND tinymix result rc=0 Headphone Source Playback Route DAC
+COMMAND tinymix -D 0 set Headphone Playback Switch 1 1
+COMMAND tinymix result rc=0 Headphone Playback Switch 1 1
+factory analog method=1 OM_DACA=0xCC068614
+REGISTER before-codec-analog DAC_DPC=0x00021000 OM_DACA=0x0C060600 ADC_MIXER=0x03034004
+REGISTER readback OM_DACA=0xCC068614 expected=0xCC068614
+VOLUME start muted then ramp to 30
+VOLUME UI 0 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 0
+COMMAND tinymix result rc=0 Headphone Playback Volume 0
+COMMAND tinymix -D 0 set DAC Playback Volume 0
+COMMAND tinymix result rc=0 DAC Playback Volume 0
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 0
+COMMAND aux result rc=0 plan-vol --vol 0
+VOLUME UI 5 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 5
+COMMAND tinymix result rc=0 Headphone Playback Volume 5
+COMMAND tinymix -D 0 set DAC Playback Volume 5
+COMMAND tinymix result rc=0 DAC Playback Volume 5
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 5
+COMMAND aux result rc=0 plan-vol --vol 5
+VOLUME UI 10 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 10
+COMMAND tinymix result rc=0 Headphone Playback Volume 10
+COMMAND tinymix -D 0 set DAC Playback Volume 10
+COMMAND tinymix result rc=0 DAC Playback Volume 10
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 10
+COMMAND aux result rc=0 plan-vol --vol 10
+VOLUME UI 15 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 15
+COMMAND tinymix result rc=0 Headphone Playback Volume 15
+COMMAND tinymix -D 0 set DAC Playback Volume 15
+COMMAND tinymix result rc=0 DAC Playback Volume 15
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 15
+COMMAND aux result rc=0 plan-vol --vol 15
+VOLUME UI 20 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 20
+COMMAND tinymix result rc=0 Headphone Playback Volume 20
+COMMAND tinymix -D 0 set DAC Playback Volume 20
+COMMAND tinymix result rc=0 DAC Playback Volume 20
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 20
+COMMAND aux result rc=0 plan-vol --vol 20
+VOLUME UI 25 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 25
+COMMAND tinymix result rc=0 Headphone Playback Volume 25
+COMMAND tinymix -D 0 set DAC Playback Volume 25
+COMMAND tinymix result rc=0 DAC Playback Volume 25
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 25
+COMMAND aux result rc=0 plan-vol --vol 25
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+COMMAND aux result rc=0 plan-vol --vol 30
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+COMMAND aux result rc=0 plan-vol --vol 30
+playback tone file=/usr/share/sounds/zcd-tone-low.wav repeats=4
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+COMMAND aux result rc=0 plan-vol --vol 30
+COMMAND playback result rc=0 pass=1
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+COMMAND aux result rc=0 plan-vol --vol 30
+COMMAND playback result rc=0 pass=2
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+COMMAND aux result rc=0 plan-vol --vol 30
+COMMAND playback result rc=0 pass=3
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+COMMAND aux result rc=0 plan-vol --vol 30
+COMMAND playback result rc=0 pass=4
+REGISTER after-aux DAC_DPC=0x80021000 OM_DACA=0xCCE6861E ADC_MIXER=0x03034004
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x80021000 OM_DACA=0xC0E68600 ADC_MIXER=0x03034004
+restore mute done
+AUDIO STEP aux-tone done
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x80021000 OM_DACA=0xC0E68600 ADC_MIXER=0x03034004
+restore mute done
+AUDIO STEP fm-listen WLTW 106.7 source 0x42 UI ceiling 30
+REGISTER before-fm DAC_DPC=0x00021000 OM_DACA=0x00060600 ADC_MIXER=0x03034004
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0x00060600 ADC_MIXER=0x03034004
+restore mute done
+COMMAND fm /usr/diag/zcd-fm.bin identify
+COMMAND fm result rc=0 identify
+COMMAND fm /usr/diag/zcd-fm.bin init
+COMMAND fm result rc=0 init
+COMMAND fm /usr/diag/zcd-fm.bin tune --freq 10670
+COMMAND fm result rc=0 tune --freq 10670
+COMMAND fm /usr/diag/zcd-fm.bin rx --gain 3
+COMMAND fm result rc=0 rx --gain 3
+COMMAND fm /usr/diag/zcd-fm.bin status
+COMMAND fm result rc=0 status
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin gain --gain 3
+COMMAND fm result rc=0 gain --gain 3
+COMMAND tinymix -D 0 set Headphone Source Playback Route Mixer
+COMMAND tinymix result rc=0 Headphone Source Playback Route Mixer
+COMMAND tinymix -D 0 set Left Mixer FM In Playback Switch 1
+COMMAND tinymix result rc=0 Left Mixer FM In Playback Switch 1
+COMMAND tinymix -D 0 set Right Mixer FM In Playback Switch 1
+COMMAND tinymix result rc=0 Right Mixer FM In Playback Switch 1
+COMMAND tinymix -D 0 set FM In Playback Volume 4
+COMMAND tinymix result rc=0 FM In Playback Volume 4
+factory FM analog mixer path
+REGISTER before-fm-analog DAC_DPC=0x00021000 OM_DACA=0x01060600 ADC_MIXER=0x03034044
+factory FM analog target OM_DACA=0x3F048400
+REGISTER readback OM_DACA=0x3F048400 expected=0x3F048400
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 0
+COMMAND aux result rc=0 plan-fm --vol 0
+COMMAND tinymix -D 0 set Headphone Playback Switch 1 1
+COMMAND tinymix result rc=0 Headphone Playback Switch 1 1
+factory FM analog mixer path
+REGISTER before-fm-analog DAC_DPC=0x00021000 OM_DACA=0x3F048400 ADC_MIXER=0x03034044
+factory FM analog target OM_DACA=0x3F048400
+REGISTER readback OM_DACA=0x3F048400 expected=0x3F048400
+VOLUME start muted then ramp to 30
+VOLUME UI 0 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 0
+COMMAND tinymix result rc=0 Headphone Playback Volume 0
+COMMAND tinymix -D 0 set DAC Playback Volume 0
+COMMAND tinymix result rc=0 DAC Playback Volume 0
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 0
+COMMAND aux result rc=0 plan-fm --vol 0
+VOLUME UI 5 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 5
+COMMAND tinymix result rc=0 Headphone Playback Volume 5
+COMMAND tinymix -D 0 set DAC Playback Volume 5
+COMMAND tinymix result rc=0 DAC Playback Volume 5
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 5
+COMMAND aux result rc=0 plan-fm --vol 5
+VOLUME UI 10 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 10
+COMMAND tinymix result rc=0 Headphone Playback Volume 10
+COMMAND tinymix -D 0 set DAC Playback Volume 10
+COMMAND tinymix result rc=0 DAC Playback Volume 10
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 10
+COMMAND aux result rc=0 plan-fm --vol 10
+VOLUME UI 15 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 15
+COMMAND tinymix result rc=0 Headphone Playback Volume 15
+COMMAND tinymix -D 0 set DAC Playback Volume 15
+COMMAND tinymix result rc=0 DAC Playback Volume 15
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 15
+COMMAND aux result rc=0 plan-fm --vol 15
+VOLUME UI 20 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 20
+COMMAND tinymix result rc=0 Headphone Playback Volume 20
+COMMAND tinymix -D 0 set DAC Playback Volume 20
+COMMAND tinymix result rc=0 DAC Playback Volume 20
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 20
+COMMAND aux result rc=0 plan-fm --vol 20
+VOLUME UI 25 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 25
+COMMAND tinymix result rc=0 Headphone Playback Volume 25
+COMMAND tinymix -D 0 set DAC Playback Volume 25
+COMMAND tinymix result rc=0 DAC Playback Volume 25
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 25
+COMMAND aux result rc=0 plan-fm --vol 25
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+COMMAND aux result rc=0 plan-fm --vol 30
+LISTEN window seconds=8 source=0x42
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+COMMAND aux result rc=0 plan-fm --vol 30
+REGISTER after-fm DAC_DPC=0x00021000 OM_DACA=0x3F04841E ADC_MIXER=0x03034044
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0x33048400 ADC_MIXER=0x03034044
+restore mute done
+AUDIO STEP fm-listen done
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0x33048400 ADC_MIXER=0x03034044
+restore mute done
+AUDIO STEP bt-listen CAR-KIT source 0x50 UI ceiling 30
+REGISTER before-bt DAC_DPC=0x00021000 OM_DACA=0x33048400 ADC_MIXER=0x03034044
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0x33048400 ADC_MIXER=0x03034044
+restore mute done
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 0
+COMMAND aux result rc=0 plan-bt --vol 0
+COMMAND tinymix -D 0 set Headphone Playback Switch 1 1
+COMMAND tinymix result rc=0 Headphone Playback Switch 1 1
+factory analog method=1 OM_DACA=0xCC068614
+REGISTER before-codec-analog DAC_DPC=0x00021000 OM_DACA=0x3F048400 ADC_MIXER=0x03034044
+REGISTER readback OM_DACA=0xCC068614 expected=0xCC068614
+VOLUME start muted then ramp to 30
+VOLUME UI 0 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 0
+COMMAND tinymix result rc=0 Headphone Playback Volume 0
+COMMAND tinymix -D 0 set DAC Playback Volume 0
+COMMAND tinymix result rc=0 DAC Playback Volume 0
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 0
+COMMAND aux result rc=0 plan-bt --vol 0
+VOLUME UI 5 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 5
+COMMAND tinymix result rc=0 Headphone Playback Volume 5
+COMMAND tinymix -D 0 set DAC Playback Volume 5
+COMMAND tinymix result rc=0 DAC Playback Volume 5
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 5
+COMMAND aux result rc=0 plan-bt --vol 5
+VOLUME UI 10 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 10
+COMMAND tinymix result rc=0 Headphone Playback Volume 10
+COMMAND tinymix -D 0 set DAC Playback Volume 10
+COMMAND tinymix result rc=0 DAC Playback Volume 10
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 10
+COMMAND aux result rc=0 plan-bt --vol 10
+VOLUME UI 15 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 15
+COMMAND tinymix result rc=0 Headphone Playback Volume 15
+COMMAND tinymix -D 0 set DAC Playback Volume 15
+COMMAND tinymix result rc=0 DAC Playback Volume 15
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 15
+COMMAND aux result rc=0 plan-bt --vol 15
+VOLUME UI 20 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 20
+COMMAND tinymix result rc=0 Headphone Playback Volume 20
+COMMAND tinymix -D 0 set DAC Playback Volume 20
+COMMAND tinymix result rc=0 DAC Playback Volume 20
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 20
+COMMAND aux result rc=0 plan-bt --vol 20
+VOLUME UI 25 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 25
+COMMAND tinymix result rc=0 Headphone Playback Volume 25
+COMMAND tinymix -D 0 set DAC Playback Volume 25
+COMMAND tinymix result rc=0 DAC Playback Volume 25
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 25
+COMMAND aux result rc=0 plan-bt --vol 25
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+COMMAND aux result rc=0 plan-bt --vol 30
+LISTEN window seconds=8 source=0x50
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+COMMAND aux result rc=0 plan-bt --vol 30
+REGISTER after-bt DAC_DPC=0x00021000 OM_DACA=0xCC06861E ADC_MIXER=0x03034044
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0xC0068600 ADC_MIXER=0x03034044
+restore mute done
+AUDIO STEP bt-listen done
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0xC0068600 ADC_MIXER=0x03034044
+restore mute done
