@@ -24,6 +24,8 @@ UNRESOLVED: the `startx` plugin caller, the factory UART index, and the live fac
 - FACTORY-CODE: SPI names `uart_com.drv` at `0x4DE38` and `0x6A880`, `uart.drv` at `0x24794`, `0x25300`, and `0x8FB50`, and `key_ic.drv` at `0x4D88C`.
 - Userspace `app_root`, `init`, and `desktop.mod` open `b:\USER\UART_COM`. They do not name the plugin path.
 - No extracted caller named `\drv\uart_com.drv`. The plugin caller stays unrecovered.
+- FACTORY-CODE: `epos.img` startup names `\drv\sdmmc.drv`, `\drv\spinor.drv`, `\drv\nand.drv`, `\drv\twi.drv`, `\drv\power.drv`, `\drv\spi.drv`, `\drv\rtc.drv`, `\drv\monitor.drv`, and `\drv\display.drv`. `init` names the touch-panel and audio drivers. None of those tables names `uart_com.drv`.
+- FACTORY-CODE: the ramdisk `drv` directory contains `uart_com.drv`. `startx` is still the only install hook that can load it. The port index passed to `MIoctrl` stays unrecovered.
 
 ## Linux port map
 
@@ -60,9 +62,17 @@ Possible causes, none proven:
 3. **HYPOTHESIS:** factory `UART_COM` is UART0, and Linux UART0 stayed silent because Linux never ran the factory plugin. UART0 silence does not prove UART0 is unused on original firmware.
 4. Invert and XOR `0x55`/`0xAA` still do not recover `55 AA`.
 
-Search and pause captures are mostly 4-byte aligned `e3 24 | mode | trailer`. Connect and play captures also contain other bytes, including `f8 77 38 f6` on connect. The 0093 poll interval was 0.100 s. Earlier 0.30 s cadence notes mixed poll timing with frame timing.
+Search and pause captures are mostly 4-byte aligned `e3 24 | mode | trailer`. Connect and play captures also contain other bytes, including `f8 77 38 f6` on connect.
 
-`e3 24` and `e3 66` are not factory `55 AA` frames and are not button ids.
+PHYSICALLY VERIFIED from the 0093 stamps:
+
+- Search: after the first empty poll, UART2 delivered 4 bytes about every 0.301 s for most of the window. The last polls dropped to 0.100 s and 2 or 3 bytes.
+- Pause: the same 4-byte, about 0.301 s cadence.
+- Connect: the 0.100 s poll saw mixed 2-, 3-, and 4-byte reads, plus one 19-byte read.
+
+That cadence is the arrival of the captured stream. It is not only the poll timer. A simple 8N1 resampler of the unsent mute frame `55 AA 01 83 00 7C` at 460800 sampled as 115200 did not produce `e3 24`. The same model at 230400, 57600, and the reverse rates also missed `e3 24`. Invert and XOR `0x55`/`0xAA` still do not recover a `55 AA` protocol. One accidental `55 AA` pair appeared after XOR `0x55` in the connect and play captures. That is not a recovered frame.
+
+`e3 24` and `e3 66` are not factory `55 AA` frames and are not button ids. The 58 percent framing-error rate remains a fact. The clean 4-byte cadence weakens the idea that a 460800 sender sampled at 115200 is the whole explanation. Baud mismatch stays a hypothesis. The listen-only 115200 versus 460800 compare is still the next physical check.
 
 ## Recovered host commands that stay unsent
 

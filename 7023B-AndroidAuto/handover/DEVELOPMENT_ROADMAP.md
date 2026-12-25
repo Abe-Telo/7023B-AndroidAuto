@@ -23,7 +23,7 @@ Next:
 
 ### 2. MCU protocol implementation
 
-Status: factory `55 AA` format recovered from `uart_com.drv`. Linux captures show `e3 66` or `e3 24` frames and zero `55 AA` frames. 0093 UART2 recorded about 58 percent framing errors. Offline decode named the factory key path, volume host `0x83`/`0x84`, FM on TWI0, and KEY_IC wheel setup. `e3 66` and `e3 24` are not the factory protocol.
+Status: factory `55 AA` format recovered from `uart_com.drv`. Linux captures show `e3 66` or `e3 24` frames and zero `55 AA` frames. 0093 UART2 recorded about 58 percent framing errors. Search and pause delivered 4-byte reads about every 0.301 s. A simplified baud-mismatch model did not turn factory `55 AA` into `e3 24`. Offline decode named the factory key path, volume host `0x83`/`0x84`, FM on TWI0, and KEY_IC wheel setup. `e3 66` and `e3 24` are not the factory protocol.
 
 Next:
 
