@@ -111,7 +111,7 @@ Userspace:
 
 These names come from extracted firmware. None of these host bytes were sent.
 
-**Keys.** Receive `0x13` is the MCU key report. `key_ic` stores event type `0x1A` as the current MCU key. `key_ic` ioctl 20 matches nine GUI ids `0x215`, `0x224`, `0x216`, `0x20D`, `0x26D`, `0x20C`, `0x218`, `0x217`, `0x223` and sends host `0x9D` with payload high byte, low byte, and table index 0–8. `key_ic` also reads `key_ic_para` knob pins and prints `set PE0 as input`. PE0 is UART0 RX in the factory script. That GPIO use is not confirmed on this board.
+**Keys.** Receive `0x13` is the MCU key report. Harness A3 KEY is the ignition wire. It is a separate name from that MCU key report. `key_ic` stores event type `0x1A` as the current MCU key. `key_ic` ioctl 20 matches nine GUI ids `0x215`, `0x224`, `0x216`, `0x20D`, `0x26D`, `0x20C`, `0x218`, `0x217`, `0x223` and sends host `0x9D` with payload high byte, low byte, and table index 0–8. `key_ic` also reads `key_ic_para` knob pins and prints `set PE0 as input`. PE0 is UART0 RX in the factory script. That GPIO use is not confirmed on this board.
 
 **Reverse.** `desktop.mod` reads script name `reverse_det` beside `key_ic_para`. `epos.img.dec` has `back_io`. `app_root` has `Parking_det`. No named MCU reverse UART command was found.
 
@@ -262,6 +262,7 @@ An SD extraction utility was not prepared. The factory update path does not dump
 - Userspace `0x9F` caller is unnamed.
 - GET_SYS_STATE ioctl number is unnamed. The callback slot `+0x704` is named. The filler of that slot is unnamed.
 - Cabin-amplifier MCU command is unnamed. Desktop `0xD8FC` sends `0x83`/`0x84`. Behavior is not established. Do not transmit those frames.
+- Harness A5 is labeled Power Antenna/amplifier Turn On. MCU drive of A5 stays UNKNOWN. MCU firmware is unread. Do not drive A5 from the label.
 - 0081 audio is inconclusive. Do not treat it as an amplifier or MCU failure.
 - Factory playback is the SoC codec. IIS on PD7–PD11 conflicts with LCD mux 2.
 - Chip identity needs a board photo. No motherboard photograph is on file as of 1:32 AM ET.

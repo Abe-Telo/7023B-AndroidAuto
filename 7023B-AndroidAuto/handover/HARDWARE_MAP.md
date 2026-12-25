@@ -28,8 +28,38 @@ Known and suspected hardware for this 7023B radio. Confirmed measurements are se
 | USB | One controller, host-style USB-A, `usb_port_type=2` | Factory script, RESEARCH.md |
 | Bluetooth name | CAR-KIT, PIN 0000 | Product Info |
 | Front slot | BootROM SDC0 | RAW01/RAW02 |
+| Harness label | ISO-style A/B plug, 10A fuse, RCA block | Abe photo 2026-12-25, `harness-label.jpg` |
 
 GPIO port numbers in this radio's `sys_config` are 1-based: 1=PA, 4=PD, 5=PE, 6=PF. A 0-based decode produces nonexistent `PF7`/`PF8` and is wrong. F1C200S GPIO F ends at PF5.
+
+## Harness label
+
+Recorded 2026-12-25 from Abe's photo `harness-label.jpg`. The photo has no caption. This label names vehicle wires. It does not name a SoC pin. Do not drive any pin from this label alone.
+
+| Pin | Label text |
+|---|---|
+| A1 | Parking Sensor Control Wires +12V |
+| A2 | Parking single check |
+| A3 | KEY |
+| A4 | B+ |
+| A5 | Power Antenna/amplifier Turn On |
+| A6 | Head Lamp |
+| A7 | ACC |
+| A8 | GND |
+| B1 | Right Rear Speaker+ |
+| B2 | Right Rear Speaker- |
+| B3 | Right Front Speaker+ |
+| B4 | Right Front Speaker- |
+| B5 | Left Front Speaker+ |
+| B6 | Left Front Speaker- |
+| B7 | Left Rear Speaker+ |
+| B8 | Left Rear Speaker- |
+| Fuse | 10A FUSE |
+| RCA | A-OUT-R, A-OUT-L, V-OUT1, V-OUT2, V-IN, CAM-IN, ANT |
+
+A3 KEY on this label is the ignition wire. Front-panel keys are a separate MCU path.
+
+A5 is the labeled power-antenna and amplifier turn-on wire. Factory `sys_config` `mute_para` count is 0. The SPI backup has no `antenna`, `pa_ctrl`, or `pa_gpio` string. Factory `audio.drv` `paNotMuteBit` is the SoC codec. Desktop mute helper sends MCU `0x83`/`0x84`. Those frames stay unsent, and they are not proven to be A5. MCU V129.49 firmware is unread, so MCU drive of A5 stays UNKNOWN. Linux 0092 on the card and offline 0093 do not drive A5. CONTROLS only reads PA, PE, and PF data registers. The board net, polarity, and live voltage of A5 stay UNKNOWN.
 
 ## Datasheet pins that match the factory script
 

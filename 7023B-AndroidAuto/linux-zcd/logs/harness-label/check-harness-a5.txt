@@ -1,0 +1,60 @@
+==== SPI hash ====
+0d7c0ed946a45433d37e6fbcc2268e76f07bda5f5859cd3f7415b1dc61121498  /src-gh/backups/spi-original.bin
+==== SPI strings of interest ====
+Ampliar
+Lampu Belakang
+Lampu latar
+Lampu latar:
+Parking_det
+\AMp6'y
+amp/l
+amp8
+back_io
+back_io_data
+back_io_used
+key_ic_para
+mute_para
+reverse_det
+set lampu latar
+timestamp:
+==== extracted firmware strings ====
+Found valid MClk/fs [%d] for samp rate [%d].
+Parking_det
+[40;31mLastkeyframetimestamp seek failed.
+[40;31mLasttimestamp seek failed.
+[40;31mget packet hdr timestamp failed.
+back_io
+back_io_data
+back_io_used
+get back_io_data failed!
+get back_io_used failed!
+key_ic_para
+paNotMuteBit:%d
+reverse_det
+==== Linux 0092/0093 diagnostic scripts ====
+/src/tools/diag/zcd-audio-listen.sh:131:	log "FACTORY audio.drv paNotMuteBit is the SoC codec, not a cabin GPIO"
+/src/tools/diag/zcd-audio-listen.sh:156:ramp_volume() {
+/src/tools/diag/zcd-audio-listen.sh:157:	log "VOLUME start muted then ramp to $VOL_MAX"
+/src/tools/diag/zcd-audio-listen.sh:163:		log "VOLUME host-test ramp 0 to $VOL_MAX"
+/src/tools/diag/zcd-audio-listen.sh:223:	ramp_volume
+/src/tools/diag/zcd-audio-listen.sh:242:	ramp_volume
+/src/tools/diag/zcd-menu.sh:7:# Volume starts muted, ramps to UI ceiling 30, and can be changed on screen.
+/src/tools/diag/zcd-menu.sh:240:		_l1=$(last_line "$LOG" "touch sample")
+/src/tools/diag/zcd-menu.sh:566:RAMP TO 30"
+/src/tools/diag/zcd-menu.sh:618:Start muted ramp to UI volume 30
+/src/tools/diag/zcd-menu.sh:680:			--stamp "$LOGROOT/bt-${_label}-ttyS1.stamp" \
+/src/tools/diag/zcd-menu.sh:689:			--stamp "$LOGROOT/bt-${_label}-ttyS2.stamp" \
+/src/tools/diag/zcd-menu.sh:763:			if [ -f "$BOOTMNT/uart2-sample.bin" ]; then
+/src/tools/diag/zcd-menu.sh:764:				"$_listen" --file "$BOOTMNT/uart2-sample.bin" >> "$LOG" 2>&1 || true
+/src/tools/diag/zcd-menu.sh:772:					--stamp "$LOGROOT/mcu-ttyS1.stamp" \
+/src/tools/diag/zcd-menu.sh:780:					--stamp "$LOGROOT/mcu-ttyS2.stamp" \
+/src/tools/diag/zcd-menu.sh:851:		log "gpio host-test"
+/src/tools/diag/zcd-menu.sh:908:			log "touch sample $_coords"
+/src/tools/diag/zcd-menu.sh:1044:Read-only p2 sample
+/src/tools/diag/zcd-menu.sh:1341:		_sample=$(read_raw_touch)
+/src/tools/diag/zcd-menu.sh:1342:		log "corner $_corner $_sample"
+/src/tools/diag/zcd-menu.sh:1344:		"TOP LEFT") _tl=$_sample ;;
+/src/tools/diag/zcd-menu.sh:1345:		"TOP RIGHT") _tr=$_sample ;;
+/src/tools/diag/zcd-menu.sh:1346:		"BOTTOM LEFT") _bl=$_sample ;;
+/src/tools/diag/zcd-menu.sh:1347:		"BOTTOM RIGHT") _br=$_sample ;;
+CHECK_HARNESS_A5_OK

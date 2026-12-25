@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, the 0090 photos and videos, the 0090 return read, the offline 0091 validation, the approved 0091 install, the 0091 return read, the approved 0092 install, the 0092 return read, the offline 0093 preparation, and the second 0092 return read on 2026-12-25. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu and left a p3 record. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. 0092 booted, ran AUDIO at UI volume 30, and saved results at FINISH. On the second 0092 boot Abe marked codec tone, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped AuxDevice `0x49` and LINE IN. Cabin sound FAIL stands. CONTROLS recorded 117 volume-knob steps. 0093 is prepared offline. The card still holds 0092. The card is in the PC reader. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, the 0090 photos and videos, the 0090 return read, the offline 0091 validation, the approved 0091 install, the 0091 return read, the approved 0092 install, the 0092 return read, the offline 0093 preparation, the second 0092 return read, and Abe's harness-label photo on 2026-12-25. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu and left a p3 record. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. 0092 booted, ran AUDIO at UI volume 30, and saved results at FINISH. On the second 0092 boot Abe marked codec tone, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped AuxDevice `0x49` and LINE IN. Cabin sound FAIL stands. CONTROLS recorded 117 volume-knob steps. 0093 is prepared offline. The card still holds 0092. The card is in the PC reader. The harness label names A3 KEY as the ignition wire and A5 as Power Antenna/amplifier Turn On. Factory firmware and Linux are not known to drive A5. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,7 +24,7 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked after the second 0092 return read on 2026-12-25 at 2:14 PM ET. The card is in the PC reader. The card still holds 0092. 0093 was not deployed.
+Checked after the second 0092 return read on 2026-12-25 at 2:14 PM ET and the harness-label photo at 2:23 PM ET. The card is in the PC reader. The card still holds 0092. 0093 was not deployed.
 
 | Item | State |
 |---|---|
@@ -107,6 +107,7 @@ Abe asked at 2:19 AM ET to commit and push relevant source, diagnostic results, 
 - `app_config` `audio_id=0`, comment `0 NO 1;YES`. That flag does not erase `AuxDevice.drv` or the live `0x44` ACK.
 - Factory `fm.drv` uses TWI0 slave `0x10` with random 8-bit register access. That matches QN8035-style registers and does not match RDA5807 sequential writes from `0x02` / reads from `0x0A`. No `RDA5807` or `QN8035` string is in the extracted firmware.
 - Linux never initializes AuxDevice. Do not send guessed I2C commands.
+- Harness A3 KEY is the ignition wire. Harness A5 is labeled Power Antenna/amplifier Turn On. Factory `mute_para` count is 0. Factory firmware and Linux are not known to drive A5. MCU drive of A5 stays UNKNOWN. Do not drive any pin from the label alone.
 
 ## Currently being developed
 
@@ -123,7 +124,7 @@ Nothing is running on the radio. 0086 is the verified hardware baseline. The sec
 7. 0086 verified 12 MHz diagnostic DTB limit, 1-bit. Uncached p2 reads were 1139757 bytes/s. Storage integrity passed. Production source uses the verified 4 MHz limit.
 8. Front USB-A cannot be joined to the PC. VBUS unmeasured.
 9. Saved Linux logs still show no completed AOAP session. Abe stated at 2:19 AM ET that Android Auto, Waze, and touch previously worked. Remaining goals are performance, hardware integration, and reliability.
-10. SoC package, MCU chip, amplifier chips, and board silk are unphotographed.
+10. SoC package, MCU chip, amplifier chips, and board silk are unphotographed. The harness label is photographed. A5 drive remains UNKNOWN.
 11. The 1:58 AM ET p2 `debugfs` write did not survive ext4 journal replay. The 0081R1 repair corrected that deployment failure. The 0081R1 radio boot completed.
 
 ## Current tasks and status
@@ -146,7 +147,7 @@ Nothing is running on the radio. 0086 is the verified hardware baseline. The sec
 ## Exact next engineering steps
 
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
-2. The second 0092 return is recorded. Cabin sound FAIL stands. CONTROLS saw the knob. 0093 is prepared offline. The card is in the PC reader and still holds 0092. Do not write 0093 until Abe approves that write. Do not rerun 0086.
+2. The second 0092 return is recorded. Cabin sound FAIL stands. CONTROLS saw the knob. The harness label is recorded. A5 drive stays UNKNOWN. 0093 is prepared offline. The card is in the PC reader and still holds 0092. Do not write 0093 until Abe approves that write. Do not drive any pin from the harness label. Do not rerun 0086.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
 4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, 0083, 0084, 0085, or 0086.
 5. 0093 uses UI volume 30, inside the factory 0–39 table. Do not send MCU `0x83`/`0x84`. Do not add undocumented tuner writes. Do not transmit guessed UART bytes.

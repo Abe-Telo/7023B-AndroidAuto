@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-25 after the second 0092 return read at 2:14 PM ET. The card still holds 0092. 0093 was not installed. Calibration completed. AUDIO ran at UI volume 30. Abe marked codec tone, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped AuxDevice `0x49` and LINE IN. Cabin sound FAIL stands. CONTROLS recorded 117 volume-knob steps. 0092 only watches that knob and does not change AuxDevice volume. 0093 is prepared offline. It applies the recovered factory AuxDevice startup, shows a reverse-camera preview, and maps knob and touch volume onto recovered AuxDevice bytes. The 0089, 0090, and 0091 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader.
+Current subsystem state, verified 2026-12-25 after the second 0092 return read at 2:14 PM ET and Abe's harness-label photo at 2:23 PM ET. The card still holds 0092. 0093 was not installed. Calibration completed. AUDIO ran at UI volume 30. Abe marked codec tone, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped AuxDevice `0x49` and LINE IN. Cabin sound FAIL stands. CONTROLS recorded 117 volume-knob steps. 0092 only watches that knob and does not change AuxDevice volume. The harness label names A3 KEY as the ignition wire and A5 as Power Antenna/amplifier Turn On. Factory firmware and Linux are not known to drive A5. 0093 is prepared offline. It applies the recovered factory AuxDevice startup, shows a reverse-camera preview, and maps knob and touch volume onto recovered AuxDevice bytes. The 0089, 0090, and 0091 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -93,7 +93,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `extract-0081`, 0079 and 0080 reads, `MCU_REVERSE_ENGINEERING.md`
 - Build: 0075, 0079, 0080, 0081
 - Blocker: Front buttons did not appear on the watched SoC pins. Saved UART2 `e3 66` frames are not button ids.
-- Next: Keep listen-only. Do not send a guessed button poll. Do not repeat the 0081 button steps.
+- Next: Keep listen-only. Do not send a guessed button poll. Do not repeat the 0081 button steps. Harness A3 KEY is the ignition wire. Do not treat that label as a front-panel key.
 
 ### Volume knob
 
@@ -110,8 +110,8 @@ A register write or a successful function return is not enough to mark a cabin o
 - Latest measurement: The second 0092 AUDIO run started muted, ramped to UI volume 30, and played codec tone, then FM `0x42` and Bluetooth `0x50`. Abe marked those three paths NOT HEARD and skipped AuxDevice `0x49` and LINE IN. `tinyplay` returned 0. AuxDevice slave `0x44` ACKed mute and volume bytes on the skipped `0x49` step. Factory analog `OM_DACA=0xCC068614` read back. After playback `DAC_DPC=0x80021000`. FM reception on 106.7: RSSI 100, stereo 1. Cabin sound FAIL stands. Codec-tone never sent AuxDevice source or volume after mute.
 - Evidence: `extract-return-now/ZCD7106-20261224-0092/audio-commands.log`, `extract-return-now/ZCD7106-20261224-0092/menu.log`, `extract-return-now/ANALYSIS.md`
 - Build: 0092
-- Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. 0092 initialized AuxDevice and the codec, and the cabin stayed silent. Amplifier enable remains unconfirmed.
-- Next: 0093 AUDIO applies recovered factory AuxDevice first-open order at source `0x49`, factory analog `OM_DACA=0xCC068614`, mute `0x3F 0x9F 0xBF 0xDF 0xFF`, and UI ceiling 30. Factory `sys_config` has no PA GPIO. Desktop mute helper `0xD8FC` sends MCU `0x83`/`0x84`. Those frames stay unsent. Do not send guessed amplifier bytes. Cabin sound FAIL stands for 0092. Do not write 0093 until Abe approves that write.
+- Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. 0092 initialized AuxDevice and the codec, and the cabin stayed silent. Amplifier enable remains unconfirmed. Harness A5 is labeled Power Antenna/amplifier Turn On. Factory firmware and Linux are not known to drive A5.
+- Next: 0093 AUDIO applies recovered factory AuxDevice first-open order at source `0x49`, factory analog `OM_DACA=0xCC068614`, mute `0x3F 0x9F 0xBF 0xDF 0xFF`, and UI ceiling 30. Factory `sys_config` `mute_para` count is 0. Desktop mute helper `0xD8FC` sends MCU `0x83`/`0x84`. Those frames stay unsent. Do not send guessed amplifier bytes. Do not drive A5 from the harness label. Cabin sound FAIL stands for 0092. Do not write 0093 until Abe approves that write.
 
 ### Bluetooth
 
