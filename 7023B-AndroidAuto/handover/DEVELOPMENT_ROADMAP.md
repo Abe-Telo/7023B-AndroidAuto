@@ -1,0 +1,138 @@
+# DEVELOPMENT_ROADMAP.md
+
+Ultimate objective: a fast, reliable custom 7023B head-unit operating system with genuine Android Auto and the original hardware functions.
+
+Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
+
+As of 2026-12-25, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 booted to the RAM diagnostic menu. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. 0092 booted, ran AUDIO at UI volume 30, and saved results at FINISH. On the second 0092 boot Abe marked codec tone, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped AuxDevice `0x49` and LINE IN. Cabin sound FAIL stands. CONTROLS recorded 117 volume-knob steps. 0093 booted, ran factory audio startup at UI volume 30, and saved results at FINISH. Abe marked FACTORY STARTUP NOT HEARD. Cabin sound FAIL stands. CONTROLS recorded 109 volume-knob steps. CAMERA loaded TVD and then failed because `basename` is missing. A3 KEY function stays unverified until wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. The card is in the PC reader. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, 0088, 0090, 0091, 0092, or 0093. Do not require another Android Auto test yet.
+
+## Priority order
+
+### 1. Original MCU firmware backup
+
+Status: not done. No MCU dump exists.
+
+Next:
+
+- Offline work already finished the update-handler read. Do not repeat that scan unless a new extract appears.
+- Continue software MCU identification from factory firmware and saved captures.
+- Motherboard photographs remain a future task. Hardware extraction waits until that inspection.
+- Do not run FW Update MCU.
+- Relevant third-party firmware may be downloaded for offline analysis only. Never install unverified firmware.
+- A hardware read needs a later named approval after the chip and pads are identified, and after the read method is technically verified.
+
+### 2. MCU protocol implementation
+
+Status: factory `55 AA` format recovered from `uart_com.drv`. Linux captures show `e3 66` or `e3 24` frames and zero `55 AA` frames. 0093 UART2 recorded about 58 percent framing errors. Offline decode named the factory key path, volume host `0x83`/`0x84`, FM on TWI0, and KEY_IC wheel setup. `e3 66` and `e3 24` are not the factory protocol.
+
+Next:
+
+- Implement verified packet parsing and checksums. Host parser `f1c200s-linux-zcd/tools/mcu/zcd-mcu-parse` is the current listen-only decoder.
+- Continue naming remaining factory commands from extracted firmware.
+- Do not send a poll until the exact bytes are technically verified and Abe names them. Owner approval alone is not safety.
+- Listen-only remains in force.
+- Listen-only parser `f1c200s-linux-zcd/tools/mcu/zcd-mcu-parse` is the current decoder. `uart-listen-decode.py` remains the older classifier.
+
+### 3. Linux hardware driver development
+
+Already working enough for diagnostics: SD boot, 64 MB DRAM, 800×480 console, resistive touch, volume knob PF4/PF5.
+
+Still open: front buttons, second knob, reverse trigger, camera lock status, faster SD clock.
+
+Compatible driver design from factory firmware:
+
+- MCU and Bluetooth: listen-only UART parser for `55 AA` frames. Do not transmit until a named command is technically verified.
+- FM: TWI0 slave `0x10`. Factory `fm.drv` uses random 8-bit register access. That matches a QN8035-style map and does not match RDA5807 sequential access. Do not send guessed tuner commands.
+- Bluetooth is not a Linux HCI driver on this radio.
+
+Validate new drivers on the 0081 diagnostic track before integrating them into the production image. Do not repeat the 0075–0081 pin watches. Use the saved logs.
+
+### 4. Audio and Bluetooth
+
+0074 powered the SoC headphone path. Cabin stayed silent. 0081 left the headphone path off. Abe heard no tone. 0081 audio is inconclusive. It is not an amplifier or MCU failure. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio.
+
+Factory playback is the internal codec. `MInit` stores interface 1. IIS is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD pins while the panel is on. Do not enable I2S on those pins.
+
+Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip is unconfirmed. Packed defaults are volume 20, balance 15, fader 15, source `0x49`. Abe approved the verified 0082 audio bytes at 2:01 PM ET. 0082 ran those bytes. Cabin sound FAIL is recorded.
+
+Do not write the card without approval. Do not repeat 0074, 0082, or 0084. Abe asked for UI volume 30 on the next AUDIO test. UI 30 is inside the factory 0–39 table.
+
+Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Host `0x94` is sent when receive source becomes 3. Ioctl 16 sends host `0xA8`. Receive `0x12` can send host `0x0F`. Other Bluetooth command meanings stay UNKNOWN. Do not transmit them.
+
+Next: 0093 factory startup ran and the cabin stayed silent. Continue offline investigation of MCU `0x83`/`0x84`, amplifier enable, standby, and mute. Factory `sys_config` `mute_para` count is 0. A5 amplifier activation stays an open investigation. Those frames stay unsent. Do not drive unknown pins. Factory Bluetooth audio uses AuxDevice source `0x50`. Bluetooth volume UART command remains unrecovered. Production source uses the verified 4 MHz limit. 12 MHz diagnostic throughput passed. Do not write a new image until Abe approves it.
+
+### 5. Physical controls
+
+Volume knob is mapped. Front buttons and the second knob did not appear on the watched SoC pins. Steering-wheel movement produced no pin or UART report on 0081.
+
+These are likely MCU-side. Do not repeat the 0081 button steps.
+
+### 6. Reverse camera
+
+0080: Abe saw a camera image. Logs still said no hsync lock. PE11 stayed 0 during reverse steps. 0092 CAMERA listed `/dev/video0` and recorded that reverse preview is not implemented.
+
+0093 CAMERA loaded TVD as `sun4i-tvd`. Preview failed because the RAM image has no `basename` applet. REPEAT failed because already-loaded `insmod sun4i_tvd` was treated as fatal. Abe skipped. No 0093 camera picture was shown. A later image should replace `basename` with `${n##*/}` or package `basename`, and treat already-loaded TVD `insmod` as success. Do not write a new image until Abe approves that write.
+
+### 7. Reusable diagnostics
+
+0081R1 uses a 1157-byte p2 launcher that mounts FAT and execs `zcd-runner.sh`. The preserved `zcd-tests.conf` is unchanged. New logs go under `/var/log/ZCD7106-20261222-0081R1/` with `STARTED`, `RUNNING`, `DONE`, step results, a report, and `DIAG DONE`. Previous `/var/log` 0081 files stay in place. A failed step is recorded and later independent steps still run.
+
+The runner accepts usb, uart, mcu, baud, audio, fm, mmc, mem, and report. The prepared FAT list uses those observe steps and does not repeat the finished 0081 button, reverse, camera, wheel, or tone sequence. Completion is `DIAG DONE` plus the revision id. 0081R1 reached that completion at 326 s.
+
+A FAT-only change cannot power the 0081 headphone path. `S41audio` skips mixer writes on diagnostic images, and the runner ignores `tinymix set` lines. The corrected audio diagnostic is in `internal/zcd7106-corrected-audio-diag.md`.
+
+Do not create another diagnostic framework. 0082 boot is done. Do not rerun 0081R1 or 0082.
+
+### 8. Direct computer communication
+
+Front USB-A stays unplugged from the PC. Logs return on the SD card.
+
+Do not invent an A-to-A cable procedure. FEL stays closed until VBUS is measured and Abe approves a named plan.
+
+### 9. Android Auto integration
+
+Genuine Android Auto means AOAP plus H.264 decode. P-Link is mirror screen. LEHU/FastCarPlay is the candidate receiver.
+
+0074 started LEHU at 569 s. Later diagnostic images skip LEHU. Saved logs still show no completed AOAP session. Abe stated at 2:19 AM ET that Android Auto, Waze, and touch previously worked.
+
+Continue LEHU and wired AOAP work on the production track, with performance, hardware integration, and reliability as the remaining goals. Host-side, LEHU is an ARM binary and was not run on this PC. Production source now refuses ESP32 `bt on` and `wifi on`, adds LEHU USB udev rules, and records USB ids at LEHU start. Those source changes are not on the diagnostic card. Do not start another full LEHU car boot for a minor change.
+
+### 10. Boot-speed optimization
+
+Original 0081 mounted root in about 7 s. The failed post-install boot needed journal recovery and mounted p2 at 65 s. 0081R1 mounted p2 at 6.83 s, remounted p2 at 114.31 s, mounted p3 at 121.55 s, started the launcher at 154 s, and reached `DIAG DONE` at 326 s. The largest pre-test cost is userspace on 400 kHz / 1-bit SD. SD is still 400 kHz, 1-bit. 25 MHz / 4-bit failed partition scan.
+
+0086 reached `DIAG DONE` at 76 s. Live DTB limit is 12 MHz. Uncached `/dev/mmcblk0p2` reads were 1139757 bytes/s. Storage integrity passed. Production source keeps the verified 4 MHz limit.
+
+### 11. Reliable recovery
+
+Keep:
+
+- SPI backup hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`
+- Recovery procedure in `SPI_RECOVERY.md`
+- SD boot before SPI
+- Card out returns factory firmware
+
+Do not write SPI for development. MCU recovery does not exist yet because no MCU backup exists.
+
+## Avoid
+
+- Unnecessary physical trips
+- Repeated SD card rewrites
+- Repeating 0080, 0081, or 0081R1
+- Requesting extra physical visits beyond the installed 0082 boot
+- Sending guessed I2C commands to `0x10` or `0x44`
+- Writing Disk 0
+- Writing SPI or MCU
+- Sending guessed UART, amplifier, or codec bytes
+- Installing unverified donor firmware
+
+## Exact next engineering steps
+
+1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
+2. Preserve 0086. 0093 return is recorded. Cabin sound FAIL stands. The card is in the PC reader and still holds 0093. Do not write a new image until Abe approves that write. Do not rerun 0086. The proposed next combined test is in `NEXT_HARDWARE_TEST.md`. Do not repeat audio listen tests unless a new routing correction is identified.
+3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
+4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
+5. Validate drivers on the diagnostic track before production integration.
+6. Motherboard inspection stays postponed. Software MCU extraction stays open. 0082 UART2 still has 0 `55 AA` frames.
+7. Do not rerun 0081R1, 0082, 0083, 0084, 0085, or 0086. 0086 is the verified hardware baseline. Continue Bluetooth, amplifier, MCU, buttons, FM controls, and the safe reboot path in parallel.
+8. Preserve original firmware and all existing diagnostics. Update these handover documents after any new finding.

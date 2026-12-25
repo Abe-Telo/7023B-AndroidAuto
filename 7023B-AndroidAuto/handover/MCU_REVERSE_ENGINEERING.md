@@ -1,0 +1,281 @@
+# MCU_REVERSE_ENGINEERING.md
+
+Current priority: understand MCU V129.49 without writing it, and without claiming a backup that does not exist.
+
+Checked against the MP5 backup and saved UART logs on 2026-12-21 night ET, then restated here on 2026-12-22. A 2026-12-23 offline scan after the 0089 install still found no `uart_com.drv` plugin path. No UART bytes were transmitted. The 9:45 PM ET 0087 return kept listen-only UART. The 0087 boot wrote no new UART capture because the menu finished before the MCU test. The 8:11 PM ET 0087 install keeps listen-only UART. Linux `ttyS1` is UART0 and `ttyS2` is UART2 from the 0086 DTB aliases and dmesg. The 0087 Bluetooth session will capture those ports with timestamps and serial error counters. No UART bytes were transmitted during the install. Offline decode continued at 1:25 AM ET. As of Abe's 5:53 PM ET priorities update, MCU work stayed listen-only. MCU `0x83`/`0x84` remain unsent. Factory Bluetooth command table: `f1c200s-linux-zcd/docs/zcd7106-bluetooth-command-table.md`. Do not transmit unverified Bluetooth commands. 0086 skipped UART capture, so the 0086 UART files are empty. 0085 skipped UART capture, so the 0085 UART files are empty. 0084 skipped UART capture, so the 0084 UART files are empty. Saved 0083 UART2 remains 2792 bytes. Offline readback and direct PC debugging research continue from the saved captures. Direct PC-to-radio remains blocked by front USB-A. The 0083 boot wrote a new listen-only UART2 capture: 2792 bytes, 0 `55 AA`, 0 `e3 66`. Frames begin `e3 24`. UART0 remains two zero bytes. 0083 did not send MCU bytes. The 0082 boot wrote a listen-only UART2 capture: 1063 bytes, 0 `55 AA`, 234 `e3 66`. UART0 remains two zero bytes. 0082 did not send MCU bytes. The 0081R1 boot wrote a new listen-only UART2 capture: 1811 bytes, 0 `55 AA`, 390 `e3 66`, 389 aligned 4-byte frames, 44 unique. Top frames `e366a6fc` n=51, `e36626fd` n=48, `e36606fc` n=35. Timestamp median interval 0.28 s. Original 0081 UART2 remains 7956 bytes, 0 `55 AA`, 819 `e3 66`. UART0 remains two zero bytes. Baud windows at 9600 through 115200 captured short `e3 66` fragments and do not prove those other rates. FAT `zcd-mcu-parse` is still present, hash `3EE7E55F26443839A22514043EFC9E42168C22985595582DEC72CD59E7BCA914`. Factory `desktop.mod` still opens `b:\USER\UART_COM` for Bluetooth, `b:\USER\FM` for FM, and `b:\USER\AUX` for the external audio processor. Motherboard extraction stays postponed. No MCU bytes from this radio have been extracted. Software extraction has not been established. It has not been conclusively proven impossible. This session did not write MCU firmware and did not send UART bytes.
+
+## Two different jobs
+
+**Communication with the MCU** is UART traffic between the Allwinner and the secondary processor. Factory software does this. Linux has listened. No `55 AA` frame has been captured on Linux.
+
+**Reading the MCU firmware** means extracting the bytes stored in that processor. That has not happened. No file on disk is an MCU V129.49 dump. The factory update handler is a UART file server. That fact does not close every other read-only path.
+
+Do not treat a UART capture, a version string on the Product Info screen, or a BFU filename as an MCU backup.
+
+## What exists
+
+| Item | State |
+|---|---|
+| MP5 SPI backup | Exists. SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498` |
+| Extracted MP5 apps and drivers | Exist under `wt-drm29-da59/7023B-AndroidAuto/firmware/extracted/` |
+| Unpacked `uart_com.drv` | `f1c200s-linux-zcd/output/mcu-re/uart_com/uart_com.drv`, 18408 bytes, ELF, version `V5.17` |
+| Disassembly | `f1c200s-linux-zcd/output/mcu-re/uart_com.elf.dis` |
+| Unpacked `key_ic.drv` | Coordinator store `internal/key_ic-unpack/key_ic.sec0.dec` and `key_ic.sec1.dec`. Packed source was `f1c200s-linux-zcd/output/mcu-re/ramdisk/drv/key_ic.drv`. |
+| MCU firmware dump | Does not exist |
+| `hsn_6905.bfu` from this radio | Does not exist |
+| JieLi recovery loader inside the MP5 image | Not found |
+
+## Processor identity
+
+Confirmed:
+
+- Product Info names MCU `V129.49`.
+- Platform string is `ZCD7106-6925C-V2.0`.
+- Bluetooth company id `0x05D6` is JieLi. That is a Bluetooth SIG company id, not USB VID `05D6`.
+- CAR-KIT serial instance used `VID&000105D6_PID&000A`.
+
+Hypothesis, not confirmed on this motherboard:
+
+- Secondary chip JieLi AC6925C / BR21, public flash 4 Mbit / 512 KB, markings ending `-25C4`.
+- Filename `hsn_6905.bfu` and commented strings `ZCD-7089-6905C` / `ZCD-7106-6925C` do not identify the chip.
+- A related listing named FM&BT `AC22BPOC840-25C4` on `ZCD7106-C200S-MAIN-V2.2`. That is a different unit.
+
+A motherboard photograph is still required before AC6925C is treated as this radio's chip.
+
+## Factory UART pins
+
+`sys_config` GPIO ports are 1-based: 1=PA, 5=PE, 6=PF.
+
+| Key | Pins | Datasheet |
+|---|---|---|
+| `uart_para0` | PE0 RX, PE1 TX, mux 5 | UART0 |
+| `uart_para2` | PE7 TX, PE8 RX, mux 3 | UART2 |
+| debug | PF4 mux 3 | UART0 TX alternate |
+| `twi0` | PD12 SCL, PD0 SDA, mux 3 | TWI0 |
+
+A 0-based decode that produced `PF7`/`PF8` is wrong. F1C200S port F ends at PF5.
+
+Linux names: `ttyS1` = UART0, `ttyS2` = UART2. Listen-only captures used 115200. Factory `uart_com` stores 115200 when the baud argument is 0, literal `0xE2800E20`.
+
+Which UART index the factory `UART_COM` plugin passes was not recovered as a constant. Userspace callers in `app_root`, `init`, `desktop.mod`, and `key_ic` open `b:\USER\UART_COM` with name and mode only. They do not pass a UART index or baud. `uart_com` `MOpen` at `0xE2800ECC` stores the module id. Plugin arguments arrive at `MIoctrl` `0xE2800F24`: `r2` is port, `r3` is baud. Port 0 opens `b:\BUS\UART0`, 1 opens `UART1`, 2 opens `UART2`. Baud 0 stores 115200, literal `0xE2800E20`. Unicorn plugin runs recorded those opens, `DevReg` of `USER` `UART_COM` with `pOpenArg=0`, and baud ioctl 115200 or 460800. `MInit` at `0xE2800E94` zeros driver state and does not hardcode the port. Setup at `0xE2800D18` programs baud and starts the receive thread. That setup path does not send a `55 AA` handshake. Factory `uart.drv` plugin registers `BUS` `UART0`, `UART1`, and `UART2` together. Device open then checks `uart_used`. `sys_config` value base `0x607C` gives `uart_para0` used=1, port 0, type 2 at `0x9D6C`, and `uart_para2` used=1, port 2, type 2 at `0x9DA8`. There is no `uart_para1`. `uart.drv` type 2 writes `MCR=0`, `FCR=0x47`, `IER=5`. The `startx` plugin caller remains UNKNOWN. `app_root` `0x9F4` opens `UART_COM` with mode `r+` and uses ioctl 16, which builds host `0xA8`. Receive `0x12` can send host `0x0F`. `init` `0x8CAC` points at the GET_SYS_STATE error text, not a recovered open. Linux UART2 had traffic. Linux UART0 stayed almost silent. That is consistent with MCU traffic on UART2. It is not a recovered plugin constant. Saved Linux UART2 frames remain `e3 66` four-byte units, except 0083 which used `e3 24`. Those frames are not the factory `55 AA` protocol. Their meaning stays UNKNOWN. The 0081 trailer is usually `f8`–`ff`. The median pair interval is about 0.30 to 0.34 s. Saved captures contain almost no `0x55` or `0xAA` bytes.
+
+## Normal MCU protocol
+
+Taken from `uart_com.drv` send and receive code. These bytes were not sent from Linux.
+
+Frame:
+
+`55 AA | length | command | payload | checksum`
+
+- Receiver waits for `55`, then `AA`.
+- `length` is the payload length.
+- Frame ends after `length + 3` bytes following the header.
+- Checksum is the two's complement of the sum of bytes from `length` through the payload. Header `55 AA` is not in that sum.
+
+MCU-to-host commands handled by the driver: `0x0F` through `0x1F`. Jump table at `0xE28005CC`. Most still have no factory string name.
+
+| Receive | Handler | What the code does |
+|---|---|---|
+| `0x0F` | `0xE2800C38` | Keyed 6-byte check against stored state |
+| `0x10`, `0x11` | `0xE2800610`, `0xE2800634` | Copy 7 bytes and post an event |
+| `0x12` | `0xE2800658` | Store version-like bytes. Can send host `0x0F` |
+| `0x13` | `0xE28006E8` | Copy key byte and status bits. Post event type `0x1A`. Key `1` is remapped to `0x80` |
+| `0x14` | `0xE280082C` | Store source/mode. If stored source becomes 3, send host `0x94` |
+| `0x15` | `0xE280089C` | Copy up to 30 bytes into a status buffer |
+| `0x16`, `0x17` | `0xE280095C`, `0xE2800A14` | Copy a counted payload, then notify |
+| `0x18`, `0x1A` | `0xE2800CF0` | Ignore |
+| `0x19` | `0xE2800AD8` | Copy up to 30 payload bytes into a second 30-byte buffer |
+| `0x1B` | `0xE2800774` | Copy 7 bytes. Values 4 and `0x1F` set a flag |
+| `0x1C` | `0xE2800B34` | Copy 12 bytes and notify |
+| `0x1D` | `0xE2800B68` | Copy 6 bytes. Ioctl 14 later returns 6 bytes |
+| `0x1E` | `0xE2800B9C` | Copy up to 20 bytes into a status buffer |
+| `0x1F` | `0xE2800BEC` | Print six payload bytes. Driver string `CMD_BT_MAC_ADDR` |
+
+Host-to-MCU commands built by the driver include `0x80`, `0x81`, `0x8D`, `0x95`, `0x9B`, `0x9D`, `0x9F`, and `0xA8`. Generic ioctl 2 sends `55 AA 01 | cmd | payload | checksum` for other command bytes. One builder sends `55 AA 08 80` plus payload and checksum. Ioctl 2 command `0x81` returns without a send.
+
+Userspace:
+
+- Factory app opens `b:\USER\UART_COM`.
+- `key_ic` also opens `b:\USER\UART_COM`. Front-panel keys can arrive on the MCU UART even when SoC pins stay still.
+- `app_root` helper `0x9F4` opens `UART_COM` and uses ioctl 16 with subcommands 4, 3, and 48.
+- `app_root` `mcu_ver` opens `UART_COM` and uses ioctl `0x13`.
+- `UART_COM_CMD_GET_SYS_STATE_P` is printed after callback `+0x704` on global `0xE1F00000`. Both `app_root` `0xB9EC` and `init` `0x8C84` use that callback. `init` stores a word on success. No `STR [Rn,#0x704]` was found in the extracted apps and modules. The function that fills `+0x704` is still unnamed. The ioctl number inside the callback is still unnamed.
+- `init` also uses ioctl 4 when a compared value equals 100. Ioctl 4 copies 4 status bytes. That path is separate from GET_SYS_STATE.
+- `desktop.mod` `dsk_volume.c` helper `0xD00C` uses ioctl 2. Argument 0 sends host `0x83`. The later path sends host `0x84`. Both use payload 0. A later volume helper opens `UART_COM` and uses ioctl 14, which copies 6 bytes.
+- `desktop.mod` `dsk_bluetooth.c` opens `b:\USER\UART_COM`. Open failure prints `open bt file handle failed!`. Ioctl 9 at `0x87AC` returns the mode byte written by receive `0x14`. Ioctl 10 at `0x8828` copies the 30-byte buffer filled by receive `0x15`. Ioctl 11 at `0x88A4` uses the second 30-byte buffer filled by receive `0x19`. It also sends host `0x85`, `0x86`, `0x87`, `0x88`, `0x8A`, `0x8B`, `0x8C`, `0x8D`, `0x8F`, `0x90`, `0x91`, `0x92`, `0x93`, and `0x95`. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Other Bluetooth meanings stay UNKNOWN. Do not transmit them.
+- Earlier notes said ioctl 8 and 9 read `+0x278` and `+0x27c`. Those offsets came from reading literal-pool words as instructions. Ioctl 8 returns the source byte at `0xE2802F9E`. Ioctl 9 returns the mode byte at `0xE2802F9F`.
+- `key_ic` opens the same `UART_COM` path and prints `open bt file` on failure. Factory firmware treats that handle as the Bluetooth/MCU link.
+- Strings include `UART_COM_CMD_GET_SYS_STATE_P failed`, `app root mcu_ver=0x%x`, and `CMD_BT_MAC_ADDR`.
+
+## Keys, reverse, mute, FM, and wheel
+
+These names come from extracted firmware. None of these host bytes were sent.
+
+**Keys.** Receive `0x13` is the MCU key report. Harness A3 KEY label text is KEY. Its function stays unverified until the wiring is confirmed. It is a separate name from that MCU key report. `key_ic` stores event type `0x1A` as the current MCU key. `key_ic` ioctl 20 matches nine GUI ids `0x215`, `0x224`, `0x216`, `0x20D`, `0x26D`, `0x20C`, `0x218`, `0x217`, `0x223` and sends host `0x9D` with payload high byte, low byte, and table index 0–8. `key_ic` also reads `key_ic_para` knob pins and prints `set PE0 as input`. PE0 is UART0 RX in the factory script. That GPIO use is not confirmed on this board.
+
+**Reverse.** `desktop.mod` reads script name `reverse_det` beside `key_ic_para`. `epos.img.dec` has `back_io`. `app_root` has `Parking_det`. No named MCU reverse UART command was found.
+
+**Mute.** Volume code sends host `0x83` and `0x84`. Desktop helper `0xD8FC` sends `0x83` when volume is 0 or the mute flag is set, and `0x84` otherwise. Both use payload 0. Computed frames, not sent: `55 AA 01 83 00 7C` and `55 AA 01 84 00 7B`. Desktop opens `b:\USER\UART_COM`. `uart_com.drv` builds and transmits `55 AA` frames. Linux UART2 has not captured those frames. `0x83` is strongly indicated as mute or zero. `0x84` is strongly indicated as unmute. Behavior is not established. Do not transmit either command until Abe approves the exact test. `SelMuteflag=1` is a UI config key. `audio.drv` `paNotMuteBit` is the SoC codec. `init.c` loads `\drv\audio.drv`, opens `b:\AUDIO\CTRL`, and uses ioctl `0x2D` `CLOSE_DEV` with argument 1. `dsk_audio_if.c` ioctl `0x29` is `CHANGE_IF` and ioctl `0x5C` is `GET_INTERFACE`. Ioctl 6 in that file opens HDMI, not audio CTRL. `dsk_volume.c` sets play volume with PLAY ioctl `0x19`. `sys_config` `mute_para` has count 0. IIS pins PD7–PD11 mux 3 conflict with LCD mux 2. Factory `MInit` selects codec interface 1. No cabin-amplifier MCU command was named. 0082 cabin sound FAIL does not by itself prove an MCU mute, because `0x84` was not sent and the factory analog path also differs.
+
+**FM.** `fm.drv` opens `b:\BUS\TWI0` and has no `UART_COM` string. Candidate slave address `0x10` is at file offset `0x37C`. 0071 I2C scan saw `0x10`. The tuner chip is unphotographed.
+
+**Wheel.** `app_root` `setting\setting_steer.c` opens `b:\INPUT\KEY_IC` and sends `kpad`. No separate MCU wheel command was found.
+
+## UART2 captures
+
+Listen-only Linux captures do not contain factory `55 AA` frames.
+
+| Capture | Bytes | `55 AA` | Notes |
+|---|---|---|---|
+| 0073 raw | 634 | 0 | starts with `e3`/`e2` family |
+| 0074 raw | 1611 | 0 | |
+| 0075 raw | 1234 | 0 | mostly `e3` |
+| 0079 timestamped | 4916 raw-equivalent; log 26197 timestamped bytes | 0 | mostly `e3 66 a6` and `e3 66 26` |
+| 0080 raw | 3531 | 0 | mostly `e3 66` |
+| 0081 raw | 7956 | 0 | 819 occurrences of `e3 66`. SHA-256 `1891DBABDFD6802F1061519FA69E003BBE746F69823A74349EA816BC551D5701` |
+
+Paths:
+
+- `f1c200s-linux-zcd/output/card-read/extract-0075/`
+- `extract-0079/`, `extract-0080/`, `extract-0081/`
+- `wt-gh-linux-da59/7023B-AndroidAuto/linux-zcd/logs/0073/uart2-115200.bin` and `0074/`
+
+The `e3 66` frames appear in idle windows and in button, knob, wheel, and reverse windows. They are not decoded to a button id. Rare other frames also appear in idle, so they are not tied to one press.
+
+Offline decode on 2026-12-22 12:31 AM ET: invert, bit-reverse, nibble swap, XOR `0x55`, and XOR `0xAA` do not recover `55 AA`. `uart_com` and `key_ic` contain no `e3 66` literal. On 0081 the mode byte stays `06` / `86` through the button and knob windows, then switches to `26` / `A6` at 323.48 s during the tone window. Later wheel and reverse windows keep that later mode. The switch is not a press report.
+
+UART0 captures were empty or two zero bytes `00 00`. Saved UART2 captures also contain zero `AA 55` headers. Public JieLi UART uboot uses `AA 55`. That header was not present in the listen-only logs.
+
+Listen-only parser: `f1c200s-linux-zcd/tools/mcu/zcd-mcu-parse`. Older classifier: `f1c200s-linux-zcd/tools/uart-listen-decode.py`.
+
+Possible reason the factory header is missing: the MCU may send `55 AA` only after factory software opens the port and talks to it. That is not proven. It is why a listen-only capture can miss the protocol. Sending a factory poll still needs Abe's approval of the exact bytes.
+
+Public MCU formats from other head units, such as `88 55` or `f2`, are not this radio's protocol.
+
+## Factory MCU update handler
+
+FW Update MCU does not dump the secondary processor.
+
+Menu path in `app_root.axf.sec0.dec`, loaded at vaddr 0:
+
+| Address | Role |
+|---|---|
+| `0x5580` | FW Update confirm. Disk-presence helper `0x3B8C`. |
+| `0x5590` | Zero selects MP5. Nonzero selects MCU. |
+| `0x559C` | MP5 opens `f:\ePDKv100.img`. |
+| `0x5604` | MCU opens `f:\hsn_6905.bfu`. |
+| `0x5630` | `blx` through `[global+0xC8]`. |
+| `0x97010` | Stores callback id `0x224` at `[obj+0xC8]`. |
+
+The menu proves the BFU file can be opened, then jumps to the callback. The runtime callee of id `0x224` was not resolved to a named file function.
+
+`uart_com` update path:
+
+| Address | Role |
+|---|---|
+| `0xE2801938` | Ioctl switch, commands 0–16 |
+| `0xE28019B8` | Ioctl 2 |
+| `0xE2801A14` | Command `0x9F` starts update |
+| `0xE28016C8` | Sends 12-byte `UART_UPDATA!` |
+| `0xE2800268` | Update receive state machine |
+| `0xE2800364` | Parses 12-byte `READ` |
+| `0xE2801710` | Seeks `f:\hsn_6905.bfu`, sends payload plus 4-byte sum |
+
+ASCII tokens: `UART_UPDATA!`, `RECEIVE_CMD!`, `READ`, `UPDATA_SUCC!`, `UPDATA_FAIL!`.
+
+`READ` format: address bytes 4..7 big-endian, length bytes 8..11 big-endian. Address cap `0x62000`. Address `>= 0x62000` prints `read_addr error!!!!!!` and still sends. Chunk checksum is a 32-bit sum of payload bytes, little-endian, first 4 bytes of the reply.
+
+**`READ` is the MCU asking the Allwinner to read the BFU file. It is not a flash dump.** The post-install boot captured no new UART bytes, so it adds no `READ` traffic and no other readback command.
+
+The userspace instruction that passes ioctl 2 command `0x9F` was not found as an immediate in `app_root`, `init`, or `desktop`. The menu callback and the driver start are verified separately. The join between them is still unnamed.
+
+Gap: no `.bfu` file is inside the SPI backup. `uart_com` does not check a BFU magic.
+
+## I2C identification, not a flash read
+
+`usb_host0.drv` at file offset `0xD910` writes command `0xAA`, uses slave address `0x58` at `0xD940`, reads 6 bytes, and compares them with ASCII `H S N P L K` at `0xDA88` through `0xDAB4`. Failure prints `check pin code failed` or `check hsn mcu failed`. This is identification. It is not USB access to MCU flash.
+
+## Can the Allwinner reach the MCU bootloader?
+
+UART: yes, for the factory MCU link. The Allwinner can speak the normal `55 AA` protocol and the ASCII update protocol. That is communication. It is not a flash read.
+
+USB: no code was found that enumerates a JieLi USB bootloader. Front USB-A is the Allwinner host port. It stays unplugged. Front USB-A VBUS is unmeasured.
+
+I2C: `HSNPLK` check only.
+
+No other interface in this backup exposes MCU flash readback.
+
+## JieLi AC6925C / BR21 research
+
+Public BR21 facts, not measured on this radio:
+
+- USB download mode is the JieLi chip's own USB bootloader, entered by USB_KEY `0x16EF` on that chip's USB lines, or by ISP.
+- USB IDs: `E2B5:6911` UBOOT 1.00; `E3B5:2305` UBOOT 2.00.
+- `jl-uboot-tool` `read` can dump flash after that USB bootloader is entered.
+- Documented flash-read opcodes `0xFD01` / `0xFD05`. Those commands were not run.
+- Public BFU magic `JL_UDFIR`. Not verified against a file from this radio.
+
+The Allwinner update path is not `jl-uboot-tool`. Front USB-A is not shown to be the JieLi USB download port.
+
+Sources:
+
+- https://kagaimiq.github.io/jielie/chips/br21/
+- https://kagaimiq.github.io/jielie/chips/chip-marks.html
+- https://github.com/kagaimiq/jl-uboot-tool
+- https://github.com/kagaimiq/jl-misctools
+
+## Existing extraction tools
+
+On this PC:
+
+- SPI backup and extracted MP5 tree
+- `uart_com` unpack and disassembly under `f1c200s-linux-zcd/output/mcu-re/`
+- Listen-only UART logs from the SD diagnostics
+
+Not used, and not approved:
+
+- `jl-uboot-tool` flash read
+- Forum or AI-named MCU files such as `S32K144_UPDATE_V129.49_220227.bin`
+- FW Update MCU
+- Chip-off or clip programming
+
+## Potential read-only MCU backup methods
+
+None of these has been done. None is approved. Software extraction has not been established. It has not been proven impossible.
+
+1. Continue offline decode of factory `uart_com`. Unnamed host commands and receive handlers remain. A later technically verified read command, if one exists, would still need Abe to name the exact bytes.
+2. Photograph this motherboard when it can be opened for another approved reason. Identify the secondary chip marking, package, and pads. As of 2:05 AM ET that photograph is still unavailable and is not a prerequisite for software work. Hardware extraction investigation starts only after that chip is confirmed.
+3. If the chip is a JieLi BR21-class part and its USB pins are identified, a later approved session could consider that chip's own USB download mode. That is not the front USB-A port. Public `jl-uboot-tool` can read BR21 flash only after that chip's UBOOT mode. That path is unverified on this radio.
+4. I2C currently shows a 6-byte `HSNPLK` identification read. A wider I2C map is unread.
+5. A flash programmer clip or chip-off read, only after Abe approves that hardware session and the pads are identified.
+6. Relevant third-party firmware may be downloaded for offline analysis only. Never install it. A nearby 7018B MP5 dump is a different unit and was not downloaded. No matching V129.49 dump from this radio was found.
+
+An SD extraction utility was not prepared. The factory update path does not dump MCU flash.
+
+## Outstanding blockers
+
+- No MCU dump exists.
+- Factory update protocol is a UART file server.
+- Linux UART2 captures have no `55 AA` frames.
+- `e3 66` frames are not factory `55 AA` under the tested transforms, and they are not button ids.
+- UART index used by factory `UART_COM` plugin is unrecovered as a constant. Userspace does not pass it. `0xE2800F24` is `MIoctrl`, not `MOpen`. A 2026-12-23 read of `orange.mod`, `update.mod`, `init`, `app_root`, `desktop.mod`, `epos.img`, `startup.esh`, and packed `key_ic.drv` still found no `uart_com.drv` plugin path.
+- Userspace `0x9F` caller is unnamed.
+- GET_SYS_STATE ioctl number is unnamed. The callback slot `+0x704` is named. The filler of that slot is unnamed.
+- Cabin-amplifier MCU command is unnamed. Desktop `0xD8FC` sends `0x83`/`0x84`. Behavior is not established. Do not transmit those frames.
+- Harness A5 is labeled Power Antenna/amplifier Turn On. Amplifier activation stays an open investigation. MCU drive of A5 stays UNKNOWN. MCU firmware is unread. Do not drive A5 or any unknown pin.
+- Harness A3 KEY function stays unverified until its wiring is confirmed.
+- 2026-12-25 offline scan found no `antenna`, `amplifier`, `amp_en`, `pa_ctrl`, or `pa_gpio` string in the extracted factory firmware. `app_root` `standby` strings are `app_standby.c`. `epos` standby strings are the SoC `standby.bin` / `HID\POWER` path, with wakeup sources KEY, USB, EXT_POWER, IR. Desktop `mov #0x83` and `mov #0x84` remain only at `0xD914` and `0xD974`. Those frames stay unsent.
+- 2026-12-25 plugin-caller scan: unpacked `uart_com.drv` names `b:\BUS\UART0`, `UART1`, and `UART2`. SPI still names `uart_com.drv`, `uart.drv`, `startx`, and `key_ic.drv`. No extracted caller named the plugin path. 0093 UART2 recorded about 58 percent framing errors. See `UART_INVESTIGATION.md`.
+- 0081 audio is inconclusive. Do not treat it as an amplifier or MCU failure.
+- Factory playback is the SoC codec. IIS on PD7–PD11 conflicts with LCD mux 2.
+- Chip identity needs a board photo. No motherboard photograph is on file as of 1:32 AM ET.
+- Front USB-A cannot be used as a PC link.
+- Listen-only rule still forbids sending MCU bytes.
+- Software extraction is still open.
+- Factory Bluetooth is `UART_COM`, not HCI. The chip that runs CAR-KIT is still unidentified. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Other Bluetooth host commands have recovered payloads and unrecovered meanings. Do not transmit them.
+
+## Left untouched
+
+Disk 0, the SPI chip, `spi-original.bin`, MCU V129.49, UART transmit, and the front USB-A port. The 0093 return read was read-only. SPI and MCU were not written. Listen-only UART stayed in force. 0093 Bluetooth UART2 captures remain 0 `55 AA` and use the `e3 24` family: connect 706 bytes, play 253, search 279, pause 199, disconnect 202. MCU test was not started on that boot. Desktop mute helper `0xD8FC` sends host `0x83` or `0x84`. Those frames stay unsent. Factory Bluetooth audio uses AuxDevice source `0x50`. Bluetooth volume UART command remains unrecovered.
+
+Longer notes: `internal/zcd7106-mcu-update-handler.md`, `internal/zcd7106-mp5-mcu-path.md`, `internal/zcd7106-ac6925c-review.md`, `internal/zcd7106-mcu-offline-decode.md`, `internal/zcd7106-passive-capture-plan.md`, `internal/zcd7106-corrected-audio-diag.md`, `internal/zcd7106-factory-audio-architecture.md`, `internal/zcd7106-bench-session-hold.md`.

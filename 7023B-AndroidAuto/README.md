@@ -22,6 +22,18 @@ That socket is a USB host. It supplies 5 V so a phone or a USB stick can plug in
 | [RECOVERY_PLAN.md](RECOVERY_PLAN.md) | Earlier plan: FEL, a programmer, and the MCU choice that stays closed |
 | [NEXT_STEPS.md](NEXT_STEPS.md) | Locked panel clock, and the smear that is still open |
 | [linux-zcd/README.md](linux-zcd/README.md) | Linux SD images 0074 and 0075, patches, overlay, and card logs |
+| [handover/PROJECT_STATE.md](handover/PROJECT_STATE.md) | Current verified subsystem state |
+| [handover/TEST_HISTORY.md](handover/TEST_HISTORY.md) | Completed tests and whether they may be repeated |
+| [handover/HARDWARE_MAP.md](handover/HARDWARE_MAP.md) | Pins, harness labels, and UART map |
+| [handover/HARDWARE_COMPATIBILITY.md](handover/HARDWARE_COMPATIBILITY.md) | Related-board research, comparison only |
+| [handover/MCU_REVERSE_ENGINEERING.md](handover/MCU_REVERSE_ENGINEERING.md) | MCU protocol and extraction status |
+| [handover/UART_INVESTIGATION.md](handover/UART_INVESTIGATION.md) | Factory UART protocol, 0093 captures, framing errors |
+| [handover/AUDIO_ARCHITECTURE.md](handover/AUDIO_ARCHITECTURE.md) | Codec, AuxDevice `0x44`, amplifier, MCU mute candidates |
+| [handover/BUILD_AND_DEPLOY.md](handover/BUILD_AND_DEPLOY.md) | Build, card-write rules, and current hashes |
+| [handover/RECOVERY.md](handover/RECOVERY.md) | SD and SPI recovery |
+| [handover/REFERENCES.md](handover/REFERENCES.md) | External technical references |
+| [handover/AI_ENGINEERING_HANDOFF.md](handover/AI_ENGINEERING_HANDOFF.md) | Permanent AI engineering handover |
+| [handover/NEXT_HARDWARE_TEST.md](handover/NEXT_HARDWARE_TEST.md) | Proposed next combined test, not deployed |
 | [sdcard/FEL_SD_BOOT.md](sdcard/FEL_SD_BOOT.md) | The 8 KB FEL stub and the rules for a later card write |
 | [references/SOURCES.md](references/SOURCES.md) | Primary links |
 

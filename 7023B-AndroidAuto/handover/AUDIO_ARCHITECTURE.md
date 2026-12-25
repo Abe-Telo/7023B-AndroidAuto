@@ -1,0 +1,75 @@
+# Audio architecture
+
+Checked 2026-12-25 after the 0093 return. Cabin sound FAIL stands. Factory AuxDevice startup ran and Abe marked NOT HEARD. MCU `0x83`/`0x84` stayed unsent. A5 was not driven. Do not repeat audio listen tests unless a new routing correction is identified.
+
+## Signal path recovered so far
+
+```
+media / UI PCM
+  -> factory cedar / b:\AUDIO\PLAY
+  -> audio.drv codec interface 1
+  -> SoC internal DAC, analog headphone/line outs
+  -> external audio processor at TWI0 7-bit 0x44
+  -> unread cabin amplifier
+  -> speakers on harness B1-B8
+```
+
+FM analog enters through `fm.drv` on TWI0 slave `0x10`, then the codec analog mixer. Bluetooth audio uses AuxDevice source `0x50` after CAR-KIT play.
+
+IIS on PD7–PD11 is named in `iis_para` and is not the live factory playback path. Those pins are LCD data while the panel is on.
+
+## SoC analog output
+
+- FACTORY-CODE: `init` loads `audio.drv`, opens `b:\AUDIO\CTRL`, default interface 1.
+- FACTORY-CODE: `audio.drv` `paNotMuteBit` is the SoC codec PA, not a cabin amplifier GPIO.
+- PHYSICALLY VERIFIED on 0093: factory analog `OM_DACA=0xCC068614` read back. After playback `DAC_DPC=0x80021000` and `OM_DACA=0xCCE6861E`. `tinyplay` returned `rc=0` twice.
+- PHYSICALLY VERIFIED: cabin stayed silent.
+
+A successful codec register write is not a cabin result.
+
+## External audio processor at 0x44
+
+- FACTORY-CODE: `AuxDevice.drv` opens `b:\BUS\TWI0`. Live write helper uses 7-bit slave `0x44`, write address byte `0x88`, one command byte per transaction.
+- FACTORY-CODE first-open order: `src src 0x80 0xC0 0xA0 0xE0 0x67 0x77 vol 0x67 0x77`.
+- FACTORY-CODE mute: `0x3F 0x9F 0xBF 0xDF 0xFF`.
+- FACTORY-CODE sources: AUX `0x41`, FM `0x42`, music `0x49`, Bluetooth region `0x50`. Source `0x43` is accepted by the desktop setter.
+- FACTORY-CODE volume: UI clamp `0x27`. UI 30 maps to chip byte `0x09`.
+- PHYSICALLY VERIFIED: 0082, 0092, and 0093 I2C writes ACKed.
+- EXTERNAL-BOARD: related ZCD7106 listings name TM2313. TM2313 datasheet address is 7-bit `0x44` and the command map matches PT2313/TDA7313.
+- UNRESOLVED: chip mark on this board.
+
+Linux 0093 applied the recovered factory startup. The cabin stayed silent. AuxDevice routing is required and has not been shown to be sufficient.
+
+## Amplifier enable, standby, and mute
+
+- FACTORY-CODE: `sys_config` `mute_para` count is 0. No `antenna`, `amplifier`, `amp_en`, `pa_ctrl`, or `pa_gpio` string was found.
+- EXTERNAL-BOARD: related boards name YD7388 or TDA7388. TDA7388 needs the standby pin and the mute pin above 3.5 V to play, and below 1.5 V to mute or shut down.
+- HYPOTHESIS: the unread cabin amplifier is held in mute or standby on Linux boots.
+- UNRESOLVED: which net drives those amplifier pins on this board.
+
+Do not assume the MCU or harness A5 is responsible without evidence.
+
+## MCU commands 0x83 and 0x84
+
+- FACTORY-CODE: desktop helper `0xD8FC` sends host `0x83` when the caller argument is 0, otherwise `0x84`. Payload 0.
+- Computed frames, not sent: `55 AA 01 83 00 7C` and `55 AA 01 84 00 7B`.
+- HYPOTHESIS: `0x83` is mute or zero, `0x84` is unmute.
+- UNRESOLVED: cabin behavior. These frames stay unsent until the bytes are technically verified and Abe approves the exact test.
+
+## Harness A5
+
+- PHYSICALLY VERIFIED label text: `Power Antenna/amplifier Turn On`.
+- FACTORY-CODE and Linux 0093 are not known to drive A5.
+- MCU firmware is unread, so MCU drive of A5 stays UNKNOWN.
+- Do not drive A5 or any unknown pin.
+
+## What 0093 already tested
+
+0093 AUDIO ran recovered factory startup at UI volume 30. AuxDevice ACKs succeeded. Abe marked FACTORY STARTUP NOT HEARD. That result stands. Do not rerun 0093. Do not raise volume. Do not send guessed amplifier bytes.
+
+## Next audio work
+
+1. Keep offline decode of mute, standby, and amplifier enable.
+2. Recover who drives TDA7388-class STBY/MUTE if that chip class is later confirmed.
+3. Prepare a bounded hardware test only after a new routing correction is identified.
+4. Do not deploy a new SD image until Abe approves that write.

@@ -1,0 +1,147 @@
+# HARDWARE_MAP.md
+
+Known and suspected hardware for this 7023B radio. Confirmed measurements are separated from hypotheses and from related-board notes.
+
+## Confirmed on this unit
+
+| Item | Value | Evidence |
+|---|---|---|
+| Faceplate | 7023B | Unit menus |
+| Platform string | `ZCD7106-6925C-V2.0` | Product Info |
+| MCU string | `V129.49` | Product Info |
+| CPU core | ARM926, MIDR `0x41069265` | RAW03 |
+| DRAM | 64 MB DDR, 16-bit, 168 MHz factory clock | DRM04, factory FEX |
+| Factory CPU clocks | 408 / 204 / 102 / 816 MHz | DRM03 |
+| SPI NOR | JEDEC `1C 70 17`, 8 MB | RAW03, SPI recovery |
+| SPI pins | PC0 CLK, PC1 CS0, PC2 MISO, PC3 MOSI, mux 2 | Factory script, 1-based ports |
+| Panel | 800×480 | Factory script, Linux console |
+| LCD timing | ht 1055, vt 1050, hbp 215, vbp 34, dclk div 8 | Factory script |
+| LCD pins | PD18 clock, PD19 DE, data pins on PD including PD7–PD11, mux 2 | Factory script, F1C200S mux table |
+| IIS pins | PD7–PD11 mux 3 in `iis_para` | Named in the script. Live factory use is not shown. LCD mux 2 owns those pins while the panel is on. |
+| Backlight PWM | PE12 function 4 PWM0 | Factory script; 0076 saw PE12 high |
+| Touch | Resistive, `touchpanel_type=0`, SoC RTP `0x01C24800`, PA0–PA3. Linux `sun4i-ts` ABS range 0..4095. 0075 ABS_Y 853 and 1429. 0089 reached the menu after four-corner calibration. Abe said the 12 menu rows are too small. The current mapper splits 480 pixels into 12 bands of 40 pixels. | `app_config.fex`, 0075, `sun4i-ts.c`, 0087 menu, 0088 touch helper, 0089 RAM init, 0089 menu photo |
+| Volume knob | PF4/PF5, IRQs 68/69 | 0075 car log |
+| UART0 | PE0 RX, PE1 TX, mux 5, script port 0 | SPI sys_config, 1-based ports |
+| UART2 | PE7 TX, PE8 RX, mux 3, script port 2 | SPI sys_config, 1-based ports |
+| Debug UART | PF4 mux 3, `debugenable=0` | SPI sys_config. PF4 is also the volume knob. |
+| TWI0 | SCL PD12 mux 3, SDA PD0 mux 3 | SPI sys_config, F1C200s mux table |
+| USB | One controller, host-style USB-A, `usb_port_type=2` | Factory script, RESEARCH.md |
+| Bluetooth name | CAR-KIT, PIN 0000 | Product Info |
+| Front slot | BootROM SDC0 | RAW01/RAW02 |
+| Harness label | ISO-style A/B plug, 10A fuse, RCA block | Abe photo 2026-12-25, `harness-label.jpg` |
+
+GPIO port numbers in this radio's `sys_config` are 1-based: 1=PA, 4=PD, 5=PE, 6=PF. A 0-based decode produces nonexistent `PF7`/`PF8` and is wrong. F1C200S GPIO F ends at PF5.
+
+## Harness label
+
+Recorded 2026-12-25 from Abe's photo `harness-label.jpg`. The photo has no caption. This label names vehicle wires. It does not name a SoC pin. Do not drive any pin from this label alone.
+
+| Pin | Label text |
+|---|---|
+| A1 | Parking Sensor Control Wires +12V |
+| A2 | Parking single check |
+| A3 | KEY |
+| A4 | B+ |
+| A5 | Power Antenna/amplifier Turn On |
+| A6 | Head Lamp |
+| A7 | ACC |
+| A8 | GND |
+| B1 | Right Rear Speaker+ |
+| B2 | Right Rear Speaker- |
+| B3 | Right Front Speaker+ |
+| B4 | Right Front Speaker- |
+| B5 | Left Front Speaker+ |
+| B6 | Left Front Speaker- |
+| B7 | Left Rear Speaker+ |
+| B8 | Left Rear Speaker- |
+| Fuse | 10A FUSE |
+| RCA | A-OUT-R, A-OUT-L, V-OUT1, V-OUT2, V-IN, CAM-IN, ANT |
+
+A3 KEY label text is KEY. Its function stays unverified until the wiring is confirmed. Front-panel keys are a separate MCU path.
+
+A5 is the labeled power-antenna and amplifier turn-on wire. Amplifier activation stays an open investigation. Factory `sys_config` `mute_para` count is 0. The SPI backup has no `antenna`, `pa_ctrl`, or `pa_gpio` string. Factory `audio.drv` `paNotMuteBit` is the SoC codec. Desktop mute helper sends MCU `0x83`/`0x84`. Those frames stay unsent, and they are not proven to be A5. MCU V129.49 firmware is unread, so MCU drive of A5 stays UNKNOWN. Linux 0093 does not drive A5. CONTROLS only reads PA, PE, and PF data registers. The board net, polarity, and live voltage of A5 stay UNKNOWN. Do not drive unknown pins.
+
+## Datasheet pins that match the factory script
+
+F1C200S datasheet V1.1 and user manual:
+
+- UART0 mux 5: PE0 RX, PE1 TX
+- UART2 mux 3: PE7 TX, PE8 RX
+- UART2 alternate mux 3: PD13 TX, PD14 RX
+- TWI0 mux 3: PD12 SCK, PD0 SDA
+- PF0–PF5 only on port F
+
+The 0086 DTB aliases are `serial0=/soc/serial@1c25400` UART1 disabled, `serial1=/soc/serial@1c25000` UART0, and `serial2=/soc/serial@1c25800` UART2. 0086 dmesg registered `ttyS1` at MMIO `0x1c25000` and `ttyS2` at MMIO `0x1c25800`. `ttyS0` was not registered. UART parent clock is APB. Kernel `base_baud=6250000` implies uartclk 100 MHz. Expected 115200 divisor is 54. 0093 `/proc/tty/driver/serial` recorded UART2 framing errors: after search `rx=283 fe=153`, after disconnect `rx=1654 fe=964`. Live DLL remains unread.
+
+## Suspected or related-board only
+
+| Item | Hypothesis | Why it is not confirmed |
+|---|---|---|
+| SoC package | F1C200S | 64 MB DRAM fits F1C200S. The package mark is unread. F1C100S shares the same MIDR. |
+| Mainboard silk | ZCD7106-C200S-MAIN V2.x | Related listings. A 7023B listing also names `ZCD7089 C200S V 2.0`. This board has not been photographed. See `HARDWARE_COMPATIBILITY.md`. |
+| Secondary chip | JieLi AC6925C / BR21 | Product string contains `6925C`. Filename `hsn_6905.bfu` and commented `6905C` strings also exist. No chip photo. |
+| AC6925C flash | 4 Mbit / 512 KB if that part is present | Public BR21 table. Not measured on this radio. |
+| Bluetooth silicon | JieLi, company `0x05D6` | CAR-KIT serial instance used that company id. USB VID `05D6` is not JieLi. |
+| Audio processor / amp | PT2313 or TDA7313 class at 7-bit `0x44`, plus TDA7388 or YD7388 | 0082 ACKed every `0x44` byte. Factory first-open order is `src src 0x80 0xC0 0xA0 0xE0 0x67 0x77 vol 0x67 0x77`. Mute is `0x3F 0x9F 0xBF 0xDF 0xFF`. Factory music uses source `0x49`. FM uses `0x42`. AUX uses `0x41`. Bluetooth region uses `0x50`. No factory PA GPIO. Desktop mute helper sends MCU `0x83`/`0x84`; those frames stay unsent. Chip marks unread. PAM8301 is the Lctech Pi, not this radio. |
+| Second knob | PE9/PE10 in the factory script | Those pins never moved in Linux watches. `key_ic` reads `key_ic_para` knob pins. |
+| Reverse | PE11 in the factory script, plus firmware names `reverse_det` and `back_io` | PE11 stayed 0 during reverse steps. No named MCU reverse UART command was found. |
+| FM tuner | TWI0 slave `0x10`. QN8035 CID2 match, chip mark unread | `fm.drv` opens `b:\BUS\TWI0` and uses random 8-bit registers at `0x10`. 0086 identify matched CID2 `0x84` and CID1 `0x42`. Pre-init crystal registers read `0x15=0x01`, `0x16=0x08`, `0x17=0x5C`. Phase 1 wrote factory clock `0xDC` `0x02` `0x54`, then `0x54=0x47`, `0x2D=0xD6`, `0x43=0x10`. Tune and receive ACKed. RSSI 104. SNR 35. STATUS1 FSM RECEIVING. Stereo locked. Reception was established. Phase 2 did not run. |
+| `key_ic` PE0 | Firmware string `set PE0 as input` | PE0 is UART0 RX in `sys_config`. Board use is unconfirmed. |
+| Camera | CVBS / TVD channel 1 | 0080 showed a picture. hsync lock was still reported missing. |
+| Front USB VBUS | Radio sources 5 V | Socket is USB-A host. Voltage not measured. |
+| Wi-Fi | Probably absent | No chip identified. |
+
+## UART and baud
+
+- Factory `uart_com.drv` default baud 115200 when the plugin baud argument is 0. Literal at `0xE2800E20`.
+- Linux listen-only captures used 115200 on UART2.
+- Saved UART2 streams are dominated by `e3 66` frames. Factory `55 AA` frames were not present in 0075, 0079, 0080, or 0081 captures. Offline decode on 2026-12-22 found that `e3 66` is not the factory header under invert, bit-reverse, nibble swap, or XOR `0x55`/`0xAA`. Later captures show a repeating four-byte unit `e3 66 | mode | trailer` about every 0.30 to 0.34 s. 0083 used `e3 24` instead of `e3 66`. 0092 and 0093 UART2 captures remain `e3 24`, 0 `55 AA`. Invert and XOR `0x55`/`0xAA` of the 0092 MCU capture still produce 0 `55 AA`. Meaning remains UNKNOWN.
+- Factory `sys_config` enables `uart_para0` used=1 port 0 type 2, and `uart_para2` used=1 port 2 type 2. Rechecked value addresses are `0x9D6C` and `0x9DA8`. `uart.drv` plugin registers UART0, UART1, and UART2. Device open then requires `uart_used`. `uart_com` plugin `r2` selects UART0, UART1, or UART2. Userspace does not pass that argument. Default baud is 115200. The factory plugin constant is still unrecovered.
+- Linux UART2 captures contain `e3 66` and zero `55 AA` or `AA 55` headers. UART0 stayed `00 00` on 0081. Original 0081 UART2 remains 7956 bytes, 0 `55 AA`, 819 `e3 66`. 0081R1 wrote a new UART2 capture: 1811 bytes, 0 `55 AA`, 390 `e3 66`. UART0 remains two zero bytes.
+- Factory `iis_para` names IIS_MCLK PD7, IIS_BCLK PD8, IIS_LRCK PD9, IIS_DI PD10, IIS_DO0 PD11, mux 3.
+- Factory `lcd0_para` names `lcdd11`–`lcdd15` as PD7–PD11 mux 2. F1C200S PD7 mux 2 is LCD_D11 and mux 3 is DA_MCLK. The same conflict exists on PD8–PD11. The panel works on original firmware, so LCD mux 2 is the live assignment while the panel is on.
+- Debug UART TX is PF4 mux 3. `debugenable=0`. PF4 is also the volume knob.
+
+## LCD registers and display history
+
+Factory timing above is the board timing. Early SRAM display builds used video PLL `0x81002C03` and divider 8. DRM glass results often disagreed with the framebuffer; see `TEST_HISTORY.md`. Linux diagnostic images use the ZCD7106 panel port, not the Lctech 480×272 timing in `f1c200s-linux-zcd/docs/display.md`.
+
+## Touch
+
+Factory config says resistive. Linux bound `1c24800.rtp`. 0075 coordinates are raw and uncalibrated. The Lctech GT911 notes do not apply.
+
+## Reverse camera and CVBS
+
+Factory `cvbs_para` channel 1, `kernel_cvbs_para` `cvbs_enable=1`, `select_tvd_uvc=0`. Linux TVD path is `/dev/video1` 720×576 on older boots. Reverse pin PE11 is named in the factory script and was not seen changing. 0093 loaded TVD as `sun4i-tvd` on `/dev/video3`. Preview failed because the RAM image has no `basename` applet. No 0093 camera picture was shown.
+
+## USB electrical characteristics
+
+- One USB 2.0 OTG controller.
+- Front receptacle USB-A, no ID pin.
+- Normal role is host.
+- FEL identity would be `1F3A:EFE8` if the ROM entered FEL. That has not been observed because the port was never connected.
+- Do not join the radio USB-A to a PC USB-A.
+- The post-install 0081 boot enumerated high-speed USB devices on port 1-1 at 242 s and 283 s, then both disconnected. The kernel log has no VID/PID. 0074 recorded the same connect pattern and later `Babble`. This boot's saved log has no babble line.
+
+## Bluetooth interfaces
+
+- Factory Bluetooth name CAR-KIT, PIN 0000.
+- Abe confirmed CAR-KIT Bluetooth was available during SD boot.
+- Factory `dsk_bluetooth.c` opens `b:\USER\UART_COM`. It does not open an HCI device. Command table: `f1c200s-linux-zcd/docs/zcd7106-bluetooth-command-table.md`. Ioctl 8 returns receive source. Ioctl 9 returns receive mode. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Host `0x94` is sent when receive source becomes 3. Other host Bluetooth payloads are recovered as bytes. Their meanings stay UNKNOWN except the name send and the keypad send. Do not transmit them.
+- 0081 Linux observe step found no Bluetooth controller. That Linux result does not mean the Bluetooth processor was off.
+- UART0 stayed silent except two zero bytes.
+- ESP32 `bt on` is the Lctech/LEHU path and does not match this radio. Production source now refuses `bt on` so it cannot attach HCI on ttyS1.
+- Bluetooth company id `0x05D6` is JieLi. The chip marking on this board is unread.
+
+## Passive capture pins
+
+A later original-firmware capture can watch UART0 PE0/PE1, UART2 PE7/PE8, TWI0 PD12/PD0, and PD7–PD11 after photographs confirm the pads. On PD7–PD11 expect LCD activity. I2S clocks would be new evidence. PF4 debug TX is listen-only and shares the volume knob. Motherboard capture stays postponed. The 0083 boot used p2 OSTree `devicetree-6.18.42`, hash `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`, node `mmc@1c0f000`, `bus-width = <1>`, `max-frequency = <400000>`. 0084 replaced that p2 file with the 1 MHz DTB `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`, `bus-width = <1>`, `max-frequency = <1000000>`. `uEnv.txt` `fdt_file` names that p2 path. FAT also holds the same 1 MHz file. OSTree loads the DTB from p2. The 400 kHz rollback remains off-card and on FAT. The 0084 boot loaded that p2 DTB. Live `bus-width=1`, `max-frequency=1000000`. That value is the DTB limit. `mmc0 ios` was missing because `CONFIG_DEBUG_FS` is off. Uncached p2 reads were 119156 bytes/s. The 0085 boot loaded the 4 MHz p2 DTB `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. Live `max-frequency=4000000`. Uncached p2 reads were 468114 bytes/s. The 0086 boot loaded the 12 MHz p2 DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. Live `bus-width=1`, `max-frequency=12000000`. That value is the DTB limit. `mmc0 ios` was missing. Uncached p2 reads were 1139757 bytes/s. Storage integrity passed. FAT keeps the verified 4 MHz recovery DTB. Factory QN8035 clock registers are `0x15=0xDC`, `0x16=0x02`, `0x17=0x54`.
+
+## Source files
+
+- `wt-drm29-da59/7023B-AndroidAuto/DEVICE_PROFILE.md`
+- `wt-drm29-da59/7023B-AndroidAuto/firmware/extracted/app_config.fex`
+- `tmp-5885e7e95db641bf/7023B-AndroidAuto/sdcard/diag/factory-script-pins.txt`
+- `f1c200s-linux-zcd/output/mcu-re/` disassembly helpers
+- F1C200S datasheet: http://whycan.com/files/members/1510/Allwinner_F1C200s_Datasheet_V1_1.pdf
+- JieLi BR21: https://kagaimiq.github.io/jielie/chips/br21/

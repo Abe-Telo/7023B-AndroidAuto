@@ -1,0 +1,80 @@
+# Hardware identification and compatibility research
+
+Checked 2026-12-25 after the 0093 return. This radio was not opened. External boards are comparison material. They are not proof that this motherboard is identical.
+
+Evidence classes used below:
+
+- **PHYSICALLY VERIFIED** — measured or observed on this unit
+- **FACTORY-CODE** — recovered from this unit's SPI backup and extracted Melis files
+- **EXTERNAL-BOARD** — public listing, photo, or datasheet for a related unit
+- **HYPOTHESIS** — plausible and unconfirmed
+- **UNRESOLVED** — still open
+
+## This unit
+
+| Item | Value | Class |
+|---|---|---|
+| Faceplate | 7023B | PHYSICALLY VERIFIED |
+| Platform string | `ZCD7106-6925C-V2.0` | PHYSICALLY VERIFIED, Product Info |
+| MCU string | `V129.49` | PHYSICALLY VERIFIED, Product Info |
+| Firmware timestamp | `2021.10.22 19:35:21` | FACTORY-CODE |
+| SoC | Allwinner F1C200S class, MIDR `0x41069265`, 64 MB DDR | PHYSICALLY VERIFIED for CPU id and DRAM. Package mark unread. |
+| SPI NOR | JEDEC `1C 70 17`, 8 MB | PHYSICALLY VERIFIED |
+| Mainboard silk | unread | UNRESOLVED. Abe will not dismantle the radio. |
+| MCU / FM&BT chip mark | unread | UNRESOLVED |
+| Audio processor mark | unread. Live I2C slave `0x44` ACKed | PHYSICALLY VERIFIED ACK. Chip mark UNRESOLVED |
+| Amplifier mark | unread | UNRESOLVED |
+| Harness | ISO-style A/B plug, 10A fuse, RCA block | PHYSICALLY VERIFIED from Abe's photo |
+
+The original verified firmware backup remains the primary source: `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`.
+
+## Related platforms named for comparison
+
+These names were researched on 2026-12-25. None of them is this radio until the platform string, MCU string, panel, and flash chip match.
+
+| Name | What public sources say | Relation to this unit |
+|---|---|---|
+| `ZCD7106-C200S-MAIN-V2.0` | Listing: F1C200s, 25QH64, TM2313, TDA7388 | EXTERNAL-BOARD. Silk unread here. |
+| `ZCD7106-C200S-MAIN-V2.1` | 7018B listing: F1C200s, GD25Q64. Another V2.1 listing: F1C200s, GD25Q64B | EXTERNAL-BOARD. Chip list beyond SoC and flash is unread on those pages. |
+| `ZCD7106-C200S-MAIN-V2.2` | CML-PLAY 7012B listing: F1C200s, 25QH64CH, FM&BT `AC22BPOC840-25C4`, Sound TM2313, Amp YD7388 | EXTERNAL-BOARD. Same faceplate family as 7012B, not this 7023B. |
+| `ZCD7106-C200S-MAIN-V2.2A` | 7018B listing with platform `ZCD7106-6925-V2.0`, C200S, 25Q64. Another V2.2A listing: F1C200s, EN25F64 | EXTERNAL-BOARD. Nearby dumps. Not downloaded. |
+| `ZCD7106-C200S-MAIN-V2.2D` / `V2.2d` | 7018B V2.2D listing: F1C200S, 25QH64CH10. Pioneer.UP GRS-881DP5 listing: MCU `V129.78`, info `ZCD7106-6925-HD-V20`, F1C200s, UC25HQ64, YD7388, TM2313, Bluetooth `AC23BP0F481-25C4` | EXTERNAL-BOARD. Different MCU string and info string. |
+| `ZCD7106-C200S-MAIN-V2.2E` | Public notes mention V2.2E with MCU `V129.78` | EXTERNAL-BOARD. Not photographed here. |
+| `ZCD7106-6925-V2.0` | Software/platform family string used by several 7012B/7018B units | This unit's Product Info is `ZCD7106-6925C-V2.0`, with a `C`. Treat nearby `6925-V2.0` dumps as different until proven otherwise. |
+| CML-PLAY 7012B | Box name CML-PLAY 7012B, board `ZCD7106-C200S-MAIN-V2.2` | EXTERNAL-BOARD |
+| AIPLNE MP5-8035 | Board `ZCD7106-C200S-MAIN-V2.2` dated 2022.04.02: F1C200s, 25Q64ASIG, TM2313, `AS22BP0G968-25C4`, NDP2331KC | EXTERNAL-BOARD |
+| XA-M628B | FCC ID `2BE7DM628B`, CAD Business LLC, 6.5 inch double-DIN, MOSFET 60 W x 4, FM 87.5–107.9 MHz, rear camera, 12 V, Bluetooth 2402–2480 MHz | EXTERNAL-BOARD. FCC internal-photo PDF text extract named only `ANT`. Chip marks on those photographs remain unread. The PDF download from this PC was blocked. |
+| No Name 7023B / `ZCD7089 C200S V 2.0` | Listing: F1C200S, EN25QH64, TDA7388, TM2313 | EXTERNAL-BOARD. Same faceplate number, different board silk. Not this unit until silk and platform string match. |
+
+A public comment says a V2.0 firmware image was flashed onto a V2.2 board and the radio started, with a different boot logo. That is not compatibility proof for this unit.
+
+## Chip candidates from external boards and datasheets
+
+| Function | Candidate | Why it is only a candidate |
+|---|---|---|
+| Audio processor | TM2313 / PT2313 / TDA7313 at I2C `0x44` | FACTORY-CODE uses slave `0x44` and PT2313/TDA7313 command bytes. TM2313 datasheet: pin-compatible with TDA7313/PT2313, I2C address byte `10001000` = 7-bit `0x44`. Live 0082/0092/0093 ACKs match. Chip mark unread. |
+| Amplifier | TDA7388 / YD7388 | EXTERNAL-BOARD listings for related ZCD7106 boards. ST TDA7388: 4x45 W, Flexiwatt25, standby pin and mute pin, play thresholds 3.5 V, mute/standby-off thresholds 1.5 V. This radio's amplifier mark is unread. |
+| FM&BT / MCU | JieLi parts ending `-25C4`, including `AC22BPOC840-25C4` and `AS22BP0G968-25C4` | EXTERNAL-BOARD. This unit's platform string contains `6925C`. Bluetooth company id `0x05D6` is JieLi. Chip mark unread. AC6925C remains a HYPOTHESIS. |
+| FM tuner | QN8035-class at TWI0 `0x10` | FACTORY-CODE `fm.drv` plus 0086 CID match. Chip mark unread. |
+
+## What this research does not change
+
+- Do not flash a donor dump from 7012B, 7018B, MP5-8035, or XA-M628B.
+- Do not treat a related-board chip list as this motherboard's bill of materials.
+- Do not drive amplifier standby, mute, or harness A5 from a related-board photo.
+- Motherboard inspection stays postponed. Abe will not dismantle the radio.
+
+## Sources
+
+- ZCD7106 V2.0: https://remont-aud.net/dump/car_audio/2din_no_name/no_name_no_name_shassi_main_board_zcd7106_c200s_main_v2_0/352-1-0-128498
+- 7018B V2.1: https://remont-aud.net/dump/car_audio/prochie_brehndy_2din/7018b_7018b_zcd7106_c200s_main_v2_1_shassi_main_board_zcd7106_c200s_main_v2_1/362-1-0-151195
+- 7018B V2.2D: https://remont-aud.net/dump/car_audio/2din_no_name/no_name_7018b_shassi_main_board_zcd7106_c200s_main_v2_2d/352-1-0-139275
+- 7023B `ZCD7089 C200S V 2.0`: https://remont-aud.net/dump/car_audio/2din_no_name/no_name_7023b_shassi_main_board_zcd7089_c200s_v_2_0/352-1-0-73213
+- CML-PLAY 7012B: https://remont-aud.net/dump/car_audio/2din_no_name/cml_play_7012b_shassi_main_board_zcd7106_c200s_main_v2_2/352-1-0-141081
+- AIPLNE MP5-8035: https://remont-aud.net/dump/car_audio/2din_no_name/ok_aiplne_mp5_8035_shassi_main_board_zcd7106_c200s_main_v2_2/352-1-0-154013
+- 7018B `ZCD7106-6925-V2.0` / V2.2A: https://remont-aud.net/dump/car_audio/2din_no_name/7018b_zcd7106_6925_v2_0_shassi_main_board_zcd7106_c200s_main_v2_2a/352-1-0-131497
+- XA-M628B FCC internal photos: https://fccid.io/2BE7DM628B/Internal-Photos/Internal-photos-7242679
+- TDA7388: https://www.st.com/resource/en/datasheet/tda7388.pdf
+- TM2313: https://datasheet.lcsc.com/datasheet/pdf/54bc27dec72c3ad92c92d798103fc7ab.pdf?productCode=C5250710
+- LEHU: https://github.com/mbt28/lehu
+- F1C100s notes: https://github.com/nminaylov/F1C100s_info
