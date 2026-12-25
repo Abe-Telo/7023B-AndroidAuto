@@ -670,7 +670,7 @@ A5 not driven"
 		_listen=$(helper_path zcd-uart-listen)
 		if [ -n "$_listen" ]; then
 			if [ -c /dev/ttyS2 ]; then
-				"$_listen" --listen /dev/ttyS2 --baud 115200 --seconds 2 \
+				"$_listen" --listen /dev/ttyS2 --baud 115200 --seconds 10 \
 					--raw "$LOGROOT/audio-ttyS2-115200.bin" \
 					--stamp "$LOGROOT/audio-ttyS2-115200.stamp" \
 					--label "audio-ttyS2-115200" >> "$LOG" 2>&1 || log "audio uart2 115200 listen failed"
@@ -681,7 +681,8 @@ A5 not driven"
 	log "A5 not driven"
 	log "no factory startup transmitted"
 	log "no tone played"
-	record_pair audio "$_audio_diag" FAIL INVESTIGATE "0093 cabin FAIL stands; no factory startup; no tone; A5 unused"
+	log "AUDIO cabin not newly tested; no sound played"
+	record_pair audio "$_audio_diag" UNKNOWN INVESTIGATE "0093 cabin FAIL stands; no sound played this revision; cabin not newly tested; A5 unused"
 	log "STEP OK audio"
 }
 
@@ -698,7 +699,7 @@ bt_window() {
 	fi
 	if [ -z "$_listen" ]; then
 		log "bt listen helper missing"
-		return 0
+		return 1
 	fi
 	if [ -f /proc/tty/driver/serial ]; then
 		echo "serial_before $_label" >> "$LOG"
@@ -706,6 +707,7 @@ bt_window() {
 	fi
 	_p1=
 	_p2=
+	_bt_rc=0
 	if [ -c /dev/ttyS1 ]; then
 		"$_listen" --listen /dev/ttyS1 --baud 115200 --seconds "$_secs" \
 			--raw "$LOGROOT/bt-${_label}-ttyS1-115200.bin" \
@@ -714,6 +716,7 @@ bt_window() {
 		_p1=$!
 	else
 		log "ttyS1 missing"
+		_bt_rc=1
 	fi
 	if [ -c /dev/ttyS2 ]; then
 		"$_listen" --listen /dev/ttyS2 --baud 115200 --seconds "$_secs" \
@@ -723,9 +726,18 @@ bt_window() {
 		_p2=$!
 	else
 		log "ttyS2 missing"
+		_bt_rc=1
 	fi
-	[ -n "$_p1" ] && wait "$_p1" || true
-	[ -n "$_p2" ] && wait "$_p2" || true
+	if [ -n "$_p1" ]; then
+		wait "$_p1" || _bt_rc=1
+	fi
+	if [ -n "$_p2" ]; then
+		wait "$_p2" || _bt_rc=1
+	fi
+	if [ "$_bt_rc" != 0 ]; then
+		log "BT WINDOW $_label capture failed"
+		return 1
+	fi
 	if [ -f /proc/tty/driver/serial ]; then
 		echo "serial_after $_label" >> "$LOG"
 		cat /proc/tty/driver/serial >> "$LOG"
@@ -748,18 +760,23 @@ No unverified commands"
 		fi
 	fi
 	_listen=$(helper_path zcd-uart-listen)
+	_bt_diag=PASS
+	if [ -z "$_listen" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		log "zcd-uart-listen missing"
+		_bt_diag=FAIL
+	fi
 	bt_window search "SEARCH CAR-KIT
 FROM YOUR PHONE
-Listen-only UART" 20 "$_listen"
+Listen-only UART" 20 "$_listen" || _bt_diag=FAIL
 	bt_window connect "CONNECT CAR-KIT
 FROM YOUR PHONE
-Listen-only UART" 20 "$_listen"
+Listen-only UART" 20 "$_listen" || _bt_diag=FAIL
 	bt_window play "START MEDIA PLAYBACK
-Listen-only UART" 15 "$_listen"
+Listen-only UART" 15 "$_listen" || _bt_diag=FAIL
 	bt_window pause "PAUSE MEDIA PLAYBACK
-Listen-only UART" 15 "$_listen"
+Listen-only UART" 15 "$_listen" || _bt_diag=FAIL
 	bt_window disconnect "DISCONNECT BLUETOOTH
-Listen-only UART" 15 "$_listen"
+Listen-only UART" 15 "$_listen" || _bt_diag=FAIL
 	_parse=$(helper_path zcd-mcu-parse)
 	if [ -n "$_parse" ]; then
 		for _f in "$LOGROOT"/bt-*-ttyS2*.bin; do
@@ -771,8 +788,12 @@ Listen-only UART" 15 "$_listen"
 	log "FACTORY Bluetooth volume UART command remains unrecovered"
 	log "Bluetooth discovery transmit is UNSUPPORTED"
 	log "no Bluetooth UART bytes transmitted"
-	record_pair bluetooth PASS UNKNOWN LISTEN "listen-only session; discovery transmit UNSUPPORTED; cabin UNKNOWN"
-	log "STEP OK bt"
+	record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "listen-only session; discovery transmit UNSUPPORTED; cabin UNKNOWN"
+	if [ "$_bt_diag" = FAIL ]; then
+		log "STEP FAIL bt"
+	else
+		log "STEP OK bt"
+	fi
 }
 
 run_mcu() {
@@ -780,6 +801,7 @@ run_mcu() {
 	screen "MCU AND UART
 UART0 and UART2
 115200 and 460800
+10 seconds each
 Listen-only
 No transmit"
 	_map=$(helper_path zcd-uart-map)
@@ -791,17 +813,25 @@ No transmit"
 		fi
 	fi
 	_listen=$(helper_path zcd-uart-listen)
-	if [ -n "$_listen" ]; then
-		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-			if [ -f "$BOOTMNT/uart2-sample.bin" ]; then
-				"$_listen" --file "$BOOTMNT/uart2-sample.bin" >> "$LOG" 2>&1 || true
-			else
-				log "listen-only host-test"
-			fi
+	_mcu_diag=PASS
+	if [ -z "$_listen" ]; then
+		log "zcd-uart-listen missing"
+		_mcu_diag=FAIL
+	elif [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		if [ -f "$BOOTMNT/uart2-sample.bin" ]; then
+			"$_listen" --file "$BOOTMNT/uart2-sample.bin" >> "$LOG" 2>&1 || {
+				log "uart classify host-test failed"
+				_mcu_diag=FAIL
+			}
 		else
-			"$_listen" --compare --dir "$LOGROOT" --prefix mcu --seconds 3 \
-				>> "$LOG" 2>&1 || log "uart compare listen failed"
+			log "listen-only host-test"
 		fi
+	else
+		"$_listen" --compare --dir "$LOGROOT" --prefix mcu --seconds 10 \
+			>> "$LOG" 2>&1 || {
+			log "uart compare listen failed"
+			_mcu_diag=FAIL
+		}
 	fi
 	_parse=$(helper_path zcd-mcu-parse)
 	if [ -n "$_parse" ]; then
@@ -823,8 +853,12 @@ No transmit"
 	log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
 	log "FACTORY recovered name frame stays unsent: 55 AA 07 95 43 41 52 2D 4B 49 54 79"
 	log "no MCU UART bytes transmitted"
-	record_pair mcu PASS UNKNOWN LISTEN "UART map and listen-only; no transmit"
-	log "STEP OK mcu"
+	record_pair mcu "$_mcu_diag" UNKNOWN LISTEN "UART map and listen-only; no transmit; 10 seconds per port and baud"
+	if [ "$_mcu_diag" = FAIL ]; then
+		log "STEP FAIL mcu"
+	else
+		log "STEP OK mcu"
+	fi
 }
 
 apply_controls_vol() {
@@ -1081,6 +1115,7 @@ Factory TVD channel 1
 Preview on screen
 SEEN NOT SEEN REPEAT SKIP"
 	_camera_hw=UNKNOWN
+	_camera_diag=PASS
 	_preview=$(helper_path zcd-camera-preview.sh)
 	_reverse=$(helper_path zcd-reverse-watch.sh)
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
@@ -1091,24 +1126,36 @@ SEEN NOT SEEN REPEAT SKIP"
 	else
 		if [ -z "$_reverse" ]; then
 			log "zcd-reverse-watch missing"
+			_camera_diag=FAIL
 		else
-			/bin/sh "$_reverse" >> "$LOG" 2>&1 || log "reverse watch failed"
+			/bin/sh "$_reverse" >> "$LOG" 2>&1 || {
+				log "reverse watch failed"
+				_camera_diag=FAIL
+			}
 		fi
 	fi
 	while true; do
 		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 			log "CAMERA host-test preview"
 			if [ -n "$_preview" ]; then
-				ZCD_HOST_TEST=1 /bin/sh "$_preview" >> "$LOG" 2>&1 || true
+				ZCD_HOST_TEST=1 /bin/sh "$_preview" >> "$LOG" 2>&1 || {
+					log "camera preview host-test failed"
+					_camera_diag=FAIL
+				}
 			fi
 		else
 			if [ -z "$_preview" ]; then
 				log "zcd-camera-preview missing"
 				record_pair camera FAIL UNKNOWN OBSERVE "preview helper missing"
-				log "STEP OK camera"
+				log "STEP FAIL camera"
 				return 1
 			fi
-			/bin/sh "$_preview" >> "$LOG" 2>&1 || log "camera preview failed"
+			/bin/sh "$_preview" >> "$LOG" 2>&1
+			_preview_rc=$?
+			if [ "$_preview_rc" != 0 ]; then
+				log "camera preview failed rc=$_preview_rc"
+				_camera_diag=FAIL
+			fi
 		fi
 		if [ "${ZCD_CAMERA_SKIP_ASK:-0}" = 1 ]; then
 			_ans=skip
@@ -1138,8 +1185,12 @@ SEEN NOT SEEN REPEAT SKIP"
 		fi
 		break
 	done
-	record_pair camera PASS "$_camera_hw" PREVIEW "TVD input 1 preview; SKIP is not a failed path"
-	log "STEP OK camera"
+	record_pair camera "$_camera_diag" "$_camera_hw" PREVIEW "TVD input 1 preview; SKIP is not a failed path"
+	if [ "$_camera_diag" = FAIL ]; then
+		log "STEP FAIL camera"
+	else
+		log "STEP OK camera"
+	fi
 }
 
 run_usb() {

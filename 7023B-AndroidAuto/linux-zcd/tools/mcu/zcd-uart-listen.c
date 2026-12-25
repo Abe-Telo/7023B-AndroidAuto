@@ -362,7 +362,7 @@ int main(int argc, char **argv)
 	const char *dev = NULL;
 	int listen_both = 0;
 	int compare = 0;
-	int seconds = 3;
+	int seconds = 10;
 	int rc = 0;
 	const char *raw_path = NULL;
 	const char *stamp_path = NULL;
@@ -413,7 +413,7 @@ int main(int argc, char **argv)
 		}
 	}
 	if (seconds <= 0)
-		seconds = 3;
+		seconds = 10;
 	if (baud != 115200 && baud != 460800) {
 		fprintf(stderr, "listen-only helper accepts 115200 or 460800\n");
 		return 1;

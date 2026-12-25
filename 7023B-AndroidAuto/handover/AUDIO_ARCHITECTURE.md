@@ -1,6 +1,6 @@
 # Audio architecture
 
-Checked 2026-12-25 after the 0093 return and the offline 0094 preparation. Cabin sound FAIL stands. Factory AuxDevice startup ran and Abe marked NOT HEARD. MCU `0x83`/`0x84` stayed unsent. A5 was not driven. Do not repeat factory startup or tone tests without a new technical finding.
+Checked 2026-12-25 after the 0093 return and the 0095 install. Cabin sound FAIL stands. Factory AuxDevice startup ran and Abe marked NOT HEARD. 0095 plays no sound, so cabin audio is not newly tested. MCU `0x83`/`0x84` stayed unsent. A5 was not driven. Do not repeat factory startup or tone tests without a new technical finding.
 
 ## Signal path recovered so far
 

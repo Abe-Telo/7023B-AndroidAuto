@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-25 after the 0093 return, the offline 0094 preparation, and the offline 0095 review correction. The card still holds 0093. The 0093 return is the latest completed physical test. Cabin sound FAIL stands. Abe marked factory startup NOT HEARD after AuxDevice source `0x49`, chip volume `0x09`, factory analog readback, and two `tinyplay` passes at UI 30. 0094 and 0095 are prepared offline and are not deployed. 0095 is the next combined diagnostic. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0093 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader.
+Current subsystem state, verified 2026-12-25 after the approved 0095 install. The card holds 0095 and was ejected after live verify. 0095 has not been booted on the radio. The 0093 return is the latest completed physical test. Cabin sound FAIL stands. Abe marked factory startup NOT HEARD after AuxDevice source `0x49`, chip volume `0x09`, factory analog readback, and two `tinyplay` passes at UI 30. 0094 was an earlier offline build and was not installed. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0093 diagnostic records remain on p3. 0086 remains the verified hardware baseline.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -10,15 +10,15 @@ A register write or a successful function return is not enough to mark a cabin o
 
 | Item | State |
 |---|---|
-| Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261225-0093`. Installed p2 `5841C1380C4E6325AC42BD7C2FAFCCA2B269265F96A9A0C6F28DB79350265F60`. Initramfs `B0C66571B80ED41F58266954F3097288A19CB60E5B4C1A5126DDAB28D9A4E14B`. FAT boot script `85ED527370D4BA1B6E785DC769C9B16BF9681A4DACD4AB7C60B4A788C82D9E15`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | In the PC reader after the 0093 car test. `D:` is mounted. |
-| Card safe to remove | Not ejected this return. The return read was read-only. |
-| Latest completed physical test | 0093 return read, 2026-12-25 after 2:53 PM ET. Cabin sound FAIL stands. Factory startup ran and Abe marked NOT HEARD. CONTROLS recorded 109 volume-knob steps. CAMERA loaded TVD and then failed because `basename` is missing from the RAM image. |
-| Latest diagnostic records | Return p2 `5841C1380C4E6325AC42BD7C2FAFCCA2B269265F96A9A0C6F28DB79350265F60` matches the installed 0093 image. Return p3 `D816128F8575232893F90C1376E64020DE41F4CCDCAD6B9EFA80AA662827F6C6` holds `ZCD7106-20261225-0093` plus the earlier records. Dumps `p2-0093-return.ext4` and `p3-0093-return.ext4` remain. |
+| Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261225-0095`. Installed p2 `1157C1028BAD61D6B6F98604BD7EB827285BF98ED4D7F7EA79805DD9256E9C01`. Initramfs `F602C18A2ECDF8A4202AA542CE144D193843FE501837BC585CA724322C6C2F6C`. FAT boot script `73CDAB37FEC575E4C60DC4212E0DE6AC739349594B00AF79279BEF136C7236AE`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
+| Card location | Ejected from the PC reader after the 0095 live verify. Safe to remove. |
+| Card safe to remove | Yes. Live p2 and FAT hashes matched. `D:` is gone. |
+| Latest completed physical test | 0093 return read, 2026-12-25 after 2:53 PM ET. Cabin sound FAIL stands. Factory startup ran and Abe marked NOT HEARD. CONTROLS recorded 109 volume-knob steps. CAMERA loaded TVD and then failed because `basename` is missing from the RAM image. 0095 has not been booted. |
+| Latest diagnostic records | Pre-install p2 `5841C1380C4E6325AC42BD7C2FAFCCA2B269265F96A9A0C6F28DB79350265F60` matched 0093. Installed p2 `1157C1028BAD61D6B6F98604BD7EB827285BF98ED4D7F7EA79805DD9256E9C01`. p3 stayed `D816128F8575232893F90C1376E64020DE41F4CCDCAD6B9EFA80AA662827F6C6` and still holds `ZCD7106-20261225-0093` plus the earlier records. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` at offset 8192 before and after the 0093 p2 write. |
-| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0093 return read. |
-| Prepared next revision | 0095 is prepared offline and not deployed. Initramfs `F2E3DCBB41CDDE270776AB068AE283FC33DB33BA66FB03B3D6EDE0F444D4D98F`. Boot script `3A4858ED7D2215980AEE97AD627A2323E88B2D5BA25FA3912CD2ABC1514C77B5`. Predeploy `PREDEPLOY_0095_OK`. Diagnostic boot skips the inherited PE4 LED pulse and the inherited DRAM header rewrite. Camera preview stops on `VIDIOC_S_INPUT` failure, uses elapsed timeout and negotiated stride. UART listen compares UART0 and UART2 at 115200 and 460800. CONTROLS reports knob directions, touch, and panel keys separately. 0094 remains an earlier offline build and was not installed. |
+| Raw boot-magic re-read this session | `eGON.BT0` at offset 8192 before and after the 0095 p2 write. |
+| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0095 install. |
+| Prepared next revision | 0095 is installed. Initramfs `F602C18A2ECDF8A4202AA542CE144D193843FE501837BC585CA724322C6C2F6C`. Boot script `73CDAB37FEC575E4C60DC4212E0DE6AC739349594B00AF79279BEF136C7236AE`. UART capture is 10 seconds per port and baud. Camera preview and UART capture failures are recorded as diagnostic FAIL. Cabin audio stays UNKNOWN because no sound was played. Combined physical procedure is in `NEXT_HARDWARE_TEST.md`. 0094 remains an earlier offline build and was not installed. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -84,7 +84,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`, `extract-0093-return/ZCD7106-20261225-0093/menu.log`, `extract-0093-return/ANALYSIS.md`
 - Build: 0072, 0074, 0075, 0087, 0089, 0090, 0091, 0092, 0093. 0093 booted and saved results.
 - Blocker: Cabin sound FAIL stands. 0093 camera preview never opened TVD because `basename` is missing.
-- Next: Keep 0093 results. Do not rerun 0087 or 0088. 0095 contains the camera preview corrections and is not deployed.
+- Next: Keep 0093 results. Do not rerun 0087 or 0088. 0095 contains the camera preview corrections and is installed. Run the combined procedure in `NEXT_HARDWARE_TEST.md`.
 
 ### Physical buttons
 

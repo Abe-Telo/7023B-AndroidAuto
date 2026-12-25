@@ -17,7 +17,7 @@ FACTORY-CODE from `uart_com.drv`:
 
 UNRESOLVED: the `startx` plugin caller, the factory UART index, and the live factory baud.
 
-0095 listen-only compare, not yet run on the radio: UART0 `ttyS1` and UART2 `ttyS2`, each at 115200 and 460800, with termios readback, monotonic timestamps, receive-error deltas, separate raw files, and factory `55 AA` checksum validation. Transmit stays disabled.
+0095 listen-only compare is installed and not yet run on the radio: UART0 `ttyS1` and UART2 `ttyS2`, each at 115200 and 460800, 10 seconds per port and baud, with termios readback, monotonic timestamps, receive-error deltas, separate raw files, and factory `55 AA` checksum validation. Transmit stays disabled. A capture failure is recorded as diagnostic FAIL.
 
 2026-12-25 offline scan of the SPI backup, extracted tree, and `uart_com.drv`:
 
