@@ -1,6 +1,6 @@
 # Build and deployment
 
-Checked 2026-12-25. The SD card is in the PC reader and still holds diagnostic revision `ZCD7106-20261225-0093`. Do not write a new image until Abe approves that write.
+Checked 2026-12-25 after the approved 0095 install. The SD card holds diagnostic revision `ZCD7106-20261225-0095` and was ejected after live verify. 0095 has not been booted on the radio.
 
 ## Tracks
 
@@ -14,11 +14,11 @@ Validate a hardware driver on the diagnostic track before putting it in the prod
 | Item | Value |
 |---|---|
 | Kernel | `ZCD7106-20261221-0081`, `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508` |
-| Diagnostic revision | `ZCD7106-20261225-0093` |
-| Installed / return p2 | `5841C1380C4E6325AC42BD7C2FAFCCA2B269265F96A9A0C6F28DB79350265F60` |
-| Return p3 | `D816128F8575232893F90C1376E64020DE41F4CCDCAD6B9EFA80AA662827F6C6` |
-| Initramfs | `B0C66571B80ED41F58266954F3097288A19CB60E5B4C1A5126DDAB28D9A4E14B` |
-| FAT boot script | `85ED527370D4BA1B6E785DC769C9B16BF9681A4DACD4AB7C60B4A788C82D9E15` |
+| Diagnostic revision | `ZCD7106-20261225-0095` |
+| Installed p2 | `1157C1028BAD61D6B6F98604BD7EB827285BF98ED4D7F7EA79805DD9256E9C01` |
+| p3 | `D816128F8575232893F90C1376E64020DE41F4CCDCAD6B9EFA80AA662827F6C6` |
+| Initramfs | `F602C18A2ECDF8A4202AA542CE144D193843FE501837BC585CA724322C6C2F6C` |
+| FAT boot script | `73CDAB37FEC575E4C60DC4212E0DE6AC739349594B00AF79279BEF136C7236AE` |
 | Live DTB | 12 MHz / 1-bit `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` |
 | Production SD limit | 4 MHz until Abe approves a production clock change |
 | Recovery DTBs on FAT | 4 MHz, 1 MHz, 400 kHz |
@@ -34,11 +34,12 @@ The Linux tree is `f1c200s-linux-zcd`. Diagnostic RAM images are built by the re
 - `IMAGE_CHECK_OK`
 - `PREDEPLOY_0095_OK`
 
-Prepared 0095 hashes, not installed:
+Installed 0095 hashes:
 
-- Initramfs `F2E3DCBB41CDDE270776AB068AE283FC33DB33BA66FB03B3D6EDE0F444D4D98F`
-- Boot script `3A4858ED7D2215980AEE97AD627A2323E88B2D5BA25FA3912CD2ABC1514C77B5`
+- Initramfs `F602C18A2ECDF8A4202AA542CE144D193843FE501837BC585CA724322C6C2F6C`
+- Boot script `73CDAB37FEC575E4C60DC4212E0DE6AC739349594B00AF79279BEF136C7236AE`
 - Init `5D2251FC09A83DE2A90057F7DC15DB0D41647C17FD2219B08CAA689B38AB7F90`
+- Live verify `VERIFY_0095_LIVE_OK`
 
 0094 remains an earlier offline build and was not installed.
 
@@ -53,9 +54,9 @@ The 612 MB SD images stay out of git.
 5. Read back hashes. Eject only after a successful verify.
 6. Do not write SPI or MCU. Do not flash donor firmware.
 
-## 0093 software defects and the 0095 offline fix
+## 0093 software defects and the 0095 install
 
-These 0093 defects are recorded. 0095 is prepared offline and is not deployed. 0094 remains an earlier offline build and was not installed.
+These 0093 defects are recorded. 0095 is installed after Abe approved the final corrections. 0094 remains an earlier offline build and was not installed. UART capture is 10 seconds per port and baud. Camera preview and UART capture failures are recorded as diagnostic FAIL. Cabin audio stays UNKNOWN because 0095 plays no sound.
 
 - Camera preview failed because the RAM image has no `basename` applet. 0095 uses `${n##*/}`.
 - Already-loaded `insmod sun4i_tvd` was treated as fatal. 0095 treats that as success.
