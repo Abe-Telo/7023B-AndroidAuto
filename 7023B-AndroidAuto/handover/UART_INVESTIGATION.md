@@ -1,6 +1,6 @@
 # UART and MCU communication investigation
 
-Checked 2026-12-25 against factory firmware, saved Linux captures, the 0093 return logs, and the 0095 return logs. No UART bytes were transmitted. MCU `0x83`/`0x84` stay unsent.
+Checked 2026-12-25 against factory firmware, saved Linux captures, the 0093 return logs, the 0095 return logs, and Abe's 4:09 PM ET observations. UART2 `ttyS2` at 460800 is the verified MCU receive configuration. No UART bytes were transmitted. MCU `0x83`/`0x84`/`0x0F` stay unsent.
 
 ## Factory protocol
 
@@ -17,7 +17,9 @@ FACTORY-CODE from `uart_com.drv`:
 
 UNRESOLVED: the `startx` plugin caller.
 
-0095 listen-only compare ran on the radio. UART2 `ttyS2` at 460800 captured 429 bytes and 33 factory `55 AA` frames, all checksum OK, command `0x12`, with 0 framing errors in that 10 second window. UART2 at 115200 still has 0 `55 AA`. UART0 `ttyS1` stayed silent at both bauds. Transmit stayed disabled. Live factory UART2 baud is 460800. The factory UART index for this path is UART2.
+0095 listen-only compare ran on the radio. UART2 `ttyS2` at 460800 captured 429 bytes and 33 factory `55 AA` frames, all checksum OK, command `0x12`, with 0 framing errors in that 10 second window. UART2 at 115200 still has 0 `55 AA`. UART0 `ttyS1` stayed silent at both bauds. Transmit stayed disabled. UART2 at 460800 is the verified receive configuration, including later Bluetooth and physical-control tests. The factory UART index for this path is UART2.
+
+Receive `0x12` payloads on 0095 ran `07 E4 01 04 00 00 32 32` through `32 3B`, then `33 00`. Handler `0xE2800658` stores year `payload[0]<<8|payload[1]`, month, day, then hour/minute/second from `payload[5..7]`. That sequence is 2020-01-04 00:50:50 through 00:51:00. It is a periodic clock report, not a static version report. The same handler can send host `0x0F` payload 0 through `0xE2801564` if helper `0xE2800544` allows it, elapsed time since the last send is greater than 100, and retry count is below 5. Frame `55 AA 01 0F 00 F0`. MCU receive `0x0F` handler `0xE2800C38` is a keyed 6-byte check. 0095 MCU kept sending `0x12` with no host transmit, so clock reports are not blocked on host ACK. Whether other MCU functions require the `0x0F` exchange remains unproven.
 
 2026-12-25 offline scan of the SPI backup, extracted tree, and `uart_com.drv`:
 
@@ -80,8 +82,9 @@ That cadence is the arrival of the captured stream. It is not only the poll time
 
 | Command | Frame | Meaning | Status |
 |---|---|---|---|
-| mute candidate `0x83` | `55 AA 01 83 00 7C` | desktop mute helper | UNRESOLVED, unsent |
-| unmute candidate `0x84` | `55 AA 01 84 00 7B` | desktop unmute helper | UNRESOLVED, unsent |
+| mute `0x83` | `55 AA 01 83 00 7C` | desktop `0xD8FC` when volume is 0, then `0xD00C` ioctl 2 | FACTORY-CODE, unsent |
+| unmute `0x84` | `55 AA 01 84 00 7B` | desktop `0xD8FC` when volume is nonzero, then `0xD00C` ioctl 2 | FACTORY-CODE, unsent |
+| startup ack `0x0F` | `55 AA 01 0F 00 F0` | `uart_com` `0x12` handler retry | FACTORY-CODE, unsent |
 | Bluetooth name `0x95` | `55 AA 07 95 43 41 52 2D 4B 49 54 79` | send `CAR-KIT` | FACTORY-CODE, unsent |
 | keypad `0x8C` | one character | FACTORY-CODE | unsent |
 | source-become-3 `0x94` | host reply | FACTORY-CODE | unsent |
@@ -90,6 +93,4 @@ Do not send guessed commands.
 
 ## Next listen-only work
 
-0095 ran the listen-only compare. UART2 at 460800 is the live factory path. Do not transmit. Decode the captured `0x12` frames offline. Do not send a factory poll until the exact query bytes are technically verified.
-
-Do not send a factory poll until the live baud, port, and exact query bytes are technically verified.
+0096 keeps a persistent MCU service on UART2 at 460800. Transmit stays gated. Do not send `0x83`, `0x84`, or `0x0F` until Abe approves the documented test. Do not enter firmware-update mode.

@@ -1,51 +1,68 @@
-# 0095 combined physical test
+# 0096 combined physical test
 
-Status: 0095 booted and saved results. The card is in the PC reader. The return read was read-only. Camera SEEN / NOT SEEN is still unrecorded. UART2 at 460800 captured factory `55 AA` frames.
+Status: 0096 is prepared offline and is not on the card. The card still holds 0095 and is in the PC reader. Do not write the card until Abe reviews the recovered commands and proposed tests and approves that write.
 
-Installed hashes:
+0095 physical observations from Abe at 4:09 PM ET:
 
-- Initramfs `F602C18A2ECDF8A4202AA542CE144D193843FE501837BC585CA724322C6C2F6C`
-- Boot script `73CDAB37FEC575E4C60DC4212E0DE6AC739349594B00AF79279BEF136C7236AE`
-- Init `5D2251FC09A83DE2A90057F7DC15DB0D41647C17FD2219B08CAA689B38AB7F90`
-- Installed p2 `1157C1028BAD61D6B6F98604BD7EB827285BF98ED4D7F7EA79805DD9256E9C01`
-- Return p3 `73051DB3FD608741C72AE43A6BD252EEFB371805C594AAE247488DE0CE53C36F`
-- Kernel `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`
-- 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`
+- Live reverse-camera picture works. Camera hardware PASS.
+- Volume knob works in both directions. Direction is reversed.
+- Cabin sound is still not working.
+- Volume diagnostic displayed MUTE.
+
+## Offline 0096 hashes
+
+- Initramfs `3C4B282A0836D4FFB62E02F2BCAACD07A87FE0D507BF17C86DFDE58466FFB6EB`
+- Boot script `CEED4392D95B5F21345FFE493BE747003DF655131978E3C99BA654AB855D75C9`
+- Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`
+- Predeploy `PREDEPLOY_0096_OK`
+- Kernel remains `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`
+- 12 MHz DTB remains `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`
 
 ## What this one boot covers
 
 Keep the working graphical menu, RAM-first boot, 12 MHz SD configuration, result save, safe SD removal, and two-second touchscreen factory reboot.
 
-Run CAMERA, CONTROLS, MCU/UART, and BLUETOOTH from the menu. Do not use RUN ALL for this combined test. RUN ALL skips the guided Bluetooth phone session and the camera SEEN / NOT SEEN question.
+Preserve the working 0095 live camera preview. Automatic reverse-trigger detection stays a separate unresolved function.
 
-Do not open AUDIO to play sound. 0095 AUDIO does not play a tone or factory startup. Cabin audio is not newly tested. The 0093 cabin FAIL stands.
+MCU receive uses UART2 `ttyS2` at 460800 for the whole boot. Transmit stays gated. MCU `0x83`/`0x84`/`0x0F` stay unsent.
 
-Do not transmit guessed MCU commands. MCU `0x83`/`0x84` stay unsent. Do not drive A5. Do not write SPI or MCU.
+AUDIO plays unmuted at conservative volume 20. Volume and mute can change during playback. This is not a repeat of the 0093 factory-startup test or the 0095 no-tone investigation.
 
-## Combined procedure
+## Recovered commands that stay unsent
 
-1. Insert the SD card in the radio and power the unit. Wait for the graphical menu `ZCD7106-20261225-0095`. Complete touch calibration if asked.
-2. Open CAMERA. The reverse watch reads PE11 for 8 seconds. If it is safe, shift to reverse during that watch, then return to park. The preview then runs for 8 seconds on the factory TVD path, input 1. Mark SEEN if a live camera picture appears, NOT SEEN if it does not, REPEAT to run preview again, or SKIP. A preview failure is recorded as a diagnostic FAIL.
-3. Open CONTROLS. Playback stays muted. UI volume starts at 20. Turn the volume knob clockwise, then counterclockwise. Press any front-panel keys that are present. Touch the screen only as needed to STOP the watch. Clockwise, counterclockwise, touch, and panel-key events are recorded separately. A3 KEY function stays unverified until its wiring is confirmed.
-4. Open MCU/UART. Leave the radio idle. The listen-only compare captures UART0 and UART2 at 115200 and 460800, 10 seconds each. Transmit stays disabled. A capture failure is recorded as a diagnostic FAIL.
-5. Open BLUETOOTH. From the phone, search for the car kit, connect, start media playback, pause, then disconnect, following the on-screen windows. UART listen is 20 seconds for search and connect, then 15 seconds for play, pause, and disconnect. Discovery transmit stays unsupported. Cabin sound is not newly tested. A capture failure is recorded as a diagnostic FAIL.
-6. Open FINISH. Wait until the screen says SAFE TO REMOVE SD CARD. Remove the card. Then hold the screen for two seconds to reboot the factory radio.
-7. Return the SD card to the PC reader. Do not write it.
+| Command | Frame | Factory path | Expected effect | Status |
+|---|---|---|---|---|
+| host `0x0F` | `55 AA 01 0F 00 F0` | `uart_com` receive `0x12` handler `0xE2800658` may send this through `0xE2801564` | startup acknowledgment candidate | unsent |
+| mute `0x83` | `55 AA 01 83 00 7C` | `desktop.mod` `0xD8FC` when volume is 0, then `0xD00C` ioctl 2 | factory mute / zero volume | unsent |
+| unmute `0x84` | `55 AA 01 84 00 7B` | `desktop.mod` `0xD8FC` when volume is nonzero, then `0xD00C` ioctl 2 | factory unmute / nonzero volume | unsent |
 
-## What this test can establish
+Receive `0x12` is a periodic clock report, not a static version report. Live 0095 payloads ran `07 E4 01 04 00 00 32 32` through `32 3B`, then `33 00`. That is 2020-01-04 00:50:50 through 00:50:59, then 00:51:00.
 
-- Whether the restored TVD preview shows a live picture.
-- Whether PE11 changes during reverse.
-- Whether clockwise and counterclockwise knob steps both appear, and whether any panel-key event appears.
-- Whether UART0 or UART2 at 115200 or 460800 yields factory `55 AA` frames or lower framing errors.
-- Whether the guided Bluetooth listen session captures UART traffic during phone search, connect, play, pause, and disconnect.
-- Whether skipping the inherited PE4 pulse changes boot, LED, camera, UART, or menu behavior. That skip is not claimed as an audio or MCU fix.
+The MCU kept sending `0x12` on 0095 with no host transmit. Clock reports do not require a host ACK. Whether other MCU functions wait for the `0x0F` exchange remains unproven.
+
+## Proposed functional tests, not yet approved
+
+1. After Abe approves the 0096 write: boot 0096, confirm UART2 460800 clock frames in `mcu-svc.log`.
+2. CONTROLS: clockwise increases volume, counterclockwise decreases volume, touch MUTE and UNMUTE, volume starts 20 unmuted. Apply changes to AuxDevice and codec HPVOL.
+3. AUDIO: unmuted tone at volume 20. Adjust volume and mute during playback. Ask HEARD / NOT HEARD.
+4. CAMERA: keep the 0095 preview. Reverse-trigger remains separate.
+5. BLUETOOTH: guided listen while the MCU service owns UART2 at 460800.
+6. Only after a later named approval: send one `0x84` unmute frame, listen for MCU reaction and cabin change, then send `0x83` to restore mute. Recovery is power-off and factory reboot. Do not enter firmware-update mode.
+
+## Combined procedure after a later approved install
+
+1. Insert the SD card and power the unit. Wait for `ZCD7106-20261225-0096`. Complete touch calibration if asked.
+2. Open MCU. Leave the radio idle. Confirm UART2 460800 clock frames. Transmit stays gated.
+3. Open CONTROLS. Turn the knob clockwise, then counterclockwise. Use touch MUTE and UNMUTE. STOP ends the watch.
+4. Open AUDIO. Listen for the unmuted tone. Change volume and mute during playback. Mark HEARD or NOT HEARD.
+5. Open CAMERA only if a preview check is needed. The 0095 preview path is preserved.
+6. Open BLUETOOTH and follow the phone windows.
+7. Open FINISH. Wait for SAFE TO REMOVE SD CARD. Then hold the screen for two seconds to reboot the factory radio.
 
 ## Safety
 
-- Listen-only UART. No MCU, amplifier, or codec write commands.
-- Do not repeat unsuccessful audio sequences.
-- CONTROLS stays muted.
+- Transmit stays gated. No MCU `0x83`/`0x84`/`0x0F` until Abe approves that exact test.
 - No SPI or MCU firmware writes.
 - Do not drive A5 or any unknown pin.
+- Do not enter firmware-update mode.
 - Preserve existing diagnostic records and firmware backups.
