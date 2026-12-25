@@ -48,7 +48,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `b51b0cc` | Tracks origin after the 0093 install record. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `6b7665a` | Tracks origin after the complete 0093 return docs. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. `origin/main` is `135644c`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |
@@ -116,7 +116,7 @@ Nothing is running on the radio. 0086 is the verified hardware baseline. The sec
 ## Outstanding technical problems
 
 1. No MCU firmware backup.
-2. Linux UART2 captures have no factory `55 AA` frames. `e3 66` frames are not that protocol and are not button ids.
+2. Linux UART2 captures have no factory `55 AA` frames. `e3 66` and `e3 24` frames are not that protocol and are not button ids. 0093 UART2 recorded about 58 percent framing errors.
 3. Front buttons, second knob, reverse PE11, and steering-wheel movement did not appear on watched SoC pins.
 4. Cabin audio stayed silent on 0074, 0082, 0084, and 0085. 0086 established FM reception on WLTW 106.7 and ran both cabin listen windows. MCU `0x83`/`0x84` were not sent. Cabin sound is UNKNOWN until Abe reports what he heard. Do not classify 0086 cabin sound from the logs alone.
 5. Linux saw no HCI Bluetooth controller. CAR-KIT was still available during SD boot.
@@ -217,4 +217,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-The 0092 card is in the PC reader. Return p2 `84E8F2118BBFE5297E5D09DF20AFCC6D19E20E46EF618D6642A1F63694564086` matches installed 0092. Return p3 `1C8C3EBB2FA3C7534951C628F1F1D0635B8DAA2B159FE1A92C23A42A4C3C6646` holds the 0092 record plus the 0091, 0090, and 0089 records. Calibration completed. AUDIO ran at UI volume 30. Abe marked codec tone, AuxDevice `0x49`, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped LINE IN. Commands and AuxDevice ACKs succeeded. FM reception on 106.7 was established. Cabin sound FAIL stands. FINISH saved results. Abe corrected at 1:30 PM ET that the reboot did work. Reverse-camera preview is not implemented. Do not write the card, SPI, or MCU. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics.
+The 0093 card is in the PC reader. Return p2 `5841C1380C4E6325AC42BD7C2FAFCCA2B269265F96A9A0C6F28DB79350265F60` matches installed 0093. Return p3 `D816128F8575232893F90C1376E64020DE41F4CCDCAD6B9EFA80AA662827F6C6` holds the 0093 record plus the earlier records. Factory audio startup ran. Abe marked NOT HEARD. Cabin sound FAIL stands. CAMERA failed because `basename` is missing. UART2 remains `e3 24`, 0 `55 AA`, with about 58 percent framing errors. Do not write the card, SPI, or MCU. Do not deploy a new image until Abe approves it. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics. See `UART_INVESTIGATION.md`, `AUDIO_ARCHITECTURE.md`, and `NEXT_HARDWARE_TEST.md`.

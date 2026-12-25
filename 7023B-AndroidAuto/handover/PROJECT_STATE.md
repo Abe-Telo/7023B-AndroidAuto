@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-25 after the 0093 return read at 2:53 PM ET. The card still holds 0093. The 0093 return is the latest completed physical test. Cabin sound FAIL stands. Abe marked factory startup NOT HEARD after AuxDevice source `0x49`, chip volume `0x09`, factory analog readback, and two `tinyplay` passes at UI 30. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0093 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader.
+Current subsystem state, verified 2026-12-25 after the 0093 return read at 2:53 PM ET and the later offline UART, audio, and compatibility review. The card still holds 0093. The 0093 return is the latest completed physical test. Cabin sound FAIL stands. Abe marked factory startup NOT HEARD after AuxDevice source `0x49`, chip volume `0x09`, factory analog readback, and two `tinyplay` passes at UI 30. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0093 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -112,7 +112,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `extract-0093-return/ZCD7106-20261225-0093/audio-commands.log`, `extract-0093-return/ZCD7106-20261225-0093/menu.log`, `extract-0093-return/ANALYSIS.md`
 - Build: 0093
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. 0093 applied recovered factory AuxDevice startup and the cabin stayed silent. Amplifier enable remains unconfirmed. Harness A5 is labeled Power Antenna/amplifier Turn On. Factory firmware and Linux are not known to drive A5.
-- Next: Factory `sys_config` `mute_para` count is 0. Desktop mute helper `0xD8FC` sends MCU `0x83`/`0x84`. Those frames stay unsent. Do not send guessed amplifier bytes. A5 amplifier activation stays an open investigation. Do not drive unknown pins. Cabin sound FAIL stands.
+- Next: Factory `sys_config` `mute_para` count is 0. Desktop mute helper `0xD8FC` sends MCU `0x83`/`0x84`. Those frames stay unsent. Do not send guessed amplifier bytes. A5 amplifier activation stays an open investigation. Do not drive unknown pins. Cabin sound FAIL stands. Do not repeat audio listen tests unless a new routing correction is identified. See `AUDIO_ARCHITECTURE.md`.
 
 ### Bluetooth
 
@@ -121,8 +121,8 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: Product Info, Abe 0081 report, 0081 logs, extracted `desktop.mod`, `internal/zcd7106-mcu-offline-decode.md`
 - Build: 0081
 - Blocker: Linux has no HCI path. The Bluetooth processor operates independently of Linux HCI. The module is not an ESP32. `aa-stack` stayed skipped.
-- Latest 0093 measurement: Bluetooth listen ran. UART2 captures are 0 `55 AA` and use the `e3 24` family. Hardware UNKNOWN. MCU test was not started.
-- Next: Linux `ttyS1` is UART0 PE0/PE1 and `ttyS2` is UART2 PE7/PE8. UART1/`ttyS0` is disabled. Factory UART index remains unrecovered because the `startx` plugin caller is unrecovered. 0093 UART2 captures remain `e3 24`, 0 `55 AA`. Factory Bluetooth audio uses AuxDevice source `0x50` after CAR-KIT play. Bluetooth volume UART command remains unrecovered. Do not transmit unverified commands. Factory Bluetooth stays on `UART_COM`.
+- Latest 0093 measurement: Bluetooth listen ran. UART2 captures are 0 `55 AA` and use the `e3 24` family. After the disconnect window UART2 had `rx=1654` and `fe=964`. Hardware UNKNOWN. MCU test was not started.
+- Next: Linux `ttyS1` is UART0 PE0/PE1 and `ttyS2` is UART2 PE7/PE8. UART1/`ttyS0` is disabled. Factory UART index remains unrecovered because the `startx` plugin caller is unrecovered. Unpacked `uart_com.drv` names `UART0`, `UART1`, and `UART2`. That is the port table, not the live index. 0093 UART2 framing errors are about 58 percent of received bytes. Baud mismatch is a hypothesis. Factory Bluetooth audio uses AuxDevice source `0x50` after CAR-KIT play. Bluetooth volume UART command remains unrecovered. Do not transmit unverified commands. Factory Bluetooth stays on `UART_COM`. See `UART_INVESTIGATION.md`.
 
 ### USB
 

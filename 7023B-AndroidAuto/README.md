@@ -24,6 +24,10 @@ That socket is a USB host. It supplies 5 V so a phone or a USB stick can plug in
 | [linux-zcd/README.md](linux-zcd/README.md) | Linux SD images, patches, overlay, and card logs |
 | [handover/PROJECT_STATE.md](handover/PROJECT_STATE.md) | Current verified subsystem state |
 | [handover/TEST_HISTORY.md](handover/TEST_HISTORY.md) | Completed tests and whether they may be repeated |
+| [handover/HARDWARE_COMPATIBILITY.md](handover/HARDWARE_COMPATIBILITY.md) | Related-board research, comparison only |
+| [handover/UART_INVESTIGATION.md](handover/UART_INVESTIGATION.md) | Factory UART protocol, 0093 captures, framing errors |
+| [handover/AUDIO_ARCHITECTURE.md](handover/AUDIO_ARCHITECTURE.md) | Codec, AuxDevice `0x44`, amplifier, MCU mute candidates |
+| [handover/NEXT_HARDWARE_TEST.md](handover/NEXT_HARDWARE_TEST.md) | Proposed next combined test, not deployed |
 | [linux-zcd/logs/0093-return/ANALYSIS.md](linux-zcd/logs/0093-return/ANALYSIS.md) | 0093 return: factory startup ran, cabin sound FAIL stands |
 | [sdcard/FEL_SD_BOOT.md](sdcard/FEL_SD_BOOT.md) | The 8 KB FEL stub and the rules for a later card write |
 | [references/SOURCES.md](references/SOURCES.md) | Primary links |

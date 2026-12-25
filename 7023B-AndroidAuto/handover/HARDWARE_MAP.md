@@ -71,14 +71,14 @@ F1C200S datasheet V1.1 and user manual:
 - TWI0 mux 3: PD12 SCK, PD0 SDA
 - PF0–PF5 only on port F
 
-The 0086 DTB aliases are `serial0=/soc/serial@1c25400` UART1 disabled, `serial1=/soc/serial@1c25000` UART0, and `serial2=/soc/serial@1c25800` UART2. 0086 dmesg registered `ttyS1` at MMIO `0x1c25000` and `ttyS2` at MMIO `0x1c25800`. `ttyS0` was not registered. UART parent clock is APB. Kernel `base_baud=6250000` implies uartclk 100 MHz. Expected 115200 divisor is 54. Live DLL and `/proc/tty/driver/serial` error counters remain unread.
+The 0086 DTB aliases are `serial0=/soc/serial@1c25400` UART1 disabled, `serial1=/soc/serial@1c25000` UART0, and `serial2=/soc/serial@1c25800` UART2. 0086 dmesg registered `ttyS1` at MMIO `0x1c25000` and `ttyS2` at MMIO `0x1c25800`. `ttyS0` was not registered. UART parent clock is APB. Kernel `base_baud=6250000` implies uartclk 100 MHz. Expected 115200 divisor is 54. 0093 `/proc/tty/driver/serial` recorded UART2 framing errors: after search `rx=283 fe=153`, after disconnect `rx=1654 fe=964`. Live DLL remains unread.
 
 ## Suspected or related-board only
 
 | Item | Hypothesis | Why it is not confirmed |
 |---|---|---|
 | SoC package | F1C200S | 64 MB DRAM fits F1C200S. The package mark is unread. F1C100S shares the same MIDR. |
-| Mainboard silk | ZCD7106-C200S-MAIN V2.x | Related listings. This board has not been photographed. |
+| Mainboard silk | ZCD7106-C200S-MAIN V2.x | Related listings. A 7023B listing also names `ZCD7089 C200S V 2.0`. This board has not been photographed. See `HARDWARE_COMPATIBILITY.md`. |
 | Secondary chip | JieLi AC6925C / BR21 | Product string contains `6925C`. Filename `hsn_6905.bfu` and commented `6905C` strings also exist. No chip photo. |
 | AC6925C flash | 4 Mbit / 512 KB if that part is present | Public BR21 table. Not measured on this radio. |
 | Bluetooth silicon | JieLi, company `0x05D6` | CAR-KIT serial instance used that company id. USB VID `05D6` is not JieLi. |

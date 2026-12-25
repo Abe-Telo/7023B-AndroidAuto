@@ -2,7 +2,7 @@
 
 Permanent instructions for every AI engineer on this project.
 
-Read `PROJECT_STATE.md` and `AI_ENGINEERING_HANDOFF.md` before starting any work. Then read the document that matches the task: `HARDWARE_MAP.md`, `TEST_HISTORY.md`, `MCU_REVERSE_ENGINEERING.md`, or `DEVELOPMENT_ROADMAP.md`.
+Read `PROJECT_STATE.md` and `AI_ENGINEERING_HANDOFF.md` before starting any work. Then read the document that matches the task: `HARDWARE_MAP.md`, `HARDWARE_COMPATIBILITY.md`, `TEST_HISTORY.md`, `MCU_REVERSE_ENGINEERING.md`, `UART_INVESTIGATION.md`, `AUDIO_ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `BUILD_AND_DEPLOY.md`, `RECOVERY.md`, or `REFERENCES.md`.
 
 Do not rely on a conversation summary alone. Check the files, hashes, and logs named in those documents.
 
@@ -65,6 +65,13 @@ Keep these files current at the workspace root `C:\Users\School\Documents\Androi
 5. `TEST_HISTORY.md`
 6. `DEVELOPMENT_ROADMAP.md`
 7. `MCU_REVERSE_ENGINEERING.md`
+8. `HARDWARE_COMPATIBILITY.md`
+9. `UART_INVESTIGATION.md`
+10. `AUDIO_ARCHITECTURE.md`
+11. `BUILD_AND_DEPLOY.md`
+12. `RECOVERY.md`
+13. `REFERENCES.md`
+14. `NEXT_HARDWARE_TEST.md`
 
 After a meaningful task, build, or car test, update at least `PROJECT_STATE.md`, `AI_ENGINEERING_HANDOFF.md`, and `TEST_HISTORY.md`. Update `MCU_REVERSE_ENGINEERING.md` when MCU evidence changes. Update `HARDWARE_MAP.md` when a pin, chip, or measurement changes.
 

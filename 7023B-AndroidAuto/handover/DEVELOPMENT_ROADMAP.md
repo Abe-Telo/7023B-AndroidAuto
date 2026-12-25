@@ -23,7 +23,7 @@ Next:
 
 ### 2. MCU protocol implementation
 
-Status: factory `55 AA` format recovered from `uart_com.drv`. Linux captures show `e3 66` frames and zero `55 AA` frames. Offline decode on 2026-12-22 named the factory key path, volume host `0x83`/`0x84`, FM on TWI0, and KEY_IC wheel setup. `e3 66` is not the factory protocol.
+Status: factory `55 AA` format recovered from `uart_com.drv`. Linux captures show `e3 66` or `e3 24` frames and zero `55 AA` frames. 0093 UART2 recorded about 58 percent framing errors. Offline decode named the factory key path, volume host `0x83`/`0x84`, FM on TWI0, and KEY_IC wheel setup. `e3 66` and `e3 24` are not the factory protocol.
 
 Next:
 
@@ -129,7 +129,7 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. Preserve 0086. 0093 return is recorded. Cabin sound FAIL stands. The card is in the PC reader and still holds 0093. Do not write a new image until Abe approves that write. Do not rerun 0086.
+2. Preserve 0086. 0093 return is recorded. Cabin sound FAIL stands. The card is in the PC reader and still holds 0093. Do not write a new image until Abe approves that write. Do not rerun 0086. The proposed next combined test is in `NEXT_HARDWARE_TEST.md`. Do not repeat audio listen tests unless a new routing correction is identified.
 3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.
