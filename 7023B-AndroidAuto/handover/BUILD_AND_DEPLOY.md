@@ -1,6 +1,6 @@
 # Build and deployment
 
-Checked 2026-12-25 after the approved 0095 install. The SD card holds diagnostic revision `ZCD7106-20261225-0095` and was ejected after live verify. 0095 has not been booted on the radio.
+Checked 2026-12-25 after the 0095 return read. The SD card holds diagnostic revision `ZCD7106-20261225-0095` and is in the PC reader. 0095 booted and saved results. The return read was read-only.
 
 ## Tracks
 
@@ -56,7 +56,7 @@ The 612 MB SD images stay out of git.
 
 ## 0093 software defects and the 0095 install
 
-These 0093 defects are recorded. 0095 is installed after Abe approved the final corrections. 0094 remains an earlier offline build and was not installed. UART capture is 10 seconds per port and baud. Camera preview and UART capture failures are recorded as diagnostic FAIL. Cabin audio stays UNKNOWN because 0095 plays no sound.
+These 0093 defects are recorded. 0095 booted after Abe approved the final corrections. 0094 remains an earlier offline build and was not installed. UART capture is 10 seconds per port and baud. UART2 at 460800 captured factory `55 AA` frames. Camera preview captured frames. Abe has not marked SEEN or NOT SEEN. Cabin audio stays UNKNOWN because 0095 played no sound.
 
 - Camera preview failed because the RAM image has no `basename` applet. 0095 uses `${n##*/}`.
 - Already-loaded `insmod sun4i_tvd` was treated as fatal. 0095 treats that as success.

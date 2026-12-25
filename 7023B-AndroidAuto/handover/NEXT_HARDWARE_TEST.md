@@ -1,6 +1,6 @@
 # 0095 combined physical test
 
-Status: 0095 is installed and verified. The SD card was ejected from the PC reader after the live check. 0095 has not been booted on the radio. 0094 was an earlier offline build and was not installed.
+Status: 0095 booted and saved results. The card is in the PC reader. The return read was read-only. Camera SEEN / NOT SEEN is still unrecorded. UART2 at 460800 captured factory `55 AA` frames.
 
 Installed hashes:
 
@@ -8,7 +8,7 @@ Installed hashes:
 - Boot script `73CDAB37FEC575E4C60DC4212E0DE6AC739349594B00AF79279BEF136C7236AE`
 - Init `5D2251FC09A83DE2A90057F7DC15DB0D41647C17FD2219B08CAA689B38AB7F90`
 - Installed p2 `1157C1028BAD61D6B6F98604BD7EB827285BF98ED4D7F7EA79805DD9256E9C01`
-- p3 unchanged `D816128F8575232893F90C1376E64020DE41F4CCDCAD6B9EFA80AA662827F6C6`
+- Return p3 `73051DB3FD608741C72AE43A6BD252EEFB371805C594AAE247488DE0CE53C36F`
 - Kernel `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`
 - 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`
 

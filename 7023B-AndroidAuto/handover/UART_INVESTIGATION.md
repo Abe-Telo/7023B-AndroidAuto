@@ -1,6 +1,6 @@
 # UART and MCU communication investigation
 
-Checked 2026-12-25 against factory firmware, saved Linux captures, and the 0093 return logs. No UART bytes were transmitted. MCU `0x83`/`0x84` stay unsent.
+Checked 2026-12-25 against factory firmware, saved Linux captures, the 0093 return logs, and the 0095 return logs. No UART bytes were transmitted. MCU `0x83`/`0x84` stay unsent.
 
 ## Factory protocol
 
@@ -15,9 +15,9 @@ FACTORY-CODE from `uart_com.drv`:
 - Setup starts the receive thread and does not send a `55 AA` handshake.
 - Userspace opens `b:\USER\UART_COM` with name and mode only.
 
-UNRESOLVED: the `startx` plugin caller, the factory UART index, and the live factory baud.
+UNRESOLVED: the `startx` plugin caller.
 
-0095 listen-only compare is installed and not yet run on the radio: UART0 `ttyS1` and UART2 `ttyS2`, each at 115200 and 460800, 10 seconds per port and baud, with termios readback, monotonic timestamps, receive-error deltas, separate raw files, and factory `55 AA` checksum validation. Transmit stays disabled. A capture failure is recorded as diagnostic FAIL.
+0095 listen-only compare ran on the radio. UART2 `ttyS2` at 460800 captured 429 bytes and 33 factory `55 AA` frames, all checksum OK, command `0x12`, with 0 framing errors in that 10 second window. UART2 at 115200 still has 0 `55 AA`. UART0 `ttyS1` stayed silent at both bauds. Transmit stayed disabled. Live factory UART2 baud is 460800. The factory UART index for this path is UART2.
 
 2026-12-25 offline scan of the SPI backup, extracted tree, and `uart_com.drv`:
 
@@ -90,6 +90,6 @@ Do not send guessed commands.
 
 ## Next listen-only work
 
-0095 is installed with a listen-only compare of UART0 and UART2 at 115200 and 460800, 10 seconds per port and baud, with termios readback, monotonic timestamps, receive-error deltas, separate raw files, and factory checksum validation. Transmit stays disabled. That is a receive-only baud and port check. It is not a command test. Run it from the combined procedure in `NEXT_HARDWARE_TEST.md`.
+0095 ran the listen-only compare. UART2 at 460800 is the live factory path. Do not transmit. Decode the captured `0x12` frames offline. Do not send a factory poll until the exact query bytes are technically verified.
 
 Do not send a factory poll until the live baud, port, and exact query bytes are technically verified.

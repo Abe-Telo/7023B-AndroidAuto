@@ -1,6 +1,6 @@
 # ZCD7106 0095 hardware diagnostic
 
-Installed 2026-12-25 after Abe approved the 0095 diagnostic revision with the final UART, failure-reporting, and audio-classification corrections. The live card was verified and ejected. 0095 has not been booted on the radio.
+Installed 2026-12-25 after Abe approved the 0095 diagnostic revision with the final UART, failure-reporting, and audio-classification corrections. 0095 later booted on the radio and saved results. UART2 at 460800 captured factory `55 AA` frames. CAMERA preview captured frames. Abe has not marked SEEN or NOT SEEN. Cabin not newly tested.
 
 ## Installed 0093 boot path
 
@@ -52,7 +52,7 @@ The 12 MHz diagnostic DTB model is still `Lctech Pi F1C200s`. UART0 and UART2 pi
 - Boot script `73CDAB37FEC575E4C60DC4212E0DE6AC739349594B00AF79279BEF136C7236AE`
 - Init `5D2251FC09A83DE2A90057F7DC15DB0D41647C17FD2219B08CAA689B38AB7F90`
 - Installed p2 `1157C1028BAD61D6B6F98604BD7EB827285BF98ED4D7F7EA79805DD9256E9C01`
-- p3 `D816128F8575232893F90C1376E64020DE41F4CCDCAD6B9EFA80AA662827F6C6`
+- Return p3 `73051DB3FD608741C72AE43A6BD252EEFB371805C594AAE247488DE0CE53C36F`
 - Predeploy `PREDEPLOY_0095_OK`
 - Live verify `VERIFY_0095_LIVE_OK`
 

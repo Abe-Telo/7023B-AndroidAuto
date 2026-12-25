@@ -6,7 +6,7 @@ Checked against the MP5 backup and saved UART logs on 2026-12-21 night ET, then 
 
 ## Two different jobs
 
-**Communication with the MCU** is UART traffic between the Allwinner and the secondary processor. Factory software does this. Linux has listened. No `55 AA` frame has been captured on Linux.
+**Communication with the MCU** is UART traffic between the Allwinner and the secondary processor. Factory software does this. Linux has listened. 0095 captured factory `55 AA` frames on UART2 at 460800. UART2 at 115200 still shows 0 `55 AA`. UART0 stayed silent.
 
 **Reading the MCU firmware** means extracting the bytes stored in that processor. That has not happened. No file on disk is an MCU V129.49 dump. The factory update handler is a UART file server. That fact does not close every other read-only path.
 
