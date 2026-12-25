@@ -1,0 +1,177 @@
+CONTROLS UI VOLUME start 20 muted
+input-watch devices=4 seconds=32
+TOUCH event1 abs code=0 value=3413
+TOUCH event1 abs code=1 value=1265
+TOUCH event1 code=330 value=1
+TOUCH event1 abs code=0 value=3415
+TOUCH event1 abs code=1 value=1278
+TOUCH event1 abs code=0 value=3427
+TOUCH event1 abs code=1 value=1265
+TOUCH event1 abs code=0 value=3441
+TOUCH event1 abs code=1 value=1232
+TOUCH event1 abs code=0 value=3443
+TOUCH event1 abs code=1 value=1194
+TOUCH event1 abs code=0 value=3474
+TOUCH event1 abs code=1 value=1110
+TOUCH event1 abs code=0 value=3366
+TOUCH event1 abs code=1 value=1381
+TOUCH event1 abs code=0 value=3351
+TOUCH event1 abs code=1 value=1422
+TOUCH event1 abs code=0 value=3352
+TOUCH event1 abs code=1 value=1442
+TOUCH event1 abs code=1 value=1407
+TOUCH event1 abs code=0 value=3349
+TOUCH event1 abs code=1 value=1381
+TOUCH event1 abs code=0 value=3354
+TOUCH event1 abs code=1 value=1354
+TOUCH event1 abs code=0 value=3539
+TOUCH event1 abs code=1 value=2178
+TOUCH event1 abs code=0 value=3540
+TOUCH event1 abs code=1 value=2128
+TOUCH event1 abs code=0 value=3537
+TOUCH event1 abs code=1 value=2098
+TOUCH event1 abs code=0 value=3440
+TOUCH event1 abs code=1 value=1292
+TOUCH event1 abs code=0 value=3413
+TOUCH event1 abs code=1 value=1265
+TOUCH event1 abs code=0 value=3415
+TOUCH event1 abs code=1 value=1278
+TOUCH event1 abs code=0 value=3427
+TOUCH event1 abs code=1 value=1265
+TOUCH event1 abs code=0 value=3441
+TOUCH event1 abs code=1 value=1232
+TOUCH event1 abs code=0 value=3443
+TOUCH event1 abs code=1 value=1194
+TOUCH event1 abs code=0 value=3474
+TOUCH event1 abs code=1 value=1110
+TOUCH event1 abs code=0 value=3366
+TOUCH event1 abs code=1 value=1381
+TOUCH event1 abs code=0 value=3351
+TOUCH event1 abs code=1 value=1422
+TOUCH event1 abs code=0 value=3352
+TOUCH event1 abs code=1 value=1442
+TOUCH event1 abs code=1 value=1407
+TOUCH event1 abs code=0 value=3349
+TOUCH event1 abs code=1 value=1381
+TOUCH event1 abs code=0 value=3354
+TOUCH event1 abs code=1 value=1354
+TOUCH event1 abs code=0 value=3539
+TOUCH event1 abs code=1 value=2178
+TOUCH event1 abs code=0 value=3540
+TOUCH event1 abs code=1 value=2128
+TOUCH event1 abs code=0 value=3537
+TOUCH event1 abs code=1 value=2098
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=19
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=18
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=17
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=16
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=15
+KNOB event2 REL_WHEEL value=1 dir=cw vol=16
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=15
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=14
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=13
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=12
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=11
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=10
+KNOB event2 REL_WHEEL value=1 dir=cw vol=11
+KNOB event2 REL_WHEEL value=1 dir=cw vol=12
+KNOB event2 REL_WHEEL value=1 dir=cw vol=13
+KNOB event2 REL_WHEEL value=1 dir=cw vol=14
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=13
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=12
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=11
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=10
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=9
+KNOB event2 REL_WHEEL value=1 dir=cw vol=10
+KNOB event2 REL_WHEEL value=1 dir=cw vol=11
+KNOB event2 REL_WHEEL value=1 dir=cw vol=12
+KNOB event2 REL_WHEEL value=1 dir=cw vol=13
+KNOB event2 REL_WHEEL value=1 dir=cw vol=14
+KNOB event2 REL_WHEEL value=1 dir=cw vol=15
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=14
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=13
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=12
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=11
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=10
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=9
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=8
+KNOB event2 REL_WHEEL value=1 dir=cw vol=9
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=8
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=7
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=6
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=5
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=4
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=3
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=2
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=1
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=1 dir=cw vol=1
+KNOB event2 REL_WHEEL value=1 dir=cw vol=2
+KNOB event2 REL_WHEEL value=1 dir=cw vol=3
+KNOB event2 REL_WHEEL value=1 dir=cw vol=4
+KNOB event2 REL_WHEEL value=1 dir=cw vol=5
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=4
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=3
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=2
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=1
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=1 dir=cw vol=1
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=1 dir=cw vol=1
+KNOB event2 REL_WHEEL value=1 dir=cw vol=2
+KNOB event2 REL_WHEEL value=1 dir=cw vol=3
+KNOB event2 REL_WHEEL value=1 dir=cw vol=4
+KNOB event2 REL_WHEEL value=1 dir=cw vol=5
+KNOB event2 REL_WHEEL value=1 dir=cw vol=6
+KNOB event2 REL_WHEEL value=1 dir=cw vol=7
+KNOB event2 REL_WHEEL value=1 dir=cw vol=8
+KNOB event2 REL_WHEEL value=1 dir=cw vol=9
+KNOB event2 REL_WHEEL value=1 dir=cw vol=10
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=9
+KNOB event2 REL_WHEEL value=1 dir=cw vol=10
+KNOB event2 REL_WHEEL value=1 dir=cw vol=11
+KNOB event2 REL_WHEEL value=1 dir=cw vol=12
+KNOB event2 REL_WHEEL value=1 dir=cw vol=13
+KNOB event2 REL_WHEEL value=1 dir=cw vol=14
+KNOB event2 REL_WHEEL value=1 dir=cw vol=15
+KNOB event2 REL_WHEEL value=1 dir=cw vol=16
+KNOB event2 REL_WHEEL value=1 dir=cw vol=17
+KNOB event2 REL_WHEEL value=1 dir=cw vol=18
+KNOB event2 REL_WHEEL value=1 dir=cw vol=19
+KNOB event2 REL_WHEEL value=1 dir=cw vol=20
+KNOB event2 REL_WHEEL value=1 dir=cw vol=21
+KNOB event2 REL_WHEEL value=1 dir=cw vol=22
+KNOB event2 REL_WHEEL value=1 dir=cw vol=23
+KNOB event2 REL_WHEEL value=1 dir=cw vol=24
+KNOB event2 REL_WHEEL value=1 dir=cw vol=25
+KNOB event2 REL_WHEEL value=1 dir=cw vol=26
+KNOB event2 REL_WHEEL value=1 dir=cw vol=27
+KNOB event2 REL_WHEEL value=1 dir=cw vol=28
+KNOB event2 REL_WHEEL value=1 dir=cw vol=29
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=29
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=28
+KNOB event2 REL_WHEEL value=1 dir=cw vol=29
+input-watch knob=111 touch=61 panel=0
+CONTROLS SUMMARY knob_cw=56 knob_ccw=55 touch=61 panel=0
+CONTROLS UI VOLUME end 29 muted

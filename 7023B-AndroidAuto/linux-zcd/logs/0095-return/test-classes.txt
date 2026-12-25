@@ -1,0 +1,11 @@
+revision ZCD7106-20261225-0095
+FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED
+AUDIO INVESTIGATE 0093 cabin FAIL; no factory startup; no tone; HEARD unused
+BLUETOOTH LISTEN guided CAR-KIT session; discovery transmit UNSUPPORTED
+MCU LISTEN UART0 and UART2 at 115200 and 460800; transmit UNSUPPORTED
+CONTROLS OBSERVE knob cw/ccw, touch, and panel keys separately; UI volume starts 20; playback muted
+TOUCH OBSERVE event1; menu navigation FUNCTIONAL
+CAMERA PREVIEW TVD input 1; reverse PE11 watch independent; SEEN NOT SEEN REPEAT SKIP
+USB OBSERVE devices; AOAP UNSUPPORTED
+SD OBSERVE 12 MHz configured limit and integrity
+FINISH RAM detach; lazy unmount unused

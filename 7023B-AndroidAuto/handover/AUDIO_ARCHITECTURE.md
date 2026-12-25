@@ -1,6 +1,6 @@
 # Audio architecture
 
-Checked 2026-12-25 after the 0093 return and the 0095 install. Cabin sound FAIL stands. Factory AuxDevice startup ran and Abe marked NOT HEARD. 0095 plays no sound, so cabin audio is not newly tested. MCU `0x83`/`0x84` stayed unsent. A5 was not driven. Do not repeat factory startup or tone tests without a new technical finding.
+Checked 2026-12-25 after the 0095 return. Cabin sound FAIL stands. Factory AuxDevice startup ran on 0093 and Abe marked NOT HEARD. 0095 played no sound, so cabin audio is not newly tested. MCU `0x83`/`0x84` stayed unsent. A5 was not driven. Do not repeat factory startup or tone tests without a new technical finding.
 
 ## Signal path recovered so far
 
@@ -79,4 +79,4 @@ Do not assume the MCU or harness A5 is responsible without evidence.
 2. Recover who drives TDA7388-class STBY/MUTE if that chip class is later confirmed.
 3. 0095 AUDIO reads codec, I2C, and GPIO state and does not replay factory startup or tone. Cabin audio is not newly tested.
 4. Continue recovering the actual MCU communication protocol and verified runtime commands. Do not send `0x83`/`0x84`.
-5. 0095 is installed. Do not write another SD image until Abe approves that write.
+5. 0095 ran and recorded cabin not newly tested. Do not write another SD image until Abe approves that write.

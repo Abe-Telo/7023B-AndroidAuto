@@ -1,0 +1,2433 @@
+TOUCH CALIBRATION START
+corner TOP LEFT raw_x=3665 raw_y=1130
+corner TOP RIGHT raw_x=557 raw_y=886
+corner BOTTOM LEFT raw_x=3819 raw_y=3381
+corner BOTTOM RIGHT raw_x=474 raw_y=3276
+touch calibration swap=0 invert_x=1 invert_y=0
+center raw_x=2035 raw_y=1998 x=402 y=234 row=6
+CONTINUE after calibration result
+RESULT touchcal OBSERVE
+STEP OK touchcal
+tap menu x=290 y=103 hit=audio
+tap actions x=147 y=142 hit=start
+MENU AUDIO START
+AUDIO 0093 cabin sound FAIL recorded
+AUDIO factory startup and tone tests skipped; no new routing correction
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+0x00000000
+0x00000000
+0x03034004
+COMMAND audio i2cdetect TWI0
+     0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
+00:          -- -- -- -- -- -- -- -- -- -- -- -- -- 
+10: 10 -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+20: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+30: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+40: -- -- -- -- 44 -- -- -- -- -- -- -- -- -- -- -- 
+50: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+60: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+70: -- -- -- -- -- -- -- --                         
+COMMAND audio GPIO PA PE PF read-only
+REGISTER PA_DAT=0x00000000
+REGISTER PE_DAT=0x00001000
+REGISTER PF_DAT=0x00000000
+AUDIO OM_DACA factory init 0xCC068614; 0093 after playback 0xCCE6861E; after mute 0xC0E68600
+AUDIO HPVOL moved 20 to 30; HPCOM_FC bits 23:22 and COMPTEN bit 21 set after playback
+AUDIO amplifier enable hardware mute A5 MCU init external routing remain unresolved
+AUDIO inherited boot PE4 pulse is factory led_b, not an amplifier enable
+AUDIO rear RCA A-OUT-L A-OUT-R observed only; no RCA GPIO write
+AUDIO I2C ACK is chip communication, not cabin sound
+termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+16.328 audio-ttyS2-115200 bytes=0 clock=monotonic
+16.591 audio-ttyS2-115200 bytes=4 clock=monotonic
+16.895 audio-ttyS2-115200 bytes=4 clock=monotonic
+17.178 audio-ttyS2-115200 bytes=4 clock=monotonic
+17.481 audio-ttyS2-115200 bytes=4 clock=monotonic
+17.785 audio-ttyS2-115200 bytes=4 clock=monotonic
+18.088 audio-ttyS2-115200 bytes=4 clock=monotonic
+18.392 audio-ttyS2-115200 bytes=4 clock=monotonic
+18.695 audio-ttyS2-115200 bytes=4 clock=monotonic
+18.979 audio-ttyS2-115200 bytes=4 clock=monotonic
+19.282 audio-ttyS2-115200 bytes=4 clock=monotonic
+19.586 audio-ttyS2-115200 bytes=4 clock=monotonic
+19.889 audio-ttyS2-115200 bytes=4 clock=monotonic
+20.193 audio-ttyS2-115200 bytes=4 clock=monotonic
+20.496 audio-ttyS2-115200 bytes=4 clock=monotonic
+20.779 audio-ttyS2-115200 bytes=4 clock=monotonic
+21.083 audio-ttyS2-115200 bytes=4 clock=monotonic
+21.386 audio-ttyS2-115200 bytes=4 clock=monotonic
+21.690 audio-ttyS2-115200 bytes=4 clock=monotonic
+21.993 audio-ttyS2-115200 bytes=4 clock=monotonic
+22.297 audio-ttyS2-115200 bytes=4 clock=monotonic
+22.580 audio-ttyS2-115200 bytes=4 clock=monotonic
+22.883 audio-ttyS2-115200 bytes=4 clock=monotonic
+23.187 audio-ttyS2-115200 bytes=4 clock=monotonic
+23.490 audio-ttyS2-115200 bytes=4 clock=monotonic
+23.794 audio-ttyS2-115200 bytes=4 clock=monotonic
+24.097 audio-ttyS2-115200 bytes=4 clock=monotonic
+24.380 audio-ttyS2-115200 bytes=4 clock=monotonic
+24.684 audio-ttyS2-115200 bytes=4 clock=monotonic
+24.987 audio-ttyS2-115200 bytes=4 clock=monotonic
+25.291 audio-ttyS2-115200 bytes=4 clock=monotonic
+25.594 audio-ttyS2-115200 bytes=4 clock=monotonic
+25.878 audio-ttyS2-115200 bytes=3 clock=monotonic
+25.898 audio-ttyS2-115200 bytes=1 clock=monotonic
+icount after rx=128 tx=0 frame=96 overrun=0 parity=0 brk=0 buf_overrun=0
+icount delta rx=128 tx=0 frame=96 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS2
+bytes 128
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B
+A5 not driven
+no factory startup transmitted
+no tone played
+AUDIO cabin not newly tested; no sound played
+RESULT audio INVESTIGATE
+DIAG audio PASS
+HARDWARE audio UNKNOWN
+STEP OK audio
+tap result x=632 y=384 hit=home
+HOME audio
+tap actions x=133 y=347 hit=back
+BACK audio
+tap menu x=121 y=118 hit=fm
+tap actions x=140 y=161 hit=start
+MENU FM START
+fm identify slave=0x10
+i2cget -y 0 0x10 0x00
+0x21
+i2cget -y 0 0x10 0x06
+0x84
+i2cget -y 0 0x10 0x07
+0x30
+i2cget -y 0 0x10 0x0a
+0x7a
+i2cget -y 0 0x10 0x14
+0x47
+i2cget -y 0 0x10 0x1b
+0x70
+note: register values identify the tuner class. They are not a chip photo.
+zcd-fm slave=0x10 mode=status execute=0 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x03
+fm read 0x03=0x00
+fm read slave=0x10 reg=0x02
+fm read 0x02=0x00
+fm read slave=0x10 reg=0x04
+fm read 0x04=0x00
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0x30
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm status rssi=0 rssi_dbuv=-43 snr=0 status1=0x00 fsm=0 receiving=0 stereo=1 agc_settled=0 agc_error=0 sys=0x21 ch=0x30 step=0x7a
+fm reception host-test
+FM station selection other than 106.7 is UNVERIFIED
+FM execute remains the approved 0086 106.7 path
+fm test start ZCD7106-20261225-0095
+0084 tones are not replayed
+MCU 0x83/0x84 are not sent
+seek helpers are not used
+aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+aux result rc=0 plan-mute
+phase 1 standard approved factory init
+fm /usr/diag/zcd-fm.bin identify
+zcd-fm slave=0x10 mode=identify execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0x30
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm read slave=0x10 reg=0x15
+fm read 0x15=0x01
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x08
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x5c
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0x30 step=0x7a vol=0x47 xtal=0x01,0x08,0x5c variant=2
+fm result rc=0 identify
+fm /usr/diag/zcd-fm.bin init
+zcd-fm slave=0x10 mode=init execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0x30
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm read slave=0x10 reg=0x15
+fm read 0x15=0x01
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x08
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x5c
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0x30 step=0x7a vol=0x47 xtal=0x01,0x08,0x5c variant=2
+fm factory init start complete=0
+fm write slave=0x10 reg=0x00 val=0x81
+ack fm write 0x00=0x81
+fm delay arg=10 ticks=2
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm factory init cid1=0x42 variant=2
+fm read slave=0x10 reg=0x01
+fm read 0x01=0x80
+fm rmw reg=0x01 mask=0x80 val=0x00 cur=0x80 next=0x00
+fm write slave=0x10 reg=0x01 val=0x00
+ack fm write 0x01=0x00
+fm write slave=0x10 reg=0x15 val=0xdc
+ack fm write 0x15=0xdc
+fm write slave=0x10 reg=0x16 val=0x02
+ack fm write 0x16=0x02
+fm write slave=0x10 reg=0x17 val=0x54
+ack fm write 0x17=0x54
+fm delay arg=10 ticks=2
+fm write slave=0x10 reg=0x54 val=0x47
+ack fm write 0x54=0x47
+fm phase1 skips complete-factory write 0x19=0x40
+fm write slave=0x10 reg=0x2d val=0xd6
+ack fm write 0x2d=0xd6
+fm write slave=0x10 reg=0x43 val=0x10
+ack fm write 0x43=0x10
+fm phase1 skips complete-factory rmw 0x47 mask 0x0c val 0x08
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm read slave=0x10 reg=0x46
+fm read 0x46=0x00
+fm saved init 0x16=0x02 0x17=0x54 0x46=0x00
+fm read slave=0x10 reg=0x04
+fm read 0x04=0x89
+fm calibration status1=0x89 fsm=0
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm read slave=0x10 reg=0x01
+fm read 0x01=0x00
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm factory clock readback 0x01=0x00 0x15=0xdc 0x16=0x02 0x17=0x54 0x46=0x00
+fm factory init done xtal_div=732 pll_dlt=2688 ref=24MHz complete=0
+fm result rc=0 init
+fm /usr/diag/zcd-fm.bin tune --freq 10670
+zcd-fm slave=0x10 mode=tune execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0x30
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0x30 step=0x7a vol=0x47 xtal=0xdc,0x02,0x54 variant=2
+fm read slave=0x10 reg=0x46
+fm read 0x46=0x00
+fm write slave=0x10 reg=0x16 val=0x02
+ack fm write 0x16=0x02
+fm write slave=0x10 reg=0x17 val=0x54
+ack fm write 0x17=0x54
+fm phase1 skips complete-factory restore 0x46=0x00
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm rmw reg=0x00 mask=0x01 val=0x01 cur=0x21 next=0x21
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm write slave=0x10 reg=0x07 val=0xa6
+ack fm write 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm write slave=0x10 reg=0x0a val=0x7b
+ack fm write 0x0a=0x7b
+fm tune station=WLTW freq_mhz=106.7 channel=934 complete=0
+fm result rc=0 tune --freq 10670
+fm /usr/diag/zcd-fm.bin rx --gain 3
+zcd-fm slave=0x10 mode=rx execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0xa6 step=0x7b vol=0x47 xtal=0xdc,0x02,0x54 variant=2
+fm write slave=0x10 reg=0x00 val=0x11
+ack fm write 0x00=0x11
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm rmw reg=0x14 mask=0x80 val=0x00 cur=0x47 next=0x47
+fm write slave=0x10 reg=0x14 val=0x47
+ack fm write 0x14=0x47
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm rmw reg=0x14 mask=0x07 val=0x03 cur=0x47 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x38 val=0x00 cur=0x43 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm volume analog=3 digital=0
+fm rx SYSTEM1=0x11 analog=3
+fm result rc=0 rx --gain 3
+zcd-fm slave=0x10 mode=status execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x03
+fm read 0x03=0x63
+fm read slave=0x10 reg=0x02
+fm read 0x02=0x24
+fm read slave=0x10 reg=0x04
+fm read 0x04=0xdc
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x11
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm status rssi=99 rssi_dbuv=56 snr=36 status1=0xdc fsm=5 receiving=1 stereo=1 agc_settled=1 agc_error=0 sys=0x11 ch=0xa6 step=0x7b
+fm reception established rssi=99 stereo=1
+FM reception established on WLTW 106.7 phase1
+listen station=WLTW freq_mhz=106.7
+phase 3 cabin listen analog_gain=3 first controlled listen
+aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+aux result rc=0 plan-mute
+fm /usr/diag/zcd-fm.bin gain --gain 3
+zcd-fm slave=0x10 mode=gain execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x11
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x11 ch=0xa6 step=0x7b vol=0x43 xtal=0xdc,0x02,0x54 variant=2
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x80 val=0x00 cur=0x43 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x07 val=0x03 cur=0x43 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x38 val=0x00 cur=0x43 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm volume analog=3 digital=0
+fm result rc=0 gain --gain 3
+factory audio.drv FM init 0x817c: FMIN mixer, LHPIS/RHPIS, HPPA
+OM_DACA before FM analog 0x01040414
+factory FM analog target OM_DACA=0x3F048414
+factory FM analog write rc=0 OM_DACA=0x3F048414
+aux /usr/diag/zcd-aux.bin plan-fm --vol 5
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x31
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x31
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+aux result rc=0 plan-fm --vol 5
+factory audio.drv FM init 0x817c: FMIN mixer, LHPIS/RHPIS, HPPA
+OM_DACA before FM analog 0x3F048414
+factory FM analog target OM_DACA=0x3F048414
+factory FM analog write rc=0 OM_DACA=0x3F048414
+codec dump during FM listen gain 3
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               20 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               On, On
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   4 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        On
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       On
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         DAC, > Mixer, , DAC, > Mixer, 
+DAC_DPC=0x00000000
+OM_DACA=0x3F048414
+ADC_MIXER=0x03034044
+FM listen start station=WLTW freq_mhz=106.7 gain=3 seconds=15
+FM listen done gain=3
+restore mute start
+aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+aux result rc=0 plan-mute
+fm /usr/diag/zcd-fm.bin standby
+zcd-fm slave=0x10 mode=standby execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x11
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x11 ch=0xa6 step=0x7b vol=0x43 xtal=0xdc,0x02,0x54 variant=2
+fm delay arg=100 ticks=11
+fm read slave=0x10 reg=0x4c
+fm read 0x4c=0x10
+fm rmw reg=0x4c mask=0x08 val=0x00 cur=0x10 next=0x10
+fm write slave=0x10 reg=0x4c val=0x10
+ack fm write 0x4c=0x10
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x11
+fm rmw reg=0x00 mask=0x30 val=0x20 cur=0x11 next=0x21
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm read slave=0x10 reg=0x4a
+fm read 0x4a=0x10
+fm rmw reg=0x4a mask=0x20 val=0x20 cur=0x10 next=0x30
+fm write slave=0x10 reg=0x4a val=0x30
+ack fm write 0x4a=0x30
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x80 val=0x80 cur=0x43 next=0xc3
+fm write slave=0x10 reg=0x14 val=0xc3
+ack fm write 0x14=0xc3
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm result rc=0 standby
+codec restore Headphone Playback Switch 0 0
+codec dump after mute restore
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   4 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        On
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       On
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         DAC, > Mixer, , DAC, > Mixer, 
+DAC_DPC=0x00000000
+OM_DACA=0x33048400
+ADC_MIXER=0x03034044
+restore mute done
+phase 3 cabin listen analog_gain=7 factory tuner gain
+aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+aux result rc=0 plan-mute
+fm /usr/diag/zcd-fm.bin gain --gain 7
+zcd-fm slave=0x10 mode=gain execute=1 gain=7
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm read slave=0x10 reg=0x14
+fm read 0x14=0xc3
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0xa6 step=0x7b vol=0xc3 xtal=0xdc,0x02,0x54 variant=2
+fm read slave=0x10 reg=0x14
+fm read 0x14=0xc3
+fm rmw reg=0x14 mask=0x80 val=0x00 cur=0xc3 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x07 val=0x07 cur=0x43 next=0x47
+fm write slave=0x10 reg=0x14 val=0x47
+ack fm write 0x14=0x47
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm rmw reg=0x14 mask=0x38 val=0x00 cur=0x47 next=0x47
+fm write slave=0x10 reg=0x14 val=0x47
+ack fm write 0x14=0x47
+fm volume analog=7 digital=0
+fm result rc=0 gain --gain 7
+factory audio.drv FM init 0x817c: FMIN mixer, LHPIS/RHPIS, HPPA
+OM_DACA before FM analog 0x31048414
+factory FM analog target OM_DACA=0x3F048414
+factory FM analog write rc=0 OM_DACA=0x3F048414
+aux /usr/diag/zcd-aux.bin plan-fm --vol 5
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x31
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x31
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+aux result rc=0 plan-fm --vol 5
+factory audio.drv FM init 0x817c: FMIN mixer, LHPIS/RHPIS, HPPA
+OM_DACA before FM analog 0x3F048414
+factory FM analog target OM_DACA=0x3F048414
+factory FM analog write rc=0 OM_DACA=0x3F048414
+codec dump during FM listen gain 7
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               20 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               On, On
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   4 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        On
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       On
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         DAC, > Mixer, , DAC, > Mixer, 
+DAC_DPC=0x00000000
+OM_DACA=0x3F048414
+ADC_MIXER=0x03034044
+FM listen start station=WLTW freq_mhz=106.7 gain=7 seconds=15
+FM listen done gain=7
+restore mute start
+aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+aux result rc=0 plan-mute
+fm /usr/diag/zcd-fm.bin standby
+zcd-fm slave=0x10 mode=standby execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0xa6 step=0x7b vol=0x47 xtal=0xdc,0x02,0x54 variant=2
+fm delay arg=100 ticks=11
+fm read slave=0x10 reg=0x4c
+fm read 0x4c=0x10
+fm rmw reg=0x4c mask=0x08 val=0x00 cur=0x10 next=0x10
+fm write slave=0x10 reg=0x4c val=0x10
+ack fm write 0x4c=0x10
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm rmw reg=0x00 mask=0x30 val=0x20 cur=0x21 next=0x21
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm read slave=0x10 reg=0x4a
+fm read 0x4a=0x30
+fm rmw reg=0x4a mask=0x20 val=0x20 cur=0x30 next=0x30
+fm write slave=0x10 reg=0x4a val=0x30
+ack fm write 0x4a=0x30
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm rmw reg=0x14 mask=0x80 val=0x80 cur=0x47 next=0xc7
+fm write slave=0x10 reg=0x14 val=0xc7
+ack fm write 0x14=0xc7
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm result rc=0 standby
+codec restore Headphone Playback Switch 0 0
+codec dump after mute restore
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   4 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        On
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       On
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         DAC, > Mixer, , DAC, > Mixer, 
+DAC_DPC=0x00000000
+OM_DACA=0x33048400
+ADC_MIXER=0x03034044
+restore mute done
+zcd-fm slave=0x10 mode=status execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x03
+fm read 0x03=0x00
+fm read slave=0x10 reg=0x02
+fm read 0x02=0x5a
+fm read slave=0x10 reg=0x04
+fm read 0x04=0x89
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm status rssi=0 rssi_dbuv=-43 snr=90 status1=0x89 fsm=0 receiving=0 stereo=0 agc_settled=0 agc_error=0 sys=0x21 ch=0xa6 step=0x7b
+fm reception not established rssi=0 fsm=0
+cabin silence is not a confirmed amplifier failure
+cabin sound: software cannot observe the speakers
+fm test complete
+restore mute start
+aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+aux result rc=0 plan-mute
+fm /usr/diag/zcd-fm.bin standby
+zcd-fm slave=0x10 mode=standby execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm read slave=0x10 reg=0x14
+fm read 0x14=0xc7
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0xa6 step=0x7b vol=0xc7 xtal=0xdc,0x02,0x54 variant=2
+fm delay arg=100 ticks=11
+fm read slave=0x10 reg=0x4c
+fm read 0x4c=0x10
+fm rmw reg=0x4c mask=0x08 val=0x00 cur=0x10 next=0x10
+fm write slave=0x10 reg=0x4c val=0x10
+ack fm write 0x4c=0x10
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm rmw reg=0x00 mask=0x30 val=0x20 cur=0x21 next=0x21
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm read slave=0x10 reg=0x4a
+fm read 0x4a=0x30
+fm rmw reg=0x4a mask=0x20 val=0x20 cur=0x30 next=0x30
+fm write slave=0x10 reg=0x4a val=0x30
+ack fm write 0x4a=0x30
+fm read slave=0x10 reg=0x14
+fm read 0x14=0xc7
+fm rmw reg=0x14 mask=0x80 val=0x80 cur=0xc7 next=0xc7
+fm write slave=0x10 reg=0x14 val=0xc7
+ack fm write 0x14=0xc7
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm result rc=0 standby
+codec restore Headphone Playback Switch 0 0
+codec dump after mute restore
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   4 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        On
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       On
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         DAC, > Mixer, , DAC, > Mixer, 
+DAC_DPC=0x00000000
+OM_DACA=0x33048400
+ADC_MIXER=0x03034044
+restore mute done
+RESULT fm FUNCTIONAL
+DIAG fm PASS
+HARDWARE fm PASS
+STEP OK fm
+tap result x=558 y=391 hit=home
+HOME fm
+tap actions x=130 y=367 hit=back
+BACK fm
+tap menu x=500 y=92 hit=bt
+tap actions x=158 y=140 hit=start
+MENU BLUETOOTH START
+no bluetooth class
+zcd-uart-map read-only
+alias serial0=/soc/serial@1c25400
+alias serial1=/soc/serial@1c25000
+alias serial2=/soc/serial@1c25800
+map ttyS0 UART1 MMIO 0x01C25400 status disabled on this radio
+map ttyS1 UART0 MMIO 0x01C25000 PE0/PE1 irq 1
+map ttyS2 UART2 MMIO 0x01C25800 PE7/PE8 irq 3
+clock UART0 CLK_BUS_UART0 id=38 parent=apb gate=0x068 bit20
+clock UART1 CLK_BUS_UART1 id=39 parent=apb gate=0x068 bit21
+clock UART2 CLK_BUS_UART2 id=40 parent=apb gate=0x068 bit22
+kernel base_baud 6250000 implies uartclk 100000000
+expected 115200 divisor 54 from uartclk/(16*baud)
+live DLL/DLH unread: reading them would require a DLAB write
+gpio PE_CFG0=0x37777755 PE_CFG1=0x00047663 source=live-or-saved
+pinmux PE0 mux=5 expect=5 UART0 MATCH
+pinmux PE1 mux=5 expect=5 UART0 MATCH
+pinmux PE7 mux=3 expect=3 UART2 MATCH
+pinmux PE8 mux=3 expect=3 UART2 MATCH
+dmesg UART0 ttyS1 MMIO 0x01C25000
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+dmesg UART2 ttyS2 MMIO 0x01C25800
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+ttyS0 UART1 not registered
+serial_stats 0: uart:unknown port:00000000 irq:0
+serial_stats 1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+serial_stats 2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:128 fe:96 CTS
+serial_stats 3: uart:unknown port:00000000 irq:0
+serial_stats 4: uart:unknown port:00000000 irq:0
+serial_stats 5: uart:unknown port:00000000 irq:0
+serial_stats 6: uart:unknown port:00000000 irq:0
+serial_stats 7: uart:unknown port:00000000 irq:0
+listen-only: no UART bytes transmitted
+BT WINDOW search
+serial_before search
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:128 fe:96 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=128 tx=0 frame=96 overrun=0 parity=0 brk=0 buf_overrun=0
+89.566 search-ttyS2-115200 bytes=0 clock=monotonic
+89.791 search-ttyS2-115200 bytes=4 clock=monotonic
+90.083 search-ttyS2-115200 bytes=3 clock=monotonic
+90.389 search-ttyS2-115200 bytes=4 clock=monotonic
+90.694 search-ttyS2-115200 bytes=4 clock=monotonic
+90.981 search-ttyS2-115200 bytes=4 clock=monotonic
+91.286 search-ttyS2-115200 bytes=4 clock=monotonic
+91.598 search-ttyS2-115200 bytes=4 clock=monotonic
+91.883 search-ttyS2-115200 bytes=4 clock=monotonic
+92.191 search-ttyS2-115200 bytes=4 clock=monotonic
+92.496 search-ttyS2-115200 bytes=4 clock=monotonic
+92.783 search-ttyS2-115200 bytes=4 clock=monotonic
+93.090 search-ttyS2-115200 bytes=4 clock=monotonic
+93.396 search-ttyS2-115200 bytes=4 clock=monotonic
+93.691 search-ttyS2-115200 bytes=4 clock=monotonic
+93.996 search-ttyS2-115200 bytes=4 clock=monotonic
+94.281 search-ttyS2-115200 bytes=4 clock=monotonic
+94.403 search-ttyS2-115200 bytes=6 clock=monotonic
+94.424 search-ttyS2-115200 bytes=5 clock=monotonic
+94.485 search-ttyS2-115200 bytes=2 clock=monotonic
+94.505 search-ttyS2-115200 bytes=1 clock=monotonic
+94.587 search-ttyS2-115200 bytes=4 clock=monotonic
+94.689 search-ttyS2-115200 bytes=2 clock=monotonic
+94.800 search-ttyS2-115200 bytes=3 clock=monotonic
+94.902 search-ttyS2-115200 bytes=4 clock=monotonic
+95.004 search-ttyS2-115200 bytes=2 clock=monotonic
+95.085 search-ttyS2-115200 bytes=3 clock=monotonic
+95.187 search-ttyS2-115200 bytes=4 clock=monotonic
+95.289 search-ttyS2-115200 bytes=2 clock=monotonic
+95.391 search-ttyS2-115200 bytes=3 clock=monotonic
+95.493 search-ttyS2-115200 bytes=4 clock=monotonic
+95.595 search-ttyS2-115200 bytes=2 clock=monotonic
+95.696 search-ttyS2-115200 bytes=3 clock=monotonic
+95.801 search-ttyS2-115200 bytes=4 clock=monotonic
+95.904 search-ttyS2-115200 bytes=2 clock=monotonic
+95.985 search-ttyS2-115200 bytes=2 clock=monotonic
+96.006 search-ttyS2-115200 bytes=1 clock=monotonic
+96.087 search-ttyS2-115200 bytes=4 clock=monotonic
+96.189 search-ttyS2-115200 bytes=2 clock=monotonic
+96.290 search-ttyS2-115200 bytes=3 clock=monotonic
+96.398 search-ttyS2-115200 bytes=4 clock=monotonic
+96.500 search-ttyS2-115200 bytes=2 clock=monotonic
+96.602 search-ttyS2-115200 bytes=3 clock=monotonic
+96.704 search-ttyS2-115200 bytes=4 clock=monotonic
+96.785 search-ttyS2-115200 bytes=2 clock=monotonic
+96.888 search-ttyS2-115200 bytes=3 clock=monotonic
+96.990 search-ttyS2-115200 bytes=4 clock=monotonic
+97.092 search-ttyS2-115200 bytes=2 clock=monotonic
+97.112 search-ttyS2-115200 bytes=7 clock=monotonic
+97.193 search-ttyS2-115200 bytes=3 clock=monotonic
+97.295 search-ttyS2-115200 bytes=4 clock=monotonic
+97.397 search-ttyS2-115200 bytes=2 clock=monotonic
+97.499 search-ttyS2-115200 bytes=3 clock=monotonic
+97.601 search-ttyS2-115200 bytes=4 clock=monotonic
+97.703 search-ttyS2-115200 bytes=2 clock=monotonic
+97.785 search-ttyS2-115200 bytes=2 clock=monotonic
+97.805 search-ttyS2-115200 bytes=1 clock=monotonic
+97.887 search-ttyS2-115200 bytes=4 clock=monotonic
+97.991 search-ttyS2-115200 bytes=2 clock=monotonic
+98.093 search-ttyS2-115200 bytes=3 clock=monotonic
+98.195 search-ttyS2-115200 bytes=4 clock=monotonic
+98.297 search-ttyS2-115200 bytes=2 clock=monotonic
+98.399 search-ttyS2-115200 bytes=3 clock=monotonic
+98.486 search-ttyS2-115200 bytes=4 clock=monotonic
+98.588 search-ttyS2-115200 bytes=2 clock=monotonic
+98.690 search-ttyS2-115200 bytes=3 clock=monotonic
+98.791 search-ttyS2-115200 bytes=4 clock=monotonic
+98.893 search-ttyS2-115200 bytes=2 clock=monotonic
+98.995 search-ttyS2-115200 bytes=3 clock=monotonic
+99.099 search-ttyS2-115200 bytes=4 clock=monotonic
+99.201 search-ttyS2-115200 bytes=2 clock=monotonic
+99.302 search-ttyS2-115200 bytes=3 clock=monotonic
+99.404 search-ttyS2-115200 bytes=4 clock=monotonic
+99.486 search-ttyS2-115200 bytes=2 clock=monotonic
+99.590 search-ttyS2-115200 bytes=3 clock=monotonic
+99.693 search-ttyS2-115200 bytes=4 clock=monotonic
+99.794 search-ttyS2-115200 bytes=2termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+89.561 search-ttyS1-115200 bytes=0 clock=monotonic
+icount after rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+icount delta rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+ clock=monotonic
+99.897 search-ttyS2-115200 bytes=3 clock=monotonic
+99.998 search-ttyS2-115200 bytes=4 clock=monotonic
+100.203 search-ttyS2-115200 bytes=3 clock=monotonic
+100.285 search-ttyS2-115200 bytes=2 clock=monotonic
+100.306 search-ttyS2-115200 bytes=2 clock=monotonic
+100.489 search-ttyS2-115200 bytes=3 clock=monotonic
+100.591 search-ttyS2-115200 bytes=4 clock=monotonic
+100.804 search-ttyS2-115200 bytes=3 clock=monotonic
+100.886 search-ttyS2-115200 bytes=4 clock=monotonic
+101.089 search-ttyS2-115200 bytes=3 clock=monotonic
+101.191 search-ttyS2-115200 bytes=4 clock=monotonic
+101.396 search-ttyS2-115200 bytes=3 clock=monotonic
+101.498 search-ttyS2-115200 bytes=4 clock=monotonic
+101.701 search-ttyS2-115200 bytes=3 clock=monotonic
+101.786 search-ttyS2-115200 bytes=4 clock=monotonic
+101.992 search-ttyS2-115200 bytes=3 clock=monotonic
+102.094 search-ttyS2-115200 bytes=4 clock=monotonic
+102.299 search-ttyS2-115200 bytes=3 clock=monotonic
+102.402 search-ttyS2-115200 bytes=4 clock=monotonic
+102.585 search-ttyS2-115200 bytes=1 clock=monotonic
+102.606 search-ttyS2-115200 bytes=2 clock=monotonic
+102.688 search-ttyS2-115200 bytes=4 clock=monotonic
+102.892 search-ttyS2-115200 bytes=3 clock=monotonic
+102.994 search-ttyS2-115200 bytes=4 clock=monotonic
+103.197 search-ttyS2-115200 bytes=3 clock=monotonic
+103.299 search-ttyS2-115200 bytes=4 clock=monotonic
+103.505 search-ttyS2-115200 bytes=3 clock=monotonic
+103.586 search-ttyS2-115200 bytes=4 clock=monotonic
+103.789 search-ttyS2-115200 bytes=3 clock=monotonic
+103.891 search-ttyS2-115200 bytes=4 clock=monotonic
+104.103 search-ttyS2-115200 bytes=3 clock=monotonic
+104.204 search-ttyS2-115200 bytes=4 clock=monotonic
+104.387 search-ttyS2-115200 bytes=3 clock=monotonic
+104.490 search-ttyS2-115200 bytes=4 clock=monotonic
+104.795 search-ttyS2-115200 bytes=4 clock=monotonic
+105.089 search-ttyS2-115200 bytes=4 clock=monotonic
+105.395 search-ttyS2-115200 bytes=4 clock=monotonic
+105.702 search-ttyS2-115200 bytes=4 clock=monotonic
+105.986 search-ttyS2-115200 bytes=4 clock=monotonic
+106.293 search-ttyS2-115200 bytes=4 clock=monotonic
+106.394 search-ttyS2-115200 bytes=5 clock=monotonic
+106.496 search-ttyS2-115200 bytes=3 clock=monotonic
+106.598 search-ttyS2-115200 bytes=4 clock=monotonic
+106.803 search-ttyS2-115200 bytes=3 clock=monotonic
+106.905 search-ttyS2-115200 bytes=4 clock=monotonic
+107.088 search-ttyS2-115200 bytes=3 clock=monotonic
+107.190 search-ttyS2-115200 bytes=4 clock=monotonic
+107.394 search-ttyS2-115200 bytes=11 clock=monotonic
+107.495 search-ttyS2-115200 bytes=4 clock=monotonic
+107.678 search-ttyS2-115200 bytes=3 clock=monotonic
+107.699 search-ttyS2-115200 bytes=3 clock=monotonic
+107.803 search-ttyS2-115200 bytes=4 clock=monotonic
+107.824 search-ttyS2-115200 bytes=3 clock=monotonic
+107.970 search-ttyS2-115200 bytes=4 clock=monotonic
+107.990 search-ttyS2-115200 bytes=3 clock=monotonic
+108.092 search-ttyS2-115200 bytes=4 clock=monotonic
+108.194 search-ttyS2-115200 bytes=2 clock=monotonic
+108.298 search-ttyS2-115200 bytes=4 clock=monotonic
+108.400 search-ttyS2-115200 bytes=4 clock=monotonic
+108.441 search-ttyS2-115200 bytes=4 clock=monotonic
+108.502 search-ttyS2-115200 bytes=2 clock=monotonic
+108.604 search-ttyS2-115200 bytes=3 clock=monotonic
+108.705 search-ttyS2-115200 bytes=5 clock=monotonic
+108.787 search-ttyS2-115200 bytes=2 clock=monotonic
+108.891 search-ttyS2-115200 bytes=3 clock=monotonic
+108.938 search-ttyS2-115200 bytes=4 clock=monotonic
+109.000 search-ttyS2-115200 bytes=4 clock=monotonic
+icount after rx=609 tx=0 frame=357 overrun=0 parity=0 brk=0 buf_overrun=0
+icount delta rx=481 tx=0 frame=261 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS2
+bytes 481
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after search
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:609 fe:357 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+BT WINDOW connect
+serial_before connect
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:609 fe:357 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=609 tx=0 frame=357 overrun=0 parity=0 brk=0 buf_overrun=0
+109.172 connect-ttyS2-115200 bytes=0 clock=monotonic
+109.193 connect-ttyS2-115200 bytes=3 clock=monotonic
+109.294 connect-ttyS2-115200 bytes=4 clock=monotonic
+109.397 connect-ttyS2-115200 bytes=2 clock=monotonic
+109.458 connect-ttyS2-115200 bytes=4 clock=monotonic
+109.500 connect-ttyS2-115200 bytes=3 clock=monotonic
+109.602 connect-ttyS2-115200 bytes=4 clock=monotonic
+109.703 connect-ttyS2-115200 bytes=2 clock=monotonic
+109.805 connect-ttyS2-115200 bytes=3 clock=monotonic
+109.886 connect-ttyS2-115200 bytes=4 clock=monotonic
+109.948 connect-ttyS2-115200 bytes=4 clock=monotonic
+109.989 connect-ttyS2-115200 bytes=2 clock=monotonic
+110.091 connect-ttyS2-115200 bytes=3 clock=monotonic
+110.192 connect-ttyS2-115200 bytes=4 clock=monotonic
+110.294 connect-ttyS2-115200 bytes=2 clock=monotonic
+110.396 connect-ttyS2-115200 bytes=3 clock=monotonic
+110.457 connect-ttyS2-115200 bytes=4 clock=monotonic
+110.498 connect-ttyS2-115200 bytes=4 clock=monotonic
+110.601 connect-ttyS2-115200 bytes=2 clock=monotonic
+110.702 connect-ttyS2-115200 bytes=3 clock=monotonic
+110.804 connect-ttyS2-115200 bytes=4 clock=monotonic
+110.906 connect-ttyS2-115200 bytes=2 clock=monotonic
+110.946 connect-ttyS2-115200 bytes=4 clock=monotonic
+110.987 connect-ttyS2-115200 bytes=3 clock=monotonic
+111.092 connect-ttyS2-115200 bytes=4 clock=monotonic
+111.194 connect-ttyS2-115200 bytes=2 clock=monotonic
+111.295 connect-ttyS2-115200 bytes=4 clock=monotonic
+111.397 connect-ttyS2-115200 bytes=4 clock=monotonic
+111.458 connect-ttyS2-115200 bytes=4 clock=monotonic
+111.499 connect-ttyS2-115200 bytes=2 clock=monotonic
+111.602 connect-ttyS2-115200 bytes=3 clock=monotonic
+111.704 connect-ttyS2-115200 bytes=4 clock=monotonic
+111.786 connect-ttyS2-115200 bytes=2 clock=monotonic
+111.887 connect-ttyS2-115200 bytes=3 clock=monotonic
+111.969 connect-ttyS2-115200 bytes=4 clock=monotonic
+111.989 connect-ttyS2-115200 bytes=4 clock=monotonic
+112.094 connect-ttyS2-115200 bytes=3 clock=monotonic
+112.197 connect-ttyS2-115200 bytes=3 clock=monotonic
+112.299 connect-ttyS2-115200 bytes=4 clock=monotonic
+112.402 connect-ttyS2-115200 bytes=2 clock=monotonic
+112.484 connect-ttyS2-115200 bytes=4 clock=monotonic
+112.505 connect-ttyS2-115200 bytes=3 clock=monotonic
+112.587 connect-ttyS2-115200 bytes=4 clock=monotonic
+112.691 connect-ttyS2-115200 bytes=2 clock=monotonic
+112.793 connect-ttyS2-115200 bytes=4 clock=monotonic
+112.895 connect-ttyS2-115200 bytes=4 clock=monotonic
+112.976 connect-ttyS2-115200 bytes=4 clock=monotonic
+112.997 connect-ttyS2-115200 bytes=2 clock=monotonic
+113.099 connect-ttyS2-115200 bytes=3 clock=monotonic
+113.203 connect-ttyS2-115200 bytes=4 clock=monotonic
+113.286 connect-ttyS2-115200 bytes=2 clock=monotonic
+113.391 connect-ttyS2-115200 bytes=3 clock=monotonic
+113.473 connect-ttyS2-115200 bytes=4 clock=monotonic
+113.493 connect-ttyS2-115200 bytes=4 clock=monotonic
+113.595 connect-ttyS2-115200 bytes=2 clock=monotonic
+113.696 connect-ttyS2-115200 bytes=3 clock=monotonic
+113.802 connect-ttyS2-115200 bytes=4 clock=monotonic
+113.891 connect-ttyS2-115200 bytes=2 clock=monotonic
+113.973 connect-ttyS2-115200 bytes=4 clock=monotonic
+113.994 connect-ttyS2-115200 bytes=3 clock=monotonic
+114.095 connect-ttyS2-115200 bytes=4 clock=monotonic
+114.299 connect-ttyS2-115200 bytes=3 clock=monotonic
+114.404 connect-ttyS2-115200 bytes=4 clock=monotonic
+114.506 connect-ttyS2-115200 bytes=4 clock=monotonic
+114.587 connect-ttyS2-115200 bytes=3 clock=monotonic
+114.689 connect-ttyS2-115200 bytes=4 clock=monotonic
+114.896 connect-ttyS2-115200 bytes=3 clock=monotonic
+114.937 connect-ttyS2-115200 bytes=4 clock=monotonic
+114.998 connect-ttyS2-115200 bytes=4 clock=monotonic
+115.201 connect-ttyS2-115200 bytes=3 clock=monotonic
+115.303 connect-ttyS2-115200 bytes=4 clock=monotonic
+115.466 connect-ttyS2-115200 bytes=4 clock=monotonic
+115.487 connect-ttyS2-115200 bytes=3 clock=monotonic
+115.589 connect-ttyS2-115200 bytes=4 clock=monotonic
+115.792 connect-ttyS2-115200 bytes=4 clock=monotonic
+115.894 connect-ttyS2-115200 bytes=4 clock=monotonic
+115.981 connect-ttyS2-115200 bytes=4 clock=monotonic
+116.103 connect-ttyS2-115200 bytes=3 clock=monotonic
+116.205 connect-ttyS2-115200 bytes=4 clock=monotonic
+116.388 connect-ttyS2-115200 bytes=3 clock=monotonic
+116.498 connect-ttyS2-115200 bytes=8 clock=monotonic
+116.701 connect-ttyS2-115200 bytes=3 clock=monotonic
+116.803 connect-ttyS2-115200 bytes=4 clock=monotonic
+116.989 connect-ttyS2-115200 bytes=6 clock=monotonic
+117.010 connect-ttyS2-115200 bytes=1 clock=monotonic
+117.092 connect-ttyS2-115200 bytes=4 clock=monotonic
+117.295 connect-ttyS2-115200 bytes=4 clock=monotonic
+117.397 connect-ttyS2-115200 bytes=4 clock=monotonic
+117.478 connect-ttyS2-115200 bytes=5 clock=monotonic
+117.601 connect-ttyS2-115200 bytes=3 clock=monotonic
+117.703 connect-ttyS2-115200 bytes=4 clock=monotonic
+117.886 connect-ttyS2-115200 bytes=3 clock=monotonic
+117.948 connect-ttyS2-115200 bytes=4 clock=monotonic
+117.988 connect-ttyS2-115200 bytes=3 clock=monotonic
+118.096 connect-ttyS2-115200 bytes=2 clock=monotonic
+118.199 connect-ttyS2-115200 bytes=3 clock=monotonic
+118.300 connect-ttyS2-115200 bytes=4 clock=monotonic
+118.402 connect-ttyS2-115200 bytes=2 clock=monotonic
+118.463 connect-ttyS2-115200 bytes=3 clock=monotonic
+118.565 connect-ttyS2-115200 bytes=4 clock=monotonic
+118.667 connect-ttyS2-115200 bytes=2 clock=monotonic
+118.769 connect-ttyS2-115200 bytes=3 clock=monotonic
+118.871 connect-ttyS2-115200 bytes=4 clock=monotonic
+118.972 connect-ttyS2-115200 bytes=2 clock=monotonic
+119.075 connect-ttyS2-115200 bytes=3 clock=monotonic
+119.158 connect-ttyS2-115200 bytes=4 clock=monotonic
+119.260 connect-ttyS2-115200 bytes=2 clock=monotonic
+119.364 connect-ttyS2-115200 bytes=3 clock=monotonic
+119.425 connect-ttyS2-115200 bytes=4 clock=monotonic
+119.466 connect-ttyS2-115200 bytes=4 clock=monotonic
+119.567 connect-ttyS2-115200 bytes=2 clock=monotonic
+119.669 connect-ttyS2-115200 bytes=3 clock=monotonic
+119.771 connect-ttyS2-115200 bytes=4 clock=monotonic
+119.875 connect-ttyS2-115200 bytes=2 clock=monotonic
+119.977 connect-ttyS2-115200 bytes=3 clock=monotonic
+120.079 connect-ttyS2-115200 bytes=4 clock=monotonic
+120.180 connect-ttyS2-115200 bytes=2 clock=monotonic
+120.264 connect-ttyS2-115200 bytes=3 clock=monotonic
+120.366 connect-ttyS2-115200 bytes=4 clock=monotonic
+120.468 connect-ttyS2-115200 bytes=2 clock=monotonic
+120.570 connect-ttyS2-115200 bytes=3 clock=monotonic
+120.671 connect-ttyS2-115200 bytes=4 clock=monotonic
+120.773 connect-ttyS2-115200 bytes=2 clock=monotonic
+120.876 connect-ttyS2-115200 bytes=3 clock=monotonic
+120.978 connect-ttyS2-115200 bytes=4 clock=monotonic
+121.080 connect-ttyS2-115200 bytes=2 clock=monotonic
+121.162 connect-ttyS2-115200 bytes=2 clock=monotonic
+121.182 connect-ttyS2-115200 bytes=1 clock=monotonic
+121.264 connect-ttyS2-115200 bytes=4 clock=monotonic
+121.366 connect-ttyS2-115200 bytes=2 clock=monotonic
+121.468 connect-ttyS2-115200 bytes=3 clock=monotonic
+121.570 connect-ttyS2-115200 bytes=4 clock=monotonic
+121.671 connect-ttyS2-115200 bytes=2 clock=monotonic
+121.773 connect-ttyS2-115200 bytes=3 clock=monotonic
+121.875 connect-ttyS2-115200 bytes=4 clock=monotonic
+121.977 connect-ttyS2-115200 bytes=2 clock=monotonic
+122.080 connect-ttyS2-115200 bytes=3 clock=monotonic
+122.162 connect-ttyS2-115200 bytes=3 clock=monotonic
+122.182 connect-ttyS2-115200 bytes=1 clock=monotonic
+122.264 connect-ttyS2-115200 bytes=2 clock=monotonic
+122.365 connect-ttyS2-115200 bytes=3 clock=monotonic
+122.467 connect-ttyS2-115200 bytes=4 clock=monotonic
+122.569 connect-ttyS2-115200 bytes=2 clock=monotonic
+122.671 connect-ttyS2-115200 bytes=3 clock=monotonic
+122.773 connect-ttyS2-115200 bytes=4 clock=monotonic
+122.875 connect-ttyS2-115200 bytes=2 clock=monotonic
+122.977 connect-ttyS2-115200 bytes=3 clock=monotonic
+123.086 connect-ttyS2-115200 bytes=4 clock=monotonic
+123.168 connect-ttyS2-115200 bytes=2 clock=monotonic
+123.269 connect-ttyS2-115200 bytes=3 clock=monotonic
+123.371 connect-ttyS2-115200 bytes=4 clock=monotonic
+12termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+109.166 connect-ttyS1-115200 bytes=0 clock=monotonic
+icount after rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+icount delta rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+3.473 connect-ttyS2-115200 bytes=2 clock=monotonic
+123.575 connect-ttyS2-115200 bytes=3 clock=monotonic
+123.677 connect-ttyS2-115200 bytes=4 clock=monotonic
+123.779 connect-ttyS2-115200 bytes=2 clock=monotonic
+123.881 connect-ttyS2-115200 bytes=3 clock=monotonic
+123.962 connect-ttyS2-115200 bytes=4 clock=monotonic
+124.066 connect-ttyS2-115200 bytes=2 clock=monotonic
+124.271 connect-ttyS2-115200 bytes=4 clock=monotonic
+124.373 connect-ttyS2-115200 bytes=2 clock=monotonic
+124.576 connect-ttyS2-115200 bytes=4 clock=monotonic
+124.679 connect-ttyS2-115200 bytes=2 clock=monotonic
+124.862 connect-ttyS2-115200 bytes=4 clock=monotonic
+124.964 connect-ttyS2-115200 bytes=2 clock=monotonic
+125.170 connect-ttyS2-115200 bytes=4 clock=monotonic
+125.374 connect-ttyS2-115200 bytes=3 clock=monotonic
+125.475 connect-ttyS2-115200 bytes=4 clock=monotonic
+125.679 connect-ttyS2-115200 bytes=3 clock=monotonic
+125.768 connect-ttyS2-115200 bytes=4 clock=monotonic
+125.972 connect-ttyS2-115200 bytes=3 clock=monotonic
+126.074 connect-ttyS2-115200 bytes=4 clock=monotonic
+126.279 connect-ttyS2-115200 bytes=3 clock=monotonic
+126.381 connect-ttyS2-115200 bytes=4 clock=monotonic
+126.565 connect-ttyS2-115200 bytes=3 clock=monotonic
+126.666 connect-ttyS2-115200 bytes=4 clock=monotonic
+126.870 connect-ttyS2-115200 bytes=3 clock=monotonic
+126.979 connect-ttyS2-115200 bytes=4 clock=monotonic
+127.163 connect-ttyS2-115200 bytes=3 clock=monotonic
+127.264 connect-ttyS2-115200 bytes=4 clock=monotonic
+127.470 connect-ttyS2-115200 bytes=3 clock=monotonic
+127.572 connect-ttyS2-115200 bytes=4 clock=monotonic
+127.775 connect-ttyS2-115200 bytes=3 clock=monotonic
+127.877 connect-ttyS2-115200 bytes=4 clock=monotonic
+128.063 connect-ttyS2-115200 bytes=3 clock=monotonic
+128.165 connect-ttyS2-115200 bytes=4 clock=monotonic
+128.368 connect-ttyS2-115200 bytes=3 clock=monotonic
+128.478 connect-ttyS2-115200 bytes=4 clock=monotonic
+128.663 connect-ttyS2-115200 bytes=3 clock=monotonic
+128.766 connect-ttyS2-115200 bytes=4 clock=monotonic
+128.971 connect-ttyS2-115200 bytes=3 clock=monotonic
+icount after rx=1223 tx=0 frame=722 overrun=0 parity=0 brk=2 buf_overrun=0
+icount delta rx=614 tx=0 frame=365 overrun=0 parity=0 brk=2 buf_overrun=0
+source /dev/ttyS2
+bytes 614
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after connect
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1223 fe:722 brk:2 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+BT WINDOW play
+serial_before play
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1223 fe:722 brk:2 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+129.252 play-ttyS1-115200 bytes=0 clock=monotonic
+icount after rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+icount delta rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=1223 tx=0 frame=722 overrun=0 parity=0 brk=2 buf_overrun=0
+129.253 play-ttyS2-115200 bytes=0 clock=monotonic
+129.274 play-ttyS2-115200 bytes=3 clock=monotonic
+129.376 play-ttyS2-115200 bytes=4 clock=monotonic
+129.580 play-ttyS2-115200 bytes=3 clock=monotonic
+129.663 play-ttyS2-115200 bytes=3 clock=monotonic
+129.683 play-ttyS2-115200 bytes=1 clock=monotonic
+129.970 play-ttyS2-115200 bytes=4 clock=monotonic
+130.281 play-ttyS2-115200 bytes=4 clock=monotonic
+130.566 play-ttyS2-115200 bytes=4 clock=monotonic
+130.872 play-ttyS2-115200 bytes=4 clock=monotonic
+131.177 play-ttyS2-115200 bytes=4 clock=monotonic
+131.464 play-ttyS2-115200 bytes=4 clock=monotonic
+131.769 play-ttyS2-115200 bytes=4 clock=monotonic
+132.075 play-ttyS2-115200 bytes=4 clock=monotonic
+132.382 play-ttyS2-115200 bytes=4 clock=monotonic
+132.672 play-ttyS2-115200 bytes=4 clock=monotonic
+132.977 play-ttyS2-115200 bytes=4 clock=monotonic
+133.262 play-ttyS2-115200 bytes=3 clock=monotonic
+133.283 play-ttyS2-115200 bytes=1 clock=monotonic
+133.571 play-ttyS2-115200 bytes=4 clock=monotonic
+133.876 play-ttyS2-115200 bytes=4 clock=monotonic
+134.164 play-ttyS2-115200 bytes=4 clock=monotonic
+134.469 play-ttyS2-115200 bytes=4 clock=monotonic
+134.775 play-ttyS2-115200 bytes=4 clock=monotonic
+135.081 play-ttyS2-115200 bytes=4 clock=monotonic
+135.367 play-ttyS2-115200 bytes=4 clock=monotonic
+135.680 play-ttyS2-115200 bytes=4 clock=monotonic
+135.967 play-ttyS2-115200 bytes=4 clock=monotonic
+136.280 play-ttyS2-115200 bytes=4 clock=monotonic
+136.565 play-ttyS2-115200 bytes=4 clock=monotonic
+136.877 play-ttyS2-115200 bytes=4 clock=monotonic
+137.182 play-ttyS2-115200 bytes=4 clock=monotonic
+137.467 play-ttyS2-115200 bytes=4 clock=monotonic
+137.773 play-ttyS2-115200 bytes=4 clock=monotonic
+138.081 play-ttyS2-115200 bytes=4 clock=monotonic
+138.367 play-ttyS2-115200 bytes=4 clock=monotonic
+138.672 play-ttyS2-115200 bytes=4 clock=monotonic
+138.978 play-ttyS2-115200 bytes=4 clock=monotonic
+139.263 play-ttyS2-115200 bytes=3 clock=monotonic
+139.283 play-ttyS2-115200 bytes=1 clock=monotonic
+139.570 play-ttyS2-115200 bytes=4 clock=monotonic
+139.875 play-ttyS2-115200 bytes=4 clock=monotonic
+140.163 play-ttyS2-115200 bytes=4 clock=monotonic
+140.470 play-ttyS2-115200 bytes=4 clock=monotonic
+140.782 play-ttyS2-115200 bytes=4 clock=monotonic
+141.067 play-ttyS2-115200 bytes=4 clock=monotonic
+141.374 play-ttyS2-115200 bytes=4 clock=monotonic
+141.663 play-ttyS2-115200 bytes=3 clock=monotonic
+141.684 play-ttyS2-115200 bytes=1 clock=monotonic
+141.969 play-ttyS2-115200 bytes=4 clock=monotonic
+142.275 play-ttyS2-115200 bytes=4 clock=monotonic
+142.580 play-ttyS2-115200 bytes=4 clock=monotonic
+142.870 play-ttyS2-115200 bytes=4 clock=monotonic
+143.175 play-ttyS2-115200 bytes=4 clock=monotonic
+143.481 play-ttyS2-115200 bytes=4 clock=monotonic
+143.766 play-ttyS2-115200 bytes=4 clock=monotonic
+icount after rx=1425 tx=0 frame=864 overrun=0 parity=0 brk=2 buf_overrun=0
+icount delta rx=202 tx=0 frame=142 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS2
+bytes 202
+55AA 0
+AA55 0
+E366 0
+E324 1
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after play
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1425 fe:864 brk:2 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+BT WINDOW pause
+serial_before pause
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1425 fe:864 brk:2 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+144.161 pause-ttyS1-115200 bytes=0 clock=monotonic
+icount after rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+icount delta rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=1425 tx=0 frame=864 overrun=0 parity=0 brk=2 buf_overrun=0
+144.161 pause-ttyS2-115200 bytes=0 clock=monotonic
+144.367 pause-ttyS2-115200 bytes=4 clock=monotonic
+144.672 pause-ttyS2-115200 bytes=4 clock=monotonic
+144.981 pause-ttyS2-115200 bytes=4 clock=monotonic
+145.265 pause-ttyS2-115200 bytes=4 clock=monotonic
+145.582 pause-ttyS2-115200 bytes=4 clock=monotonic
+145.866 pause-ttyS2-115200 bytes=4 clock=monotonic
+146.174 pause-ttyS2-115200 bytes=4 clock=monotonic
+146.480 pause-ttyS2-115200 bytes=4 clock=monotonic
+146.768 pause-ttyS2-115200 bytes=4 clock=monotonic
+147.074 pause-ttyS2-115200 bytes=4 clock=monotonic
+147.364 pause-ttyS2-115200 bytes=4 clock=monotonic
+147.671 pause-ttyS2-115200 bytes=4 clock=monotonic
+147.976 pause-ttyS2-115200 bytes=4 clock=monotonic
+148.282 pause-ttyS2-115200 bytes=4 clock=monotonic
+148.566 pause-ttyS2-115200 bytes=4 clock=monotonic
+148.872 pause-ttyS2-115200 bytes=4 clock=monotonic
+149.177 pause-ttyS2-115200 bytes=4 clock=monotonic
+149.466 pause-ttyS2-115200 bytes=4 clock=monotonic
+149.772 pause-ttyS2-115200 bytes=4 clock=monotonic
+150.064 pause-ttyS2-115200 bytes=4 clock=monotonic
+150.370 pause-ttyS2-115200 bytes=4 clock=monotonic
+150.675 pause-ttyS2-115200 bytes=4 clock=monotonic
+150.968 pause-ttyS2-115200 bytes=4 clock=monotonic
+151.273 pause-ttyS2-115200 bytes=4 clock=monotonic
+151.580 pause-ttyS2-115200 bytes=4 clock=monotonic
+151.865 pause-ttyS2-115200 bytes=4 clock=monotonic
+152.173 pause-ttyS2-115200 bytes=4 clock=monotonic
+152.481 pause-ttyS2-115200 bytes=4 clock=monotonic
+152.771 pause-ttyS2-115200 bytes=4 clock=monotonic
+153.076 pause-ttyS2-115200 bytes=4 clock=monotonic
+153.364 pause-ttyS2-115200 bytes=4 clock=monotonic
+153.670 pause-ttyS2-115200 bytes=4 clock=monotonic
+153.975 pause-ttyS2-115200 bytes=4 clock=monotonic
+154.283 pause-ttyS2-115200 bytes=4 clock=monotonic
+154.568 pause-ttyS2-115200 bytes=4 clock=monotonic
+154.874 pause-ttyS2-115200 bytes=4 clock=monotonic
+155.180 pause-ttyS2-115200 bytes=4 clock=monotonic
+155.467 pause-ttyS2-115200 bytes=4 clock=monotonic
+155.780 pause-ttyS2-115200 bytes=4 clock=monotonic
+156.065 pause-ttyS2-115200 bytes=4 clock=monotonic
+156.372 pause-ttyS2-115200 bytes=4 clock=monotonic
+156.678 pause-ttyS2-115200 bytes=4 clock=monotonic
+156.982 pause-ttyS2-115200 bytes=3 clock=monotonic
+157.267 pause-ttyS2-115200 bytes=4 clock=monotonic
+157.573 pause-ttyS2-115200 bytes=4 clock=monotonic
+157.878 pause-ttyS2-115200 bytes=4 clock=monotonic
+158.165 pause-ttyS2-115200 bytes=4 clock=monotonic
+158.477 pause-ttyS2-115200 bytes=4 clock=monotonic
+158.784 pause-ttyS2-115200 bytes=4 clock=monotonic
+icount after rx=1620 tx=0 frame=978 overrun=0 parity=0 brk=3 buf_overrun=0
+icount delta rx=195 tx=0 frame=114 overrun=0 parity=0 brk=1 buf_overrun=0
+source /dev/ttyS2
+bytes 195
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after pause
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1620 fe:978 brk:3 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+BT WINDOW disconnect
+serial_before disconnect
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1620 fe:978 brk:3 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+159.235 disconnect-ttyS1-115200 bytes=0 clock=monotonic
+icount after rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+icount delta rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=1620 tx=0 frame=978 overrun=0 parity=0 brk=3 buf_overrun=0
+159.238 disconnect-ttyS2-115200 bytes=0 clock=monotonic
+159.381 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+159.670 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+159.976 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+160.264 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+160.569 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+160.871 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+161.176 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+161.467 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+161.772 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+162.081 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+162.366 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+162.671 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+162.982 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+163.270 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+163.577 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+163.882 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+164.174 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+164.479 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+164.770 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+165.076 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+165.382 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+165.667 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+165.973 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+166.279 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+166.584 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+166.872 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+167.178 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+167.471 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+167.780 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+168.066 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+168.377 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+168.683 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+168.971 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+169.276 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+169.565 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+169.870 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+170.181 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+170.466 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+170.772 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+171.080 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+171.366 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+171.672 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+171.977 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+172.272 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+172.577 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+172.865 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+173.169 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+173.483 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+173.768 disconnect-ttyS2-115200 bytes=4 clock=monotonic
+icount after rx=1816 tx=0 frame=1079 overrun=0 parity=0 brk=3 buf_overrun=0
+icount delta rx=196 tx=0 frame=101 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS2
+bytes 196
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after disconnect
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1816 fe:1079 brk:3 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+file /ram/ZCD7106-20261225-0095/bt-connect-ttyS2-115200.bin
+bytes 614
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+e324 count 0
+file /ram/ZCD7106-20261225-0095/bt-disconnect-ttyS2-115200.bin
+bytes 196
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+e324 count 0
+file /ram/ZCD7106-20261225-0095/bt-pause-ttyS2-115200.bin
+bytes 195
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+e324 count 0
+file /ram/ZCD7106-20261225-0095/bt-play-ttyS2-115200.bin
+bytes 202
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+e324 count 1
+file /ram/ZCD7106-20261225-0095/bt-search-ttyS2-115200.bin
+bytes 481
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+e324 count 0
+FACTORY Bluetooth audio uses AuxDevice source 0x50 after CAR-KIT play
+FACTORY Bluetooth volume UART command remains unrecovered
+Bluetooth discovery transmit is UNSUPPORTED
+no Bluetooth UART bytes transmitted
+RESULT bluetooth LISTEN
+DIAG bluetooth PASS
+HARDWARE bluetooth UNKNOWN
+STEP OK bt
+tap result x=569 y=397 hit=home
+HOME bt
+tap actions x=146 y=361 hit=back
+BACK bt
+tap menu x=688 y=108 hit=mcu
+tap actions x=113 y=130 hit=start
+MENU MCU UART START
+zcd-uart-map read-only
+alias serial0=/soc/serial@1c25400
+alias serial1=/soc/serial@1c25000
+alias serial2=/soc/serial@1c25800
+map ttyS0 UART1 MMIO 0x01C25400 status disabled on this radio
+map ttyS1 UART0 MMIO 0x01C25000 PE0/PE1 irq 1
+map ttyS2 UART2 MMIO 0x01C25800 PE7/PE8 irq 3
+clock UART0 CLK_BUS_UART0 id=38 parent=apb gate=0x068 bit20
+clock UART1 CLK_BUS_UART1 id=39 parent=apb gate=0x068 bit21
+clock UART2 CLK_BUS_UART2 id=40 parent=apb gate=0x068 bit22
+kernel base_baud 6250000 implies uartclk 100000000
+expected 115200 divisor 54 from uartclk/(16*baud)
+live DLL/DLH unread: reading them would require a DLAB write
+gpio PE_CFG0=0x37777755 PE_CFG1=0x00047663 source=live-or-saved
+pinmux PE0 mux=5 expect=5 UART0 MATCH
+pinmux PE1 mux=5 expect=5 UART0 MATCH
+pinmux PE7 mux=3 expect=3 UART2 MATCH
+pinmux PE8 mux=3 expect=3 UART2 MATCH
+dmesg UART0 ttyS1 MMIO 0x01C25000
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+dmesg UART2 ttyS2 MMIO 0x01C25800
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+ttyS0 UART1 not registered
+serial_stats 0: uart:unknown port:00000000 irq:0
+serial_stats 1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+serial_stats 2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1816 fe:1079 brk:3 CTS
+serial_stats 3: uart:unknown port:00000000 irq:0
+serial_stats 4: uart:unknown port:00000000 irq:0
+serial_stats 5: uart:unknown port:00000000 irq:0
+serial_stats 6: uart:unknown port:00000000 irq:0
+serial_stats 7: uart:unknown port:00000000 irq:0
+listen-only: no UART bytes transmitted
+STOP mcu during run
+tap result x=196 y=401 hit=repeat
+REPEAT mcu
+MENU MCU UART START
+zcd-uart-map read-only
+alias serial0=/soc/serial@1c25400
+alias serial1=/soc/serial@1c25000
+alias serial2=/soc/serial@1c25800
+map ttyS0 UART1 MMIO 0x01C25400 status disabled on this radio
+map ttyS1 UART0 MMIO 0x01C25000 PE0/PE1 irq 1
+map ttyS2 UART2 MMIO 0x01C25800 PE7/PE8 irq 3
+clock UART0 CLK_BUS_UART0 id=38 parent=apb gate=0x068 bit20
+clock UART1 CLK_BUS_UART1 id=39 parent=apb gate=0x068 bit21
+clock UART2 CLK_BUS_UART2 id=40 parent=apb gate=0x068 bit22
+kernel base_baud 6250000 implies uartclk 100000000
+expected 115200 divisor 54 from uartclk/(16*baud)
+live DLL/DLH unread: reading them would require a DLAB write
+gpio PE_CFG0=0x37777755 PE_CFG1=0x00047663 source=live-or-saved
+pinmux PE0 mux=5 expect=5 UART0 MATCH
+pinmux PE1 mux=5 expect=5 UART0 MATCH
+pinmux PE7 mux=3 expect=3 UART2 MATCH
+pinmux PE8 mux=3 expect=3 UART2 MATCH
+dmesg UART0 ttyS1 MMIO 0x01C25000
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+dmesg UART2 ttyS2 MMIO 0x01C25800
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+ttyS0 UART1 not registered
+serial_stats 0: uart:unknown port:00000000 irq:0
+serial_stats 1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0 RTS|DTR
+serial_stats 2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1816 fe:1079 brk:3 CTS
+serial_stats 3: uart:unknown port:00000000 irq:0
+serial_stats 4: uart:unknown port:00000000 irq:0
+serial_stats 5: uart:unknown port:00000000 irq:0
+serial_stats 6: uart:unknown port:00000000 irq:0
+serial_stats 7: uart:unknown port:00000000 irq:0
+listen-only: no UART bytes transmitted
+COMPARE listen /dev/ttyS1 baud=115200 raw=/ram/ZCD7106-20261225-0095/mcu-ttyS1-115200.bin
+termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+189.400 mcu-ttyS1-115200 bytes=0 clock=monotonic
+icount after rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+icount delta rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+COMPARE listen /dev/ttyS1 baud=460800 raw=/ram/ZCD7106-20261225-0095/mcu-ttyS1-460800.bin
+termios readback baud_want=460800 ispeed=460800 ospeed=460800 cflag=0x10041cb4
+termios verified 8N1 baud=460800
+icount before rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+199.019 mcu-ttyS1-460800 bytes=0 clock=monotonic
+icount after rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+icount delta rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+COMPARE listen /dev/ttyS2 baud=115200 raw=/ram/ZCD7106-20261225-0095/mcu-ttyS2-115200.bin
+termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=1816 tx=0 frame=1079 overrun=0 parity=0 brk=3 buf_overrun=0
+209.016 mcu-ttyS2-115200 bytes=0 clock=monotonic
+209.166 mcu-ttyS2-115200 bytes=3 clock=monotonic
+209.187 mcu-ttyS2-115200 bytes=1 clock=monotonic
+209.474 mcu-ttyS2-115200 bytes=4 clock=monotonic
+209.767 mcu-ttyS2-115200 bytes=4 clock=monotonic
+210.072 mcu-ttyS2-115200 bytes=4 clock=monotonic
+210.378 mcu-ttyS2-115200 bytes=4 clock=monotonic
+210.683 mcu-ttyS2-115200 bytes=4 clock=monotonic
+210.969 mcu-ttyS2-115200 bytes=4 clock=monotonic
+211.274 mcu-ttyS2-115200 bytes=4 clock=monotonic
+211.581 mcu-ttyS2-115200 bytes=4 clock=monotonic
+211.869 mcu-ttyS2-115200 bytes=4 clock=monotonic
+212.175 mcu-ttyS2-115200 bytes=4 clock=monotonic
+212.486 mcu-ttyS2-115200 bytes=4 clock=monotonic
+212.771 mcu-ttyS2-115200 bytes=4 clock=monotonic
+213.082 mcu-ttyS2-115200 bytes=4 clock=monotonic
+213.367 mcu-ttyS2-115200 bytes=4 clock=monotonic
+213.678 mcu-ttyS2-115200 bytes=4 clock=monotonic
+213.982 mcu-ttyS2-115200 bytes=4 clock=monotonic
+214.270 mcu-ttyS2-115200 bytes=4 clock=monotonic
+214.579 mcu-ttyS2-115200 bytes=4 clock=monotonic
+214.885 mcu-ttyS2-115200 bytes=4 clock=monotonic
+215.170 mcu-ttyS2-115200 bytes=4 clock=monotonic
+215.475 mcu-ttyS2-115200 bytes=4 clock=monotonic
+215.783 mcu-ttyS2-115200 bytes=4 clock=monotonic
+216.068 mcu-ttyS2-115200 bytes=4 clock=monotonic
+216.381 mcu-ttyS2-115200 bytes=4 clock=monotonic
+216.666 mcu-ttyS2-115200 bytes=2 clock=monotonic
+216.687 mcu-ttyS2-115200 bytes=2 clock=monotonic
+216.975 mcu-ttyS2-115200 bytes=4 clock=monotonic
+217.282 mcu-ttyS2-115200 bytes=4 clock=monotonic
+217.567 mcu-ttyS2-115200 bytes=4 clock=monotonic
+217.874 mcu-ttyS2-115200 bytes=4 clock=monotonic
+218.180 mcu-ttyS2-115200 bytes=4 clock=monotonic
+218.472 mcu-ttyS2-115200 bytes=4 clock=monotonic
+218.778 mcu-ttyS2-115200 bytes=4 clock=monotonic
+icount after rx=1948 tx=0 frame=1154 overrun=0 parity=0 brk=3 buf_overrun=0
+icount delta rx=132 tx=0 frame=75 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS2
+bytes 132
+55AA 0
+AA55 0
+E366 0
+E324 1
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+COMPARE listen /dev/ttyS2 baud=460800 raw=/ram/ZCD7106-20261225-0095/mcu-ttyS2-460800.bin
+termios readback baud_want=460800 ispeed=460800 ospeed=460800 cflag=0x10041cb4
+termios verified 8N1 baud=460800
+icount before rx=1948 tx=0 frame=1154 overrun=0 parity=0 brk=3 buf_overrun=0
+219.013 mcu-ttyS2-460800 bytes=0 clock=monotonic
+219.075 mcu-ttyS2-460800 bytes=13 clock=monotonic
+219.379 mcu-ttyS2-460800 bytes=13 clock=monotonic
+219.685 mcu-ttyS2-460800 bytes=13 clock=monotonic
+219.971 mcu-ttyS2-460800 bytes=13 clock=monotonic
+220.868 mcu-ttyS2-460800 bytes=4 clock=monotonic
+221.773 mcu-ttyS2-460800 bytes=4 clock=monotonic
+222.669 mcu-ttyS2-460800 bytes=4 clock=monotonic
+223.268 mcu-ttyS2-460800 bytes=4 clock=monotonic
+223.581 mcu-ttyS2-460800 bytes=4 clock=monotonic
+224.177 mcu-ttyS2-460800 bytes=4 clock=monotonic
+224.469 mcu-ttyS2-460800 bytes=4 clock=monotonic
+224.774 mcu-ttyS2-460800 bytes=4 clock=monotonic
+225.670 mcu-ttyS2-460800 bytes=4 clock=monotonic
+225.976 mcu-ttyS2-460800 bytes=4 clock=monotonic
+226.571 mcu-ttyS2-460800 bytes=4 clock=monotonic
+227.467 mcu-ttyS2-460800 bytes=4 clock=monotonic
+228.369 mcu-ttyS2-460800 bytes=4 clock=monotonic
+icount after rx=2120 tx=0 frame=1215 overrun=0 parity=0 brk=3 buf_overrun=0
+icount delta rx=172 tx=0 frame=61 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS2
+bytes 104
+55AA 4
+AA55 0
+E366 0
+E324 0
+factory_frames 4
+factory_checksum_ok 4
+listen-only: no bytes transmitted
+COMPARE listen /dev/ttyS1 baud=115200 raw=/ram/ZCD7106-20261225-0095/mcu-ttyS1-115200.bin
+termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+200.574 mcu-ttyS1-115200 bytes=0 clock=monotonic
+icount after rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+icount delta rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+COMPARE listen /dev/ttyS1 baud=460800 raw=/ram/ZCD7106-20261225-0095/mcu-ttyS1-460800.bin
+termios readback baud_want=460800 ispeed=460800 ospeed=460800 cflag=0x10041cb4
+termios verified 8N1 baud=460800
+icount before rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+210.017 mcu-ttyS1-460800 bytes=0 clock=monotonic
+icount after rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+icount delta rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+COMPARE listen /dev/ttyS2 baud=115200 raw=/ram/ZCD7106-20261225-0095/mcu-ttyS2-115200.bin
+termios readback baud_want=115200 ispeed=115200 ospeed=115200 cflag=0x10021cb2
+termios verified 8N1 baud=115200
+icount before rx=2000 tx=0 frame=1154 overrun=0 parity=0 brk=3 buf_overrun=0
+220.007 mcu-ttyS2-115200 bytes=0 clock=monotonic
+220.272 mcu-ttyS2-115200 bytes=4 clock=monotonic
+220.578 mcu-ttyS2-115200 bytes=4 clock=monotonic
+221.172 mcu-ttyS2-115200 bytes=4 clock=monotonic
+221.477 mcu-ttyS2-115200 bytes=4 clock=monotonic
+222.069 mcu-ttyS2-115200 bytes=4 clock=monotonic
+222.379 mcu-ttyS2-115200 bytes=4 clock=monotonic
+222.970 mcu-ttyS2-115200 bytes=4 clock=monotonic
+223.871 mcu-ttyS2-115200 bytes=4 clock=monotonic
+225.068 mcu-ttyS2-115200 bytes=4 clock=monotonic
+225.373 mcu-ttyS2-115200 bytes=4 clock=monotonic
+226.272 mcu-ttyS2-115200 bytes=4 clock=monotonic
+226.867 mcu-ttyS2-115200 bytes=4 clock=monotonic
+227.176 mcu-ttyS2-115200 bytes=4 clock=monotonic
+227.773 mcu-ttyS2-115200 bytes=4 clock=monotonic
+228.078 mcu-ttyS2-115200 bytes=4 clock=monotonic
+228.668 mcu-ttyS2-115200 bytes=4 clock=monotonic
+228.975 mcu-ttyS2-115200 bytes=4 clock=monotonic
+229.268 mcu-ttyS2-115200 bytes=4 clock=monotonic
+229.573 mcu-ttyS2-115200 bytes=4 clock=monotonic
+229.880 mcu-ttyS2-115200 bytes=4 clock=monotonic
+icount after rx=2132 tx=0 frame=1222 overrun=0 parity=0 brk=3 buf_overrun=0
+icount delta rx=132 tx=0 frame=68 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS2
+bytes 80
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+COMPARE listen /dev/ttyS2 baud=460800 raw=/ram/ZCD7106-20261225-0095/mcu-ttyS2-460800.bin
+termios readback baud_want=460800 ispeed=460800 ospeed=460800 cflag=0x10041cb4
+termios verified 8N1 baud=460800
+icount before rx=2132 tx=0 frame=1222 overrun=0 parity=0 brk=3 buf_overrun=0
+230.004 mcu-ttyS2-460800 bytes=0 clock=monotonic
+230.167 mcu-ttyS2-460800 bytes=13 clock=monotonic
+230.480 mcu-ttyS2-460800 bytes=13 clock=monotonic
+230.785 mcu-ttyS2-460800 bytes=13 clock=monotonic
+231.073 mcu-ttyS2-460800 bytes=13 clock=monotonic
+231.380 mcu-ttyS2-460800 bytes=13 clock=monotonic
+231.674 mcu-ttyS2-460800 bytes=13 clock=monotonic
+231.981 mcu-ttyS2-460800 bytes=13 clock=monotonic
+232.286 mcu-ttyS2-460800 bytes=13 clock=monotonic
+232.572 mcu-ttyS2-460800 bytes=13 clock=monotonic
+232.877 mcu-ttyS2-460800 bytes=13 clock=monotonic
+233.168 mcu-ttyS2-460800 bytes=13 clock=monotonic
+233.473 mcu-ttyS2-460800 bytes=13 clock=monotonic
+233.785 mcu-ttyS2-460800 bytes=13 clock=monotonic
+234.070 mcu-ttyS2-460800 bytes=13 clock=monotonic
+234.378 mcu-ttyS2-460800 bytes=13 clock=monotonic
+234.683 mcu-ttyS2-460800 bytes=13 clock=monotonic
+234.968 mcu-ttyS2-460800 bytes=13 clock=monotonic
+235.282 mcu-ttyS2-460800 bytes=13 clock=monotonic
+235.587 mcu-ttyS2-460800 bytes=13 clock=monotonic
+235.875 mcu-ttyS2-460800 bytes=13 clock=monotonic
+236.179 mcu-ttyS2-460800 bytes=13 clock=monotonic
+236.486 mcu-ttyS2-460800 bytes=13 clock=monotonic
+236.772 mcu-ttyS2-460800 bytes=13 clock=monotonic
+237.078 mcu-ttyS2-460800 bytes=13 clock=monotonic
+237.384 mcu-ttyS2-460800 bytes=13 clock=monotonic
+237.673 mcu-ttyS2-460800 bytes=13 clock=monotonic
+237.980 mcu-ttyS2-460800 bytes=13 clock=monotonic
+238.285 mcu-ttyS2-460800 bytes=13 clock=monotonic
+238.571 mcu-ttyS2-460800 bytes=13 clock=monotonic
+238.876 mcu-ttyS2-460800 bytes=13 clock=monotonic
+239.171 mcu-ttyS2-460800 bytes=13 clock=monotonic
+239.480 mcu-ttyS2-460800 bytes=13 clock=monotonic
+239.786 mcu-ttyS2-460800 bytes=13 clock=monotonic
+icount after rx=2561 tx=0 frame=1222 overrun=0 parity=0 brk=3 buf_overrun=0
+icount delta rx=429 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS2
+bytes 429
+55AA 33
+AA55 0
+E366 0
+E324 0
+factory_frames 33
+factory_checksum_ok 33
+listen-only: no bytes transmitted
+file /ram/ZCD7106-20261225-0095/mcu-ttyS2-115200.bin
+bytes 80
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+e324 count 0
+file /ram/ZCD7106-20261225-0095/mcu-ttyS2-460800.bin
+bytes 429
+  @0 ok=1 cmd=12 rx_12_version len=8
+  @13 ok=1 cmd=12 rx_12_version len=8
+  @26 ok=1 cmd=12 rx_12_version len=8
+  @39 ok=1 cmd=12 rx_12_version len=8
+  @52 ok=1 cmd=12 rx_12_version len=8
+  @65 ok=1 cmd=12 rx_12_version len=8
+  @78 ok=1 cmd=12 rx_12_version len=8
+  @91 ok=1 cmd=12 rx_12_version len=8
+  @104 ok=1 cmd=12 rx_12_version len=8
+  @117 ok=1 cmd=12 rx_12_version len=8
+  @130 ok=1 cmd=12 rx_12_version len=8
+  @143 ok=1 cmd=12 rx_12_version len=8
+  @156 ok=1 cmd=12 rx_12_version len=8
+  @169 ok=1 cmd=12 rx_12_version len=8
+  @182 ok=1 cmd=12 rx_12_version len=8
+  @195 ok=1 cmd=12 rx_12_version len=8
+  @208 ok=1 cmd=12 rx_12_version len=8
+  @221 ok=1 cmd=12 rx_12_version len=8
+  @234 ok=1 cmd=12 rx_12_version len=8
+  @247 ok=1 cmd=12 rx_12_version len=8
+  @260 ok=1 cmd=12 rx_12_version len=8
+  @273 ok=1 cmd=12 rx_12_version len=8
+  @286 ok=1 cmd=12 rx_12_version len=8
+  @299 ok=1 cmd=12 rx_12_version len=8
+  @312 ok=1 cmd=12 rx_12_version len=8
+  @325 ok=1 cmd=12 rx_12_version len=8
+  @338 ok=1 cmd=12 rx_12_version len=8
+  @351 ok=1 cmd=12 rx_12_version len=8
+  @364 ok=1 cmd=12 rx_12_version len=8
+  @377 ok=1 cmd=12 rx_12_version len=8
+  @390 ok=1 cmd=12 rx_12_version len=8
+  @403 ok=1 cmd=12 rx_12_version len=8
+  @416 ok=1 cmd=12 rx_12_version len=8
+55AA candidates 33 checksum_ok 33
+AA55 count 0
+e366 count 0
+e324 count 0
+file /ram/ZCD7106-20261225-0095/mcu-ttyS1-115200.bin
+bytes 0
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+e324 count 0
+file /ram/ZCD7106-20261225-0095/mcu-ttyS1-460800.bin
+bytes 0
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+e324 count 0
+FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B
+FACTORY recovered name frame stays unsent: 55 AA 07 95 43 41 52 2D 4B 49 54 79
+no MCU UART bytes transmitted
+RESULT mcu LISTEN
+DIAG mcu PASS
+HARDWARE mcu UNKNOWN
+STEP OK mcu
+tap result x=565 y=413 hit=home
+HOME mcu
+tap actions x=121 y=362 hit=back
+BACK mcu
+tap menu x=102 y=245 hit=controls
+tap actions x=144 y=158 hit=start
+MENU CONTROLS START
+COMMAND controls AuxDevice plan-mute 0x3F 0x9F 0xBF 0xDF 0xFF
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+CONTROLS UI VOLUME start 20
+CONTROLS playback muted during control validation
+COMMAND controls devmem PA PE PF
+REGISTER PA_DAT=0x00000000
+REGISTER PE_DAT=0x00001000
+REGISTER PF_DAT=0x00000000
+event0
+event1
+event2
+event3
+CONTROLS UI VOLUME start 20 muted
+input-watch devices=4 seconds=32
+TOUCH event1 abs code=0 value=3413
+TOUCH event1 abs code=1 value=1265
+TOUCH event1 code=330 value=1
+TOUCH event1 abs code=0 value=3415
+TOUCH event1 abs code=1 value=1278
+TOUCH event1 abs code=0 value=3427
+TOUCH event1 abs code=1 value=1265
+TOUCH event1 abs code=0 value=3441
+TOUCH event1 abs code=1 value=1232
+TOUCH event1 abs code=0 value=3443
+TOUCH event1 abs code=1 value=1194
+TOUCH event1 abs code=0 value=3474
+TOUCH event1 abs code=1 value=1110
+TOUCH event1 abs code=0 value=3366
+TOUCH event1 abs code=1 value=1381
+TOUCH event1 abs code=0 value=3351
+TOUCH event1 abs code=1 value=1422
+TOUCH event1 abs code=0 value=3352
+TOUCH event1 abs code=1 value=1442
+TOUCH event1 abs code=1 value=1407
+TOUCH event1 abs code=0 value=3349
+TOUCH event1 abs code=1 value=1381
+TOUCH event1 abs code=0 value=3354
+TOUCH event1 abs code=1 value=1354
+TOUCH event1 abs code=0 value=3539
+TOUCH event1 abs code=1 value=2178
+TOUCH event1 abs code=0 value=3540
+TOUCH event1 abs code=1 value=2128
+TOUCH event1 abs code=0 value=3537
+TOUCH event1 abs code=1 value=2098
+TOUCH event1 abs code=0 value=3440
+TOUCH event1 abs code=1 value=1292
+TOUCH event1 abs code=0 value=3413
+TOUCH event1 abs code=1 value=1265
+TOUCH event1 abs code=0 value=3415
+TOUCH event1 abs code=1 value=1278
+TOUCH event1 abs code=0 value=3427
+TOUCH event1 abs code=1 value=1265
+TOUCH event1 abs code=0 value=3441
+TOUCH event1 abs code=1 value=1232
+TOUCH event1 abs code=0 value=3443
+TOUCH event1 abs code=1 value=1194
+TOUCH event1 abs code=0 value=3474
+TOUCH event1 abs code=1 value=1110
+TOUCH event1 abs code=0 value=3366
+TOUCH event1 abs code=1 value=1381
+TOUCH event1 abs code=0 value=3351
+TOUCH event1 abs code=1 value=1422
+TOUCH event1 abs code=0 value=3352
+TOUCH event1 abs code=1 value=1442
+TOUCH event1 abs code=1 value=1407
+TOUCH event1 abs code=0 value=3349
+TOUCH event1 abs code=1 value=1381
+TOUCH event1 abs code=0 value=3354
+TOUCH event1 abs code=1 value=1354
+TOUCH event1 abs code=0 value=3539
+TOUCH event1 abs code=1 value=2178
+TOUCH event1 abs code=0 value=3540
+TOUCH event1 abs code=1 value=2128
+TOUCH event1 abs code=0 value=3537
+TOUCH event1 abs code=1 value=2098
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=19
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=18
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=17
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=16
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=15
+KNOB event2 REL_WHEEL value=1 dir=cw vol=16
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=15
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=14
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=13
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=12
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=11
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=10
+KNOB event2 REL_WHEEL value=1 dir=cw vol=11
+KNOB event2 REL_WHEEL value=1 dir=cw vol=12
+KNOB event2 REL_WHEEL value=1 dir=cw vol=13
+KNOB event2 REL_WHEEL value=1 dir=cw vol=14
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=13
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=12
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=11
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=10
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=9
+KNOB event2 REL_WHEEL value=1 dir=cw vol=10
+KNOB event2 REL_WHEEL value=1 dir=cw vol=11
+KNOB event2 REL_WHEEL value=1 dir=cw vol=12
+KNOB event2 REL_WHEEL value=1 dir=cw vol=13
+KNOB event2 REL_WHEEL value=1 dir=cw vol=14
+KNOB event2 REL_WHEEL value=1 dir=cw vol=15
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=14
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=13
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=12
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=11
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=10
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=9
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=8
+KNOB event2 REL_WHEEL value=1 dir=cw vol=9
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=8
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=7
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=6
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=5
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=4
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=3
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=2
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=1
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=1 dir=cw vol=1
+KNOB event2 REL_WHEEL value=1 dir=cw vol=2
+KNOB event2 REL_WHEEL value=1 dir=cw vol=3
+KNOB event2 REL_WHEEL value=1 dir=cw vol=4
+KNOB event2 REL_WHEEL value=1 dir=cw vol=5
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=4
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=3
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=2
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=1
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=1 dir=cw vol=1
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=0
+KNOB event2 REL_WHEEL value=1 dir=cw vol=1
+KNOB event2 REL_WHEEL value=1 dir=cw vol=2
+KNOB event2 REL_WHEEL value=1 dir=cw vol=3
+KNOB event2 REL_WHEEL value=1 dir=cw vol=4
+KNOB event2 REL_WHEEL value=1 dir=cw vol=5
+KNOB event2 REL_WHEEL value=1 dir=cw vol=6
+KNOB event2 REL_WHEEL value=1 dir=cw vol=7
+KNOB event2 REL_WHEEL value=1 dir=cw vol=8
+KNOB event2 REL_WHEEL value=1 dir=cw vol=9
+KNOB event2 REL_WHEEL value=1 dir=cw vol=10
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=9
+KNOB event2 REL_WHEEL value=1 dir=cw vol=10
+KNOB event2 REL_WHEEL value=1 dir=cw vol=11
+KNOB event2 REL_WHEEL value=1 dir=cw vol=12
+KNOB event2 REL_WHEEL value=1 dir=cw vol=13
+KNOB event2 REL_WHEEL value=1 dir=cw vol=14
+KNOB event2 REL_WHEEL value=1 dir=cw vol=15
+KNOB event2 REL_WHEEL value=1 dir=cw vol=16
+KNOB event2 REL_WHEEL value=1 dir=cw vol=17
+KNOB event2 REL_WHEEL value=1 dir=cw vol=18
+KNOB event2 REL_WHEEL value=1 dir=cw vol=19
+KNOB event2 REL_WHEEL value=1 dir=cw vol=20
+KNOB event2 REL_WHEEL value=1 dir=cw vol=21
+KNOB event2 REL_WHEEL value=1 dir=cw vol=22
+KNOB event2 REL_WHEEL value=1 dir=cw vol=23
+KNOB event2 REL_WHEEL value=1 dir=cw vol=24
+KNOB event2 REL_WHEEL value=1 dir=cw vol=25
+KNOB event2 REL_WHEEL value=1 dir=cw vol=26
+KNOB event2 REL_WHEEL value=1 dir=cw vol=27
+KNOB event2 REL_WHEEL value=1 dir=cw vol=28
+KNOB event2 REL_WHEEL value=1 dir=cw vol=29
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=1 dir=cw vol=30
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=29
+KNOB event2 REL_WHEEL value=-1 dir=ccw vol=28
+KNOB event2 REL_WHEEL value=1 dir=cw vol=29
+input-watch knob=111 touch=61 panel=0
+CONTROLS SUMMARY knob_cw=56 knob_ccw=55 touch=61 panel=0
+CONTROLS UI VOLUME end 29 muted
+CONTROLS UI VOLUME 29
+CONTROLS knob clockwise seen
+CONTROLS knob counterclockwise seen
+CONTROLS touchscreen events recorded separately
+CONTROLS no panel-key event; A3 KEY function unverified
+PHYSICAL knob PASS both directions
+PHYSICAL panel UNKNOWN no panel-key event
+PHYSICAL touch events seen during controls; touchscreen result stays on TOUCH
+PHYSICAL controls not marked working from a single event class
+COMMAND controls AuxDevice plan-mute 0x3F 0x9F 0xBF 0xDF 0xFF
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+RESULT controls OBSERVE
+DIAG controls PASS
+HARDWARE controls PASS
+STEP OK controls
+tap result x=577 y=387 hit=home
+HOME controls
+tap actions x=127 y=343 hit=back
+BACK controls
+tap menu x=502 y=249 hit=camera
+tap actions x=157 y=180 hit=start
+MENU CAMERA START
+REVERSE watch start PE11 read-only seconds=8
+REVERSE sample t=0 PE_DAT=0x00001000 PE11=0
+REVERSE sample t=1 PE_DAT=0x00001000 PE11=0
+REVERSE sample t=2 PE_DAT=0x00001000 PE11=0
+REVERSE sample t=3 PE_DAT=0x00001000 PE11=0
+REVERSE sample t=4 PE_DAT=0x00001000 PE11=0
+REVERSE sample t=5 PE_DAT=0x00001000 PE11=0
+REVERSE sample t=6 PE_DAT=0x00001000 PE11=0
+REVERSE sample t=7 PE_DAT=0x00001000 PE11=0
+REVERSE watch done changes=0 high=0
+REVERSE PE11 stayed low or unread
+CAMERA preview start factory cvbs channel 1
+COMMAND insmod v4l2-jpeg.ko
+COMMAND insmod sunxi-cedrus.ko
+COMMAND insmod sun4i_tvd.ko
+VIDEO node video0 name=sun4i-frontend-m2m
+VIDEO node video1 name=cedrus
+VIDEO node video2 name=cedrus-jpeg-enc
+VIDEO node video3 name=sun4i-tvd
+CAMERA chosen /dev/video3 name=sun4i-tvd
+COMMAND /usr/diag/zcd-cam-preview --device /dev/video3 --input 1 --seconds 8
+COMMAND cam-preview result rc=0 device=/dev/video3 input=1
+tap seen x=325 y=402 hit=repeat step=CAMERA PREVIEW
+CAMERA REPEAT preview
+CAMERA preview start factory cvbs channel 1
+COMMAND insmod v4l2-jpeg.ko
+COMMAND v4l2-jpeg already loaded or failed
+COMMAND insmod sunxi-cedrus.ko
+COMMAND sunxi-cedrus already loaded or failed
+COMMAND insmod sun4i_tvd.ko
+COMMAND insmod sun4i_tvd already loaded
+VIDEO node video0 name=sun4i-frontend-m2m
+VIDEO node video1 name=cedrus
+VIDEO node video2 name=cedrus-jpeg-enc
+VIDEO node video3 name=sun4i-tvd
+CAMERA chosen /dev/video3 name=sun4i-tvd
+COMMAND /usr/diag/zcd-cam-preview --device /dev/video3 --input 1 --seconds 8
+COMMAND cam-preview result rc=0 device=/dev/video3 input=1
+tap seen x=401 y=428 missed button
+STOP camera during run
+tap result x=477 y=374 hit=home
+tap seen x=477 y=374 hit=skip step=CAMERA PREVIEW
+HOME camera
+tap actions x=117 y=376 hit=back
+BACK camera
+tap menu x=705 y=264 hit=usb
+tap actions x=163 y=128 hit=start
+MENU USB START
+usb observe:
+1-0:1.0
+1-1
+1-1:1.0
+1-1:1.1
+usb1
+usb /sys/bus/usb/devices/1-1 vid=22d9 pid=2765 speed=480 manufacturer=OnePlus product=OnePlus 12
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+RESULT usb OBSERVE
+DIAG usb PASS
+HARDWARE usb UNKNOWN
+STEP OK usb
+tap result x=604 y=399 hit=home
+HOME usb
+tap actions x=153 y=360 hit=back
+BACK usb
+tap menu x=109 y=360 hit=sd
+tap actions x=175 y=156 hit=start
+MENU SD START
+ 001bb700
+16+0 records in
+16+0 records out
+mmc integrity read1=1376427294 read2=1376427294
+mmc integrity repeated reads match
+[    1.116149] mmc0: new high speed SDXC card at address aaaa
+[    1.124969] mmcblk0: mmc0:aaaa SD128 119 GiB
+RESULT sd OBSERVE
+DIAG sd PASS
+HARDWARE sd PASS
+STEP OK sd
+tap result x=684 y=367 hit=home
+HOME sd
+tap actions x=146 y=283 hit=back
+BACK sd
+tap menu x=525 y=387 hit=finish
+FINISH requested; confirmation required
+tap confirm x=220 y=277 hit=confirm
+FINISH confirmed
+MENU FINISH
+SD SAVE OK
+RAM pid 1 will detach SD storage

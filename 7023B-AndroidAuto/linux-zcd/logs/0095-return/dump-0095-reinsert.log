@@ -1,0 +1,7 @@
+﻿
+START
+DISK0 SDDPTQD-1T00-1124-WD NVMe 1024209543168 boot=True
+DISK1 Realtek PCIE Card Reader SCSI 127865454592 boot=False system=False
+HASH 1157C1028BAD61D6B6F98604BD7EB827285BF98ED4D7F7EA79805DD9256E9C01 C:\Users\School\Documents\Android-auto\f1c200s-linux-zcd\output\card-read\p2-0095-reinsert.ext4
+HASH 73051DB3FD608741C72AE43A6BD252EEFB371805C594AAE247488DE0CE53C36F C:\Users\School\Documents\Android-auto\f1c200s-linux-zcd\output\card-read\p3-0095-reinsert.ext4
+DONE
