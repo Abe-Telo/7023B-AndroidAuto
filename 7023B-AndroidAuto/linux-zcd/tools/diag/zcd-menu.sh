@@ -3,7 +3,7 @@
 # Multiple tests can start, stop, and repeat in one boot.
 # UART, MCU, and Bluetooth stay listen-only.
 # Does not transmit unidentified commands. Does not write SPI or MCU.
-# AUDIO sends verified codec, AuxDevice, and FM sound paths at UI volume 30.
+# AUDIO sends verified codec, AuxDevice, FM, Bluetooth, and LINE IN paths at UI volume 30.
 # After each path the menu asks DID YOU HEAR THAT?
 # MCU 0x83/0x84 stay unsent.
 # FM execute stays on the approved 106.7 path.
@@ -25,7 +25,7 @@ else
 fi
 
 LOG=$LOGROOT/menu.log
-RAMERR=$LOGROOT/helper.er
+RAMERR=$LOGROOT/helper.err
 ERRDST=$RAMERR
 if ! mkdir -p "$LOGROOT" 2>/dev/null; then
 	LOG_FAIL=1
@@ -1015,7 +1015,7 @@ calibrate_touch() {
 			fb_draw --cal-corner "$_corner" || true
 		else
 			screen "TOUCH CALIBRATION
-Tap the $_corner corne
+Tap the $_corner corner
 Then release"
 		fi
 		_sample=$(read_raw_touch)

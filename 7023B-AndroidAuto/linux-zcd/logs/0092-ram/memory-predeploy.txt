@@ -2,7 +2,7 @@ zImage 0x80008000-0x8044c2d0 bytes=4473552
 kernel_inflated 0x80008000-0x808d1c64 bytes=9215076
 decompressor_reloc 0x808d2000-0x80d162d0 bytes=4473552
 dtb_load 0x80c00000-0x80c04d2f bytes=19759
-initrd_inplace 0x81000000-0x8148efc1 bytes=4779969
+initrd_inplace 0x81000000-0x8148efbf bytes=4779967
 fdt_relocated 0x817fa000-0x817fed2f bytes=19759
 cma 0x82400000-0x84000000 bytes=29360128
 initrd_high ffffffff keeps initrd in place

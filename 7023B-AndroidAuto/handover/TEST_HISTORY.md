@@ -590,6 +590,13 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 ### PREP-0092B-20261224
 
 - Purpose: rebuild 0092 offline after Abe approved the five-path AUDIO listen list at 9:42 PM ET. Include codec tone, AuxDevice `0x49`, FM `0x42`, Bluetooth `0x50`, and LINE IN `0x41`. Play the tone twice. Ask DID YOU HEAR THAT? after each path. Do not write the card, SPI, or MCU. Do not send MCU `0x83`/`0x84` or Bluetooth UART bytes.
-- Actual: `zcd-aux` now accepts `plan-aux` source `0x41` and `plan-bt` source `0x50`. The tone plays twice, about 2 seconds. Bluetooth and LINE IN listen windows are 8 seconds. Host proto tests passed for sources `0x41`, `0x42`, and `0x50` at UI volume 30. Host `PASS audio_listen_host`. Production dispatch recorded five YES/NO answers. Host `PASS host_0092_ram`. Memory `MEMORY_0092_OK`. Predeploy `PREDEPLOY_0092_OK`. Initramfs `9BC88B36F6A9DE9048B69D518714FCEEC65FEAAFA2BAA141A7B0DD4CD18F32AF`. Boot script `506D1AF0CECADAA368AF2AFAEECE02A6863F4B94C86F2943D615871BBAC700FA`. In-place initramfs `0x81000000-0x8148EFC1`. The card was not written.
+- Actual: `zcd-aux` now accepts `plan-aux` source `0x41` and `plan-bt` source `0x50`. The tone plays twice, about 2 seconds. Bluetooth and LINE IN listen windows are 8 seconds. Host proto tests passed for sources `0x41`, `0x42`, and `0x50` at UI volume 30. Host `PASS audio_listen_host`. Production dispatch recorded five YES/NO answers. Host `PASS host_0092_ram`. Memory `MEMORY_0092_OK`. Predeploy `PREDEPLOY_0092_OK`. The first five-path image was later replaced after two truncated menu strings were restored. The card was not written.
+- Repeat: no. See PREP-0092C-20261224.
+- Evidence: `f1c200s-linux-zcd/docs/zcd7106-0092-audio-listen.md`, `output/0092/predeploy-0092.log`, `output/0092/memory-predeploy.txt`.
+
+### PREP-0092C-20261224
+
+- Purpose: rebuild 0092 offline after restoring `helper.err` and `Tap the $_corner corner` in the menu script. Keep the five-path AUDIO listen list. Do not write the card, SPI, or MCU.
+- Actual: Host `PASS audio_listen_host`. Production dispatch recorded five YES/NO answers. Host `PASS host_0092_ram`. Memory `MEMORY_0092_OK`. Predeploy `PREDEPLOY_0092_OK`. Initramfs `82065F03306592BA0F2B122717B4081B4B555E99B91FF2F8EA8C2883891347F7`. Boot script `93A1031B60C8DAC53359CE595D5489251EBB9D4C365BBCBA185A030BB88C0E56`. In-place initramfs `0x81000000-0x8148EFBF`. The card was not written.
 - Repeat: no. Do not write the card until Abe approves 0092 deployment.
 - Evidence: `f1c200s-linux-zcd/docs/zcd7106-0092-audio-listen.md`, `output/0092/predeploy-0092.log`, `output/0092/memory-predeploy.txt`.

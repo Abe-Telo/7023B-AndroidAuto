@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | Not re-read. PhysicalDrive1 needs elevation, and the UAC prompt was canceled. FAT boot script and p2 hashes match installed 0091. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked during the 0091 return FAT hash. |
-| Prepared next revision | 0092 is prepared offline. Initramfs `9BC88B36F6A9DE9048B69D518714FCEEC65FEAAFA2BAA141A7B0DD4CD18F32AF`. Boot script `506D1AF0CECADAA368AF2AFAEECE02A6863F4B94C86F2943D615871BBAC700FA`. AUDIO START sends codec, AuxDevice `0x49`, FM `0x42`, Bluetooth `0x50`, and LINE IN `0x41` at UI volume 30 and asks DID YOU HEAR THAT? after each path. Abe approved that path list at 9:42 PM ET. Do not write a new image until Abe approves that write. |
+| Prepared next revision | 0092 is prepared offline. Initramfs `82065F03306592BA0F2B122717B4081B4B555E99B91FF2F8EA8C2883891347F7`. Boot script `93A1031B60C8DAC53359CE595D5489251EBB9D4C365BBCBA185A030BB88C0E56`. AUDIO START sends codec, AuxDevice `0x49`, FM `0x42`, Bluetooth `0x50`, and LINE IN `0x41` at UI volume 30 and asks DID YOU HEAR THAT? after each path. Abe approved that path list at 9:42 PM ET. Do not write a new image until Abe approves that write. |
 | MCU backup | Does not exist. |
 
 ## Subsystems

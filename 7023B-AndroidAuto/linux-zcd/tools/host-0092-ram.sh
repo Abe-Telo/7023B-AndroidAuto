@@ -150,6 +150,8 @@ grep -q 'plan-vol --vol 30' "$LISTEN/audio-commands.log"
 grep -q 'plan-bt --vol 30' "$LISTEN/audio-commands.log"
 grep -q 'plan-aux --vol 30' "$LISTEN/audio-commands.log"
 grep -q 'repeats=2' "$LISTEN/audio-commands.log"
+grep -q 'helper.err' "$ROOT/tools/diag/zcd-menu.sh"
+grep -q 'Tap the $_corner corner' "$ROOT/tools/diag/zcd-menu.sh"
 echo "PASS audio_listen_host"
 
 WORK=${TMPDIR:-/tmp}/zcd-menu-host-0092-ram
