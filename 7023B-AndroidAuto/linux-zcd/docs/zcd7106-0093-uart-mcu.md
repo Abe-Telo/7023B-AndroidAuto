@@ -28,8 +28,13 @@ Linux UART2 has never shown a `55 AA` frame.
 | 0092 Bluetooth search | 639 | 0 | `e3 24` |
 | 0092 Bluetooth pause | 474 | 0 | `e3 24` |
 | 0092 Bluetooth disconnect | 524 | 0 | `e3 24` |
+| 0093 Bluetooth connect | 706 | 0 | `e3 24` |
+| 0093 Bluetooth play | 253 | 0 | `e3 24` |
+| 0093 Bluetooth search | 279 | 0 | `e3 24` |
+| 0093 Bluetooth pause | 199 | 0 | `e3 24` |
+| 0093 Bluetooth disconnect | 202 | 0 | `e3 24` |
 
-Common 0092 four-byte units include `e32426fe`, `e324a6ff`, and `e324a6fe`. Invert and XOR `0x55`/`0xAA` of the 0092 MCU capture still produce 0 `55 AA`.
+Common 0092 four-byte units include `e32426fe`, `e324a6ff`, and `e324a6fe`. Invert and XOR `0x55`/`0xAA` of the 0092 MCU capture still produce 0 `55 AA`. 0093 UART2 captures remain 0 `55 AA` and 0 `e3 66`.
 
 `zcd-mcu-parse` now counts `e324` as well as `e366` and `55AA`.
 
@@ -44,3 +49,5 @@ Factory desktop and `app_root` select AuxDevice source `0x50` for the Bluetooth 
 ## 0093 car tests
 
 MCU and Bluetooth stay listen-only. After capture, 0093 parses the new files and logs the recovered unsent frames. It does not transmit.
+
+The 0093 return ran Bluetooth listen and did not start the MCU test. UART2 captures are published in `linux-zcd/logs/0093-return/`. No `55 AA` frame appeared. MCU `0x83`/`0x84` stayed unsent.

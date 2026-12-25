@@ -21,7 +21,10 @@ That socket is a USB host. It supplies 5 V so a phone or a USB stick can plug in
 | [SPI_RECOVERY.md](SPI_RECOVERY.md) | The 16 Dec 2026 restore: backup, card writer, car steps, sector 2000 |
 | [RECOVERY_PLAN.md](RECOVERY_PLAN.md) | Earlier plan: FEL, a programmer, and the MCU choice that stays closed |
 | [NEXT_STEPS.md](NEXT_STEPS.md) | Locked panel clock, and the smear that is still open |
-| [linux-zcd/README.md](linux-zcd/README.md) | Linux SD images 0074 and 0075, patches, overlay, and card logs |
+| [linux-zcd/README.md](linux-zcd/README.md) | Linux SD images, patches, overlay, and card logs |
+| [handover/PROJECT_STATE.md](handover/PROJECT_STATE.md) | Current verified subsystem state |
+| [handover/TEST_HISTORY.md](handover/TEST_HISTORY.md) | Completed tests and whether they may be repeated |
+| [linux-zcd/logs/0093-return/ANALYSIS.md](linux-zcd/logs/0093-return/ANALYSIS.md) | 0093 return: factory startup ran, cabin sound FAIL stands |
 | [sdcard/FEL_SD_BOOT.md](sdcard/FEL_SD_BOOT.md) | The 8 KB FEL stub and the rules for a later card write |
 | [references/SOURCES.md](references/SOURCES.md) | Primary links |
 

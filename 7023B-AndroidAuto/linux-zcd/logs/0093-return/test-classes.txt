@@ -1,0 +1,11 @@
+revision ZCD7106-20261225-0093
+FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED
+AUDIO LISTEN factory startup; muted start; UI volume 30 ceiling; HEARD NOT HEARD REPEAT SKIP
+BLUETOOTH LISTEN guided CAR-KIT session; discovery transmit UNSUPPORTED
+MCU LISTEN UART map and listen-only; transmit UNSUPPORTED
+CONTROLS OBSERVE live knob and keys; knob and touch volume apply AuxDevice bytes
+TOUCH OBSERVE event1; menu navigation FUNCTIONAL
+CAMERA PREVIEW TVD input 1; SEEN NOT SEEN REPEAT SKIP
+USB OBSERVE devices; AOAP UNSUPPORTED
+SD OBSERVE 12 MHz configured limit and integrity
+FINISH RAM detach; lazy unmount unused
