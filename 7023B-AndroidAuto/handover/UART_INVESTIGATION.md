@@ -90,6 +90,6 @@ Do not send guessed commands.
 
 ## Next listen-only work
 
-0094 prepares a listen-only UART2 compare at 115200 and 460800, with framing-error counts, and keeps transmit disabled. That is a receive-only baud check. It is not a command test. Do not deploy it until Abe approves the write.
+0095 prepares a listen-only compare of UART0 and UART2 at 115200 and 460800, with termios readback, monotonic timestamps, receive-error deltas, separate raw files, and factory checksum validation. Transmit stays disabled. That is a receive-only baud and port check. It is not a command test. Do not deploy it until Abe approves the write.
 
 Do not send a factory poll until the live baud, port, and exact query bytes are technically verified.
