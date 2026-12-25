@@ -1,4 +1,4 @@
-/* RAM pid 1 for the ZCD7106 0091 diagnostic initramfs.
+/* RAM pid 1 for the ZCD7106 0092 diagnostic initramfs.
  * The SD card is storage for results. It is not the running root.
  * Normal unmount is used. Lazy unmount is not used.
  * No UART, MCU, SPI, or codec writes.
@@ -327,7 +327,7 @@ static int workflow_test(const char *data)
 			printf("FAIL write result errno=%d\n", errno);
 			return 1;
 		}
-		fprintf(fp, "0091 workflow result\n");
+		fprintf(fp, "0092 workflow result\n");
 		fflush(fp);
 		fclose(fp);
 	}
@@ -416,7 +416,7 @@ int main(int argc, char **argv)
 			logmsg("STAGE cmdline %s", line);
 			if (!strstr(line, "rdinit=/init")) {
 				logmsg("FAIL STAGE cmdline missing rdinit=/init");
-				screen_text("0091 FAIL\nCMDLINE MISSING RDINIT\nPOWER OFF THE RADIO");
+				screen_text("0092 FAIL\nCMDLINE MISSING RDINIT\nPOWER OFF THE RADIO");
 				if (cmd)
 					fclose(cmd);
 				for (;;)
@@ -428,15 +428,15 @@ int main(int argc, char **argv)
 		if (cmd)
 			fclose(cmd);
 	}
-	screen_text("ZCD7106 0091\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
+	screen_text("ZCD7106 0092\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
 
 	if (mount("/dev/mmcblk0p3", "/var/log", "ext4", 0, NULL) != 0) {
 		logmsg("FAIL mount p3 errno=%d", errno);
 		set_fail("mount /dev/mmcblk0p3", errno);
 	} else {
-		mkdir("/var/log/ZCD7106-20261223-0091", 0755);
-		mkdir("/ram/ZCD7106-20261223-0091", 0755);
-		g_sdlog = fopen("/var/log/ZCD7106-20261223-0091/ram-init.log", "a");
+		mkdir("/var/log/ZCD7106-20261224-0092", 0755);
+		mkdir("/ram/ZCD7106-20261224-0092", 0755);
+		g_sdlog = fopen("/var/log/ZCD7106-20261224-0092/ram-init.log", "a");
 		logmsg("STAGE p3 mounted for diagnostic results");
 		logmsg("STAGE results stay in RAM until SD save");
 	}
@@ -445,11 +445,11 @@ int main(int argc, char **argv)
 
 	setenv("ZCD_RAM_ROOT", "1", 1);
 	setenv("ZCD_BOOTMNT", "/usr/diag", 1);
-	setenv("ZCD_LOGROOT", "/ram/ZCD7106-20261223-0091", 1);
-	setenv("ZCD_SDLOG", "/var/log/ZCD7106-20261223-0091", 1);
-	setenv("ZCD_MENU_REV", "ZCD7106-20261223-0091", 1);
-	setenv("PATH", "/bin:/usr/bin:/usr/diag", 1);
-	screen_text("ZCD7106 0091\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY");
+	setenv("ZCD_LOGROOT", "/ram/ZCD7106-20261224-0092", 1);
+	setenv("ZCD_SDLOG", "/var/log/ZCD7106-20261224-0092", 1);
+	setenv("ZCD_MENU_REV", "ZCD7106-20261224-0092", 1);
+	setenv("PATH", "/bin:/usr/bin:/usr/sbin:/usr/diag", 1);
+	screen_text("ZCD7106 0092\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY");
 	run_menu();
 	sync();
 	if (g_fail_op[0] && strcmp(g_fail_op, "mount /dev/mmcblk0p3") == 0) {
@@ -457,17 +457,17 @@ int main(int argc, char **argv)
 		for (;;)
 			sleep(30);
 	}
-	if (access("/ram/ZCD7106-20261223-0091", F_OK) == 0 &&
+	if (access("/ram/ZCD7106-20261224-0092", F_OK) == 0 &&
 	    access("/var/log", W_OK) == 0) {
 		pid_t save_pid;
 
-		mkdir("/var/log/ZCD7106-20261223-0091", 0755);
+		mkdir("/var/log/ZCD7106-20261224-0092", 0755);
 		save_pid = fork();
 
 		if (save_pid == 0) {
 			execl("/bin/busybox", "cp", "-R",
-			      "/ram/ZCD7106-20261223-0091/.",
-			      "/var/log/ZCD7106-20261223-0091", (char *)NULL);
+			      "/ram/ZCD7106-20261224-0092/.",
+			      "/var/log/ZCD7106-20261224-0092", (char *)NULL);
 			_exit(127);
 		}
 		if (save_pid > 0) {

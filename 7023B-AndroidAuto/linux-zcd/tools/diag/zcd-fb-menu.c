@@ -440,7 +440,7 @@ static void draw_menu(struct canvas *cv)
 	unsigned text = rgb(255, 255, 255, cv->bpp);
 
 	menu_buttons(buttons);
-	paint_title(cv, "ZCD7106 0090  TAP A BUTTON");
+	paint_title(cv, "ZCD7106 0092  TAP A BUTTON");
 	paint_buttons(cv, buttons, 12, fill, text);
 }
 
@@ -471,6 +471,15 @@ static void draw_running(struct canvas *cv, const char *title, const char *line1
 	paint_buttons(cv, &button, 1, fill, rgb(255, 255, 255, cv->bpp));
 }
 
+static void heard_buttons(struct rect *out)
+{
+	confirm_buttons(out);
+	out[0].id = "yes";
+	out[0].label = "YES";
+	out[1].id = "no";
+	out[1].label = "NO";
+}
+
 static void draw_confirm(struct canvas *cv)
 {
 	struct rect buttons[2];
@@ -480,6 +489,21 @@ static void draw_confirm(struct canvas *cv)
 	confirm_buttons(buttons);
 	paint_title(cv, "CONFIRM FINISH");
 	draw_text(cv, 40, 80, "A SINGLE TAP DOES NOT SHUT DOWN", 3,
+		  rgb(240, 240, 240, cv->bpp));
+	paint_buttons(cv, buttons, 2, fill, text);
+}
+
+static void draw_heard(struct canvas *cv, const char *step)
+{
+	struct rect buttons[2];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	heard_buttons(buttons);
+	paint_title(cv, "DID YOU HEAR THAT?");
+	draw_text(cv, 40, 70, step && step[0] ? step : "AUDIO STEP", 3,
+		  rgb(255, 220, 80, cv->bpp));
+	draw_text(cv, 40, 110, "YES RECORDS THIS SOUND PATH", 2,
 		  rgb(240, 240, 240, cv->bpp));
 	paint_buttons(cv, buttons, 2, fill, text);
 }
@@ -581,7 +605,7 @@ static void draw_message(struct canvas *cv, const char *text)
 	int y = 70;
 	int n = 0;
 
-	paint_title(cv, "ZCD7106 0090");
+	paint_title(cv, "ZCD7106 0092");
 	while (*text && y < PANEL_H - 20) {
 		if (*text == '\n' || n == 40) {
 			line[n] = 0;
@@ -635,6 +659,11 @@ int main(int argc, char **argv)
 				arg1 = argv[++i];
 		} else if (strcmp(argv[i], "--confirm") == 0)
 			mode = "confirm";
+		else if (strcmp(argv[i], "--heard") == 0) {
+			mode = "heard";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+		}
 		else if (strcmp(argv[i], "--cal-corner") == 0) {
 			mode = "corner";
 			if (i + 1 < argc)
@@ -688,6 +717,10 @@ int main(int argc, char **argv)
 			mode = "hit-confirm";
 			x = atoi(argv[++i]);
 			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-heard") == 0 && i + 2 < argc) {
+			mode = "hit-heard";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
 		} else if (strcmp(argv[i], "--hit-continue") == 0 && i + 2 < argc) {
 			mode = "hit-continue";
 			x = atoi(argv[++i]);
@@ -718,6 +751,9 @@ int main(int argc, char **argv)
 		} else if (strcmp(mode, "hit-confirm") == 0) {
 			confirm_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 2, x, y));
+		} else if (strcmp(mode, "hit-heard") == 0) {
+			heard_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 2, x, y));
 		} else if (strcmp(mode, "hit-result") == 0) {
 			result_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 2, x, y));
@@ -746,6 +782,8 @@ int main(int argc, char **argv)
 		draw_actions(&cv, arg1);
 	else if (strcmp(mode, "confirm") == 0)
 		draw_confirm(&cv);
+	else if (strcmp(mode, "heard") == 0)
+		draw_heard(&cv, arg1);
 	else if (strcmp(mode, "corner") == 0)
 		draw_corner(&cv, arg1);
 	else if (strcmp(mode, "center") == 0)

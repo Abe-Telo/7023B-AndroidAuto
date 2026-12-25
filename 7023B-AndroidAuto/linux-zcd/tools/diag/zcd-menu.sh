@@ -3,11 +3,13 @@
 # Multiple tests can start, stop, and repeat in one boot.
 # UART, MCU, and Bluetooth stay listen-only.
 # Does not transmit unidentified commands. Does not write SPI or MCU.
-# Does not replay 0084 tones. MCU 0x83/0x84 stay unsent.
+# AUDIO sends verified codec, AuxDevice, and FM sound paths at UI volume 30.
+# After each path the menu asks DID YOU HEAR THAT?
+# MCU 0x83/0x84 stay unsent.
 # FM execute stays on the approved 106.7 path.
-# 0091 keeps diagnostic logs off the button-selection stdout.
+# 0092 keeps diagnostic logs off the button-selection stdout.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261223-0091}
+REV=${ZCD_MENU_REV:-ZCD7106-20261224-0092}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 LOG_FAIL=0
 LOG_FAIL_SHOWN=0
@@ -34,7 +36,7 @@ fi
 {
 	echo "revision $REV"
 	echo "FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED"
-	echo "AUDIO OBSERVE mixer only; volume write UNSUPPORTED; cabin UNKNOWN"
+	echo "AUDIO LISTEN verified sound paths at UI volume 30; cabin from YES/NO"
 	echo "BLUETOOTH LISTEN guided CAR-KIT session; discovery transmit UNSUPPORTED"
 	echo "MCU LISTEN UART map and listen-only; transmit UNSUPPORTED"
 	echo "CONTROLS OBSERVE GPIO and input"
@@ -226,8 +228,9 @@ measure_lines() {
 		[ -z "$_l2" ] && _l2=$(last_line "$LOG" "reception")
 		;;
 	audio)
-		_l1=$(last_line "$LOG" "Headphone Playback Switch")
-		_l2=$(last_line "$LOG" "Headphone Playback Volume")
+		_l1=$(last_line "$LOG" "AUDIO HEARD")
+		_l2=$(last_line "$LOG" "AUDIO SILENT")
+		[ -z "$_l1" ] && _l1=$(last_line "$LOG" "AUDIO STEP")
 		;;
 	sd)
 		_l1=$(last_line "$LOG" "mmc integrity")
@@ -264,6 +267,10 @@ run_named_live() {
 	_live_title=$2
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 		run_named "$_live_name"
+		return 0
+	fi
+	if [ "$_live_name" = audio ]; then
+		run_named audio
 		return 0
 	fi
 	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
@@ -389,29 +396,117 @@ STOP returns to menu"
 	log "STEP OK fm"
 }
 
+ask_heard() {
+	_heard_step=$1
+	_fb=$(fb_helper)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		log "AUDIO SILENT $_heard_step host-test"
+		echo no
+		return 0
+	fi
+	if fb_ready; then
+		fb_draw --heard "$_heard_step" || true
+	else
+		screen "DID YOU HEAR THAT?
+$_heard_step
+1 YES
+2 NO"
+	fi
+	while true; do
+		_xy=$(read_touch_xy)
+		if [ -z "$_xy" ]; then
+			if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+				log "DISPATCH SCRIPT EMPTY during heard"
+				echo no
+				return 0
+			fi
+			continue
+		fi
+		set -- $_xy
+		if [ -n "$_fb" ]; then
+			_hit=$("$_fb" --hit-heard "$1" "$2" 2>>"$ERRDST" || true)
+		else
+			_hit=
+		fi
+		if [ "$_hit" = yes ] || [ "$_hit" = no ]; then
+			log "tap heard x=$1 y=$2 hit=$_hit step=$_heard_step"
+			echo "$_hit"
+			return 0
+		fi
+		log "tap heard x=$1 y=$2 missed button"
+	done
+}
+
+run_audio_step() {
+	_step_id=$1
+	_step_label=$2
+	_listen=$(helper_path zcd-audio-listen.sh)
+	log "AUDIO STEP $_step_id UI volume 30"
+	screen "AUDIO AND VOLUME
+$_step_label
+UI VOLUME 30
+LISTEN"
+	if [ -z "$_listen" ]; then
+		log "zcd-audio-listen missing"
+		_audio_diag=FAIL
+		log "AUDIO SILENT $_step_id send-missing"
+		return 1
+	fi
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		ZCD_HOST_TEST=1 ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" ZCD_AUDIO_VOL=30 \
+			/bin/sh "$_listen" "$_step_id" >> "$LOG" 2>&1 || log "audio step $_step_id host failed"
+	else
+		ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" ZCD_AUDIO_VOL=30 \
+			/bin/sh "$_listen" "$_step_id" >> "$LOG" 2>&1 || log "audio step $_step_id send failed"
+	fi
+	_ans=$(ask_heard "$_step_label")
+	if [ "$_ans" = yes ]; then
+		log "AUDIO HEARD $_step_id"
+		_audio_heard=1
+		echo "HEARD" > "$LOGROOT/audio-${_step_id}.heard" 2>/dev/null || note_log_fail
+	else
+		log "AUDIO SILENT $_step_id"
+		echo "SILENT" > "$LOGROOT/audio-${_step_id}.heard" 2>/dev/null || note_log_fail
+	fi
+}
+
 run_audio() {
 	log "MENU AUDIO START"
 	screen "AUDIO AND VOLUME
-Observe mixer and mute path
-Volume change UNVERIFIED
-No MCU 0x83/0x84
-No 0084 tones"
+Verified sound paths
+UI volume 30
+Ask after each sound
+No MCU 0x83/0x84"
 	_audio_diag=PASS
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-		log "tinymix host-test"
-		log "Headphone Playback Switch Off, Off"
-		log "Headphone Playback Volume 0"
-	else
-		if tinymix -D 0 contents >> "$LOG" 2>/dev/null; then
-			_audio_diag=PASS
+	_audio_heard=0
+	if [ "${ZCD_AUDIO_SKIP_LISTEN:-0}" = 1 ]; then
+		log "AUDIO listen skipped"
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			log "tinymix host-test"
 		else
+			tinymix -D 0 contents >> "$LOG" 2>/dev/null || log "tinymix failed"
+		fi
+		record_pair audio PASS UNKNOWN OBSERVE "RUN ALL skipped interactive listen; cabin UNKNOWN"
+		log "STEP OK audio"
+		return 0
+	fi
+	if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		tinymix -D 0 contents >> "$LOG" 2>/dev/null || {
 			log "tinymix failed"
 			_audio_diag=FAIL
-		fi
+		}
+	else
+		log "tinymix host-test"
 	fi
-	log "cabin sound: software cannot observe the speakers"
-	log "volume write is UNVERIFIED and was not sent"
-	record_pair audio "$_audio_diag" UNKNOWN OBSERVE "mixer observe only; cabin UNKNOWN; volume UNVERIFIED"
+	run_audio_step codec-tone "CODEC TONE"
+	run_audio_step aux-tone "AUXDEVICE TONE"
+	run_audio_step fm-listen "FM 106.7"
+	_audio_hw=FAIL
+	if [ "$_audio_heard" = 1 ]; then
+		_audio_hw=PASS
+	fi
+	log "cabin sound recorded from YES/NO answers"
+	record_pair audio "$_audio_diag" "$_audio_hw" LISTEN "UI volume 30; YES/NO after each verified path"
 	log "STEP OK audio"
 }
 
@@ -801,7 +896,7 @@ run_all() {
 	screen "RUN ALL
 Independent observe and listen tests
 FM write and guided Bluetooth stay on their screens"
-	run_audio
+	ZCD_AUDIO_SKIP_LISTEN=1 run_audio
 	run_mcu
 	run_controls
 	run_touch
@@ -810,7 +905,8 @@ FM write and guided Bluetooth stay on their screens"
 	run_sd
 	log "RUN ALL skipped FM tuner writes"
 	log "RUN ALL skipped guided Bluetooth phone session"
-	record_pair runall PASS UNKNOWN OBSERVE "independent tests only; FM and guided Bluetooth skipped"
+	log "RUN ALL skipped interactive audio listen"
+	record_pair runall PASS UNKNOWN OBSERVE "independent tests only; FM, guided Bluetooth, and audio listen skipped"
 	log "STEP OK runall"
 	present_result runall "RUN ALL"
 }
@@ -1020,6 +1116,7 @@ read_menu_choice() {
 			menu) _hit=$("$_fb" --hit-menu "$1" "$2" 2>>"$ERRDST" || true) ;;
 			actions) _hit=$("$_fb" --hit-actions "$1" "$2" 2>>"$ERRDST" || true) ;;
 			confirm) _hit=$("$_fb" --hit-confirm "$1" "$2" 2>>"$ERRDST" || true) ;;
+			heard) _hit=$("$_fb" --hit-heard "$1" "$2" 2>>"$ERRDST" || true) ;;
 			result) _hit=$("$_fb" --hit-result "$1" "$2" 2>>"$ERRDST" || true) ;;
 			*) _hit= ;;
 			esac

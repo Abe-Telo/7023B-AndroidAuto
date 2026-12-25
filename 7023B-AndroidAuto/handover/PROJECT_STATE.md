@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-24 after the 0091 return read. 0091 booted. Calibration completed. Menu taps started named tests. FINISH saved the RAM results. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. Cabin sound is UNKNOWN. The 0089 and 0090 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader and was not written.
+Current subsystem state, verified 2026-12-24 after offline 0092 preparation. 0091 booted. Calibration completed. Menu taps started named tests. FINISH saved the RAM results. Abe reported that he heard no cabin audio and saw no backup-camera picture. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. 0092 is prepared offline as an AUDIO listen-confirm test at UI volume 30. The 0089 and 0090 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader and was not written.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -13,12 +13,12 @@ A register write or a successful function return is not enough to mark a cabin o
 | Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261223-0091`. Installed p2 `4D2646B326E4EA0A65E0C28E05F9DC1A33F549C951E2497BC11BD7677C6DD368`. Initramfs `A6F0EFDC7F82F56C7AC528A487C12963C85F2B0C37351674EA1681A6A7691B0C`. FAT boot script `E41844BBAD0A540AFED2AC0BCCAFC98A0586EA1707F73B3ECC32028D8C35AA35`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
 | Card location | In the PC reader after the 0091 return. `D:` is mounted. Leave the card in the reader. |
 | Card safe to remove | No. The card stays in the reader until Abe asks to eject it. |
-| Latest completed physical test | 0091 return read, 2026-12-24 after 8:34 PM ET. Return p2 matches installed 0091. Calibration completed: `swap=0 invert_x=1 invert_y=0`, center `x=408 y=241`. CONTINUE ran. Menu taps started FM, CONTROLS, CAMERA, BLUETOOTH, MCU, and AUDIO. AUDIO was repeated. FINISH saved the RAM results. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. FM tuner reception on 106.7: RSSI 91, stereo 1. The analog `OM_DACA` write failed because `devmem` is missing. Cabin sound is UNKNOWN. |
+| Latest completed physical test | 0091 return read, 2026-12-24 after 8:34 PM ET. Return p2 matches installed 0091. Calibration completed: `swap=0 invert_x=1 invert_y=0`, center `x=408 y=241`. CONTINUE ran. Menu taps started FM, CONTROLS, CAMERA, BLUETOOTH, MCU, and AUDIO. AUDIO was repeated. FINISH saved the RAM results. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. FM tuner reception on 106.7: RSSI 91, stereo 1. The analog `OM_DACA` write failed because `devmem` is missing. Abe reported that he heard no cabin audio and saw no backup-camera picture. |
 | Latest diagnostic records | Return p2 `4D2646B326E4EA0A65E0C28E05F9DC1A33F549C951E2497BC11BD7677C6DD368`. Return p3 `317103ADD38DB962478D498F86C28DF2893396065D595114157283BC61E5D664`. Extract `extract-0091-return/`. 0089, 0090, and 0086 dumps remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | Not re-read. PhysicalDrive1 needs elevation, and the UAC prompt was canceled. FAT boot script and p2 hashes match installed 0091. FAT `zImage` hash unchanged. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked during the 0091 return FAT hash. |
-| Prepared next revision | 0091 is installed and has now booted. Initramfs `A6F0EFDC7F82F56C7AC528A487C12963C85F2B0C37351674EA1681A6A7691B0C`. Boot script `E41844BBAD0A540AFED2AC0BCCAFC98A0586EA1707F73B3ECC32028D8C35AA35`. Do not write a new image until Abe approves that write. |
+| Prepared next revision | 0092 is prepared offline. Initramfs `9A3AAA3A70DD723E54D3856DDE16B0F2690ECCE14BF831477C1746B205DD5717`. Boot script `E524462A4181D3EC4802201621E2E11F6E73FC556399FA8213CC5F601CB9BCA7`. AUDIO START sends three verified sound paths at UI volume 30 and asks DID YOU HEAR THAT? after each path. Do not write a new image until Abe approves that write. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -107,11 +107,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Audio codec and amplifier
 
 - Status: PARTIAL
-- Latest measurement: 0086 established FM reception, then ran both cabin listen windows at UI volume 5, first analog gain 3, then gain 7. AuxDevice `0x42` ACKed. Factory FM analog held `OM_DACA=0x3F048414`. Mute restored to `OM_DACA=0x33048400`. Software cannot observe the speakers. Cabin sound is UNKNOWN until Abe reports what he heard. 0084 and 0085 cabin sound FAIL stand for those earlier boots.
+- Latest measurement: 0091 AUDIO only listed the mixer. Abe reported that he heard no cabin audio. 0086 established FM reception, then ran both cabin listen windows at UI volume 5. 0082 and 0084 already tried UI volume 5 and factory default 20. Cabin sound FAIL stands for those boots where Abe reported silence. 0092 is prepared to send three verified paths at UI volume 30 and record YES/NO after each path.
 - Evidence: `extract-0086-return/r86/fm-commands.log`, `extract-0086-return/r86/board-probe.log`, `extract-0084-return/r84/audio-commands.log`
 - Build: 0086
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. Linux never initializes that processor. An uninitialized PT2313/TDA7313-class processor can leave cabin speakers muted or attenuated even if the codec path is on. 0074 powered the codec and the cabin stayed silent. 0081 and 0081R1 left the headphone path off, so those runs do not retest the cabin.
-- Next: Do not rerun 0086. Do not replay 0084. MCU `0x83`/`0x84` remain unsent. Factory source bytes `0x41`, `0x42`, `0x49`, and `0x50` are recovered. AuxDevice plus codec did not produce cabin sound on 0082 or 0084. Amplifier enable remains unconfirmed. Cabin sound stays UNKNOWN until Abe reports whether either 0086 LISTEN window was audible. Do not raise volume.
+- Next: Do not rerun 0086. Do not replay 0084. MCU `0x83`/`0x84` remain unsent. Factory source bytes `0x41`, `0x42`, `0x49`, and `0x50` are recovered. AuxDevice plus codec did not produce cabin sound on 0082 or 0084. Amplifier enable remains unconfirmed. 0092 uses UI volume 30, inside the factory 0–39 table. Do not write the card until Abe approves 0092 deployment.
 
 ### Bluetooth
 

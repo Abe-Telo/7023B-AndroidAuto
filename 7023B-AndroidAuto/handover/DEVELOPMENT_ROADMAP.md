@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-24, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 booted to the RAM diagnostic menu. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. Cabin sound is still UNKNOWN. The card is in the PC reader. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, 0088, 0090, or 0091. Do not require another Android Auto test yet.
+As of 2026-12-24, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 booted to the RAM diagnostic menu. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. Abe reported that he heard no cabin audio and saw no backup-camera picture. 0092 is prepared offline as an AUDIO listen-confirm test at UI volume 30. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. The card is in the PC reader. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, 0088, 0090, or 0091. Do not require another Android Auto test yet.
 
 ## Priority order
 
@@ -55,11 +55,11 @@ Factory playback is the internal codec. `MInit` stores interface 1. IIS is reque
 
 Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip is unconfirmed. Packed defaults are volume 20, balance 15, fader 15, source `0x49`. Abe approved the verified 0082 audio bytes at 2:01 PM ET. 0082 ran those bytes. Cabin sound FAIL is recorded.
 
-Do not write the card without approval. Do not repeat 0074, 0082, or 0084. Do not raise volume.
+Do not write the card without approval. Do not repeat 0074, 0082, or 0084. Abe asked for UI volume 30 on the next AUDIO test. UI 30 is inside the factory 0–39 table.
 
 Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Host `0x94` is sent when receive source becomes 3. Ioctl 16 sends host `0xA8`. Receive `0x12` can send host `0x0F`. Other Bluetooth command meanings stay UNKNOWN. Do not transmit them.
 
-Next: Do not rerun 0086. 0091 FM tuner reception on 106.7 was established. The analog `OM_DACA` write failed because `devmem` is missing. Cabin sound is UNKNOWN until Abe reports what he heard. Factory source bytes `0x41`, `0x42`, `0x49`, and `0x50` are recovered. MCU `0x83`/`0x84` stay unsent. Production source uses the verified 4 MHz limit. 12 MHz diagnostic throughput passed. Leave the card in the reader.
+Next: Do not rerun 0086. 0091 FM tuner reception on 106.7 was established. Abe reported that he heard no cabin audio. 0092 is prepared to send codec tone, AuxDevice tone, and FM listen at UI volume 30, then ask DID YOU HEAR THAT? after each path. Factory source bytes `0x41`, `0x42`, `0x49`, and `0x50` are recovered. MCU `0x83`/`0x84` stay unsent. Production source uses the verified 4 MHz limit. 12 MHz diagnostic throughput passed. Leave the card in the reader until Abe approves 0092 deployment.
 
 ### 5. Physical controls
 
@@ -129,7 +129,7 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. Preserve 0086. The 0091 card is in the PC reader. Leave the card in the reader. Do not write a new image until Abe approves that write. Do not rerun 0086.
+2. Preserve 0086. The 0091 card is in the PC reader. 0092 is prepared offline. Leave the card in the reader. Do not write a new image until Abe approves 0092 deployment. Do not rerun 0086.
 3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.

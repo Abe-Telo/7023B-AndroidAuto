@@ -1,0 +1,114 @@
+make: Entering directory '/src/tools/ram'
+/src/output/host/bin/arm-buildroot-linux-gnueabi-gcc -std=c99 -Wall -Wextra -Werror -O2 -static -o zcd-ram-finish.arm zcd-ram-finish.c
+/src/output/host/bin/arm-buildroot-linux-gnueabi-gcc -std=c99 -Wall -Wextra -Werror -O2 -static -o zcd-ram-init.arm zcd-ram-init.c
+make: Leaving directory '/src/tools/ram'
+make: Entering directory '/src/tools/diag'
+/src/output/host/bin/arm-buildroot-linux-gnueabi-gcc -std=c99 -Wall -Wextra -Werror -O2 -static -o zcd-touch-choice.arm zcd-touch-choice.c
+/src/output/host/bin/arm-buildroot-linux-gnueabi-gcc -std=c99 -Wall -Wextra -Werror -O2 -static -o zcd-uart-map.arm zcd-uart-map.c
+/src/output/host/bin/arm-buildroot-linux-gnueabi-gcc -std=c99 -Wall -Wextra -Werror -O2 -static -o zcd-fb-menu.arm zcd-fb-menu.c
+/src/output/host/bin/arm-buildroot-linux-gnueabi-gcc -std=c99 -Wall -Wextra -Werror -O2 -static -o zcd-reg.arm zcd-reg.c
+make: Leaving directory '/src/tools/diag'
+make: Entering directory '/src/tools/mcu'
+/src/output/host/bin/arm-buildroot-linux-gnueabi-gcc -std=c99 -Wall -Wextra -Werror -O2 -static -o zcd-mcu-parse.arm zcd-mcu-parse.c zcd_mcu_frame.c
+/src/output/host/bin/arm-buildroot-linux-gnueabi-gcc -std=c99 -Wall -Wextra -Werror -O2 -static -o zcd-uart-listen.arm zcd-uart-listen.c zcd_mcu_frame.c
+make: Leaving directory '/src/tools/mcu'
+make: Entering directory '/src/tools/audio'
+/src/output/host/bin/arm-buildroot-linux-gnueabi-gcc -std=c99 -Wall -Wextra -Werror -O2 -o zcd-aux.arm zcd-aux.c zcd_aux_proto.c
+make: Leaving directory '/src/tools/audio'
+unpacked_bytes 9973566
+19500 blocks
+cpio_bytes 9984000
+gzip_bytes 4779663
+available_ram_kb 26696
+Image Name:   ZCD7106 0092
+Created:      Fri Dec 25 02:24:41 2026
+Image Type:   ARM Linux Script (uncompressed)
+Data Size:    19041 Bytes = 18.59 KiB = 0.02 MiB
+Load Address: 00000000
+Entry Point:  00000000
+Contents:
+   Image 0: 19033 Bytes = 18.59 KiB = 0.02 MiB
+init_sha 4ea62a095461e51b8b9a95b4596f353cc254304106c3c8ba555f4c457cd9e8a7
+gz_sha 9a3aaa3a70dd723e54d3856dde16b0f2690ecce14bf831477c1746b205dd5717
+scr_sha e524462a4181d3ec4802201621e2e11f6e73fc556399fa8213cc5f601cb9bca7
+/src/output/0092/initramfs/init:                      ELF 32-bit LSB executable, ARM, EABI5 version 1 (SYSV), statically linked, for GNU/Linux 6.18.0, with debug_info, not stripped
+/src/output/0092/initramfs/bin/busybox:               ELF 32-bit LSB pie executable, ARM, EABI5 version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux.so.3, for GNU/Linux 6.18.0, stripped
+/src/output/0092/initramfs/usr/diag/zcd-touch-choice: ELF 32-bit LSB executable, ARM, EABI5 version 1 (SYSV), statically linked, for GNU/Linux 6.18.0, with debug_info, not stripped
+/src/output/0092/initramfs/usr/diag/zcd-fb-menu:      ELF 32-bit LSB executable, ARM, EABI5 version 1 (SYSV), statically linked, for GNU/Linux 6.18.0, with debug_info, not stripped
+BUILD_0092_OK
+make: Entering directory '/src/tools/ram'
+./zcd-ram-finish --host-test
+pivot_root planned; switch_root is not used
+SAFE TO REMOVE SD CARD
+card-removal detection uses mmcblk0
+touchscreen remains available after verified detach
+lazy unmount is not used
+diagnostic results flushed to RAM
+REBOOT TO FACTORY RADIO hold 2 s
+factory reboot uses the kernel restart syscall
+./zcd-ram-finish --host-test --simulate-fail | grep -q 'DO NOT REMOVE THE SD CARD'
+./zcd-ram-finish --host-test --simulate-fail | grep -q 'FAIL umount /oldroot errno=16'
+./zcd-ram-init --host-test | grep -q 'ram init is pid 1 from RAM'
+make: Leaving directory '/src/tools/ram'
+make: Entering directory '/src/tools/mcu'
+rm -f zcd-mcu-parse test_zcd_mcu_frame zcd-mcu-parse.arm zcd-uart-listen zcd-uart-listen.arm
+cc -std=c99 -Wall -Wextra -Werror -O2 -o zcd-mcu-parse zcd-mcu-parse.c zcd_mcu_frame.c
+cc -std=c99 -Wall -Wextra -Werror -O2 -o test_zcd_mcu_frame test_zcd_mcu_frame.c zcd_mcu_frame.c
+cc -std=c99 -Wall -Wextra -Werror -O2 -o zcd-uart-listen zcd-uart-listen.c zcd_mcu_frame.c
+make: Leaving directory '/src/tools/mcu'
+make: Entering directory '/src/tools/diag'
+make: Nothing to be done for 'all'.
+make: Leaving directory '/src/tools/diag'
+refusing transmit: listen-only helper
+PASS host_0088
+PASS press_release_one_action
+log_stdout_separated
+menu_ppm 800x480 large_buttons
+cal_result_ppm continue_button
+make: Entering directory '/src/tools/audio'
+make: Nothing to be done for 'all'.
+make: Leaving directory '/src/tools/audio'
+make: Entering directory '/src/tools/diag'
+make: Nothing to be done for 'all'.
+make: Leaving directory '/src/tools/diag'
+refusing register 0x01c20810
+PASS audio_listen_host
+each_button_ran_before_runall
+PASS production_dispatch
+PASS log_write_fail_contained
+scr setenv f1c_rdsize ${filesize}
+scr bootz 0x80008000 0x81000000:${f1c_rdsize} 0x80C00000
+scr initrd_high ffffffff
+scr panic=0
+scr rdinit=/init
+scr 0092 FAIL bootz returned
+scr_0092_boot_line_ok
+19500 blocks
+kernel_external_gzip_initramfs yes
+initramfs_gzip yes 4779663
+inplace_initrd 0x81000000-0x8148ee8f
+ADDRESS_0092_OK
+data mounted
+umount data ok
+SAFE TO REMOVE SD CARD
+data mounted
+SAFE DETACH FAILED
+FAIL sd mount remains
+DO NOT REMOVE THE SD CARD
+file /src/output/card-read/extract-0081/uart2-raw.bin
+bytes 7956
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 819
+refusing transmit: listen-only helper
+PASS host_0092_ram unpacked=9973566
+zImage 0x80008000-0x8044c2d0 bytes=4473552
+kernel_inflated 0x80008000-0x808d1c64 bytes=9215076
+decompressor_reloc 0x808d2000-0x80d162d0 bytes=4473552
+dtb_load 0x80c00000-0x80c04d2f bytes=19759
+initrd_inplace 0x81000000-0x8148ee8f bytes=4779663
+fdt_relocated 0x817fa000-0x817fed2f bytes=19759
+cma 0x82400000-0x84000000 bytes=29360128
+initrd_high ffffffff keeps initrd in place
+MEMORY_0092_OK
+PREDEPLOY_0092_OK
