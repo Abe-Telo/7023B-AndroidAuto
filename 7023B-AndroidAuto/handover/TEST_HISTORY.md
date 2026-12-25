@@ -612,5 +612,12 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 
 - Purpose: install the validated 0092 image after Abe's 9:56 PM ET approval. Write only p2 and the FAT boot script. Keep p3, SPI, MCU, kernel, and recovery DTBs. Verify live hashes, then eject.
 - Actual: Pre-install p2 `4D2646B326E4EA0A65E0C28E05F9DC1A33F549C951E2497BC11BD7677C6DD368`. Pre-install p3 `317103ADD38DB962478D498F86C28DF2893396065D595114157283BC61E5D664`. Boot magic `eGON.BT0`. Disk 0 stayed the NVMe boot drive. Disk 1 stayed the Realtek reader. Live p2 `84E8F2118BBFE5297E5D09DF20AFCC6D19E20E46EF618D6642A1F63694564086`. Live p3 unchanged. Live initramfs `447EF3CD4DD1CF51A5B3736FD961488FB8AFA9BEA18EA79679B67EB198F60633`. Live boot script `89D035BC0CAB2F090BE8854638C087D84DBD2637F6C5216926E9319250F96D82`. 12 MHz DTB, kernel, and recovery DTBs unchanged. SPI backup hash unchanged. `VERIFY_0092_LIVE_OK`. Card ejected.
-- Repeat: no. Run the 0092 car test. Do not write SPI or MCU.
+- Repeat: no for this install. The one installed 0092 physical test has now run. See RETURN-0092-20261225. Do not rewrite the card again for this revision.
 - Evidence: `output/install-0092.log`, `output/verify-0092-live.log`, `output/eject-0092.log`, `output/dump-p2-0092-live.log`.
+
+### RETURN-0092-20261225
+
+- Purpose: read the returned 0092 card after Abe said the card is back. Check AUDIO HEARD / NOT HEARD / SKIP results, command and register logs, FINISH, and reboot. Do not write the card, SPI, or MCU. Do not write a new image. Leave the card in the reader.
+- Actual: Disk 0 and Disk 1 confirmed. Return p2 `84E8F2118BBFE5297E5D09DF20AFCC6D19E20E46EF618D6642A1F63694564086` matches installed 0092. Return p3 `1C8C3EBB2FA3C7534951C628F1F1D0635B8DAA2B159FE1A92C23A42A4C3C6646`. Calibration completed: `swap=0 invert_x=1 invert_y=0`, center `x=404 y=223`. AUDIO ran. Codec tone, AuxDevice `0x49`, FM `0x42`, and Bluetooth `0x50` were NOT HEARD. LINE IN was SKIP. `tinyplay` `rc=0`. AuxDevice `0x44` ACKed. Analog `OM_DACA=0xCC068614` read back. FM 106.7 RSSI 98 stereo 1. CONTROLS saw the knob. CAMERA preview is not implemented. FINISH saved results. Abe first reported that a 2-second hold did not reboot, then corrected at 1:30 PM ET that the reboot did work. Reboot-hold logs are written after SD detach, so they are not on p3. Cabin sound FAIL stands. The card was not written.
+- Repeat: no. Leave the card in the PC reader. Do not write a new image until Abe approves that write.
+- Evidence: `f1c200s-linux-zcd/output/dump-0092-return.log`, `extract-0092-return.log`, `card-read/extract-0092-return/ANALYSIS.md`.

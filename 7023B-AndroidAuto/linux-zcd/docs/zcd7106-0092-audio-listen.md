@@ -54,3 +54,7 @@ RUN ALL skips this interactive listen.
 - `PREDEPLOY_0092_OK`
 
 Initramfs `zcd-0092.cpio.gz` SHA-256 `447EF3CD4DD1CF51A5B3736FD961488FB8AFA9BEA18EA79679B67EB198F60633`, 4027223 bytes. Boot script `f1c-boot-0092.scr` SHA-256 `89D035BC0CAB2F090BE8854638C087D84DBD2637F6C5216926E9319250F96D82`. In-place initramfs `0x81000000-0x813d7357`. Kernel `zImage` remains `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. The 12 MHz DTB remains `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`.
+
+## 0092 return, 2026-12-25
+
+The car test ran. Abe marked codec tone, AuxDevice `0x49`, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped LINE IN. `tinyplay` returned 0. AuxDevice slave `0x44` ACKed. Analog `OM_DACA=0xCC068614` read back. FM 106.7 reception was established. Cabin sound FAIL stands. Abe corrected at 1:30 PM ET that the reboot did work. Full notes are in `output/card-read/extract-0092-return/ANALYSIS.md`.

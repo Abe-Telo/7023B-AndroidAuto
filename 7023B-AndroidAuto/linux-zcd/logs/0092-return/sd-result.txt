@@ -1,0 +1,4 @@
+test sd
+status OBSERVE
+revision ZCD7106-20261224-0092
+diagnostic PASS hardware PASS read-only throughput and integrity; 12 MHz configured limit

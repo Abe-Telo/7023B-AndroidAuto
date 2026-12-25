@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, the 0090 photos and videos, the 0090 return read, the offline 0091 validation, the approved 0091 install, the 0091 return read, and the offline 0092 preparation on 2026-12-24. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu and left a p3 record. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. Abe reported that he heard no cabin audio and saw no backup-camera picture. 0092 is installed: muted start, UI volume ceiling 30, five listen paths, and HEARD / NOT HEARD / REPEAT / SKIP. Reverse-camera preview is not implemented. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. The card was ejected after the live verify. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, the 0090 photos and videos, the 0090 return read, the offline 0091 validation, the approved 0091 install, the 0091 return read, the approved 0092 install, and the 0092 return read on 2026-12-25. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu and left a p3 record. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. 0092 booted, ran the five AUDIO listen paths at UI volume 30, and saved results at FINISH. Abe marked codec tone, AuxDevice `0x49`, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped LINE IN. Cabin sound FAIL stands. Abe corrected at 1:30 PM ET that the reboot did work. Reverse-camera preview is not implemented. The card is in the PC reader. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,15 +24,15 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked after the approved 0092 install on 2026-12-24. The card was ejected after the live verify.
+Checked after the 0092 return read on 2026-12-25. The card is in the PC reader. The card was not written.
 
 | Item | State |
 |---|---|
 | SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261224-0092`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `84E8F2118BBFE5297E5D09DF20AFCC6D19E20E46EF618D6642A1F63694564086`. Initramfs `447EF3CD4DD1CF51A5B3736FD961488FB8AFA9BEA18EA79679B67EB198F60633`. Boot script `89D035BC0CAB2F090BE8854638C087D84DBD2637F6C5216926E9319250F96D82`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. |
-| Card location | Ejected from the PC reader after the 0092 live verify. Ready for the radio. |
-| Safe to remove | Yes. Windows ejected `D:` after the live hashes matched. |
-| Latest physical test | 0091 return read after 8:34 PM ET. Calibration completed. Menu taps started FM, CONTROLS, CAMERA, BLUETOOTH, MCU, and AUDIO. FINISH saved results. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. Cabin sound is still UNKNOWN. |
-| Latest diagnostic records | Live p2 `84E8F211…`. Live p3 `317103AD…` still holds the 0091, 0090, and 0089 records. |
+| Card location | In the PC reader after the 0092 car test. Leave it there. |
+| Safe to remove | The return dump is complete. Do not write the card. |
+| Latest physical test | 0092 return read after 1:25 PM ET. Calibration completed. AUDIO ran at UI volume 30. Abe marked codec, AuxDevice, FM, and Bluetooth NOT HEARD and skipped LINE IN. FINISH saved results. Abe corrected at 1:30 PM ET that the reboot did work. Cabin sound FAIL stands. |
+| Latest diagnostic records | Return p2 `84E8F211…`. Return p3 `1C8C3EBB…` holds the 0092, 0091, 0090, and 0089 records. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` before and after the 0092 p2 write. |
 | MP5 backup | Present. Rechecked after the 0092 install. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
@@ -145,7 +145,7 @@ Nothing is running on the radio. 0086 is the verified hardware baseline. 0091 bo
 ## Exact next engineering steps
 
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
-2. 0092 is installed and the card is ejected. Run the 0092 car test. Do not rerun 0086.
+2. 0092 return is recorded. Cabin sound FAIL stands. The card is in the PC reader. Do not write a new image until Abe approves that write. Do not rerun 0086.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
 4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, 0083, 0084, 0085, or 0086.
 5. 0092 uses UI volume 30, inside the factory 0–39 table. Do not send MCU `0x83`/`0x84`. Do not add undocumented tuner writes.
@@ -215,4 +215,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-The 0091 card is in the PC reader. Return p2 `4D2646B326E4EA0A65E0C28E05F9DC1A33F549C951E2497BC11BD7677C6DD368` matches installed 0091. Return p3 `317103ADD38DB962478D498F86C28DF2893396065D595114157283BC61E5D664` holds the 0091 record plus the 0089 and 0090 records. Calibration completed. Menu taps started FM, CONTROLS, CAMERA, BLUETOOTH, MCU, and AUDIO. FINISH saved results. Abe reported that he heard no cabin audio and saw no backup-camera picture. 0092 is installed. Live p2 `84E8F2118BBFE5297E5D09DF20AFCC6D19E20E46EF618D6642A1F63694564086`. Initramfs `447EF3CD4DD1CF51A5B3736FD961488FB8AFA9BEA18EA79679B67EB198F60633`. Boot script `89D035BC0CAB2F090BE8854638C087D84DBD2637F6C5216926E9319250F96D82`. p3 `317103ADD38DB962478D498F86C28DF2893396065D595114157283BC61E5D664` still holds the 0091, 0090, and 0089 records. AUDIO START begins muted, ramps to UI volume 30, and asks HEARD / NOT HEARD / REPEAT / SKIP after each path. Reverse-camera preview is not implemented. The card was ejected after the live verify. Run the 0092 car test. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics.
+The 0092 card is in the PC reader. Return p2 `84E8F2118BBFE5297E5D09DF20AFCC6D19E20E46EF618D6642A1F63694564086` matches installed 0092. Return p3 `1C8C3EBB2FA3C7534951C628F1F1D0635B8DAA2B159FE1A92C23A42A4C3C6646` holds the 0092 record plus the 0091, 0090, and 0089 records. Calibration completed. AUDIO ran at UI volume 30. Abe marked codec tone, AuxDevice `0x49`, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped LINE IN. Commands and AuxDevice ACKs succeeded. FM reception on 106.7 was established. Cabin sound FAIL stands. FINISH saved results. Abe corrected at 1:30 PM ET that the reboot did work. Reverse-camera preview is not implemented. Do not write the card, SPI, or MCU. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics.
