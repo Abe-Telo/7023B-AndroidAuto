@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, the 0090 photos and videos, the 0090 return read, the offline 0091 validation, the approved 0091 install, the 0091 return read, and the offline 0092 preparation on 2026-12-24. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu and left a p3 record. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. Abe reported that he heard no cabin audio and saw no backup-camera picture. 0092 is validated offline: muted start, UI volume ceiling 30, five listen paths, and HEARD / NOT HEARD / REPEAT / SKIP. Reverse-camera preview is not implemented. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. The card is in the PC reader. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, the 0090 photos and videos, the 0090 return read, the offline 0091 validation, the approved 0091 install, the 0091 return read, and the offline 0092 preparation on 2026-12-24. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu and left a p3 record. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. Abe reported that he heard no cabin audio and saw no backup-camera picture. 0092 is installed: muted start, UI volume ceiling 30, five listen paths, and HEARD / NOT HEARD / REPEAT / SKIP. Reverse-camera preview is not implemented. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. The card was ejected after the live verify. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,18 +24,18 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked after the 0091 return read on 2026-12-24. The card is in the PC reader.
+Checked after the approved 0092 install on 2026-12-24. The card was ejected after the live verify.
 
 | Item | State |
 |---|---|
-| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261223-0091`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `4D2646B326E4EA0A65E0C28E05F9DC1A33F549C951E2497BC11BD7677C6DD368`. Initramfs `A6F0EFDC7F82F56C7AC528A487C12963C85F2B0C37351674EA1681A6A7691B0C`. Boot script `E41844BBAD0A540AFED2AC0BCCAFC98A0586EA1707F73B3ECC32028D8C35AA35`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. |
-| Card location | In the PC reader after the 0091 return. `D:` is mounted. Leave the card in the reader. |
-| Safe to remove | No. Leave the card in the reader until Abe asks to eject it. |
+| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261224-0092`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `84E8F2118BBFE5297E5D09DF20AFCC6D19E20E46EF618D6642A1F63694564086`. Initramfs `447EF3CD4DD1CF51A5B3736FD961488FB8AFA9BEA18EA79679B67EB198F60633`. Boot script `89D035BC0CAB2F090BE8854638C087D84DBD2637F6C5216926E9319250F96D82`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. |
+| Card location | Ejected from the PC reader after the 0092 live verify. Ready for the radio. |
+| Safe to remove | Yes. Windows ejected `D:` after the live hashes matched. |
 | Latest physical test | 0091 return read after 8:34 PM ET. Calibration completed. Menu taps started FM, CONTROLS, CAMERA, BLUETOOTH, MCU, and AUDIO. FINISH saved results. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. Cabin sound is still UNKNOWN. |
-| Latest diagnostic records | Return p2 `4D2646B3…`. Return p3 `317103AD…`. Extract `extract-0091-return/`. 0089 and 0090 records remain. |
+| Latest diagnostic records | Live p2 `84E8F211…`. Live p3 `317103AD…` still holds the 0091, 0090, and 0089 records. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | Not re-read. UAC for PhysicalDrive1 was canceled. FAT boot script and p2 hashes match installed 0091. FAT `zImage` hash unchanged. |
-| MP5 backup | Present. Rechecked during the 0091 return FAT hash. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
+| Raw boot-magic re-read this session | `eGON.BT0` before and after the 0092 p2 write. |
+| MP5 backup | Present. Rechecked after the 0092 install. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
 Disk 0 is the NVMe boot drive `SDDPTQD-1T00-1124-WD`. Never write it.
@@ -47,7 +47,7 @@ The workspace root is not a git repository. Worktrees:
 | Path | Branch | HEAD | Notes |
 |---|---|---|---|
 | `wt-drm29-da59` | `cursor/mp5-custom-0001-da59` | `bbe8466` | Many untracked diagnostic scripts and binaries. Remote `https://github.com/Abe-Telo/7023B-AndroidAuto.git`. |
-| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `f9c50c2` | Tracks origin after the five-path 0092 offline publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
+| `wt-gh-linux-da59` | `cursor/linux-diag-images-da59` | `0ae135d` | Tracks origin after the validated 0092 listen-flow publish. Untracked `SHA256SUMS.txt`, `release-id.txt`, `upload-0074.json`. Local `main` is `2ac6a8f`. |
 | `f1c200s-linux-zcd` | `cursor/zcd7106-wired-104c` | `6f4ee12` | Large uncommitted modifications plus untracked ZCD patches 0067–0076 and diagnostic overlay. Remote `https://github.com/mbt28/f1c200s-linux.git`. |
 | `wt-gh-findings-e179` | `cursor/drm04-drm28-findings-e179` | `e6f5b49` | Published DRM04–DRM28 notes. |
 | `wt-spi-104c` | `cursor/spi-recovery-104c` | `2ac6a8f` | SPI recovery docs. |
@@ -145,7 +145,7 @@ Nothing is running on the radio. 0086 is the verified hardware baseline. 0091 bo
 ## Exact next engineering steps
 
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
-2. The 0091 card is in the PC reader. `D:` is mounted. 0092 is validated offline. Install only the validated 0092 hashes. Do not rerun 0086.
+2. 0092 is installed and the card is ejected. Run the 0092 car test. Do not rerun 0086.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
 4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, 0083, 0084, 0085, or 0086.
 5. 0092 uses UI volume 30, inside the factory 0–39 table. Do not send MCU `0x83`/`0x84`. Do not add undocumented tuner writes.
@@ -215,4 +215,4 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-The 0091 card is in the PC reader. Return p2 `4D2646B326E4EA0A65E0C28E05F9DC1A33F549C951E2497BC11BD7677C6DD368` matches installed 0091. Return p3 `317103ADD38DB962478D498F86C28DF2893396065D595114157283BC61E5D664` holds the 0091 record plus the 0089 and 0090 records. Calibration completed. Menu taps started FM, CONTROLS, CAMERA, BLUETOOTH, MCU, and AUDIO. FINISH saved results. Abe reported that he heard no cabin audio and saw no backup-camera picture. 0092 is validated offline: AUDIO START begins muted, ramps to UI volume 30, sends codec, AuxDevice `0x49`, FM `0x42`, Bluetooth `0x50`, and LINE IN `0x41`, and asks HEARD / NOT HEARD / REPEAT / SKIP after each path. Abe approved 0092 deployment at 9:56 PM ET, subject to packaged-image verification. Initramfs `447EF3CD4DD1CF51A5B3736FD961488FB8AFA9BEA18EA79679B67EB198F60633`. Boot script `89D035BC0CAB2F090BE8854638C087D84DBD2637F6C5216926E9319250F96D82`. Reverse-camera preview is not implemented. TOUCH, USB, SD, and RUN ALL remain `NOT TESTED`. 0086 remains the verified hardware baseline. UART_COM plugin index and baud remain UNKNOWN because the `startx` caller is unrecovered. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics.
+The 0091 card is in the PC reader. Return p2 `4D2646B326E4EA0A65E0C28E05F9DC1A33F549C951E2497BC11BD7677C6DD368` matches installed 0091. Return p3 `317103ADD38DB962478D498F86C28DF2893396065D595114157283BC61E5D664` holds the 0091 record plus the 0089 and 0090 records. Calibration completed. Menu taps started FM, CONTROLS, CAMERA, BLUETOOTH, MCU, and AUDIO. FINISH saved results. Abe reported that he heard no cabin audio and saw no backup-camera picture. 0092 is installed. Live p2 `84E8F2118BBFE5297E5D09DF20AFCC6D19E20E46EF618D6642A1F63694564086`. Initramfs `447EF3CD4DD1CF51A5B3736FD961488FB8AFA9BEA18EA79679B67EB198F60633`. Boot script `89D035BC0CAB2F090BE8854638C087D84DBD2637F6C5216926E9319250F96D82`. p3 `317103ADD38DB962478D498F86C28DF2893396065D595114157283BC61E5D664` still holds the 0091, 0090, and 0089 records. AUDIO START begins muted, ramps to UI volume 30, and asks HEARD / NOT HEARD / REPEAT / SKIP after each path. Reverse-camera preview is not implemented. The card was ejected after the live verify. Run the 0092 car test. Do not write SPI or MCU. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics.

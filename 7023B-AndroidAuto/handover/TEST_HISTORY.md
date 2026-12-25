@@ -605,5 +605,12 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 
 - Purpose: apply Abe's 9:56 PM ET 0092 deployment conditions. Confirm packaged `devmem` and hardware-control utilities. Start muted, ramp to UI volume 30, play a longer tone, wait for Bluetooth READY, offer HEARD / NOT HEARD / REPEAT / SKIP, keep SKIP from counting as a failed path, restore mute, report camera preview status, watch live knob and keys, and keep MCU/Bluetooth listen-only. Do not write SPI or MCU. Do not send unverified commands.
 - Actual: Packaged gzip unpack found executable `devmem`, `i2cget`, `i2cset`, `i2cdump`, `i2cdetect`, `tinyplay`, `tinymix`, `zcd-aux.bin`, `zcd-fm.bin`, `zcd-reg`, and `zcd-input-watch`. AUDIO starts muted, ramps to UI volume 30, plays the 1 second tone four times, and asks HEARD / NOT HEARD / REPEAT / SKIP. Bluetooth and LINE IN wait for READY or SKIP. CAMERA records that reverse preview is not implemented. Host `PASS audio_listen_host`. Production dispatch recorded NOT HEARD, HEARD, NOT HEARD, READY then NOT HEARD, and LINE IN SKIP. Host `PASS host_0092_ram`. Memory `MEMORY_0092_OK`. Image `IMAGE_CHECK_OK`. Predeploy `PREDEPLOY_0092_OK`. Initramfs `447EF3CD4DD1CF51A5B3736FD961488FB8AFA9BEA18EA79679B67EB198F60633`. Boot script `89D035BC0CAB2F090BE8854638C087D84DBD2637F6C5216926E9319250F96D82`. In-place initramfs `0x81000000-0x813d7357`. The card was still unwritten at the end of this offline check.
-- Repeat: no. Install only the validated hashes above.
+- Repeat: no. See INSTALL-0092-20261224.
 - Evidence: `f1c200s-linux-zcd/docs/zcd7106-0092-audio-listen.md`, `output/0092/predeploy-0092.log`, `output/0092/memory-predeploy.txt`.
+
+### INSTALL-0092-20261224
+
+- Purpose: install the validated 0092 image after Abe's 9:56 PM ET approval. Write only p2 and the FAT boot script. Keep p3, SPI, MCU, kernel, and recovery DTBs. Verify live hashes, then eject.
+- Actual: Pre-install p2 `4D2646B326E4EA0A65E0C28E05F9DC1A33F549C951E2497BC11BD7677C6DD368`. Pre-install p3 `317103ADD38DB962478D498F86C28DF2893396065D595114157283BC61E5D664`. Boot magic `eGON.BT0`. Disk 0 stayed the NVMe boot drive. Disk 1 stayed the Realtek reader. Live p2 `84E8F2118BBFE5297E5D09DF20AFCC6D19E20E46EF618D6642A1F63694564086`. Live p3 unchanged. Live initramfs `447EF3CD4DD1CF51A5B3736FD961488FB8AFA9BEA18EA79679B67EB198F60633`. Live boot script `89D035BC0CAB2F090BE8854638C087D84DBD2637F6C5216926E9319250F96D82`. 12 MHz DTB, kernel, and recovery DTBs unchanged. SPI backup hash unchanged. `VERIFY_0092_LIVE_OK`. Card ejected.
+- Repeat: no. Run the 0092 car test. Do not write SPI or MCU.
+- Evidence: `output/install-0092.log`, `output/verify-0092-live.log`, `output/eject-0092.log`, `output/dump-p2-0092-live.log`.
