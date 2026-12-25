@@ -1,0 +1,93 @@
+# UART and MCU communication investigation
+
+Checked 2026-12-25 against factory firmware, saved Linux captures, and the 0093 return logs. No UART bytes were transmitted. MCU `0x83`/`0x84` stay unsent.
+
+## Factory protocol
+
+FACTORY-CODE from `uart_com.drv`:
+
+`55 AA | length | command | payload | checksum`
+
+- Receiver waits for `55`, then `AA`.
+- Checksum is the two's complement of the sum from `length` through the payload.
+- Plugin `r2` selects UART0, UART1, or UART2. Plugin `r3` is baud. Baud 0 stores 115200.
+- ioctl 15 reprograms baud to 460800.
+- Setup starts the receive thread and does not send a `55 AA` handshake.
+- Userspace opens `b:\USER\UART_COM` with name and mode only.
+
+UNRESOLVED: the `startx` plugin caller, the factory UART index, and the live factory baud.
+
+2026-12-25 offline scan of the SPI backup, extracted tree, and `uart_com.drv`:
+
+- FACTORY-CODE: unpacked `uart_com.drv` V5.17 contains `b:\BUS\UART0`, `b:\BUS\UART1`, and `b:\BUS\UART2`. Those names are the plugin port table. They are not a recovered default index.
+- FACTORY-CODE: `startup.esh` runs `update` then `startx`. SPI `startx` is at `0x53E9F`.
+- FACTORY-CODE: SPI names `uart_com.drv` at `0x4DE38` and `0x6A880`, `uart.drv` at `0x24794`, `0x25300`, and `0x8FB50`, and `key_ic.drv` at `0x4D88C`.
+- Userspace `app_root`, `init`, and `desktop.mod` open `b:\USER\UART_COM`. They do not name the plugin path.
+- No extracted caller named `\drv\uart_com.drv`. The plugin caller stays unrecovered.
+- FACTORY-CODE: `epos.img` startup names `\drv\sdmmc.drv`, `\drv\spinor.drv`, `\drv\nand.drv`, `\drv\twi.drv`, `\drv\power.drv`, `\drv\spi.drv`, `\drv\rtc.drv`, `\drv\monitor.drv`, and `\drv\display.drv`. `init` names the touch-panel and audio drivers. None of those tables names `uart_com.drv`.
+- FACTORY-CODE: the ramdisk `drv` directory contains `uart_com.drv`. `startx` is still the only install hook that can load it. The port index passed to `MIoctrl` stays unrecovered.
+
+## Linux port map
+
+PHYSICALLY VERIFIED on 0093:
+
+| Linux name | UART | Pins | 0093 result |
+|---|---|---|---|
+| `ttyS1` | UART0 | PE0/PE1 mux 5 MATCH | search capture 2 bytes `00 00`. Other Bluetooth windows 0 bytes. |
+| `ttyS2` | UART2 | PE7/PE8 mux 3 MATCH | repeating `e3 24` family, 0 `55 AA` |
+| `ttyS0` | UART1 | disabled | not registered |
+
+Listen helper opened the ports read-only. UART2 `tx` stayed 0. UART0 `ttyS1` recorded `tx=4 rx=2 brk=2` during the Bluetooth windows. Those four transmitted bytes are unexplained. They are not a recovered MCU command.
+
+## Why UART2 shows E3 frames instead of 55 AA
+
+PHYSICALLY VERIFIED on the 0093 Bluetooth listen:
+
+| Window | UART2 rx | UART2 framing errors | Capture bytes | `55 AA` | `e3 24` |
+|---|---|---|---|---|---|
+| search | 283 | 153 | 279 | 0 | 43 |
+| connect | 993 | 566 | 706 | 0 | 47 |
+| play | 1250 | 737 | 253 | 0 | 35 |
+| pause | 1452 | 861 | 199 | 0 | 32 |
+| disconnect | 1654 | 964 | 202 | 0 | 36 |
+
+About 58 percent of UART2 received bytes were counted as framing errors. Overrun and parity stayed 0. One break was counted.
+
+That framing-error rate is a new fact. Earlier notes treated the saved streams as clean 115200 captures. A healthy 8N1 115200 link should not mark more than half of the received bytes as framing errors.
+
+Possible causes, none proven:
+
+1. **HYPOTHESIS:** Linux 115200 does not match the live MCU baud. Factory `uart_com` can switch to 460800. A 460800 sender sampled at 115200 produces framing errors and a repeating false pattern.
+2. **HYPOTHESIS:** UART2 is carrying a different device protocol, and the `e3 24` / `e3 66` units are that protocol sampled at the wrong rate or the right rate.
+3. **HYPOTHESIS:** factory `UART_COM` is UART0, and Linux UART0 stayed silent because Linux never ran the factory plugin. UART0 silence does not prove UART0 is unused on original firmware.
+4. Invert and XOR `0x55`/`0xAA` still do not recover `55 AA`.
+
+Search and pause captures are mostly 4-byte aligned `e3 24 | mode | trailer`. Connect and play captures also contain other bytes, including `f8 77 38 f6` on connect.
+
+PHYSICALLY VERIFIED from the 0093 stamps:
+
+- Search: after the first empty poll, UART2 delivered 4 bytes about every 0.301 s for most of the window. The last polls dropped to 0.100 s and 2 or 3 bytes.
+- Pause: the same 4-byte, about 0.301 s cadence.
+- Connect: the 0.100 s poll saw mixed 2-, 3-, and 4-byte reads, plus one 19-byte read.
+
+That cadence is the arrival of the captured stream. It is not only the poll timer. A simple 8N1 resampler of the unsent mute frame `55 AA 01 83 00 7C` at 460800 sampled as 115200 did not produce `e3 24`. The same model at 230400, 57600, and the reverse rates also missed `e3 24`. Invert and XOR `0x55`/`0xAA` still do not recover a `55 AA` protocol. One accidental `55 AA` pair appeared after XOR `0x55` in the connect and play captures. That is not a recovered frame.
+
+`e3 24` and `e3 66` are not factory `55 AA` frames and are not button ids. The 58 percent framing-error rate remains a fact. The clean 4-byte cadence weakens the idea that a 460800 sender sampled at 115200 is the whole explanation. Baud mismatch stays a hypothesis. The listen-only 115200 versus 460800 compare is still the next physical check.
+
+## Recovered host commands that stay unsent
+
+| Command | Frame | Meaning | Status |
+|---|---|---|---|
+| mute candidate `0x83` | `55 AA 01 83 00 7C` | desktop mute helper | UNRESOLVED, unsent |
+| unmute candidate `0x84` | `55 AA 01 84 00 7B` | desktop unmute helper | UNRESOLVED, unsent |
+| Bluetooth name `0x95` | `55 AA 07 95 43 41 52 2D 4B 49 54 79` | send `CAR-KIT` | FACTORY-CODE, unsent |
+| keypad `0x8C` | one character | FACTORY-CODE | unsent |
+| source-become-3 `0x94` | host reply | FACTORY-CODE | unsent |
+
+Do not send guessed commands.
+
+## Next listen-only work
+
+A later approved image may compare UART2 receive at 115200 and 460800, record framing-error counts, and keep transmit disabled. That is a receive-only baud check. It is not a command test. Do not deploy it until Abe approves the write.
+
+Do not send a factory poll until the live baud, port, and exact query bytes are technically verified.

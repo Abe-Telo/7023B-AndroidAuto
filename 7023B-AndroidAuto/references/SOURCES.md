@@ -19,6 +19,11 @@
 - [Elektroda, bricked 7023B after a 7010B SD update](https://www.elektroda.com/rtvforum/topic4169346.html). Board `ZCD7106-C200S-MAIN V2.2G`, flash 25QH64DHIQ.
 - [forum-monitor, 7023B firmware and Mirror Link](https://forum-monitor.net.ru/threads/641318/). Melis, minicap, and the warning that model-adjacent dumps are not interchangeable.
 - HiEHA 7023B seller manual (device.report, March 2022). Different menu: Auto Play and A-Link, factory password 8800. Not this unit's software.
+- [CML-PLAY 7012B, ZCD7106-C200S-MAIN-V2.2](https://remont-aud.net/dump/car_audio/2din_no_name/cml_play_7012b_shassi_main_board_zcd7106_c200s_main_v2_2/352-1-0-141081). Listing names F1C200s, 25QH64CH, TM2313, YD7388. Comparison only. Not downloaded.
+- [XA-M628B FCC ID 2BE7DM628B internal photos](https://fccid.io/2BE7DM628B/Internal-Photos/Internal-photos-7242679). Comparison only. Chip marks unread.
+- [TDA7388 datasheet](https://www.st.com/resource/en/datasheet/tda7388.pdf).
+- [nminaylov/F1C100s_info](https://github.com/nminaylov/F1C100s_info).
+- Current comparison notes: [handover/HARDWARE_COMPATIBILITY.md](../handover/HARDWARE_COMPATIBILITY.md) and [handover/REFERENCES.md](../handover/REFERENCES.md).
 
 ## Android Auto on F1C200S
 
