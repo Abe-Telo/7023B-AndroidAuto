@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-25 after the approved 0093 install at 2:45 PM ET. The card now holds 0093. The second 0092 return remains the latest completed physical test. Cabin sound FAIL stands for 0092. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. 0093 applies recovered factory AuxDevice startup, shows a TVD reverse-camera preview, maps the volume knob onto AuxDevice volume, records front-panel key events, and keeps Bluetooth and MCU listen-only. MCU `0x83`/`0x84` stay unsent. The 0089 through 0092 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is ejected and ready for the car.
+Current subsystem state, verified 2026-12-25 after the 0093 return read at 2:53 PM ET. The card still holds 0093. The 0093 return is the latest completed physical test. Cabin sound FAIL stands. Abe marked factory startup NOT HEARD after AuxDevice source `0x49`, chip volume `0x09`, factory analog readback, and two `tinyplay` passes at UI 30. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0093 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -11,14 +11,14 @@ A register write or a successful function return is not enough to mark a cabin o
 | Item | State |
 |---|---|
 | Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261225-0093`. Installed p2 `5841C1380C4E6325AC42BD7C2FAFCCA2B269265F96A9A0C6F28DB79350265F60`. Initramfs `B0C66571B80ED41F58266954F3097288A19CB60E5B4C1A5126DDAB28D9A4E14B`. FAT boot script `85ED527370D4BA1B6E785DC769C9B16BF9681A4DACD4AB7C60B4A788C82D9E15`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | Ejected after the 0093 install and live verify. Ready for the car. |
-| Card safe to remove | Yes. Live p2 and p3 hashes matched. `D:` is gone. |
-| Latest completed physical test | Second 0092 return read, 2026-12-25 after 2:14 PM ET. Cabin sound FAIL stands. CONTROLS recorded 117 volume-knob steps. CAMERA listed `/dev/video0`, which is `sun4i-frontend-m2m`. 0093 has not been booted on the radio. |
-| Latest diagnostic records | Pre-install p2 `84E8F2118BBFE5297E5D09DF20AFCC6D19E20E46EF618D6642A1F63694564086`. Installed p3 stayed `733C99047E95EEF27354F654010DF029D7881B682670E0A6E1687A9FB946728A` and still holds the 0092, 0091, 0090, and 0089 records. Dumps `p2-0093-pre.ext4`, `p3-0093-pre.ext4`, `p2-0093-live.ext4`, and `p3-0093-live.ext4` remain. |
+| Card location | In the PC reader after the 0093 car test. `D:` is mounted. |
+| Card safe to remove | Not ejected this return. The return read was read-only. |
+| Latest completed physical test | 0093 return read, 2026-12-25 after 2:53 PM ET. Cabin sound FAIL stands. Factory startup ran and Abe marked NOT HEARD. CONTROLS recorded 109 volume-knob steps. CAMERA loaded TVD and then failed because `basename` is missing from the RAM image. |
+| Latest diagnostic records | Return p2 `5841C1380C4E6325AC42BD7C2FAFCCA2B269265F96A9A0C6F28DB79350265F60` matches the installed 0093 image. Return p3 `D816128F8575232893F90C1376E64020DE41F4CCDCAD6B9EFA80AA662827F6C6` holds `ZCD7106-20261225-0093` plus the earlier records. Dumps `p2-0093-return.ext4` and `p3-0093-return.ext4` remain. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` at offset 8192 before and after the 0093 p2 write. |
-| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0093 install. |
-| Prepared next revision | 0093 is installed. Initramfs `B0C66571B80ED41F58266954F3097288A19CB60E5B4C1A5126DDAB28D9A4E14B`. Boot script `85ED527370D4BA1B6E785DC769C9B16BF9681A4DACD4AB7C60B4A788C82D9E15`. Live verify `VERIFY_0093_LIVE_OK`. |
+| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0093 return read. |
+| Prepared next revision | 0093 remains on the card. No new image is prepared. Camera preview needs `basename` replaced or packaged, and already-loaded TVD `insmod` treated as success. CONTROLS volume stayed at UI 0 because the knob net delta was `-41`. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -80,11 +80,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Touchscreen
 
 - Status: PARTIAL
-- Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. Kernel `sun4i-ts` sets ABS_X and ABS_Y to 0..4095. The second 0092 return log shows four-corner calibration `swap=0 invert_x=1 invert_y=0` and a center tap at `x=397 y=236`. CONTINUE worked. Later taps started AUDIO, MCU, USB, CONTROLS, CAMERA, FINISH, and CONFIRM. Abe marked HEARD / NOT HEARD / REPEAT / SKIP on the AUDIO prompts.
-- Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`, `extract-return-now/ZCD7106-20261224-0092/menu.log`, `docs/zcd7106-0092-audio-listen.md`
-- Build: 0072, 0074, 0075, 0087, 0089, 0090, 0091, 0092. 0092 booted and saved results.
-- Blocker: Cabin sound FAIL stands. 0093 camera preview is prepared offline and has not been run on the radio.
-- Next: Boot 0093. Prioritize reverse-camera preview, volume-knob operation, front-panel button detection, factory audio startup, and Bluetooth/MCU listen. Do not rerun 0087 or 0088.
+- Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. Kernel `sun4i-ts` sets ABS_X and ABS_Y to 0..4095. The 0093 return log shows four-corner calibration `swap=0 invert_x=1 invert_y=0` and a center tap at `x=404 y=215`. CONTINUE worked. Later taps started AUDIO, CONTROLS, BLUETOOTH, CAMERA, FINISH, and CONFIRM. Abe marked FACTORY STARTUP NOT HEARD.
+- Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`, `extract-0093-return/ZCD7106-20261225-0093/menu.log`, `extract-0093-return/ANALYSIS.md`
+- Build: 0072, 0074, 0075, 0087, 0089, 0090, 0091, 0092, 0093. 0093 booted and saved results.
+- Blocker: Cabin sound FAIL stands. 0093 camera preview never opened TVD because `basename` is missing.
+- Next: Keep 0093 results. Do not rerun 0087 or 0088. A later image needs the camera script fix before another camera car test.
 
 ### Physical buttons
 
@@ -93,25 +93,26 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `extract-0081`, 0079 and 0080 reads, `MCU_REVERSE_ENGINEERING.md`
 - Build: 0075, 0079, 0080, 0081
 - Blocker: Front buttons did not appear on the watched SoC pins. Saved UART2 `e3 66` frames are not button ids.
-- Next: 0093 CONTROLS records KEY events. Keep listen-only. Do not send a guessed button poll. Harness A3 KEY function stays unverified until its wiring is confirmed. Do not treat that label as a front-panel key.
+- Latest 0093 measurement: CONTROLS recorded only touch `event1` code 330. No front-panel key appeared.
+- Next: Keep listen-only. Do not send a guessed button poll. Harness A3 KEY function stays unverified until its wiring is confirmed. Do not treat that label as a front-panel key.
 
 ### Volume knob
 
 - Status: VERIFIED for the PF4/PF5 volume knob. FAILED for the second knob on PE9/PE10.
-- Latest measurement: 0075 `soc:knob_pf` captured 147 `REL_WHEEL` steps. 0081 second-knob steps moved the volume knob instead; PE9/PE10 stayed 0. The second 0092 return recorded 117 `REL_WHEEL` steps on `event2`. 0092 CONTROLS only watched those turns.
-- Evidence: 0075 and 0081 logs
-- Build: 0074, 0075, 0081
-- Blocker: Second knob never produced PE9/PE10 IRQs.
-- Next: 0093 CONTROLS maps the verified PF4/PF5 knob onto recovered AuxDevice volume, then restores mute. `key_ic` reads `key_ic_para` knob pins and also talks to `UART_COM`. Treat the second knob as an MCU or unread path. Do not repeat the same PE9/PE10 watch.
+- Latest measurement: 0075 `soc:knob_pf` captured 147 `REL_WHEEL` steps. 0081 second-knob steps moved the volume knob instead; PE9/PE10 stayed 0. The 0093 return recorded 109 `REL_WHEEL` steps on `event2`. Net delta was `-41`, so UI volume stayed 0 for the whole watch. Hardware PASS is from those knob events.
+- Evidence: 0075 and 0081 logs, `extract-0093-return/ZCD7106-20261225-0093/controls-watch.log`
+- Build: 0074, 0075, 0081, 0093
+- Blocker: Second knob never produced PE9/PE10 IRQs. 0093 CONTROLS summed all knob events from 0 and clamped negatives, so a net counterclockwise turn left UI volume at 0.
+- Next: Keep PF4/PF5 as the verified volume knob. A later CONTROLS mapping should apply each window delta from the current UI volume. `key_ic` reads `key_ic_para` knob pins and also talks to `UART_COM`. Treat the second knob as an MCU or unread path. Do not repeat the same PE9/PE10 watch.
 
 ### Audio codec and amplifier
 
 - Status: PARTIAL
-- Latest measurement: The second 0092 AUDIO run started muted, ramped to UI volume 30, and played codec tone, then FM `0x42` and Bluetooth `0x50`. Abe marked those three paths NOT HEARD and skipped AuxDevice `0x49` and LINE IN. `tinyplay` returned 0. AuxDevice slave `0x44` ACKed mute and volume bytes on the skipped `0x49` step. Factory analog `OM_DACA=0xCC068614` read back. After playback `DAC_DPC=0x80021000`. FM reception on 106.7: RSSI 100, stereo 1. Cabin sound FAIL stands. Codec-tone never sent AuxDevice source or volume after mute.
-- Evidence: `extract-return-now/ZCD7106-20261224-0092/audio-commands.log`, `extract-return-now/ZCD7106-20261224-0092/menu.log`, `extract-return-now/ANALYSIS.md`
-- Build: 0092
-- Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. 0092 initialized AuxDevice and the codec, and the cabin stayed silent. Amplifier enable remains unconfirmed. Harness A5 is labeled Power Antenna/amplifier Turn On. Factory firmware and Linux are not known to drive A5.
-- Next: Boot 0093 AUDIO factory startup. Factory `sys_config` `mute_para` count is 0. Desktop mute helper `0xD8FC` sends MCU `0x83`/`0x84`. Those frames stay unsent. Do not send guessed amplifier bytes. A5 amplifier activation stays an open investigation. Do not drive unknown pins. Cabin sound FAIL stands for 0092.
+- Latest measurement: 0093 AUDIO ran recovered factory startup. AuxDevice mute `0x3F 0x9F 0xBF 0xDF 0xFF` ACKed. Factory init at source `0x49` ACKed, including speakers `0x80 0xC0 0xA0 0xE0`. UI volume ramped to 30. Chip volume byte `0x09` ACKed. Factory analog `OM_DACA=0xCC068614` read back. `tinyplay` returned `rc=0` twice. After playback `DAC_DPC=0x80021000` and `OM_DACA=0xCCE6861E`. Abe marked FACTORY STARTUP NOT HEARD. Cabin sound FAIL stands.
+- Evidence: `extract-0093-return/ZCD7106-20261225-0093/audio-commands.log`, `extract-0093-return/ZCD7106-20261225-0093/menu.log`, `extract-0093-return/ANALYSIS.md`
+- Build: 0093
+- Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. 0093 applied recovered factory AuxDevice startup and the cabin stayed silent. Amplifier enable remains unconfirmed. Harness A5 is labeled Power Antenna/amplifier Turn On. Factory firmware and Linux are not known to drive A5.
+- Next: Factory `sys_config` `mute_para` count is 0. Desktop mute helper `0xD8FC` sends MCU `0x83`/`0x84`. Those frames stay unsent. Do not send guessed amplifier bytes. A5 amplifier activation stays an open investigation. Do not drive unknown pins. Cabin sound FAIL stands.
 
 ### Bluetooth
 
@@ -120,7 +121,8 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: Product Info, Abe 0081 report, 0081 logs, extracted `desktop.mod`, `internal/zcd7106-mcu-offline-decode.md`
 - Build: 0081
 - Blocker: Linux has no HCI path. The Bluetooth processor operates independently of Linux HCI. The module is not an ESP32. `aa-stack` stayed skipped.
-- Next: Linux `ttyS1` is UART0 PE0/PE1 and `ttyS2` is UART2 PE7/PE8. UART1/`ttyS0` is disabled. Factory UART index remains unrecovered because the `startx` plugin caller is unrecovered. 0092 UART2 captures remain `e3 24`, 0 `55 AA`. Factory Bluetooth audio uses AuxDevice source `0x50` after CAR-KIT play. Bluetooth volume UART command remains unrecovered. Do not transmit unverified commands. Factory Bluetooth stays on `UART_COM`.
+- Latest 0093 measurement: Bluetooth listen ran. UART2 captures are 0 `55 AA` and use the `e3 24` family. Hardware UNKNOWN. MCU test was not started.
+- Next: Linux `ttyS1` is UART0 PE0/PE1 and `ttyS2` is UART2 PE7/PE8. UART1/`ttyS0` is disabled. Factory UART index remains unrecovered because the `startx` plugin caller is unrecovered. 0093 UART2 captures remain `e3 24`, 0 `55 AA`. Factory Bluetooth audio uses AuxDevice source `0x50` after CAR-KIT play. Bluetooth volume UART command remains unrecovered. Do not transmit unverified commands. Factory Bluetooth stays on `UART_COM`.
 
 ### USB
 
@@ -156,7 +158,8 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: 0080 and 0081 car reads
 - Build: 0080, 0081
 - Blocker: hsync-lock status disagrees with the visible 0080 picture. Reverse trigger did not coincide with PE11.
-- Next: Boot 0093 CAMERA. It loads TVD, opens only a TVD-named node, captures factory channel 1, and shows an 8 second preview, then asks SEEN / NOT SEEN / REPEAT / SKIP. Live 0092 `/dev/video0` is `sun4i-frontend-m2m`. That preview has not been run on the radio. Treat 0080 as the last visible-picture result. Do not claim a 0093 camera picture.
+- Latest 0093 measurement: TVD loaded and appeared as a node named `sun4i-tvd` on `/dev/video3`. Preview failed because the RAM image has no `basename` applet. The script then chose `/dev/` and refused it. REPEAT failed because `insmod sun4i_tvd` returned File exists and the script treated that as fatal. Abe skipped. Hardware UNKNOWN. No preview picture was shown.
+- Next: Treat 0080 as the last visible-picture result. A later image should replace `basename` with `${n##*/}` or package `basename`, and treat already-loaded TVD `insmod` as success. Do not claim a 0093 camera picture.
 
 ### Android Auto
 

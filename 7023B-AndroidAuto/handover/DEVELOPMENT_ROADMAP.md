@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-25, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 booted to the RAM diagnostic menu. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. 0092 booted, ran AUDIO at UI volume 30, and saved results at FINISH. On the second 0092 boot Abe marked codec tone, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped AuxDevice `0x49` and LINE IN. Cabin sound FAIL stands. CONTROLS recorded 117 volume-knob steps. 0093 is installed from recovered factory audio startup, UART decode, TVD-only camera preview, and knob/touch volume mapping. A3 KEY function stays unverified until wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. The card is ejected. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, 0088, 0090, 0091, or 0092. Do not require another Android Auto test yet. Next car test is 0093.
+As of 2026-12-25, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 booted to the RAM diagnostic menu. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. 0092 booted, ran AUDIO at UI volume 30, and saved results at FINISH. On the second 0092 boot Abe marked codec tone, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped AuxDevice `0x49` and LINE IN. Cabin sound FAIL stands. CONTROLS recorded 117 volume-knob steps. 0093 booted, ran factory audio startup at UI volume 30, and saved results at FINISH. Abe marked FACTORY STARTUP NOT HEARD. Cabin sound FAIL stands. CONTROLS recorded 109 volume-knob steps. CAMERA loaded TVD and then failed because `basename` is missing. A3 KEY function stays unverified until wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. The card is in the PC reader. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, 0088, 0090, 0091, 0092, or 0093. Do not require another Android Auto test yet.
 
 ## Priority order
 
@@ -59,7 +59,7 @@ Do not write the card without approval. Do not repeat 0074, 0082, or 0084. Abe a
 
 Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Host `0x94` is sent when receive source becomes 3. Ioctl 16 sends host `0xA8`. Receive `0x12` can send host `0x0F`. Other Bluetooth command meanings stay UNKNOWN. Do not transmit them.
 
-Next: Boot 0093. Prioritize reverse-camera preview, physical volume-knob operation, front-panel button detection, corrected factory audio startup, and Bluetooth/MCU listen. Cabin sound FAIL stands for 0092. Factory `sys_config` `mute_para` count is 0. A5 amplifier activation stays an open investigation. Desktop mute helper sends MCU `0x83`/`0x84`. Those frames stay unsent. Do not drive unknown pins. Factory Bluetooth audio uses AuxDevice source `0x50`. Bluetooth volume UART command remains unrecovered. Production source uses the verified 4 MHz limit. 12 MHz diagnostic throughput passed.
+Next: 0093 factory startup ran and the cabin stayed silent. Continue offline investigation of MCU `0x83`/`0x84`, amplifier enable, standby, and mute. Factory `sys_config` `mute_para` count is 0. A5 amplifier activation stays an open investigation. Those frames stay unsent. Do not drive unknown pins. Factory Bluetooth audio uses AuxDevice source `0x50`. Bluetooth volume UART command remains unrecovered. Production source uses the verified 4 MHz limit. 12 MHz diagnostic throughput passed. Do not write a new image until Abe approves it.
 
 ### 5. Physical controls
 
@@ -71,7 +71,7 @@ These are likely MCU-side. Do not repeat the 0081 button steps.
 
 0080: Abe saw a camera image. Logs still said no hsync lock. PE11 stayed 0 during reverse steps. 0092 CAMERA listed `/dev/video0` and recorded that reverse preview is not implemented.
 
-0093 CAMERA loads TVD, captures factory channel 1, and shows an 8 second preview, then asks SEEN / NOT SEEN / REPEAT / SKIP. That preview has not been run on the radio. Do not claim a 0093 camera picture. Do not write 0093 until Abe approves that write.
+0093 CAMERA loaded TVD as `sun4i-tvd`. Preview failed because the RAM image has no `basename` applet. REPEAT failed because already-loaded `insmod sun4i_tvd` was treated as fatal. Abe skipped. No 0093 camera picture was shown. A later image should replace `basename` with `${n##*/}` or package `basename`, and treat already-loaded TVD `insmod` as success. Do not write a new image until Abe approves that write.
 
 ### 7. Reusable diagnostics
 
@@ -129,7 +129,7 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. Preserve 0086. 0092 return is recorded. Cabin sound FAIL stands. 0093 is prepared offline. The card is in the PC reader and still holds 0092. Do not write 0093 until Abe approves that write. Do not rerun 0086.
+2. Preserve 0086. 0093 return is recorded. Cabin sound FAIL stands. The card is in the PC reader and still holds 0093. Do not write a new image until Abe approves that write. Do not rerun 0086.
 3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.

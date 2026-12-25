@@ -121,4 +121,8 @@ qemu-arm is not installed on the build host, so ARM binaries were checked as exe
 
 Initramfs `B0C66571B80ED41F58266954F3097288A19CB60E5B4C1A5126DDAB28D9A4E14B`. Boot script `85ED527370D4BA1B6E785DC769C9B16BF9681A4DACD4AB7C60B4A788C82D9E15`. In-place initramfs `0x81000000-0x814282C8`. Kernel remains `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`.
 
-Abe approved the 0093 write. Installed p2 `5841C1380C4E6325AC42BD7C2FAFCCA2B269265F96A9A0C6F28DB79350265F60`. p3 stayed `733C99047E95EEF27354F654010DF029D7881B682670E0A6E1687A9FB946728A`. The card is ejected. 0093 has not been booted on the radio.
+Abe approved the 0093 write. Installed p2 `5841C1380C4E6325AC42BD7C2FAFCCA2B269265F96A9A0C6F28DB79350265F60`. p3 stayed `733C99047E95EEF27354F654010DF029D7881B682670E0A6E1687A9FB946728A` at install.
+
+## 0093 return
+
+The 0093 car test ran. Return p2 still matches the installed image. Return p3 is `D816128F8575232893F90C1376E64020DE41F4CCDCAD6B9EFA80AA662827F6C6`. Factory startup sent mute, source `0x49`, speaker bytes `0x80 0xC0 0xA0 0xE0`, ramp to UI 30, and chip volume `0x09`. All of those I2C writes ACKed. Factory analog `OM_DACA=0xCC068614` read back. `tinyplay` returned `rc=0` twice. Abe marked NOT HEARD. Cabin sound FAIL stands. MCU `0x83`/`0x84` stayed unsent. A5 was not driven. Camera preview failed because `basename` is missing from the RAM image. The card was not rewritten on return.

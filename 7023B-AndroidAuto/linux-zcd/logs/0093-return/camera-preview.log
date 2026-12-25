@@ -1,0 +1,92 @@
+CAMERA preview start factory cvbs channel 1
+video0
+/dev/video0
+COMMAND insmod v4l2-jpeg.ko
+COMMAND insmod sunxi-cedrus.ko
+COMMAND insmod sun4i_tvd.ko
+video0
+video1
+video2
+video3
+/dev/video0
+/dev/video1
+/dev/video2
+/dev/video3
+VIDEO node  name=sun4i-frontend-m2m
+VIDEO node  name=cedrus
+VIDEO node  name=cedrus-jpeg-enc
+VIDEO node  name=sun4i-tvd
+CAMERA chosen /dev/ name=
+COMMAND camera refused non-TVD node /dev/ name=
+CAMERA preview start factory cvbs channel 1
+video0
+video1
+video2
+video3
+/dev/video0
+/dev/video1
+/dev/video2
+/dev/video3
+COMMAND insmod v4l2-jpeg.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/media/v4l2-core/v4l2-jpeg.ko': File exists
+v4l2-jpeg already loaded or failed
+COMMAND insmod sunxi-cedrus.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko': File exists
+cedrus already loaded or failed
+COMMAND insmod sun4i_tvd.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/media/platform/sunxi/sun4i-tvd/sun4i_tvd.ko': File exists
+COMMAND insmod sun4i_tvd failed
+CAMERA preview start factory cvbs channel 1
+video0
+video1
+video2
+video3
+/dev/video0
+/dev/video1
+/dev/video2
+/dev/video3
+COMMAND insmod v4l2-jpeg.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/media/v4l2-core/v4l2-jpeg.ko': File exists
+v4l2-jpeg already loaded or failed
+COMMAND insmod sunxi-cedrus.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko': File exists
+cedrus already loaded or failed
+COMMAND insmod sun4i_tvd.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/media/platform/sunxi/sun4i-tvd/sun4i_tvd.ko': File exists
+COMMAND insmod sun4i_tvd failed
+CAMERA preview start factory cvbs channel 1
+video0
+video1
+video2
+video3
+/dev/video0
+/dev/video1
+/dev/video2
+/dev/video3
+COMMAND insmod v4l2-jpeg.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/media/v4l2-core/v4l2-jpeg.ko': File exists
+v4l2-jpeg already loaded or failed
+COMMAND insmod sunxi-cedrus.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko': File exists
+cedrus already loaded or failed
+COMMAND insmod sun4i_tvd.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/media/platform/sunxi/sun4i-tvd/sun4i_tvd.ko': File exists
+COMMAND insmod sun4i_tvd failed
+CAMERA preview start factory cvbs channel 1
+video0
+video1
+video2
+video3
+/dev/video0
+/dev/video1
+/dev/video2
+/dev/video3
+COMMAND insmod v4l2-jpeg.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/media/v4l2-core/v4l2-jpeg.ko': File exists
+v4l2-jpeg already loaded or failed
+COMMAND insmod sunxi-cedrus.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko': File exists
+cedrus already loaded or failed
+COMMAND insmod sun4i_tvd.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/media/platform/sunxi/sun4i-tvd/sun4i_tvd.ko': File exists
+COMMAND insmod sun4i_tvd failed

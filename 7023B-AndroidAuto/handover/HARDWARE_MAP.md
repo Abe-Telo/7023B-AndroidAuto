@@ -112,7 +112,7 @@ Factory config says resistive. Linux bound `1c24800.rtp`. 0075 coordinates are r
 
 ## Reverse camera and CVBS
 
-Factory `cvbs_para` channel 1, `kernel_cvbs_para` `cvbs_enable=1`, `select_tvd_uvc=0`. Linux TVD path is `/dev/video1` 720×576. Reverse pin PE11 is named in the factory script and was not seen changing. 0093 packages `sun4i_tvd`, cedrus, and `v4l2-jpeg`, then shows an 8 second preview on input 1. That preview has not been run on the radio.
+Factory `cvbs_para` channel 1, `kernel_cvbs_para` `cvbs_enable=1`, `select_tvd_uvc=0`. Linux TVD path is `/dev/video1` 720×576 on older boots. Reverse pin PE11 is named in the factory script and was not seen changing. 0093 loaded TVD as `sun4i-tvd` on `/dev/video3`. Preview failed because the RAM image has no `basename` applet. No 0093 camera picture was shown.
 
 ## USB electrical characteristics
 

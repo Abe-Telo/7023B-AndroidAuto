@@ -2,7 +2,7 @@
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.
 
-Verified against files, hashes, the 0090 photos and videos, the 0090 return read, the offline 0091 validation, the approved 0091 install, the 0091 return read, the approved 0092 install, the 0092 return read, the offline 0093 preparation, the second 0092 return read, Abe's harness-label photo, and the approved 0093 install on 2026-12-25. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu and left a p3 record. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. 0092 booted, ran AUDIO at UI volume 30, and saved results at FINISH. On the second 0092 boot Abe marked codec tone, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped AuxDevice `0x49` and LINE IN. Cabin sound FAIL stands. CONTROLS recorded 117 volume-knob steps. 0093 is installed. The card is ejected. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
+Verified against files, hashes, the 0090 photos and videos, the 0090 return read, the offline 0091 validation, the approved 0091 install, the 0091 return read, the approved 0092 install, the 0092 return read, the offline 0093 preparation, the second 0092 return read, Abe's harness-label photo, the approved 0093 install, and the 0093 return read on 2026-12-25. 0088 started Linux and panicked before `/init`. 0089 booted to the RAM diagnostic menu and left a p3 record. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. 0092 booted, ran AUDIO at UI volume 30, and saved results at FINISH. 0093 booted, ran factory audio startup at UI volume 30, and saved results at FINISH. Abe marked FACTORY STARTUP NOT HEARD. Cabin sound FAIL stands. CONTROLS recorded 109 volume-knob steps. CAMERA loaded TVD and then failed because `basename` is missing. The card is in the PC reader. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. Do not rely on a conversation summary alone. The 12:31 AM handover is a starting point. Abe's 1:03 AM, 1:11 AM, 1:19 AM, 1:32 AM, 1:36 AM, 1:44 AM, 2:19 AM, 2:30 AM, 1:19 PM, 1:34 PM, 1:46 PM, and 2:01 PM instructions stand. Software development has resumed. Motherboard inspection is postponed. The 0081 diagnostic application is the standalone hardware diagnostic track. The 2:19 AM ET return showed a deployment failure: the 1:58 AM ET `debugfs` p2 write did not survive journal replay. Abe approved the journal-safe repair at 2:30 AM ET. That repair is installed as `ZCD7106-20261222-0081R1`. The 1:19 PM ET return showed that 0081R1 completed `DIAG DONE`. Abe named 0081R1 the known-working diagnostic baseline at 1:34 PM ET.
 
 Read `AGENTS.md` and `PROJECT_STATE.md` with this file. MCU detail is in `MCU_REVERSE_ENGINEERING.md`. Test detail is in `TEST_HISTORY.md`. Pins are in `HARDWARE_MAP.md`. Priorities are in `DEVELOPMENT_ROADMAP.md`.
 
@@ -24,19 +24,19 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked after the approved 0093 install on 2026-12-25 at 2:45 PM ET. The card holds 0093. The card is ejected and ready for the car.
+Checked after the 0093 return read on 2026-12-25 at 2:53 PM ET. The card still holds 0093. The card is in the PC reader.
 
 | Item | State |
 |---|---|
 | SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261225-0093`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `5841C1380C4E6325AC42BD7C2FAFCCA2B269265F96A9A0C6F28DB79350265F60`. Initramfs `B0C66571B80ED41F58266954F3097288A19CB60E5B4C1A5126DDAB28D9A4E14B`. Boot script `85ED527370D4BA1B6E785DC769C9B16BF9681A4DACD4AB7C60B4A788C82D9E15`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. |
-| Card location | Ejected after the 0093 install and live verify. Ready for the car. |
-| Safe to remove | Yes. Live p2 and p3 hashes matched. |
-| Latest physical test | Second 0092 return read after 2:14 PM ET. Cabin sound FAIL stands. CONTROLS recorded 117 knob steps. 0093 has not been booted on the radio. |
-| Prepared next revision | 0093 installed. Initramfs `B0C66571…`. Boot script `85ED5273…`. `VERIFY_0093_LIVE_OK`. |
-| Latest diagnostic records | Installed p3 `733C9904…` holds the latest 0092, 0091, 0090, and 0089 records. Pre-install and live dumps remain. |
+| Card location | In the PC reader after the 0093 car test. `D:` is mounted. |
+| Safe to remove | Not ejected this return. The return read was read-only. |
+| Latest physical test | 0093 return read after 2:53 PM ET. Factory startup ran. Abe marked NOT HEARD. Cabin sound FAIL stands. CONTROLS recorded 109 knob steps. CAMERA loaded TVD and then failed because `basename` is missing. |
+| Prepared next revision | 0093 remains on the card. No new image is prepared. |
+| Latest diagnostic records | Return p3 `D816128F…` holds the 0093 record plus the earlier records. Return p2 still matches installed 0093 `5841C138…`. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` before and after the 0093 p2 write. |
-| MP5 backup | Present. Rechecked after the 0093 install. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
+| MP5 backup | Present. Rechecked after the 0093 return read. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
 Disk 0 is the NVMe boot drive `SDDPTQD-1T00-1124-WD`. Never write it.
@@ -147,7 +147,7 @@ Nothing is running on the radio. 0086 is the verified hardware baseline. The sec
 ## Exact next engineering steps
 
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
-2. 0093 is installed, verified, and ejected. Cabin sound FAIL stands for 0092. A3 KEY function stays unverified until wiring is confirmed. A5 amplifier activation stays open. Do not drive unknown pins. Do not send MCU `0x83`/`0x84`. Do not rerun 0086. Next car test: reverse-camera preview, volume knob, front-panel buttons, factory audio startup, Bluetooth and MCU listen.
+2. 0093 return is recorded. Cabin sound FAIL stands. Factory AuxDevice startup ran and Abe marked NOT HEARD. Camera preview failed on missing `basename`. CONTROLS saw the knob. MCU test was not run. A3 KEY function stays unverified until wiring is confirmed. A5 amplifier activation stays open. Do not drive unknown pins. Do not send MCU `0x83`/`0x84`. Do not write a new image until Abe approves it. Do not rerun 0086.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
 4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, 0083, 0084, 0085, or 0086.
 5. 0093 uses UI volume 30, inside the factory 0–39 table. Do not send MCU `0x83`/`0x84`. Do not add undocumented tuner writes. Do not transmit guessed UART bytes.
