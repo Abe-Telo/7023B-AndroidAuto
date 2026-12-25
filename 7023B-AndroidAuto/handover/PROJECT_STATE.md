@@ -159,7 +159,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Build: 0080, 0081
 - Blocker: hsync-lock status disagrees with the visible 0080 picture. Reverse trigger did not coincide with PE11.
 - Latest 0093 measurement: TVD loaded and appeared as a node named `sun4i-tvd` on `/dev/video3`. Preview failed because the RAM image has no `basename` applet. The script then chose `/dev/` and refused it. REPEAT failed because `insmod sun4i_tvd` returned File exists and the script treated that as fatal. Abe skipped. Hardware UNKNOWN. No preview picture was shown.
-- Next: Treat 0080 as the last visible-picture result. 0095 camera preview uses `${n##*/}`, treats already-loaded TVD `insmod` as success, stops on `VIDIOC_S_INPUT` failure, times out by elapsed time, uses the negotiated stride, and runs an independent PE11 reverse-trigger watch. Packaged RAM validation selected `/dev/video3` without `basename`. Do not claim a 0093 camera picture. Do not deploy 0095 until Abe approves that write.
+- Next: Treat 0080 as the last visible-picture result. 0095 camera preview uses `${n##*/}`, treats already-loaded TVD `insmod` as success, stops on `VIDIOC_S_INPUT` failure, times out by elapsed time, uses the negotiated stride, and runs an independent PE11 reverse-trigger watch. Packaged RAM validation selected `/dev/video3` without `basename`. Do not claim a 0093 camera picture. 0095 is installed. Run the combined procedure in `NEXT_HARDWARE_TEST.md`.
 
 ### Android Auto
 

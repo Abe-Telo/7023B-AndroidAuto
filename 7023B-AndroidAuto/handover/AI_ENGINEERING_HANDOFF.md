@@ -147,7 +147,7 @@ Nothing is running on the radio. 0086 is the verified hardware baseline. The sec
 ## Exact next engineering steps
 
 1. Read the seven root documents. Recheck SPI hash and card state if a write is later proposed.
-2. 0093 return is recorded. Cabin sound FAIL stands. Factory AuxDevice startup ran and Abe marked NOT HEARD. Camera preview failed on missing `basename`. CONTROLS saw the knob. MCU test was not run. A3 KEY function stays unverified until wiring is confirmed. A5 amplifier activation stays open. Do not drive unknown pins. Do not send MCU `0x83`/`0x84`. Do not write a new image until Abe approves it. Do not rerun 0086.
+2. 0093 return is recorded. Cabin sound FAIL stands. Factory AuxDevice startup ran and Abe marked NOT HEARD. Camera preview failed on missing `basename`. CONTROLS saw the knob. MCU test was not run. A3 KEY function stays unverified until wiring is confirmed. A5 amplifier activation stays open. Do not drive unknown pins. Do not send MCU `0x83`/`0x84`. 0095 is installed. Do not write another image until Abe approves it. Do not rerun 0086.
 3. Continue host-side development on both tracks. Do not create another diagnostic framework.
 4. 0081R1 remains the known-working fallback. Do not rerun 0081R1, 0082, 0083, 0084, 0085, or 0086.
 5. 0093 uses UI volume 30, inside the factory 0–39 table. Do not send MCU `0x83`/`0x84`. Do not add undocumented tuner writes. Do not transmit guessed UART bytes.
