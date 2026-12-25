@@ -1,10 +1,10 @@
 #!/bin/sh
-# 0092 verified audio listen steps.
-# Starts muted, ramps to the UI volume ceiling 30, and logs commands plus register readback.
+# 0093 factory audio startup.
+# Uses recovered AuxDevice.drv and audio.drv operations.
+# Does not repeat the five 0092 listen paths.
 # MCU 0x83/0x84 stay unsent. Does not write SPI or MCU.
-# Each step plays one sound path. The menu asks HEARD, NOT HEARD, REPEAT, or SKIP.
 
-REV=${ZCD_AUDIO_REV:-ZCD7106-20261224-0092}
+REV=${ZCD_AUDIO_REV:-ZCD7106-20261225-0093}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
 HOST=${ZCD_HOST_TEST:-0}
 VOL_MAX=${ZCD_AUDIO_VOL:-30}
@@ -16,7 +16,7 @@ SRC=none
 PATHVOL=0
 
 mkdir -p "$LOGROOT"
-touch "$CMDLOG"
+: >> "$CMDLOG" 2>/dev/null || true
 
 log() {
 	echo "$*" >> "$CMDLOG"
@@ -99,26 +99,6 @@ aux_run() {
 	return $_rc
 }
 
-fm_run() {
-	if [ "$HOST" = 1 ]; then
-		_bin=$(find_bin fm /usr/diag/zcd-fm.bin "$BOOTMNT/zcd-fm.bin" "$BOOTMNT/zcd-fm" || true)
-		if [ -n "${_bin:-}" ]; then
-			"$_bin" "$@" || true
-		fi
-		log "COMMAND host-test fm $*"
-		return 0
-	fi
-	_bin=$(find_bin fm /usr/diag/zcd-fm.bin "$BOOTMNT/zcd-fm.bin") || {
-		log "COMMAND zcd-fm missing"
-		return 1
-	}
-	log "COMMAND fm $_bin $*"
-	ZCD_FM_EXECUTE=1 "$_bin" "$@" --execute
-	_rc=$?
-	log "COMMAND fm result rc=$_rc $*"
-	return $_rc
-}
-
 codec_set() {
 	log "COMMAND tinymix -D 0 set $*"
 	if [ "$HOST" = 1 ]; then
@@ -133,12 +113,12 @@ codec_set() {
 
 restore_mute() {
 	log "restore mute start"
+	log "FACTORY mute AuxDevice 0x3F 0x9F 0xBF 0xDF 0xFF"
 	aux_run plan-mute || true
 	if [ "$HOST" != 1 ]; then
 		tinymix -D 0 set "Headphone Playback Switch" 0 0 >/dev/null 2>&1 || true
 		tinymix -D 0 set "Headphone Playback Volume" 0 >/dev/null 2>&1 || true
 	fi
-	fm_run standby >/dev/null 2>&1 || true
 	PATHVOL=0
 	echo 0 > "$VOLFILE" 2>/dev/null || true
 	snapshot_regs after-mute
@@ -147,6 +127,8 @@ restore_mute() {
 
 apply_codec_analog() {
 	log "factory analog method=1 OM_DACA=0xCC068614"
+	log "FACTORY init.axf opens b:\\AUDIO\\CTRL then ioctl 0x2D CLOSE_DEV arg 1 on shutdown paths"
+	log "FACTORY audio.drv paNotMuteBit is the SoC codec, not a cabin GPIO"
 	snapshot_regs before-codec-analog
 	if [ "$HOST" = 1 ]; then
 		log "REGISTER host-test analog 0xCC068614"
@@ -157,27 +139,6 @@ apply_codec_analog() {
 	log "REGISTER readback OM_DACA=$_rb expected=0xCC068614"
 }
 
-apply_fm_analog() {
-	log "factory FM analog mixer path"
-	snapshot_regs before-fm-analog
-	if [ "$HOST" = 1 ]; then
-		log "REGISTER host-test FM analog"
-		return 0
-	fi
-	_cur=$(reg_read 0x01C23C20)
-	_val=$(printf '%d' "$_cur")
-	_val=$((_val & ~0x1f00))
-	_val=$((_val & ~0x1f0000))
-	_val=$((_val | (4 << 8) | (4 << 16)))
-	_val=$((_val | 0x01000000 | 0x02000000 | 0x04000000 | 0x08000000))
-	_val=$((_val | 0x10000000 | 0x20000000 | 0x00008000))
-	_hex=$(printf '0x%08X' "$_val")
-	log "factory FM analog target OM_DACA=$_hex"
-	reg_write 0x01C23C20 "$_hex"
-	_rb=$(reg_read 0x01C23C20)
-	log "REGISTER readback OM_DACA=$_rb expected=$_hex"
-}
-
 apply_ui_vol() {
 	_v=$(read_ui_vol)
 	PATHVOL=$_v
@@ -185,10 +146,10 @@ apply_ui_vol() {
 	codec_set "Headphone Playback Volume" "$_v" || true
 	codec_set "DAC Playback Volume" "$_v" || true
 	case "$SRC" in
-	0x49) aux_run plan-vol --vol "$_v" || true ;;
-	0x42) aux_run plan-fm --vol "$_v" || true ;;
-	0x50) aux_run plan-bt --vol "$_v" || true ;;
-	0x41) aux_run plan-aux --vol "$_v" || true ;;
+	0x49|0x42|0x50|0x41|codec)
+		# Codec-only 0092 left AuxDevice muted. Factory music uses 0x49.
+		aux_run plan-vol --vol "$_v" || true
+		;;
 	esac
 }
 
@@ -223,10 +184,8 @@ ramp_volume() {
 }
 
 play_tone() {
-	log "playback tone file=$TONE repeats=4"
+	log "playback tone file=$TONE repeats=2"
 	if [ "$HOST" = 1 ]; then
-		log "COMMAND host-test tinyplay $TONE"
-		log "COMMAND host-test tinyplay $TONE"
 		log "COMMAND host-test tinyplay $TONE"
 		log "COMMAND host-test tinyplay $TONE"
 		return 0
@@ -236,7 +195,7 @@ play_tone() {
 		return 1
 	fi
 	_n=1
-	while [ "$_n" -le 4 ]; do
+	while [ "$_n" -le 2 ]; do
 		apply_ui_vol
 		tinyplay "$TONE"
 		_rc=$?
@@ -246,127 +205,47 @@ play_tone() {
 	done
 }
 
-listen_window() {
-	_secs=$1
-	log "LISTEN window seconds=$_secs source=$SRC"
-	if [ "$HOST" = 1 ]; then
-		log "LISTEN host-test"
-		return 0
-	fi
-	_i=0
-	while [ "$_i" -lt "$_secs" ]; do
-		apply_ui_vol
-		sleep 1
-		_i=$((_i + 1))
-	done
-}
-
-step_codec_tone() {
-	SRC=codec
-	log "AUDIO STEP codec-tone source DAC UI ceiling $VOL_MAX"
-	snapshot_regs before-codec
-	restore_mute
-	codec_set "Headphone Source Playback Route" DAC || return 1
-	codec_set "Headphone Playback Switch" 1 1 || return 1
-	apply_codec_analog || return 1
-	ramp_volume
-	play_tone || return 1
-	snapshot_regs after-codec
-	restore_mute
-	log "AUDIO STEP codec-tone done"
-}
-
-step_aux_tone() {
+step_factory_startup() {
 	SRC=0x49
-	log "AUDIO STEP aux-tone source 0x49 UI ceiling $VOL_MAX"
-	snapshot_regs before-aux
+	log "AUDIO STEP factory-startup recovered AuxDevice.drv 0xf20"
+	log "FACTORY I2C slave 0x44 write 0x88 one command byte"
+	log "FACTORY init order src src 0x80 0xC0 0xA0 0xE0 0x67 0x77 vol 0x67 0x77"
+	log "FACTORY desktop source ioctl 1 then delay 10 ticks"
+	log "FACTORY desktop volume ioctl 9"
+	log "FACTORY MCU 0x83 mute and 0x84 unmute remain unsent"
+	log "COMPARE Linux 0092 codec-tone left SRC=codec so AuxDevice stayed muted"
+	snapshot_regs before-factory
 	restore_mute
-	aux_run plan-vol --vol 0 || return 1
 	codec_set "Headphone Source Playback Route" DAC || return 1
 	codec_set "Headphone Playback Switch" 1 1 || return 1
 	apply_codec_analog || return 1
+	aux_run plan-vol --vol 0 || return 1
 	ramp_volume
 	play_tone || return 1
-	snapshot_regs after-aux
+	snapshot_regs after-factory
 	restore_mute
-	log "AUDIO STEP aux-tone done"
-}
-
-step_fm_listen() {
-	SRC=0x42
-	log "AUDIO STEP fm-listen WLTW 106.7 source 0x42 UI ceiling $VOL_MAX"
-	snapshot_regs before-fm
-	restore_mute
-	fm_run identify || return 1
-	fm_run init || return 1
-	fm_run tune --freq 10670 || return 1
-	fm_run rx --gain 3 || return 1
-	fm_run status || true
-	if [ "$HOST" != 1 ]; then
-		tinymix -D 0 set "Headphone Playback Switch" 0 0 >/dev/null 2>&1 || true
-		tinymix -D 0 set "Headphone Playback Volume" 0 >/dev/null 2>&1 || true
-	fi
-	aux_run plan-mute || return 1
-	fm_run gain --gain 3 || return 1
-	codec_set "Headphone Source Playback Route" Mixer || true
-	codec_set "Left Mixer FM In Playback Switch" 1 || true
-	codec_set "Right Mixer FM In Playback Switch" 1 || true
-	codec_set "FM In Playback Volume" 4 || true
-	apply_fm_analog || return 1
-	aux_run plan-fm --vol 0 || return 1
-	codec_set "Headphone Playback Switch" 1 1 || true
-	apply_fm_analog || return 1
-	ramp_volume
-	listen_window 8
-	snapshot_regs after-fm
-	restore_mute
-	log "AUDIO STEP fm-listen done"
-}
-
-step_bt_listen() {
-	SRC=0x50
-	log "AUDIO STEP bt-listen CAR-KIT source 0x50 UI ceiling $VOL_MAX"
-	snapshot_regs before-bt
-	restore_mute
-	aux_run plan-bt --vol 0 || return 1
-	codec_set "Headphone Playback Switch" 1 1 || true
-	apply_codec_analog || return 1
-	ramp_volume
-	listen_window 8
-	snapshot_regs after-bt
-	restore_mute
-	log "AUDIO STEP bt-listen done"
-}
-
-step_line_listen() {
-	SRC=0x41
-	log "AUDIO STEP line-listen source 0x41 UI ceiling $VOL_MAX"
-	snapshot_regs before-line
-	restore_mute
-	aux_run plan-aux --vol 0 || return 1
-	codec_set "Headphone Source Playback Route" Mixer || true
-	codec_set "Left Mixer FM In Playback Switch" 1 || true
-	codec_set "Right Mixer FM In Playback Switch" 1 || true
-	codec_set "FM In Playback Volume" 4 || true
-	codec_set "Headphone Playback Switch" 1 1 || true
-	apply_fm_analog || return 1
-	ramp_volume
-	listen_window 8
-	snapshot_regs after-line
-	restore_mute
-	log "AUDIO STEP line-listen done"
+	log "AUDIO STEP factory-startup done"
 }
 
 trap restore_mute EXIT INT TERM
 
 case "${1:-}" in
-codec-tone) step_codec_tone ;;
-aux-tone) step_aux_tone ;;
-fm-listen) step_fm_listen ;;
-bt-listen) step_bt_listen ;;
-line-listen) step_line_listen ;;
+factory-startup) step_factory_startup ;;
+codec-tone)
+	# Kept only so the 0092 mute bug can be regression-checked on the host.
+	SRC=codec
+	log "AUDIO STEP codec-tone source DAC UI ceiling $VOL_MAX"
+	restore_mute
+	codec_set "Headphone Source Playback Route" DAC || exit 1
+	codec_set "Headphone Playback Switch" 1 1 || exit 1
+	apply_codec_analog || exit 1
+	ramp_volume
+	play_tone || exit 1
+	restore_mute
+	log "AUDIO STEP codec-tone done"
+	;;
 *)
-	echo "usage: zcd-audio-listen.sh codec-tone|aux-tone|fm-listen|bt-listen|line-listen" >&2
+	echo "usage: zcd-audio-listen.sh factory-startup" >&2
 	exit 2
 	;;
 esac

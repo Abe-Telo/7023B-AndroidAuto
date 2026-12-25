@@ -4,7 +4,7 @@ Ultimate objective: a fast, reliable custom 7023B head-unit operating system wit
 
 Original SPI firmware and MCU V129.49 stay recoverable. Custom software boots from the front microSD slot.
 
-As of 2026-12-25, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 booted to the RAM diagnostic menu. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. 0092 booted, ran the five AUDIO listen paths at UI volume 30, and saved results at FINISH. Abe marked codec tone, AuxDevice `0x49`, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped LINE IN. Cabin sound FAIL stands. Abe corrected at 1:30 PM ET that the reboot did work. Reverse-camera preview is not implemented. The card is in the PC reader. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, 0088, 0090, 0091, or 0092. Do not require another Android Auto test yet.
+As of 2026-12-25, 0086 remains the verified hardware baseline for 12 MHz SD performance, storage integrity, FM reception, and stereo lock. 0088 started Linux and panicked before the RAM diagnostic. 0089 booted to the RAM diagnostic menu. 0090 booted, completed calibration, and ignored every later menu tap. 0091 booted, completed calibration, started named tests from menu taps, and saved results at FINISH. 0092 booted, ran the five AUDIO listen paths at UI volume 30, and saved results at FINISH. Abe marked codec tone, AuxDevice `0x49`, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped LINE IN. Cabin sound FAIL stands. Abe corrected at 1:30 PM ET that the reboot did work. 0093 is prepared offline from recovered factory audio startup, UART decode, camera preview, and knob/touch volume mapping. The card still holds 0092. 0081R1 remains the known-working fallback. Motherboard inspection is postponed. Do not send Abe to rerun 0080, 0081, 0081R1, 0082, 0083, 0084, 0085, 0086, 0087, 0088, 0090, 0091, or 0092. Do not require another Android Auto test yet. Do not deploy 0093 until Abe approves that write.
 
 ## Priority order
 
@@ -59,7 +59,7 @@ Do not write the card without approval. Do not repeat 0074, 0082, or 0084. Abe a
 
 Bluetooth CAR-KIT was available during SD boot. Factory firmware talks to Bluetooth through `UART_COM`. Linux 0081 saw no HCI device. ESP32 `bt on` is the wrong path. Host `0x95` sends the Bluetooth name. Host `0x8C` sends one keypad character. Host `0x94` is sent when receive source becomes 3. Ioctl 16 sends host `0xA8`. Receive `0x12` can send host `0x0F`. Other Bluetooth command meanings stay UNKNOWN. Do not transmit them.
 
-Next: Do not rerun 0086. 0091 FM tuner reception on 106.7 was established. Abe reported that he heard no cabin audio. 0092 starts muted, ramps to UI volume 30, sends codec tone, AuxDevice `0x49`, FM `0x42`, Bluetooth `0x50`, and LINE IN `0x41`, then asks HEARD / NOT HEARD / REPEAT / SKIP. Abe approved 0092 deployment at 9:56 PM ET, subject to packaged-image verification. Factory source bytes `0x41`, `0x42`, `0x49`, and `0x50` are recovered. MCU `0x83`/`0x84` stay unsent. Production source uses the verified 4 MHz limit. 12 MHz diagnostic throughput passed.
+Next: Do not rerun 0086 or 0092. Cabin sound FAIL stands. 0093 AUDIO applies recovered factory AuxDevice first-open order at source `0x49`, factory analog, mute, and UI ceiling 30, then asks HEARD / NOT HEARD / REPEAT / SKIP. Factory `sys_config` has no PA GPIO. Desktop mute helper sends MCU `0x83`/`0x84`. Those frames stay unsent. Factory Bluetooth audio uses AuxDevice source `0x50`. Bluetooth volume UART command remains unrecovered. Production source uses the verified 4 MHz limit. 12 MHz diagnostic throughput passed. Do not deploy 0093 until Abe approves that write.
 
 ### 5. Physical controls
 
@@ -69,9 +69,9 @@ These are likely MCU-side. Do not repeat the 0081 button steps.
 
 ### 6. Reverse camera
 
-0080: Abe saw a camera image. Logs still said no hsync lock. PE11 stayed 0 during reverse steps.
+0080: Abe saw a camera image. Logs still said no hsync lock. PE11 stayed 0 during reverse steps. 0092 CAMERA listed `/dev/video0` and recorded that reverse preview is not implemented.
 
-Do not repeat the camera car step unless a new decode or wiring fact changes the test.
+0093 CAMERA loads TVD, captures factory channel 1, and shows an 8 second preview, then asks SEEN / NOT SEEN / REPEAT / SKIP. That preview has not been run on the radio. Do not claim a 0093 camera picture. Do not write 0093 until Abe approves that write.
 
 ### 7. Reusable diagnostics
 
@@ -129,7 +129,7 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 ## Exact next engineering steps
 
 1. Read `AGENTS.md`, `PROJECT_STATE.md`, and `AI_ENGINEERING_HANDOFF.md`.
-2. Preserve 0086. 0092 return is recorded. Cabin sound FAIL stands. The card is in the PC reader. Do not write a new image until Abe approves that write. Do not rerun 0086.
+2. Preserve 0086. 0092 return is recorded. Cabin sound FAIL stands. 0093 is prepared offline. The card is in the PC reader and still holds 0092. Do not write 0093 until Abe approves that write. Do not rerun 0086.
 3. Continue both tracks offline. Production LEHU/Android Auto work continues in source.
 4. Host-test parsers and the diagnostic runner after any later change. A p2 write must commit the ext4 journal.
 5. Validate drivers on the diagnostic track before production integration.

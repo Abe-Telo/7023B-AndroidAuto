@@ -536,6 +536,40 @@ static void draw_heard(struct canvas *cv, const char *step)
 	paint_buttons(cv, buttons, 4, fill, text);
 }
 
+static void seen_buttons(struct rect *out)
+{
+	static const char *ids[] = { "seen", "notseen", "repeat", "skip" };
+	static const char *labels[] = { "SEEN", "NOT SEEN", "REPEAT", "SKIP" };
+	int i;
+
+	for (i = 0; i < 4; i++) {
+		int col = i % 2;
+		int row = i / 2;
+
+		out[i].x0 = GAP + col * ((PANEL_W / 2));
+		out[i].y0 = 150 + row * 155;
+		out[i].x1 = out[i].x0 + (PANEL_W / 2) - GAP - GAP / 2;
+		out[i].y1 = out[i].y0 + 140;
+		out[i].id = ids[i];
+		out[i].label = labels[i];
+	}
+}
+
+static void draw_seen(struct canvas *cv, const char *step)
+{
+	struct rect buttons[4];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	seen_buttons(buttons);
+	paint_title(cv, "DID YOU SEE THE PICTURE?");
+	draw_text(cv, 40, 70, step && step[0] ? step : "CAMERA PREVIEW", 3,
+		  rgb(255, 220, 80, cv->bpp));
+	draw_text(cv, 40, 110, "SKIP IS NOT A FAILED PATH", 2,
+		  rgb(240, 240, 240, cv->bpp));
+	paint_buttons(cv, buttons, 4, fill, text);
+}
+
 static void draw_ready(struct canvas *cv, const char *step)
 {
 	struct rect buttons[2];
@@ -722,6 +756,10 @@ int main(int argc, char **argv)
 			mode = "heard";
 			if (i + 1 < argc)
 				arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--seen") == 0) {
+			mode = "seen";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
 		} else if (strcmp(argv[i], "--ready") == 0) {
 			mode = "ready";
 			if (i + 1 < argc)
@@ -790,6 +828,10 @@ int main(int argc, char **argv)
 			mode = "hit-heard";
 			x = atoi(argv[++i]);
 			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-seen") == 0 && i + 2 < argc) {
+			mode = "hit-seen";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
 		} else if (strcmp(argv[i], "--hit-ready") == 0 && i + 2 < argc) {
 			mode = "hit-ready";
 			x = atoi(argv[++i]);
@@ -831,6 +873,9 @@ int main(int argc, char **argv)
 		} else if (strcmp(mode, "hit-heard") == 0) {
 			heard_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 4, x, y));
+		} else if (strcmp(mode, "hit-seen") == 0) {
+			seen_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 4, x, y));
 		} else if (strcmp(mode, "hit-ready") == 0) {
 			ready_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 2, x, y));
@@ -867,6 +912,8 @@ int main(int argc, char **argv)
 		draw_confirm(&cv);
 	else if (strcmp(mode, "heard") == 0)
 		draw_heard(&cv, arg1);
+	else if (strcmp(mode, "seen") == 0)
+		draw_seen(&cv, arg1);
 	else if (strcmp(mode, "ready") == 0)
 		draw_ready(&cv, arg1);
 	else if (strcmp(mode, "volume") == 0)

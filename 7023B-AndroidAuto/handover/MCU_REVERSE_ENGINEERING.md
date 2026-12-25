@@ -261,7 +261,7 @@ An SD extraction utility was not prepared. The factory update path does not dump
 - UART index used by factory `UART_COM` plugin is unrecovered as a constant. Userspace does not pass it. `0xE2800F24` is `MIoctrl`, not `MOpen`. A 2026-12-23 read of `orange.mod`, `update.mod`, `init`, `app_root`, `desktop.mod`, `epos.img`, `startup.esh`, and packed `key_ic.drv` still found no `uart_com.drv` plugin path.
 - Userspace `0x9F` caller is unnamed.
 - GET_SYS_STATE ioctl number is unnamed. The callback slot `+0x704` is named. The filler of that slot is unnamed.
-- Cabin-amplifier MCU command is unnamed.
+- Cabin-amplifier MCU command is unnamed. Desktop `0xD8FC` sends `0x83`/`0x84`. Behavior is not established. Do not transmit those frames.
 - 0081 audio is inconclusive. Do not treat it as an amplifier or MCU failure.
 - Factory playback is the SoC codec. IIS on PD7–PD11 conflicts with LCD mux 2.
 - Chip identity needs a board photo. No motherboard photograph is on file as of 1:32 AM ET.
@@ -272,6 +272,6 @@ An SD extraction utility was not prepared. The factory update path does not dump
 
 ## Left untouched
 
-Disk 0, the SPI chip, `spi-original.bin`, MCU V129.49, UART transmit, I2C writes, and the front USB-A port. The 1:43 PM ET check did not write the card, SPI, or MCU.
+Disk 0, the SPI chip, `spi-original.bin`, MCU V129.49, UART transmit, I2C writes, and the front USB-A port. The 1:43 PM ET check did not write the card, SPI, or MCU. The 2026-12-25 0093 offline decode kept listen-only UART. 0092 UART2 captures remain 0 `55 AA` and use the `e3 24` family. Desktop mute helper `0xD8FC` sends host `0x83` or `0x84`. Those frames stay unsent. Factory Bluetooth audio uses AuxDevice source `0x50`. Bluetooth volume UART command remains unrecovered.
 
 Longer notes: `internal/zcd7106-mcu-update-handler.md`, `internal/zcd7106-mp5-mcu-path.md`, `internal/zcd7106-ac6925c-review.md`, `internal/zcd7106-mcu-offline-decode.md`, `internal/zcd7106-passive-capture-plan.md`, `internal/zcd7106-corrected-audio-diag.md`, `internal/zcd7106-factory-audio-architecture.md`, `internal/zcd7106-bench-session-hold.md`.

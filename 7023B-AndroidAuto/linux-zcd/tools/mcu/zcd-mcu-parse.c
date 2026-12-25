@@ -17,6 +17,7 @@ static int classify_file(const char *path)
 	int good = 0;
 	int aa55 = 0;
 	int e366 = 0;
+	int e324 = 0;
 	size_t i;
 
 	fp = fopen(path, "rb");
@@ -47,6 +48,8 @@ static int classify_file(const char *path)
 			aa55++;
 		if (data[i] == 0xE3 && data[i + 1] == 0x66)
 			e366++;
+		if (data[i] == 0xE3 && data[i + 1] == 0x24)
+			e324++;
 	}
 
 	printf("file %s\n", path);
@@ -73,6 +76,7 @@ static int classify_file(const char *path)
 	printf("55AA candidates %d checksum_ok %d\n", frames, good);
 	printf("AA55 count %d\n", aa55);
 	printf("e366 count %d\n", e366);
+	printf("e324 count %d\n", e324);
 	free(data);
 	return 0;
 }

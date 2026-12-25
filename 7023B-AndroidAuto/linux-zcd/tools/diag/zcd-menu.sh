@@ -3,14 +3,14 @@
 # Multiple tests can start, stop, and repeat in one boot.
 # UART, MCU, and Bluetooth stay listen-only.
 # Does not transmit unidentified commands. Does not write SPI or MCU.
-# AUDIO sends verified codec, AuxDevice, FM, Bluetooth, and LINE IN paths.
+# AUDIO sends the recovered factory startup sequence.
 # Volume starts muted, ramps to UI ceiling 30, and can be changed on screen.
-# After each path the menu offers HEARD, NOT HEARD, REPEAT, and SKIP.
+# After the startup path the menu offers HEARD, NOT HEARD, REPEAT, and SKIP.
 # MCU 0x83/0x84 stay unsent.
 # FM execute stays on the approved 106.7 path.
-# 0092 keeps diagnostic logs off the button-selection stdout.
+# 0093 keeps diagnostic logs off the button-selection stdout.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261224-0092}
+REV=${ZCD_MENU_REV:-ZCD7106-20261225-0093}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 LOG_FAIL=0
 LOG_FAIL_SHOWN=0
@@ -37,12 +37,12 @@ fi
 {
 	echo "revision $REV"
 	echo "FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED"
-	echo "AUDIO LISTEN verified sound paths; muted start; UI volume 30 ceiling; HEARD NOT HEARD REPEAT SKIP"
+	echo "AUDIO LISTEN factory startup; muted start; UI volume 30 ceiling; HEARD NOT HEARD REPEAT SKIP"
 	echo "BLUETOOTH LISTEN guided CAR-KIT session; discovery transmit UNSUPPORTED"
 	echo "MCU LISTEN UART map and listen-only; transmit UNSUPPORTED"
-	echo "CONTROLS OBSERVE live knob and keys where Linux reports them"
+	echo "CONTROLS OBSERVE live knob and keys; knob and touch volume apply AuxDevice bytes"
 	echo "TOUCH OBSERVE event1; menu navigation FUNCTIONAL"
-	echo "CAMERA OBSERVE video4linux; reverse preview not implemented"
+	echo "CAMERA PREVIEW TVD input 1; SEEN NOT SEEN REPEAT SKIP"
 	echo "USB OBSERVE devices; AOAP UNSUPPORTED"
 	echo "SD OBSERVE 12 MHz configured limit and integrity"
 	echo "FINISH RAM detach; lazy unmount unused"
@@ -527,16 +527,22 @@ CEILING 30"
 			if [ -n "$_xy" ]; then
 				set -- $_xy
 				_hit=$("$_fb" --hit-volume "$1" "$2" 2>>"$ERRDST" || true)
+				_vol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 0)
+				case "$_vol" in
+				''|*[!0-9]*) _vol=0 ;;
+				esac
 				if [ "$_hit" = volup ]; then
 					_vol=$((_vol + 1))
 					write_audio_vol "$_vol" >/dev/null
 					echo manual > "$LOGROOT/audio.manual"
 					log "VOLUME manual up UI $_vol step=$_step_id"
+					log "COMMAND touch volume AuxDevice plan-vol --vol $_vol"
 				elif [ "$_hit" = voldown ]; then
 					_vol=$((_vol - 1))
 					write_audio_vol "$_vol" >/dev/null
 					echo manual > "$LOGROOT/audio.manual"
 					log "VOLUME manual down UI $_vol step=$_step_id"
+					log "COMMAND touch volume AuxDevice plan-vol --vol $_vol"
 				fi
 			fi
 		else
@@ -608,7 +614,7 @@ RAMP TO 30"
 run_audio() {
 	log "MENU AUDIO START"
 	screen "AUDIO AND VOLUME
-Verified sound paths
+Factory startup sequence
 Start muted ramp to UI volume 30
 HEARD NOT HEARD REPEAT SKIP
 No MCU 0x83/0x84"
@@ -634,11 +640,7 @@ No MCU 0x83/0x84"
 	else
 		log "tinymix host-test"
 	fi
-	run_audio_step codec-tone "CODEC TONE"
-	run_audio_step aux-tone "AUXDEVICE TONE"
-	run_audio_step fm-listen "FM 106.7"
-	run_audio_step bt-listen "PLAY CAR-KIT AUDIO" ready
-	run_audio_step line-listen "LINE IN CABLE" ready
+	run_audio_step factory-startup "FACTORY STARTUP"
 	_audio_hw=UNKNOWN
 	if [ "$_audio_heard" = 1 ]; then
 		_audio_hw=PASS
@@ -726,6 +728,15 @@ Listen-only UART" 15 "$_listen"
 Listen-only UART" 15 "$_listen"
 	bt_window disconnect "DISCONNECT BLUETOOTH
 Listen-only UART" 15 "$_listen"
+	_parse=$(helper_path zcd-mcu-parse)
+	if [ -n "$_parse" ]; then
+		for _f in "$LOGROOT"/bt-*-ttyS2.bin; do
+			[ -f "$_f" ] || continue
+			"$_parse" "$_f" >> "$LOG" 2>&1 || true
+		done
+	fi
+	log "FACTORY Bluetooth audio uses AuxDevice source 0x50 after CAR-KIT play"
+	log "FACTORY Bluetooth volume UART command remains unrecovered"
 	log "Bluetooth discovery transmit is UNSUPPORTED"
 	log "no Bluetooth UART bytes transmitted"
 	record_pair bluetooth PASS UNKNOWN LISTEN "listen-only session; discovery transmit UNSUPPORTED; cabin UNKNOWN"
@@ -773,9 +784,55 @@ No transmit"
 			fi
 		fi
 	fi
+	_parse=$(helper_path zcd-mcu-parse)
+	if [ -n "$_parse" ]; then
+		if [ -f "$LOGROOT/mcu-ttyS2.bin" ]; then
+			"$_parse" "$LOGROOT/mcu-ttyS2.bin" >> "$LOG" 2>&1 || true
+		elif [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			log "mcu parse host-test 55AA candidates 0 e324"
+		fi
+	fi
+	log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
+	log "FACTORY recovered name frame stays unsent: 55 AA 07 95 43 41 52 2D 4B 49 54 79"
 	log "no MCU UART bytes transmitted"
 	record_pair mcu PASS UNKNOWN LISTEN "UART map and listen-only; no transmit"
 	log "STEP OK mcu"
+}
+
+apply_controls_vol() {
+	_cv=$1
+	write_audio_vol "$_cv" >/dev/null
+	_aux=$(helper_path zcd-aux.bin)
+	if [ -z "$_aux" ]; then
+		_aux=$(helper_path zcd-aux)
+	fi
+	log "COMMAND controls AuxDevice plan-vol --vol $_cv"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		log "COMMAND host-test aux plan-vol --vol $_cv"
+		return 0
+	fi
+	if [ -n "$_aux" ]; then
+		ZCD_AUX_EXECUTE=1 "$_aux" plan-vol --vol "$_cv" --execute >> "$LOG" 2>&1 || log "controls aux volume failed"
+	else
+		log "COMMAND zcd-aux missing"
+	fi
+}
+
+mute_controls_aux() {
+	_aux=$(helper_path zcd-aux.bin)
+	if [ -z "$_aux" ]; then
+		_aux=$(helper_path zcd-aux)
+	fi
+	log "COMMAND controls AuxDevice plan-mute 0x3F 0x9F 0xBF 0xDF 0xFF"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		log "COMMAND host-test aux plan-mute"
+		return 0
+	fi
+	if [ -n "$_aux" ]; then
+		ZCD_AUX_EXECUTE=1 "$_aux" plan-mute --execute >> "$LOG" 2>&1 || log "controls aux mute failed"
+	else
+		log "COMMAND zcd-aux missing"
+	fi
 }
 
 run_controls() {
@@ -783,9 +840,13 @@ run_controls() {
 	screen "PHYSICAL BUTTONS AND KNOBS
 Turn the volume knob
 Press panel keys
+Knob changes AuxDevice volume
 STOP ends watch"
 	: > "$LOGROOT/controls-watch.log" 2>/dev/null || true
 	_controls_hw=UNKNOWN
+	_cvol=0
+	write_audio_vol 0 >/dev/null
+	mute_controls_aux
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "gpio host-test"
 		log "input-watch host-test REL_WHEEL=0 keys=0"
@@ -805,6 +866,15 @@ STOP ends watch"
 				log "zcd-input-watch missing"
 				break
 			fi
+			_delta=$(grep '^KNOB ' "$LOGROOT/controls-watch.log" 2>/dev/null | awk '{print $NF}' | awk -F= '{s+=$2} END {print s+0}')
+			_cvol=$((0 + _delta))
+			if [ "$_cvol" -lt 0 ]; then
+				_cvol=0
+			fi
+			if [ "$_cvol" -gt 30 ]; then
+				_cvol=30
+			fi
+			apply_controls_vol "$_cvol"
 			_i=$((_i + 1))
 		done
 		cat "$LOGROOT/controls-watch.log" >> "$LOG" 2>/dev/null || true
@@ -815,7 +885,8 @@ STOP ends watch"
 			log "PHYSICAL controls UNKNOWN no knob or key event"
 		fi
 	fi
-	record_pair controls PASS "$_controls_hw" OBSERVE "live GPIO and input watch; physical keys stay UNKNOWN until seen"
+	mute_controls_aux
+	record_pair controls PASS "$_controls_hw" OBSERVE "knob and keys watched; AuxDevice volume follows the knob"
 	log "STEP OK controls"
 }
 
@@ -854,18 +925,101 @@ Touch recorded"
 	log "STEP OK touch"
 }
 
+ask_seen() {
+	_seen_step=$1
+	_fb=$(fb_helper)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		log "CAMERA NOT SEEN $_seen_step host-test"
+		echo notseen
+		return 0
+	fi
+	if fb_ready; then
+		fb_draw --seen "$_seen_step" || true
+	else
+		screen "DID YOU SEE THE PICTURE?
+$_seen_step
+1 SEEN
+2 NOT SEEN
+3 REPEAT
+4 SKIP"
+	fi
+	while true; do
+		_xy=$(read_touch_xy)
+		if [ -z "$_xy" ]; then
+			if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+				log "DISPATCH SCRIPT EMPTY during seen"
+				echo notseen
+				return 0
+			fi
+			continue
+		fi
+		set -- $_xy
+		if [ -n "$_fb" ]; then
+			_hit=$("$_fb" --hit-seen "$1" "$2" 2>>"$ERRDST" || true)
+		else
+			_hit=
+		fi
+		if [ "$_hit" = seen ] || [ "$_hit" = notseen ] || [ "$_hit" = repeat ] || [ "$_hit" = skip ]; then
+			log "tap seen x=$1 y=$2 hit=$_hit step=$_seen_step"
+			echo "$_hit"
+			return 0
+		fi
+		log "tap seen x=$1 y=$2 missed button"
+	done
+}
+
 run_camera() {
 	log "MENU CAMERA START"
 	screen "REVERSE CAMERA
-Preview is not implemented
-Observe video nodes only"
-	ls /sys/class/video4linux >> "$LOG" 2>/dev/null || log "no video4linux class"
-	ls /dev/video* >> "$LOG" 2>/dev/null || log "no /dev/video nodes"
-	log "COMMAND camera observe rc=$?"
-	log "REGISTER camera none"
-	log "PHYSICAL camera preview not implemented"
-	log "reverse camera capture is UNVERIFIED"
-	record_pair camera PASS UNKNOWN OBSERVE "preview not implemented; video nodes listed"
+Factory TVD channel 1
+Preview on screen
+SEEN NOT SEEN REPEAT SKIP"
+	_camera_hw=UNKNOWN
+	_preview=$(helper_path zcd-camera-preview.sh)
+	while true; do
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			log "CAMERA host-test preview"
+			if [ -n "$_preview" ]; then
+				ZCD_HOST_TEST=1 /bin/sh "$_preview" >> "$LOG" 2>&1 || true
+			fi
+		else
+			if [ -z "$_preview" ]; then
+				log "zcd-camera-preview missing"
+				record_pair camera FAIL UNKNOWN OBSERVE "preview helper missing"
+				log "STEP OK camera"
+				return 1
+			fi
+			/bin/sh "$_preview" >> "$LOG" 2>&1 || log "camera preview failed"
+		fi
+		if [ "${ZCD_CAMERA_SKIP_ASK:-0}" = 1 ]; then
+			_ans=skip
+			log "CAMERA SKIP preview runall"
+		elif [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+			_ans=notseen
+			log "CAMERA NOT SEEN host-test"
+		else
+			_ans=$(ask_seen "CAMERA PREVIEW")
+		fi
+		if [ "$_ans" = repeat ]; then
+			log "CAMERA REPEAT preview"
+			continue
+		fi
+		if [ "$_ans" = seen ]; then
+			log "CAMERA SEEN preview"
+			log "PHYSICAL camera PASS seen"
+			_camera_hw=PASS
+		elif [ "$_ans" = skip ]; then
+			log "CAMERA SKIP preview"
+			log "PHYSICAL camera UNKNOWN skip"
+			_camera_hw=UNKNOWN
+		else
+			log "CAMERA NOT SEEN preview"
+			log "PHYSICAL camera FAIL not-seen"
+			_camera_hw=FAIL
+		fi
+		break
+	done
+	record_pair camera PASS "$_camera_hw" PREVIEW "TVD input 1 preview; SKIP is not a failed path"
 	log "STEP OK camera"
 }
 
@@ -1068,7 +1222,7 @@ FM write and guided Bluetooth stay on their screens"
 	run_mcu
 	run_controls
 	run_touch
-	run_camera
+	ZCD_CAMERA_SKIP_ASK=1 run_camera
 	run_usb
 	run_sd
 	log "RUN ALL skipped FM tuner writes"

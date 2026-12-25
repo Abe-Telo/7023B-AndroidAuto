@@ -3,6 +3,7 @@
  * I2C writes happen only with --execute and ZCD_AUX_EXECUTE=1.
  * Approved 0082 bytes are the factory AuxDevice.drv protocol.
  */
+#define _DEFAULT_SOURCE
 #include "zcd_aux_proto.h"
 
 #include <errno.h>
@@ -50,6 +51,8 @@ static int apply_seq(const uint8_t *seq, int n)
 			return 1;
 		}
 		printf("ack i2c 0x%02x cmd 0x%02x\n", ZCD_AUX_SLAVE, seq[i]);
+		/* Factory AuxDevice.drv writes one command byte per I2C transaction. */
+		usleep(1000);
 	}
 	close(fd);
 	return 0;

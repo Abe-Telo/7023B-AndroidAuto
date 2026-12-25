@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-25 after the 0092 return read. 0092 booted. Calibration completed. AUDIO ran the five listen paths at UI volume 30. Abe marked codec tone, AuxDevice `0x49`, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped LINE IN. Cabin sound FAIL stands. Abe corrected at 1:30 PM ET that the reboot did work. Reverse-camera preview is not implemented. The 0089, 0090, and 0091 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader. The card was not written on this return.
+Current subsystem state, verified 2026-12-25 after the 0092 return read and the offline 0093 preparation. 0092 booted. Calibration completed. AUDIO ran the five listen paths at UI volume 30. Abe marked codec tone, AuxDevice `0x49`, FM `0x42`, and Bluetooth `0x50` NOT HEARD, and skipped LINE IN. Cabin sound FAIL stands. Abe corrected at 1:30 PM ET that the reboot did work. 0093 is prepared offline. It applies the recovered factory AuxDevice startup, shows a reverse-camera preview, and maps knob and touch volume onto recovered AuxDevice bytes. The 0089, 0090, and 0091 diagnostic records remain on p3. 0086 remains the verified hardware baseline. The card is in the PC reader. The card still holds 0092. 0093 was not deployed.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` at offset 8192 before and after the 0092 p2 write. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0092 install. |
-| Prepared next revision | 0092 car test is recorded. Cabin sound FAIL stands. Do not write a new image until Abe approves that write. |
+| Prepared next revision | 0093 is prepared offline. Initramfs `013C717299DD8F62BCEA6117FA2F3A120BD3CB020D100E7F48C1F960C076F76B`. Boot script `48B8F5F9A8CAC5CCB4C6DF158F78356C5D3BFC6A6631F91AE8689166AF2D6B26`. Predeploy `PREDEPLOY_0093_OK`. The card still holds 0092. Do not write 0093 until Abe approves that write. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -83,8 +83,8 @@ A register write or a successful function return is not enough to mark a cabin o
 - Latest measurement: Factory `touchpanel_type=0` resistive. 0075 captured `1c24800.rtp`, BTN_TOUCH, ABS_X 3863–3889, ABS_Y 853 and 1429. Kernel `sun4i-ts` sets ABS_X and ABS_Y to 0..4095. The 0092 return log shows four-corner calibration `swap=0 invert_x=1 invert_y=0` and a center tap at `x=404 y=223`. CONTINUE worked. Later taps started AUDIO, SD, CONTROLS, TOUCH, CAMERA, USB, RUN ALL, MCU, BLUETOOTH, FINISH, and CONFIRM. Abe marked HEARD / NOT HEARD / REPEAT / SKIP on the AUDIO prompts. Abe corrected at 1:30 PM ET that the reboot did work.
 - Evidence: `app_config.fex`, 0075 log read, 0074 user report, 0087 `menu.log`, `sun4i-ts.c`, `extract-0092-return/r92/menu.log`, `docs/zcd7106-0092-audio-listen.md`
 - Build: 0072, 0074, 0075, 0087, 0089, 0090, 0091, 0092. 0092 booted and saved results.
-- Blocker: Cabin sound FAIL stands. Reverse-camera preview is not implemented.
-- Next: Leave the card in the reader. Do not write a new image until Abe approves that write. Do not rerun 0087 or 0088.
+- Blocker: Cabin sound FAIL stands. 0093 camera preview is prepared offline and has not been run on the radio.
+- Next: Leave the card in the reader. Do not write 0093 until Abe approves that write. Do not rerun 0087 or 0088.
 
 ### Physical buttons
 
@@ -102,7 +102,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: 0075 and 0081 logs
 - Build: 0074, 0075, 0081
 - Blocker: Second knob never produced PE9/PE10 IRQs.
-- Next: `key_ic` reads `key_ic_para` knob pins and also talks to `UART_COM`. Treat the second knob as an MCU or unread path. Do not repeat the same PE9/PE10 watch.
+- Next: 0093 CONTROLS maps the verified PF4/PF5 knob onto recovered AuxDevice volume, then restores mute. `key_ic` reads `key_ic_para` knob pins and also talks to `UART_COM`. Treat the second knob as an MCU or unread path. Do not repeat the same PE9/PE10 watch.
 
 ### Audio codec and amplifier
 
@@ -111,7 +111,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `extract-0092-return/r92/audio-commands.log`, `extract-0092-return/r92/menu.log`, `extract-0092-return/ANALYSIS.md`
 - Build: 0092
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. 0092 initialized AuxDevice and the codec, and the cabin stayed silent. Amplifier enable remains unconfirmed.
-- Next: Do not rerun 0086. Do not replay 0084. MCU `0x83`/`0x84` remain unsent. Do not send guessed amplifier bytes. Cabin sound FAIL stands for 0092.
+- Next: 0093 AUDIO applies recovered factory AuxDevice first-open order at source `0x49`, factory analog `OM_DACA=0xCC068614`, mute `0x3F 0x9F 0xBF 0xDF 0xFF`, and UI ceiling 30. Factory `sys_config` has no PA GPIO. Desktop mute helper `0xD8FC` sends MCU `0x83`/`0x84`. Those frames stay unsent. Do not send guessed amplifier bytes. Cabin sound FAIL stands for 0092. Do not write 0093 until Abe approves that write.
 
 ### Bluetooth
 
@@ -120,7 +120,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: Product Info, Abe 0081 report, 0081 logs, extracted `desktop.mod`, `internal/zcd7106-mcu-offline-decode.md`
 - Build: 0081
 - Blocker: Linux has no HCI path. The Bluetooth processor operates independently of Linux HCI. The module is not an ESP32. `aa-stack` stayed skipped.
-- Next: Linux `ttyS1` is UART0 PE0/PE1 and `ttyS2` is UART2 PE7/PE8. UART1/`ttyS0` is disabled. Factory UART index remains unrecovered because the `startx` plugin caller is unrecovered. Saved Linux UART2 frames remain `e3 66` or `e3 24`, not `55 AA`. Do not transmit unverified commands. Factory Bluetooth stays on `UART_COM`.
+- Next: Linux `ttyS1` is UART0 PE0/PE1 and `ttyS2` is UART2 PE7/PE8. UART1/`ttyS0` is disabled. Factory UART index remains unrecovered because the `startx` plugin caller is unrecovered. 0092 UART2 captures remain `e3 24`, 0 `55 AA`. Factory Bluetooth audio uses AuxDevice source `0x50` after CAR-KIT play. Bluetooth volume UART command remains unrecovered. Do not transmit unverified commands. Factory Bluetooth stays on `UART_COM`.
 
 ### USB
 
@@ -156,7 +156,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: 0080 and 0081 car reads
 - Build: 0080, 0081
 - Blocker: hsync-lock status disagrees with the visible 0080 picture. Reverse trigger did not coincide with PE11.
-- Next: 0092 CAMERA listed `/dev/video0` and recorded that reverse preview is not implemented. Treat 0080 as the visible-picture result. Do not claim a 0092 camera picture.
+- Next: 0093 CAMERA loads TVD, captures factory channel 1, and shows an 8 second preview, then asks SEEN / NOT SEEN / REPEAT / SKIP. That preview has not been run on the radio. Treat 0080 as the last visible-picture result. Do not claim a 0093 camera picture.
 
 ### Android Auto
 

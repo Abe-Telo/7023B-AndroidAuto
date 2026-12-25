@@ -6,7 +6,7 @@ CFLAGS ?= -std=c99 -Wall -Wextra -Werror -O2
 
 .PHONY: all arm clean
 
-all: zcd-touch-choice zcd-uart-map zcd-fb-menu zcd-reg zcd-input-watch
+all: zcd-touch-choice zcd-uart-map zcd-fb-menu zcd-reg zcd-input-watch zcd-cam-preview
 
 zcd-touch-choice: zcd-touch-choice.c
 	$(CC) $(CFLAGS) -o $@ zcd-touch-choice.c
@@ -23,14 +23,19 @@ zcd-reg: zcd-reg.c
 zcd-input-watch: zcd-input-watch.c
 	$(CC) $(CFLAGS) -o $@ zcd-input-watch.c
 
-arm: zcd-touch-choice.c zcd-uart-map.c zcd-fb-menu.c zcd-reg.c zcd-input-watch.c
+zcd-cam-preview: zcd-cam-preview.c
+	$(CC) $(CFLAGS) -o $@ zcd-cam-preview.c
+
+arm: zcd-touch-choice.c zcd-uart-map.c zcd-fb-menu.c zcd-reg.c zcd-input-watch.c zcd-cam-preview.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-touch-choice.arm zcd-touch-choice.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-uart-map.arm zcd-uart-map.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-fb-menu.arm zcd-fb-menu.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-reg.arm zcd-reg.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-input-watch.arm zcd-input-watch.c
+	$(ARM_CC) $(CFLAGS) -static -o zcd-cam-preview.arm zcd-cam-preview.c
 
 clean:
 	rm -f zcd-touch-choice zcd-touch-choice.arm zcd-uart-map zcd-uart-map.arm \
 		zcd-fb-menu zcd-fb-menu.arm zcd-reg zcd-reg.arm \
-		zcd-input-watch zcd-input-watch.arm
+		zcd-input-watch zcd-input-watch.arm \
+		zcd-cam-preview zcd-cam-preview.arm

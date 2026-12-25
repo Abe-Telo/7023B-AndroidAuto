@@ -52,7 +52,7 @@ The 0086 DTB aliases are `serial0=/soc/serial@1c25400` UART1 disabled, `serial1=
 | Secondary chip | JieLi AC6925C / BR21 | Product string contains `6925C`. Filename `hsn_6905.bfu` and commented `6905C` strings also exist. No chip photo. |
 | AC6925C flash | 4 Mbit / 512 KB if that part is present | Public BR21 table. Not measured on this radio. |
 | Bluetooth silicon | JieLi, company `0x05D6` | CAR-KIT serial instance used that company id. USB VID `05D6` is not JieLi. |
-| Audio processor / amp | PT2313 or TDA7313 class at 7-bit `0x44`, plus TDA7388 or YD7388 | 0082 ACKed every `0x44` byte. Factory music uses source `0x49`, stereo 2. FM uses `0x42`, stereo 3. AUX uses `0x41`, stereo 2 with higher gain. Bluetooth region uses `0x50`, stereo 1. No factory PA GPIO. Chip marks unread. PAM8301 is the Lctech Pi, not this radio. |
+| Audio processor / amp | PT2313 or TDA7313 class at 7-bit `0x44`, plus TDA7388 or YD7388 | 0082 ACKed every `0x44` byte. Factory first-open order is `src src 0x80 0xC0 0xA0 0xE0 0x67 0x77 vol 0x67 0x77`. Mute is `0x3F 0x9F 0xBF 0xDF 0xFF`. Factory music uses source `0x49`. FM uses `0x42`. AUX uses `0x41`. Bluetooth region uses `0x50`. No factory PA GPIO. Desktop mute helper sends MCU `0x83`/`0x84`; those frames stay unsent. Chip marks unread. PAM8301 is the Lctech Pi, not this radio. |
 | Second knob | PE9/PE10 in the factory script | Those pins never moved in Linux watches. `key_ic` reads `key_ic_para` knob pins. |
 | Reverse | PE11 in the factory script, plus firmware names `reverse_det` and `back_io` | PE11 stayed 0 during reverse steps. No named MCU reverse UART command was found. |
 | FM tuner | TWI0 slave `0x10`. QN8035 CID2 match, chip mark unread | `fm.drv` opens `b:\BUS\TWI0` and uses random 8-bit registers at `0x10`. 0086 identify matched CID2 `0x84` and CID1 `0x42`. Pre-init crystal registers read `0x15=0x01`, `0x16=0x08`, `0x17=0x5C`. Phase 1 wrote factory clock `0xDC` `0x02` `0x54`, then `0x54=0x47`, `0x2D=0xD6`, `0x43=0x10`. Tune and receive ACKed. RSSI 104. SNR 35. STATUS1 FSM RECEIVING. Stereo locked. Reception was established. Phase 2 did not run. |
@@ -65,7 +65,7 @@ The 0086 DTB aliases are `serial0=/soc/serial@1c25400` UART1 disabled, `serial1=
 
 - Factory `uart_com.drv` default baud 115200 when the plugin baud argument is 0. Literal at `0xE2800E20`.
 - Linux listen-only captures used 115200 on UART2.
-- Saved UART2 streams are dominated by `e3 66` frames. Factory `55 AA` frames were not present in 0075, 0079, 0080, or 0081 captures. Offline decode on 2026-12-22 found that `e3 66` is not the factory header under invert, bit-reverse, nibble swap, or XOR `0x55`/`0xAA`. Later captures show a repeating four-byte unit `e3 66 | mode | trailer` about every 0.30 to 0.34 s. 0083 used `e3 24` instead of `e3 66`. Meaning remains UNKNOWN.
+- Saved UART2 streams are dominated by `e3 66` frames. Factory `55 AA` frames were not present in 0075, 0079, 0080, or 0081 captures. Offline decode on 2026-12-22 found that `e3 66` is not the factory header under invert, bit-reverse, nibble swap, or XOR `0x55`/`0xAA`. Later captures show a repeating four-byte unit `e3 66 | mode | trailer` about every 0.30 to 0.34 s. 0083 used `e3 24` instead of `e3 66`. 0092 UART2 captures remain `e3 24`, 0 `55 AA`. Invert and XOR `0x55`/`0xAA` of the 0092 MCU capture still produce 0 `55 AA`. Meaning remains UNKNOWN.
 - Factory `sys_config` enables `uart_para0` used=1 port 0 type 2, and `uart_para2` used=1 port 2 type 2. Rechecked value addresses are `0x9D6C` and `0x9DA8`. `uart.drv` plugin registers UART0, UART1, and UART2. Device open then requires `uart_used`. `uart_com` plugin `r2` selects UART0, UART1, or UART2. Userspace does not pass that argument. Default baud is 115200. The factory plugin constant is still unrecovered.
 - Linux UART2 captures contain `e3 66` and zero `55 AA` or `AA 55` headers. UART0 stayed `00 00` on 0081. Original 0081 UART2 remains 7956 bytes, 0 `55 AA`, 819 `e3 66`. 0081R1 wrote a new UART2 capture: 1811 bytes, 0 `55 AA`, 390 `e3 66`. UART0 remains two zero bytes.
 - Factory `iis_para` names IIS_MCLK PD7, IIS_BCLK PD8, IIS_LRCK PD9, IIS_DI PD10, IIS_DO0 PD11, mux 3.
@@ -82,7 +82,7 @@ Factory config says resistive. Linux bound `1c24800.rtp`. 0075 coordinates are r
 
 ## Reverse camera and CVBS
 
-Factory `cvbs_para` channel 1, `kernel_cvbs_para` `cvbs_enable=1`, `select_tvd_uvc=0`. Linux TVD path is `/dev/video1` 720×576. Reverse pin PE11 is named in the factory script and was not seen changing.
+Factory `cvbs_para` channel 1, `kernel_cvbs_para` `cvbs_enable=1`, `select_tvd_uvc=0`. Linux TVD path is `/dev/video1` 720×576. Reverse pin PE11 is named in the factory script and was not seen changing. 0093 packages `sun4i_tvd`, cedrus, and `v4l2-jpeg`, then shows an 8 second preview on input 1. That preview has not been run on the radio.
 
 ## USB electrical characteristics
 
