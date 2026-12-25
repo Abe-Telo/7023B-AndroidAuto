@@ -1,17 +1,15 @@
 #!/bin/sh
 # Interactive hardware diagnostic menu for ZCD7106.
 # Multiple tests can start, stop, and repeat in one boot.
-# UART, MCU, and Bluetooth stay listen-only.
-# Does not transmit unidentified commands. Does not write SPI or MCU.
-# AUDIO records the 0093 cabin FAIL and reads codec, I2C, and GPIO state.
-# It does not repeat factory startup or tone playback.
-# CONTROLS tracks the volume knob in real time from UI 20 and stays muted.
-# CAMERA runs an independent reverse-trigger watch, then live TVD preview.
-# MCU 0x83/0x84 stay unsent.
+# MCU receive uses UART2 ttyS2 at 460800.
+# Transmit stays gated. MCU 0x83/0x84 stay unsent until named approval.
+# AUDIO runs unmuted functional playback at conservative volume 20.
+# CONTROLS uses corrected knob direction and live mute/unmute.
+# CAMERA keeps the 0095 TVD preview. Reverse PE11 watch stays independent.
 # FM execute stays on the approved 106.7 path.
 # Diagnostic logs stay off the button-selection stdout.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261225-0095}
+REV=${ZCD_MENU_REV:-ZCD7106-20261225-0096}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 LOG_FAIL=0
 LOG_FAIL_SHOWN=0
@@ -38,12 +36,12 @@ fi
 {
 	echo "revision $REV"
 	echo "FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED"
-	echo "AUDIO INVESTIGATE 0093 cabin FAIL; no factory startup; no tone; HEARD unused"
-	echo "BLUETOOTH LISTEN guided CAR-KIT session; discovery transmit UNSUPPORTED"
-	echo "MCU LISTEN UART0 and UART2 at 115200 and 460800; transmit UNSUPPORTED"
-	echo "CONTROLS OBSERVE knob cw/ccw, touch, and panel keys separately; UI volume starts 20; playback muted"
+	echo "AUDIO FUNCTIONAL unmuted playback at volume 20; MCU 0x83/0x84 unsent"
+	echo "BLUETOOTH LISTEN guided CAR-KIT session; UART2 460800; discovery transmit UNSUPPORTED"
+	echo "MCU SERVICE UART2 ttyS2 460800; transmit gated"
+	echo "CONTROLS FUNCTIONAL knob cw increases, ccw decreases; touch mute; volume 20 unmuted"
 	echo "TOUCH OBSERVE event1; menu navigation FUNCTIONAL"
-	echo "CAMERA PREVIEW TVD input 1; reverse PE11 watch independent; SEEN NOT SEEN REPEAT SKIP"
+	echo "CAMERA PREVIEW TVD input 1 preserved from 0095; reverse PE11 watch independent"
 	echo "USB OBSERVE devices; AOAP UNSUPPORTED"
 	echo "SD OBSERVE 12 MHz configured limit and integrity"
 	echo "FINISH RAM detach; lazy unmount unused"
@@ -617,73 +615,146 @@ RAMP TO 30"
 	done
 }
 
+start_mcu_service() {
+	_svc=$(helper_path zcd-mcu-svc)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		if [ -n "$_svc" ]; then
+			"$_svc" --host-test --dir "$LOGROOT" >> "$LOG" 2>&1 || log "MCU service host-test failed"
+		else
+			log "MCU SERVICE host-test"
+		fi
+		return 0
+	fi
+	if [ -z "$_svc" ]; then
+		log "zcd-mcu-svc missing"
+		return 1
+	fi
+	if [ -f "$LOGROOT/mcu-svc.pid" ] && kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null; then
+		return 0
+	fi
+	"$_svc" --device /dev/ttyS2 --baud 460800 --dir "$LOGROOT" --seconds 0 \
+		>> "$LOG" 2>&1 &
+	echo $! > "$LOGROOT/mcu-svc.pid"
+	log "MCU SERVICE started UART2 460800 pid=$(cat "$LOGROOT/mcu-svc.pid")"
+}
+
+stop_mcu_service() {
+	if [ -f "$LOGROOT/mcu-svc.pid" ]; then
+		kill "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null || true
+		rm -f "$LOGROOT/mcu-svc.pid"
+		log "MCU SERVICE stopped"
+	fi
+}
+
 run_audio() {
 	log "MENU AUDIO START"
-	screen "AUDIO INVESTIGATION
-0093 cabin sound FAIL stands
-No factory startup
-No tone playback
-Read codec I2C GPIO UART
-No MCU 0x83/0x84
+	screen "AUDIO FUNCTIONAL
+Unmuted playback at volume 20
+Knob and mute available
+MCU 0x83/0x84 unsent
 A5 not driven"
 	_audio_diag=PASS
-	log "AUDIO 0093 cabin sound FAIL recorded"
-	log "AUDIO factory startup and tone tests skipped; no new routing correction"
+	_func=$(helper_path zcd-audio-func.sh)
 	if [ "${ZCD_AUDIO_SKIP_LISTEN:-0}" = 1 ]; then
 		log "AUDIO listen skipped"
-		record_pair audio PASS UNKNOWN OBSERVE "RUN ALL skipped interactive audio; 0093 cabin FAIL stands"
+		record_pair audio PASS UNKNOWN OBSERVE "RUN ALL skipped interactive audio"
 		log "STEP OK audio"
 		return 0
 	fi
+	if [ -z "$_func" ]; then
+		log "zcd-audio-func missing"
+		record_pair audio FAIL UNKNOWN FUNCTIONAL "functional audio helper missing"
+		log "STEP FAIL audio"
+		return 1
+	fi
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-		log "tinymix host-test"
-		log "REGISTER host-test DAC_DPC OM_DACA ADC_MIXER"
-		log "I2C host-test detect"
-		log "GPIO host-test PA PE PF read-only"
-		log "UART host-test listen-only"
-	else
-		tinymix -D 0 contents >> "$LOG" 2>/dev/null || {
-			log "tinymix failed"
+		ZCD_HOST_TEST=1 ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" host-test >> "$LOG" 2>&1 || {
+			log "audio functional host-test failed"
 			_audio_diag=FAIL
 		}
-		_reg=$(helper_path zcd-reg)
-		if [ -n "$_reg" ]; then
-			"$_reg" read 0x01C23C00 >> "$LOG" 2>&1 || log "DAC_DPC read failed"
-			"$_reg" read 0x01C23C20 >> "$LOG" 2>&1 || log "OM_DACA read failed"
-			"$_reg" read 0x01C23C24 >> "$LOG" 2>&1 || log "ADC_MIXER read failed"
-		else
-			log "zcd-reg missing"
-			_audio_diag=FAIL
+		log "AUDIO FUNCTIONAL host-test unmuted vol=20"
+		log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
+		record_pair audio "$_audio_diag" UNKNOWN FUNCTIONAL "host-test unmuted playback; cabin UNKNOWN; 0x83/0x84 unsent"
+		log "STEP OK audio"
+		return 0
+	fi
+	start_mcu_service || true
+	write_audio_vol 20 >/dev/null
+	echo 0 > "$LOGROOT/audio.mute"
+	ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" /bin/sh "$_func" start >> "$LOG" 2>&1 || {
+		log "audio functional start failed"
+		_audio_diag=FAIL
+	}
+	_watch=$(helper_path zcd-input-watch)
+	if [ -n "$_watch" ]; then
+		"$_watch" --seconds 40 --vol-start 20 --vol-max 30 --vol-file "$LOGROOT/audio.vol" \
+			--invert-knob --mute-file "$LOGROOT/audio.mute" >> "$LOGROOT/audio-watch.log" 2>&1 &
+		_wpid=$!
+	else
+		_wpid=
+	fi
+	_fb=$(fb_helper)
+	_lastvol=20
+	_lastmute=0
+	while true; do
+		_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
+		_mute=$(cat "$LOGROOT/audio.mute" 2>/dev/null || echo 0)
+		if [ "$_cvol" != "$_lastvol" ] || [ "$_mute" != "$_lastmute" ]; then
+			ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" apply >> "$LOG" 2>&1 || true
+			_lastvol=$_cvol
+			_lastmute=$_mute
 		fi
-		log "COMMAND audio i2cdetect TWI0"
-		i2cdetect -y 0 >> "$LOG" 2>&1 || log "i2cdetect failed"
-		log "COMMAND audio GPIO PA PE PF read-only"
-		echo "REGISTER PA_DAT=$(devmem 0x01C20810 32)" >> "$LOG"
-		echo "REGISTER PE_DAT=$(devmem 0x01C208A0 32)" >> "$LOG"
-		echo "REGISTER PF_DAT=$(devmem 0x01C208C4 32)" >> "$LOG"
-		log "AUDIO OM_DACA factory init 0xCC068614; 0093 after playback 0xCCE6861E; after mute 0xC0E68600"
-		log "AUDIO HPVOL moved 20 to 30; HPCOM_FC bits 23:22 and COMPTEN bit 21 set after playback"
-		log "AUDIO amplifier enable hardware mute A5 MCU init external routing remain unresolved"
-		log "AUDIO inherited boot PE4 pulse is factory led_b, not an amplifier enable"
-		log "AUDIO rear RCA A-OUT-L A-OUT-R observed only; no RCA GPIO write"
-		log "AUDIO I2C ACK is chip communication, not cabin sound"
-		_listen=$(helper_path zcd-uart-listen)
-		if [ -n "$_listen" ]; then
-			if [ -c /dev/ttyS2 ]; then
-				"$_listen" --listen /dev/ttyS2 --baud 115200 --seconds 10 \
-					--raw "$LOGROOT/audio-ttyS2-115200.bin" \
-					--stamp "$LOGROOT/audio-ttyS2-115200.stamp" \
-					--label "audio-ttyS2-115200" >> "$LOG" 2>&1 || log "audio uart2 115200 listen failed"
+		if fb_ready; then
+			if [ "$_mute" = 1 ]; then
+				fb_draw --volume-live "MUTED" "$_cvol" || true
+			else
+				fb_draw --volume-live "UNMUTED" "$_cvol" || true
 			fi
 		fi
+		_touch=$(helper_path zcd-touch-choice)
+		if [ -n "$_touch" ] && [ -n "$_fb" ]; then
+			_xy=$("$_touch" --xy --wait-ms 400 2>>"$ERRDST" || true)
+			if [ -n "$_xy" ]; then
+				set -- $_xy
+				_hit=$("$_fb" --hit-volume-live "$1" "$2" 2>>"$ERRDST" || true)
+				if [ "$_hit" = mute ]; then
+					log "AUDIO touch MUTE"
+					ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" mute >> "$LOG" 2>&1 || true
+				elif [ "$_hit" = unmute ]; then
+					log "AUDIO touch UNMUTE"
+					ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" unmute >> "$LOG" 2>&1 || true
+				elif [ "$_hit" = stop ] || [ "$_hit" = home ]; then
+					log "STOP audio during run"
+					break
+				fi
+			fi
+		else
+			sleep 1
+		fi
+		if [ -n "$_wpid" ] && ! kill -0 "$_wpid" 2>/dev/null; then
+			break
+		fi
+	done
+	if [ -n "$_wpid" ]; then
+		kill "$_wpid" 2>/dev/null || true
+		wait "$_wpid" 2>/dev/null || true
 	fi
+	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || true
 	log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
 	log "A5 not driven"
-	log "no factory startup transmitted"
-	log "no tone played"
-	log "AUDIO cabin not newly tested; no sound played"
-	record_pair audio "$_audio_diag" UNKNOWN INVESTIGATE "0093 cabin FAIL stands; no sound played this revision; cabin not newly tested; A5 unused"
-	log "STEP OK audio"
+	_ans=$(ask_heard "FUNCTIONAL UNMUTED")
+	if [ "$_ans" = heard ]; then
+		record_pair audio "$_audio_diag" PASS FUNCTIONAL "unmuted playback; cabin HEARD; 0x83/0x84 unsent"
+	elif [ "$_ans" = notheard ]; then
+		record_pair audio "$_audio_diag" FAIL FUNCTIONAL "unmuted playback; cabin NOT HEARD; 0x83/0x84 unsent"
+	else
+		record_pair audio "$_audio_diag" UNKNOWN FUNCTIONAL "unmuted playback; cabin $_ans; 0x83/0x84 unsent"
+	fi
+	if [ "$_audio_diag" = FAIL ]; then
+		log "STEP FAIL audio"
+	else
+		log "STEP OK audio"
+	fi
 }
 
 bt_window() {
@@ -708,31 +779,23 @@ bt_window() {
 	_p1=
 	_p2=
 	_bt_rc=0
+	start_mcu_service || true
+	log "BT WINDOW $_label UART2 owned by MCU service at 460800"
 	if [ -c /dev/ttyS1 ]; then
-		"$_listen" --listen /dev/ttyS1 --baud 115200 --seconds "$_secs" \
-			--raw "$LOGROOT/bt-${_label}-ttyS1-115200.bin" \
-			--stamp "$LOGROOT/bt-${_label}-ttyS1-115200.stamp" \
-			--label "$_label-ttyS1-115200" >> "$LOG" 2>&1 &
+		"$_listen" --listen /dev/ttyS1 --baud 460800 --seconds "$_secs" \
+			--raw "$LOGROOT/bt-${_label}-ttyS1-460800.bin" \
+			--stamp "$LOGROOT/bt-${_label}-ttyS1-460800.stamp" \
+			--label "$_label-ttyS1-460800" >> "$LOG" 2>&1 &
 		_p1=$!
 	else
 		log "ttyS1 missing"
-		_bt_rc=1
-	fi
-	if [ -c /dev/ttyS2 ]; then
-		"$_listen" --listen /dev/ttyS2 --baud 115200 --seconds "$_secs" \
-			--raw "$LOGROOT/bt-${_label}-ttyS2-115200.bin" \
-			--stamp "$LOGROOT/bt-${_label}-ttyS2-115200.stamp" \
-			--label "$_label-ttyS2-115200" >> "$LOG" 2>&1 &
-		_p2=$!
-	else
-		log "ttyS2 missing"
-		_bt_rc=1
+		sleep "$_secs"
 	fi
 	if [ -n "$_p1" ]; then
 		wait "$_p1" || _bt_rc=1
 	fi
-	if [ -n "$_p2" ]; then
-		wait "$_p2" || _bt_rc=1
+	if [ -f "$LOGROOT/mcu-svc.log" ]; then
+		cat "$LOGROOT/mcu-svc.log" >> "$LOG" 2>/dev/null || true
 	fi
 	if [ "$_bt_rc" != 0 ]; then
 		log "BT WINDOW $_label capture failed"
@@ -798,12 +861,12 @@ Listen-only UART" 15 "$_listen" || _bt_diag=FAIL
 
 run_mcu() {
 	log "MENU MCU UART START"
-	screen "MCU AND UART
-UART0 and UART2
-115200 and 460800
-10 seconds each
-Listen-only
-No transmit"
+	screen "MCU SERVICE
+UART2 ttyS2
+460800 verified
+Clock frames
+Transmit gated
+No firmware update"
 	_map=$(helper_path zcd-uart-map)
 	if [ -n "$_map" ]; then
 		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
@@ -812,48 +875,41 @@ No transmit"
 			"$_map" >> "$LOG" 2>&1 || log "uart map failed"
 		fi
 	fi
-	_listen=$(helper_path zcd-uart-listen)
+	_svc=$(helper_path zcd-mcu-svc)
 	_mcu_diag=PASS
-	if [ -z "$_listen" ]; then
-		log "zcd-uart-listen missing"
-		_mcu_diag=FAIL
-	elif [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-		if [ -f "$BOOTMNT/uart2-sample.bin" ]; then
-			"$_listen" --file "$BOOTMNT/uart2-sample.bin" >> "$LOG" 2>&1 || {
-				log "uart classify host-test failed"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		start_mcu_service || _mcu_diag=FAIL
+		log "MCU SERVICE host-test UART2 460800"
+		if [ -f "$BOOTMNT/uart2-sample.bin" ] && [ -n "$_svc" ]; then
+			"$_svc" --file "$BOOTMNT/uart2-sample.bin" --dir "$LOGROOT" >> "$LOG" 2>&1 || {
+				log "MCU service sample parse failed"
 				_mcu_diag=FAIL
 			}
-		else
-			log "listen-only host-test"
 		fi
 	else
-		"$_listen" --compare --dir "$LOGROOT" --prefix mcu --seconds 10 \
-			>> "$LOG" 2>&1 || {
-			log "uart compare listen failed"
+		start_mcu_service || {
+			log "MCU service start failed"
 			_mcu_diag=FAIL
 		}
+		log "MCU SERVICE live UART2 460800 snapshot 10 seconds"
+		sleep 10
+		if [ -f "$LOGROOT/mcu-svc.log" ]; then
+			cat "$LOGROOT/mcu-svc.log" >> "$LOG" 2>/dev/null || true
+		fi
 	fi
 	_parse=$(helper_path zcd-mcu-parse)
 	if [ -n "$_parse" ]; then
-		if [ -f "$LOGROOT/mcu-ttyS2-115200.bin" ]; then
-			"$_parse" "$LOGROOT/mcu-ttyS2-115200.bin" >> "$LOG" 2>&1 || true
-		fi
-		if [ -f "$LOGROOT/mcu-ttyS2-460800.bin" ]; then
-			"$_parse" "$LOGROOT/mcu-ttyS2-460800.bin" >> "$LOG" 2>&1 || true
-		fi
-		if [ -f "$LOGROOT/mcu-ttyS1-115200.bin" ]; then
-			"$_parse" "$LOGROOT/mcu-ttyS1-115200.bin" >> "$LOG" 2>&1 || true
-		fi
-		if [ -f "$LOGROOT/mcu-ttyS1-460800.bin" ]; then
-			"$_parse" "$LOGROOT/mcu-ttyS1-460800.bin" >> "$LOG" 2>&1 || true
+		if [ -f "$LOGROOT/mcu-svc-rx.bin" ]; then
+			"$_parse" "$LOGROOT/mcu-svc-rx.bin" >> "$LOG" 2>&1 || true
 		elif [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-			log "mcu parse host-test 55AA candidates 0 e324"
+			log "mcu parse host-test 55AA clock"
 		fi
 	fi
 	log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
+	log "FACTORY recovered host ack stays unsent: 55 AA 01 0F 00 F0"
 	log "FACTORY recovered name frame stays unsent: 55 AA 07 95 43 41 52 2D 4B 49 54 79"
 	log "no MCU UART bytes transmitted"
-	record_pair mcu "$_mcu_diag" UNKNOWN LISTEN "UART map and listen-only; no transmit; 10 seconds per port and baud"
+	record_pair mcu "$_mcu_diag" UNKNOWN SERVICE "UART2 460800 persistent receive; transmit gated"
 	if [ "$_mcu_diag" = FAIL ]; then
 		log "STEP FAIL mcu"
 	else
@@ -871,8 +927,17 @@ apply_controls_vol() {
 	log "COMMAND controls AuxDevice plan-vol --vol $_cv"
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "COMMAND host-test aux plan-vol --vol $_cv"
+		log "COMMAND host-test codec Headphone Playback Volume $_cv"
 		return 0
 	fi
+	if [ "$(cat "$LOGROOT/audio.mute" 2>/dev/null || echo 0)" = 1 ]; then
+		mute_controls_aux
+		tinymix -D 0 set "Headphone Playback Switch" 0 0 >> "$LOG" 2>&1 || true
+		return 0
+	fi
+	tinymix -D 0 set "Headphone Playback Switch" 1 1 >> "$LOG" 2>&1 || true
+	tinymix -D 0 set "Headphone Playback Volume" "$_cv" >> "$LOG" 2>&1 || true
+	tinymix -D 0 set "DAC Playback Volume" "$_cv" >> "$LOG" 2>&1 || true
 	if [ -n "$_aux" ]; then
 		ZCD_AUX_EXECUTE=1 "$_aux" plan-vol --vol "$_cv" --execute >> "$LOG" 2>&1 || log "controls aux volume failed"
 	else
@@ -899,29 +964,33 @@ mute_controls_aux() {
 
 run_controls() {
 	log "MENU CONTROLS START"
-	screen "PHYSICAL BUTTONS AND KNOBS
-Turn the volume knob
-Press panel keys
-UI volume starts at 20
-Playback stays muted
+	screen "VOLUME AND MUTE
+Clockwise increases
+Counterclockwise decreases
+Touch MUTE or UNMUTE
+Volume starts 20 unmuted
 STOP ends watch"
 	: > "$LOGROOT/controls-watch.log" 2>/dev/null || true
 	_controls_hw=UNKNOWN
 	_cvol=20
 	write_audio_vol 20 >/dev/null
-	mute_controls_aux
+	echo 0 > "$LOGROOT/audio.mute"
+	start_mcu_service || true
+	apply_controls_vol 20
 	log "CONTROLS UI VOLUME start 20"
-	log "CONTROLS playback muted during control validation"
+	log "CONTROLS default unmuted at conservative volume 20"
+	log "CONTROLS knob invert enabled; physical clockwise increases volume"
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "gpio host-test"
 		_watch=$(helper_path zcd-input-watch)
 		if [ -n "$_watch" ]; then
-			"$_watch" --host-test --vol-start 20 --vol-max 30 --vol-file "$LOGROOT/audio.vol" >> "$LOGROOT/controls-watch.log" 2>&1 || true
+			"$_watch" --host-test --vol-start 20 --vol-max 30 --vol-file "$LOGROOT/audio.vol" \
+				--invert-knob --mute-file "$LOGROOT/audio.mute" >> "$LOGROOT/controls-watch.log" 2>&1 || true
 		else
 			log "input-watch host-test REL_WHEEL=0 keys=0"
-			echo "CONTROLS UI VOLUME start 20 muted" >> "$LOGROOT/controls-watch.log"
-			echo "KNOB host-test REL_WHEEL value=1 dir=cw vol=21" >> "$LOGROOT/controls-watch.log"
-			echo "KNOB host-test REL_WHEEL value=-1 dir=ccw vol=20" >> "$LOGROOT/controls-watch.log"
+			echo "CONTROLS UI VOLUME start 20 unmuted invert=1" >> "$LOGROOT/controls-watch.log"
+			echo "KNOB host-test REL_WHEEL value=1 dir=ccw vol=19" >> "$LOGROOT/controls-watch.log"
+			echo "KNOB host-test REL_WHEEL value=-1 dir=cw vol=20" >> "$LOGROOT/controls-watch.log"
 			echo "TOUCH host-test code=330 value=1" >> "$LOGROOT/controls-watch.log"
 			echo "CONTROLS SUMMARY knob_cw=1 knob_ccw=1 touch=1 panel=0" >> "$LOGROOT/controls-watch.log"
 		fi
@@ -943,26 +1012,45 @@ STOP ends watch"
 			return 1
 		fi
 		"$_watch" --seconds 32 --vol-start 20 --vol-max 30 --vol-file "$LOGROOT/audio.vol" \
+			--invert-knob --mute-file "$LOGROOT/audio.mute" \
 			>> "$LOGROOT/controls-watch.log" 2>&1 &
 		_wpid=$!
 		_fb=$(fb_helper)
+		_lastvol=20
+		_lastmute=0
 		while kill -0 "$_wpid" 2>/dev/null; do
 			_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
+			_mute=$(cat "$LOGROOT/audio.mute" 2>/dev/null || echo 0)
+			if [ "$_cvol" != "$_lastvol" ] || [ "$_mute" != "$_lastmute" ]; then
+				apply_controls_vol "$_cvol"
+				_lastvol=$_cvol
+				_lastmute=$_mute
+			fi
 			if fb_ready; then
-				fb_draw --volume "KNOB MUTED" "$_cvol" || true
+				if [ "$_mute" = 1 ]; then
+					fb_draw --volume-live "MUTED" "$_cvol" || true
+				else
+					fb_draw --volume-live "UNMUTED" "$_cvol" || true
+				fi
 			else
 				screen "CONTROLS VOLUME
 UI VOLUME $_cvol
-START 20
-PLAYBACK MUTED"
+STATUS $_mute
+START 20 UNMUTED"
 			fi
 			_touch=$(helper_path zcd-touch-choice)
 			if [ -n "$_touch" ] && [ -n "$_fb" ]; then
 				_xy=$("$_touch" --xy --wait-ms 400 2>>"$ERRDST" || true)
 				if [ -n "$_xy" ]; then
 					set -- $_xy
-					_hit=$("$_fb" --hit-stop "$1" "$2" 2>>"$ERRDST" || true)
-					if [ "$_hit" = stop ]; then
+					_hit=$("$_fb" --hit-volume-live "$1" "$2" 2>>"$ERRDST" || true)
+					if [ "$_hit" = mute ]; then
+						log "CONTROLS touch MUTE"
+						echo 1 > "$LOGROOT/audio.mute"
+					elif [ "$_hit" = unmute ]; then
+						log "CONTROLS touch UNMUTE"
+						echo 0 > "$LOGROOT/audio.mute"
+					elif [ "$_hit" = stop ] || [ "$_hit" = home ]; then
 						log "STOP controls during run"
 						kill "$_wpid" 2>/dev/null || true
 						break
@@ -1024,8 +1112,7 @@ PLAYBACK MUTED"
 		fi
 		log "PHYSICAL controls not marked working from a single event class"
 	fi
-	mute_controls_aux
-	record_pair controls PASS "$_controls_hw" OBSERVE "knob cw/ccw separate; touch and panel reported separately; playback muted"
+	record_pair controls PASS "$_controls_hw" FUNCTIONAL "knob invert; clockwise increases; unmuted default 20; touch mute"
 	log "STEP OK controls"
 }
 
@@ -1405,6 +1492,7 @@ FM write and guided Bluetooth stay on their screens"
 
 finish_menu() {
 	log "MENU FINISH"
+	stop_mcu_service
 	_fb=$(fb_helper)
 	if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ] && fb_ready; then
 		fb_draw --text "FINISH
@@ -1633,6 +1721,7 @@ fi
 
 if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 	calibrate_touch
+	start_mcu_service || true
 	show_menu
 	for _choice in ${ZCD_MENU_SCRIPT:-1 2 3 4 5 6 7 8 9 10 12}; do
 		run_choice "$_choice" || break
@@ -1642,6 +1731,7 @@ if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 fi
 
 calibrate_touch
+start_mcu_service || true
 while true; do
 	show_menu
 	_choice=$(read_menu_choice menu)

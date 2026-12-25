@@ -6,7 +6,7 @@ Checked against the MP5 backup and saved UART logs on 2026-12-21 night ET, then 
 
 ## Two different jobs
 
-**Communication with the MCU** is UART traffic between the Allwinner and the secondary processor. Factory software does this. Linux has listened. 0095 captured factory `55 AA` frames on UART2 at 460800. UART2 at 115200 still shows 0 `55 AA`. UART0 stayed silent.
+**Communication with the MCU** is UART traffic between the Allwinner and the secondary processor. Factory software does this. Linux has listened. 0095 captured factory `55 AA` frames on UART2 at 460800. That port and baud are now the verified receive configuration. UART2 at 115200 still shows 0 `55 AA`. UART0 stayed silent.
 
 **Reading the MCU firmware** means extracting the bytes stored in that processor. That has not happened. No file on disk is an MCU V129.49 dump. The factory update handler is a UART file server. That fact does not close every other read-only path.
 
@@ -78,7 +78,7 @@ MCU-to-host commands handled by the driver: `0x0F` through `0x1F`. Jump table at
 |---|---|---|
 | `0x0F` | `0xE2800C38` | Keyed 6-byte check against stored state |
 | `0x10`, `0x11` | `0xE2800610`, `0xE2800634` | Copy 7 bytes and post an event |
-| `0x12` | `0xE2800658` | Store version-like bytes. Can send host `0x0F` |
+| `0x12` | `0xE2800658` | Store RTC clock bytes. Can send host `0x0F` |
 | `0x13` | `0xE28006E8` | Copy key byte and status bits. Post event type `0x1A`. Key `1` is remapped to `0x80` |
 | `0x14` | `0xE280082C` | Store source/mode. If stored source becomes 3, send host `0x94` |
 | `0x15` | `0xE280089C` | Copy up to 30 bytes into a status buffer |
@@ -115,7 +115,7 @@ These names come from extracted firmware. None of these host bytes were sent.
 
 **Reverse.** `desktop.mod` reads script name `reverse_det` beside `key_ic_para`. `epos.img.dec` has `back_io`. `app_root` has `Parking_det`. No named MCU reverse UART command was found.
 
-**Mute.** Volume code sends host `0x83` and `0x84`. Desktop helper `0xD8FC` sends `0x83` when volume is 0 or the mute flag is set, and `0x84` otherwise. Both use payload 0. Computed frames, not sent: `55 AA 01 83 00 7C` and `55 AA 01 84 00 7B`. Desktop opens `b:\USER\UART_COM`. `uart_com.drv` builds and transmits `55 AA` frames. Linux UART2 has not captured those frames. `0x83` is strongly indicated as mute or zero. `0x84` is strongly indicated as unmute. Behavior is not established. Do not transmit either command until Abe approves the exact test. `SelMuteflag=1` is a UI config key. `audio.drv` `paNotMuteBit` is the SoC codec. `init.c` loads `\drv\audio.drv`, opens `b:\AUDIO\CTRL`, and uses ioctl `0x2D` `CLOSE_DEV` with argument 1. `dsk_audio_if.c` ioctl `0x29` is `CHANGE_IF` and ioctl `0x5C` is `GET_INTERFACE`. Ioctl 6 in that file opens HDMI, not audio CTRL. `dsk_volume.c` sets play volume with PLAY ioctl `0x19`. `sys_config` `mute_para` has count 0. IIS pins PD7–PD11 mux 3 conflict with LCD mux 2. Factory `MInit` selects codec interface 1. No cabin-amplifier MCU command was named. 0082 cabin sound FAIL does not by itself prove an MCU mute, because `0x84` was not sent and the factory analog path also differs.
+**Mute.** Volume code sends host `0x83` and `0x84`. Desktop helper `0xD8FC` stores the caller volume, sends `0x83` payload 0 when volume is 0, and otherwise sends `0x84` payload 0 after mute-flag checks. Send helper `0xD00C` opens `b:\USER\UART_COM` and uses ioctl 2. Computed frames, not sent: `55 AA 01 83 00 7C` and `55 AA 01 84 00 7B`. `0x83` is factory mute or zero volume. `0x84` is factory unmute or nonzero volume. Cabin behavior is not established. Do not transmit either command until Abe approves the exact test. `SelMuteflag=1` is a UI config key. `audio.drv` `paNotMuteBit` is the SoC codec. `init.c` loads `\drv\audio.drv`, opens `b:\AUDIO\CTRL`, and uses ioctl `0x2D` `CLOSE_DEV` with argument 1. `dsk_audio_if.c` ioctl `0x29` is `CHANGE_IF` and ioctl `0x5C` is `GET_INTERFACE`. Ioctl 6 in that file opens HDMI, not audio CTRL. `dsk_volume.c` sets play volume with PLAY ioctl `0x19`. `sys_config` `mute_para` has count 0. IIS pins PD7–PD11 mux 3 conflict with LCD mux 2. Factory `MInit` selects codec interface 1. No cabin-amplifier MCU command was named. 0082 cabin sound FAIL does not by itself prove an MCU mute, because `0x84` was not sent and the factory analog path also differs.
 
 **FM.** `fm.drv` opens `b:\BUS\TWI0` and has no `UART_COM` string. Candidate slave address `0x10` is at file offset `0x37C`. 0071 I2C scan saw `0x10`. The tuner chip is unphotographed.
 

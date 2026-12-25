@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-25 after the 0095 return read. The card holds 0095 and is in the PC reader. The 0095 return is the latest completed physical test. Cabin sound FAIL stands. Abe marked factory startup NOT HEARD after AuxDevice source `0x49`, chip volume `0x09`, factory analog readback, and two `tinyplay` passes at UI 30. 0094 was an earlier offline build and was not installed. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0093 diagnostic records remain on p3. 0086 remains the verified hardware baseline.
+Current subsystem state, verified 2026-12-25 after Abe's 4:09 PM ET 0095 observations and the offline 0096 preparation. The card still holds 0095 and is in the PC reader. Camera hardware PASS. Volume knob works both directions, and the direction is reversed. Cabin sound FAIL stands. 0095 CONTROLS displayed MUTE. UART2 `ttyS2` at 460800 is the verified MCU receive path. 0096 is prepared offline and is not installed. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0095 diagnostic records remain on p3. 0086 remains the verified hardware baseline.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -13,12 +13,12 @@ A register write or a successful function return is not enough to mark a cabin o
 | Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261225-0095`. Installed p2 `1157C1028BAD61D6B6F98604BD7EB827285BF98ED4D7F7EA79805DD9256E9C01`. Initramfs `F602C18A2ECDF8A4202AA542CE144D193843FE501837BC585CA724322C6C2F6C`. FAT boot script `73CDAB37FEC575E4C60DC4212E0DE6AC739349594B00AF79279BEF136C7236AE`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
 | Card location | In the PC reader after the 0095 car test. `D:` is mounted. |
 | Card safe to remove | Not ejected this return. The return read was read-only. |
-| Latest completed physical test | 0095 return read, 2026-12-25 after 4:04 PM ET. UART2 at 460800 captured 33 factory `55 AA` frames. CONTROLS knob PASS both directions. CAMERA preview captured frames. Abe has not marked SEEN or NOT SEEN. Cabin sound FAIL stands. Cabin not newly tested. |
+| Latest completed physical test | 0095 return, plus Abe's 4:09 PM ET observations. Live reverse-camera picture works. Camera hardware PASS. Knob works both directions; direction is reversed. Cabin sound still not working. Volume diagnostic displayed MUTE. UART2 at 460800 captured 33 factory `55 AA` frames. |
 | Latest diagnostic records | Return p2 `1157C1028BAD61D6B6F98604BD7EB827285BF98ED4D7F7EA79805DD9256E9C01` matches installed 0095. Return p3 `73051DB3FD608741C72AE43A6BD252EEFB371805C594AAE247488DE0CE53C36F` holds `ZCD7106-20261225-0095` plus the earlier records. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` at offset 8192 before and after the 0095 p2 write. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0095 install. |
-| Prepared next revision | 0095 is on the card. Camera glass result is still unrecorded. UART2 at 460800 is the live factory path. Do not write another SD image until Abe approves that write. 0094 remains an earlier offline build and was not installed. |
+| Prepared next revision | 0096 is prepared offline. Initramfs `3C4B282A0836D4FFB62E02F2BCAACD07A87FE0D507BF17C86DFDE58466FFB6EB`. Boot script `CEED4392D95B5F21345FFE493BE747003DF655131978E3C99BA654AB855D75C9`. `PREDEPLOY_0096_OK`. Do not write the card until recovered commands and proposed tests are reviewed and Abe approves that write. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -99,11 +99,11 @@ A register write or a successful function return is not enough to mark a cabin o
 ### Volume knob
 
 - Status: VERIFIED for the PF4/PF5 volume knob. FAILED for the second knob on PE9/PE10.
-- Latest measurement: 0075 `soc:knob_pf` captured 147 `REL_WHEEL` steps. 0081 second-knob steps moved the volume knob instead; PE9/PE10 stayed 0. 0095 CONTROLS recorded 56 clockwise and 55 counterclockwise steps. UI volume started at 20 and ended at 29. Hardware PASS both directions.
+- Latest measurement: 0075 `soc:knob_pf` captured 147 `REL_WHEEL` steps. 0081 second-knob steps moved the volume knob instead; PE9/PE10 stayed 0. 0095 CONTROLS recorded 56 clockwise and 55 counterclockwise steps. UI volume started at 20 and ended at 29. Abe reported both directions work and the direction is reversed.
 - Evidence: 0075 and 0081 logs, `extract-0093-return/ZCD7106-20261225-0093/controls-watch.log`
 - Build: 0074, 0075, 0081, 0093
 - Blocker: Second knob never produced PE9/PE10 IRQs. 0093 CONTROLS summed all knob events from 0 and clamped negatives, so a net counterclockwise turn left UI volume at 0.
-- Next: Keep PF4/PF5 as the verified volume knob. 0095 CONTROLS tests clockwise and counterclockwise independently, starts the displayed value at 20, and keeps playback muted. `key_ic` reads `key_ic_para` knob pins and also talks to `UART_COM`. Treat the second knob as an MCU or unread path. Continue the front-panel button investigation. Do not repeat the same PE9/PE10 watch.
+- Next: Keep PF4/PF5 as the verified volume knob. 0096 inverts the knob so clockwise increases volume and counterclockwise decreases it. Default operational state is unmuted at volume 20. Touch MUTE/UNMUTE is present while knob-push detection remains unresolved.
 
 ### Audio codec and amplifier
 
@@ -112,7 +112,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: `extract-0093-return/ZCD7106-20261225-0093/audio-commands.log`, `extract-0093-return/ZCD7106-20261225-0093/menu.log`, `extract-0093-return/ANALYSIS.md`
 - Build: 0093
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. 0093 applied recovered factory AuxDevice startup and the cabin stayed silent. Amplifier enable remains unconfirmed. Harness A5 is labeled Power Antenna/amplifier Turn On. Factory firmware and Linux are not known to drive A5.
-- Next: Factory `sys_config` `mute_para` count is 0. Desktop mute helper `0xD8FC` sends MCU `0x83`/`0x84`. Those frames stay unsent. Do not send guessed amplifier bytes. A5 amplifier activation stays an open investigation. Do not drive unknown pins. Cabin sound FAIL stands. 0095 AUDIO recorded that FAIL, played no sound, and marked cabin not newly tested. Hardware UNKNOWN. I2C `0x10` and `0x44` ACKed. PE4 is factory `led_b`. Rear RCA outputs stay observe-only. See `AUDIO_ARCHITECTURE.md`.
+- Next: Factory `sys_config` `mute_para` count is 0. Desktop mute helper `0xD8FC` sends MCU `0x83` at volume 0 and `0x84` otherwise. Those frames stay unsent until Abe approves the documented test. 0096 AUDIO is unmuted playback at volume 20 with live volume and mute, AuxDevice `plan-vol`, and codec HPVOL. That is a routing and MCU-listen change from 0095, which played no sound. Cabin sound FAIL stands until a later physical result. Do not drive A5. See `AUDIO_ARCHITECTURE.md`.
 
 ### Bluetooth
 
@@ -122,7 +122,7 @@ A register write or a successful function return is not enough to mark a cabin o
 - Build: 0081
 - Blocker: Linux has no HCI path. The Bluetooth processor operates independently of Linux HCI. The module is not an ESP32. `aa-stack` stayed skipped.
 - Latest 0095 measurement: Bluetooth listen completed search, connect, play, pause, and disconnect. UART2 at 115200 still has 0 `55 AA`. UART0 silent. Hardware UNKNOWN. Cabin UNKNOWN. Later MCU compare at 460800 captured factory `55 AA` frames on UART2.
-- Next: Linux `ttyS1` is UART0 PE0/PE1 and `ttyS2` is UART2 PE7/PE8. UART1/`ttyS0` is disabled. 0095 MCU compare showed UART2 at 460800 is the live factory path. Bluetooth listen stayed at 115200, so those windows still show the baud-mismatch family. Factory Bluetooth audio uses AuxDevice source `0x50` after CAR-KIT play. Bluetooth volume UART command remains unrecovered. Do not transmit unverified commands. Factory Bluetooth stays on `UART_COM`. See `UART_INVESTIGATION.md`.
+- Next: Linux `ttyS1` is UART0 PE0/PE1 and `ttyS2` is UART2 PE7/PE8. UART2 at 460800 is the verified MCU receive configuration, including Bluetooth and physical-control tests. 0096 starts a persistent MCU service on that path with transmit gated. Factory Bluetooth audio uses AuxDevice source `0x50` after CAR-KIT play. Do not transmit unverified commands. See `UART_INVESTIGATION.md`.
 
 ### USB
 
@@ -153,13 +153,12 @@ A register write or a successful function return is not enough to mark a cabin o
 
 ### Backup camera
 
-- Status: PARTIAL
-- Latest measurement: 0080 Abe saw a camera image. Log: TVD input 1, `/dev/video1` 720×576, `cam frames 6`, while the status line still said no hsync lock. 0081 captured 5 frames and still logged no hsync lock. 0079 had no lock and Abe was not recorded as seeing a picture.
-- Evidence: 0080 and 0081 car reads
-- Build: 0080, 0081
-- Blocker: hsync-lock status disagrees with the visible 0080 picture. Reverse trigger did not coincide with PE11.
-- Latest 0095 measurement: Preview opened `/dev/video3` `sun4i-tvd` input 1, 720x576 stride 720. First run captured 52 frames. REPEAT captured 53 frames. Both returned rc=0. Abe tapped REPEAT, then STOP, then HOME. No SEEN or NOT SEEN was recorded. camera.diag and camera.hw stayed NOT TESTED.
-- Next: Treat 0080 as the last recorded visible-picture result. 0095 preview opened `/dev/video3` and captured frames. Abe has not marked SEEN or NOT SEEN. Do not claim a 0095 camera picture until that observation is recorded.
+- Status: VERIFIED for live reverse-camera picture. Automatic reverse-trigger detection remains unresolved.
+- Latest measurement: 0080 Abe saw a camera image. 0095 preview opened `/dev/video3` `sun4i-tvd` input 1, 720x576 stride 720, and captured 52 then 53 frames. Abe later confirmed the live reverse-camera picture works. Camera hardware PASS.
+- Evidence: 0080 car read, 0095 camera-preview.log, Abe 4:09 PM ET observation
+- Build: 0080, 0095
+- Blocker: Automatic reverse-trigger detection is a separate unresolved function. PE11 stayed 0 on 0095.
+- Next: Preserve the working 0095 live preview. Do not rebuild it unnecessarily. Do not drive PE11.
 
 ### Android Auto
 

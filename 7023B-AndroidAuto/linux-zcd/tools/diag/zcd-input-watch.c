@@ -64,6 +64,19 @@ static void write_vol_file(const char *path, int vol)
 	fclose(fp);
 }
 
+static void write_mute_file(const char *path, int muted)
+{
+	FILE *fp;
+
+	if (!path || !path[0])
+		return;
+	fp = fopen(path, "w");
+	if (!fp)
+		return;
+	fprintf(fp, "%d\n", muted ? 1 : 0);
+	fclose(fp);
+}
+
 static int is_touch_code(unsigned code)
 {
 	return code == BTN_TOUCH || code == BTN_TOOL_FINGER || code == BTN_TOOL_PEN;
@@ -86,8 +99,11 @@ int main(int argc, char **argv)
 	int vmax = 30;
 	int track = 0;
 	const char *volfile = NULL;
+	const char *mutefile = NULL;
 	int argi;
 	int host = 0;
+	int invert = 0;
+	int muted = 0;
 
 	for (argi = 1; argi < argc; argi++) {
 		if (strcmp(argv[argi], "--host-test") == 0) {
@@ -102,6 +118,12 @@ int main(int argc, char **argv)
 		} else if (strcmp(argv[argi], "--vol-file") == 0 && argi + 1 < argc) {
 			volfile = argv[++argi];
 			track = 1;
+		} else if (strcmp(argv[argi], "--invert-knob") == 0) {
+			invert = 1;
+		} else if (strcmp(argv[argi], "--muted") == 0) {
+			muted = 1;
+		} else if (strcmp(argv[argi], "--mute-file") == 0 && argi + 1 < argc) {
+			mutefile = argv[++argi];
 		} else {
 			fprintf(stderr, "unsupported argument %s\n", argv[argi]);
 			return 1;
@@ -112,11 +134,19 @@ int main(int argc, char **argv)
 		if (track) {
 			vol = clamp_vol(vol < 0 ? 20 : vol, vmax);
 			write_vol_file(volfile, vol);
-			printf("CONTROLS UI VOLUME start %d muted\n", vol);
-			printf("KNOB host-test REL_WHEEL value=1 dir=cw vol=%d\n",
-			       clamp_vol(vol + 1, vmax));
-			printf("KNOB host-test REL_WHEEL value=-1 dir=ccw vol=%d\n",
-			       vol);
+			printf("CONTROLS UI VOLUME start %d %s invert=%d\n", vol,
+			       muted ? "muted" : "unmuted", invert);
+			if (invert) {
+				printf("KNOB host-test REL_WHEEL value=1 dir=ccw vol=%d\n",
+				       clamp_vol(vol - 1, vmax));
+				printf("KNOB host-test REL_WHEEL value=-1 dir=cw vol=%d\n",
+				       vol);
+			} else {
+				printf("KNOB host-test REL_WHEEL value=1 dir=cw vol=%d\n",
+				       clamp_vol(vol + 1, vmax));
+				printf("KNOB host-test REL_WHEEL value=-1 dir=ccw vol=%d\n",
+				       vol);
+			}
 			printf("TOUCH host-test code=%u value=1\n", BTN_TOUCH);
 			printf("PANEL host-test none\n");
 			printf("CONTROLS SUMMARY knob_cw=1 knob_ccw=1 touch=1 panel=0\n");
@@ -134,7 +164,9 @@ int main(int argc, char **argv)
 			vol = 20;
 		vol = clamp_vol(vol, vmax);
 		write_vol_file(volfile, vol);
-		printf("CONTROLS UI VOLUME start %d muted\n", vol);
+		write_mute_file(mutefile, muted);
+		printf("CONTROLS UI VOLUME start %d %s invert=%d\n", vol,
+		       muted ? "muted" : "unmuted", invert);
 		fflush(stdout);
 	}
 
@@ -152,16 +184,17 @@ int main(int argc, char **argv)
 
 			while (read(fds[i], &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
 				if (ev.type == EV_REL && ev.code == REL_WHEEL) {
-					const char *dir = ev.value > 0 ? "cw" :
-						(ev.value < 0 ? "ccw" : "hold");
+					int step = invert ? -ev.value : ev.value;
+					const char *dir = step > 0 ? "cw" :
+						(step < 0 ? "ccw" : "hold");
 
-					if (ev.value > 0)
+					if (step > 0)
 						knob_cw++;
-					else if (ev.value < 0)
+					else if (step < 0)
 						knob_ccw++;
 					knob++;
 					if (track) {
-						vol = clamp_vol(vol + ev.value, vmax);
+						vol = clamp_vol(vol + step, vmax);
 						write_vol_file(volfile, vol);
 						printf("KNOB %s REL_WHEEL value=%d dir=%s vol=%d\n",
 						       names[i], ev.value, dir, vol);
@@ -184,6 +217,12 @@ int main(int argc, char **argv)
 						panel++;
 						printf("PANEL %s code=%u value=%d\n",
 						       names[i], ev.code, ev.value);
+						if (ev.value == 1 && mutefile) {
+							muted = !muted;
+							write_mute_file(mutefile, muted);
+							printf("PANEL mute toggle status=%s\n",
+							       muted ? "MUTED" : "UNMUTED");
+						}
 					}
 					fflush(stdout);
 				}
@@ -195,7 +234,8 @@ int main(int argc, char **argv)
 	printf("CONTROLS SUMMARY knob_cw=%d knob_ccw=%d touch=%d panel=%d\n",
 	       knob_cw, knob_ccw, touch, panel);
 	if (track)
-		printf("CONTROLS UI VOLUME end %d muted\n", vol);
+		printf("CONTROLS UI VOLUME end %d %s\n", vol,
+		       muted ? "muted" : "unmuted");
 	for (i = 0; i < n; i++)
 		close(fds[i]);
 	return 0;

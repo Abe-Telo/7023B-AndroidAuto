@@ -1,6 +1,6 @@
 # Build and deployment
 
-Checked 2026-12-25 after the 0095 return read. The SD card holds diagnostic revision `ZCD7106-20261225-0095` and is in the PC reader. 0095 booted and saved results. The return read was read-only.
+Checked 2026-12-25 after the offline 0096 preparation. The SD card still holds diagnostic revision `ZCD7106-20261225-0095` and is in the PC reader. 0096 is prepared offline and is not installed.
 
 ## Tracks
 
@@ -25,14 +25,20 @@ Validate a hardware driver on the diagnostic track before putting it in the prod
 
 ## Build
 
-The Linux tree is `f1c200s-linux-zcd`. Diagnostic RAM images are built by the revision host scripts, currently `tools/host-0095-ram.sh`. Host checks used for 0095:
+The Linux tree is `f1c200s-linux-zcd`. Diagnostic RAM images are built by the revision host scripts, currently `tools/host-0096-ram.sh`. Host checks used for 0096:
 
-- `PASS host_0095_ram`
-- `MEMORY_0095_OK`
+- `PASS host_0096_ram`
+- `MEMORY_0096_OK`
 - `PACKAGED_LIBS_OK`
 - `PACKAGED_CAMERA_PATH_OK`
 - `IMAGE_CHECK_OK`
-- `PREDEPLOY_0095_OK`
+- `PREDEPLOY_0096_OK`
+
+Offline 0096 hashes:
+
+- Initramfs `3C4B282A0836D4FFB62E02F2BCAACD07A87FE0D507BF17C86DFDE58466FFB6EB`
+- Boot script `CEED4392D95B5F21345FFE493BE747003DF655131978E3C99BA654AB855D75C9`
+- Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`
 
 Installed 0095 hashes:
 

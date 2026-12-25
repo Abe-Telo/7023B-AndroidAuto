@@ -440,7 +440,7 @@ static void draw_menu(struct canvas *cv)
 	unsigned text = rgb(255, 255, 255, cv->bpp);
 
 	menu_buttons(buttons);
-	paint_title(cv, "ZCD7106 0092  TAP A BUTTON");
+	paint_title(cv, "ZCD7106 0096  TAP A BUTTON");
 	paint_buttons(cv, buttons, 12, fill, text);
 }
 
@@ -599,6 +599,45 @@ static void draw_volume(struct canvas *cv, const char *step, const char *vol)
 	snprintf(line, sizeof(line), "UI VOLUME %s  CEILING 30", vol && vol[0] ? vol : "0");
 	draw_text(cv, 40, 110, line, 2, rgb(240, 240, 240, cv->bpp));
 	paint_buttons(cv, buttons, 2, fill, text);
+}
+
+static void live_volume_buttons(struct rect *out)
+{
+	static const char *ids[] = { "mute", "unmute", "stop", "home" };
+	static const char *labels[] = { "MUTE", "UNMUTE", "STOP", "HOME" };
+	int i;
+
+	for (i = 0; i < 4; i++) {
+		int col = i % 2;
+		int row = i / 2;
+
+		out[i].x0 = GAP + col * ((PANEL_W / 2));
+		out[i].y0 = 150 + row * 155;
+		out[i].x1 = out[i].x0 + (PANEL_W / 2) - GAP - GAP / 2;
+		out[i].y1 = out[i].y0 + 140;
+		out[i].id = ids[i];
+		out[i].label = labels[i];
+	}
+}
+
+static void draw_volume_live(struct canvas *cv, const char *step, const char *vol)
+{
+	struct rect buttons[4];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+	char line[80];
+	const char *mute = "UNMUTED";
+	const char *level = vol && vol[0] ? vol : "0";
+
+	if (step && strstr(step, "MUTED") && !strstr(step, "UNMUTED"))
+		mute = "MUTED";
+	live_volume_buttons(buttons);
+	paint_title(cv, "VOLUME AND MUTE");
+	draw_text(cv, 40, 70, step && step[0] ? step : "LIVE VOLUME", 3,
+		  rgb(255, 220, 80, cv->bpp));
+	snprintf(line, sizeof(line), "VOLUME %s   STATUS %s", level, mute);
+	draw_text(cv, 40, 110, line, 2, rgb(240, 240, 240, cv->bpp));
+	paint_buttons(cv, buttons, 4, fill, text);
 }
 
 static void draw_corner(struct canvas *cv, const char *corner)
@@ -770,6 +809,12 @@ int main(int argc, char **argv)
 				arg1 = argv[++i];
 			if (i + 1 < argc)
 				arg2 = argv[++i];
+		} else if (strcmp(argv[i], "--volume-live") == 0) {
+			mode = "volume-live";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+			if (i + 1 < argc)
+				arg2 = argv[++i];
 		}
 		else if (strcmp(argv[i], "--cal-corner") == 0) {
 			mode = "corner";
@@ -836,6 +881,10 @@ int main(int argc, char **argv)
 			mode = "hit-ready";
 			x = atoi(argv[++i]);
 			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-volume-live") == 0 && i + 2 < argc) {
+			mode = "hit-volume-live";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
 		} else if (strcmp(argv[i], "--hit-volume") == 0 && i + 2 < argc) {
 			mode = "hit-volume";
 			x = atoi(argv[++i]);
@@ -882,6 +931,9 @@ int main(int argc, char **argv)
 		} else if (strcmp(mode, "hit-volume") == 0) {
 			volume_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 2, x, y));
+		} else if (strcmp(mode, "hit-volume-live") == 0) {
+			live_volume_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 4, x, y));
 		} else if (strcmp(mode, "hit-result") == 0) {
 			result_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 2, x, y));
@@ -918,6 +970,8 @@ int main(int argc, char **argv)
 		draw_ready(&cv, arg1);
 	else if (strcmp(mode, "volume") == 0)
 		draw_volume(&cv, arg1, arg2);
+	else if (strcmp(mode, "volume-live") == 0)
+		draw_volume_live(&cv, arg1, arg2);
 	else if (strcmp(mode, "corner") == 0)
 		draw_corner(&cv, arg1);
 	else if (strcmp(mode, "center") == 0)

@@ -5,7 +5,7 @@
 # Open only a node whose name is the TVD decoder. Do not guess another node.
 # Node names come from ${path##*/}. Does not transmit UART bytes. Does not write SPI or MCU.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261225-0095}
+REV=${ZCD_MENU_REV:-ZCD7106-20261225-0096}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
 HOST=${ZCD_HOST_TEST:-0}
 MODDIR=${ZCD_MODDIR:-/lib/modules/6.18.42}

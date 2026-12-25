@@ -1,6 +1,6 @@
 # Audio architecture
 
-Checked 2026-12-25 after the 0095 return. Cabin sound FAIL stands. Factory AuxDevice startup ran on 0093 and Abe marked NOT HEARD. 0095 played no sound, so cabin audio is not newly tested. MCU `0x83`/`0x84` stayed unsent. A5 was not driven. Do not repeat factory startup or tone tests without a new technical finding.
+Checked 2026-12-25 after Abe's 4:09 PM ET 0095 observations. Cabin sound FAIL stands. Factory AuxDevice startup ran on 0093 and Abe marked NOT HEARD. 0095 played no sound and displayed MUTE. 0096 is prepared offline with unmuted playback at volume 20, live volume and mute, and MCU listen at UART2 460800. MCU `0x83`/`0x84` stay unsent. A5 was not driven. Do not repeat the identical 0093 or 0095 audio tests.
 
 ## Signal path recovered so far
 
@@ -57,10 +57,11 @@ Do not assume the MCU or harness A5 is responsible without evidence.
 
 ## MCU commands 0x83 and 0x84
 
-- FACTORY-CODE: desktop helper `0xD8FC` sends host `0x83` when the caller argument is 0, otherwise `0x84`. Payload 0.
+- FACTORY-CODE: desktop helper `0xD8FC` stores caller volume at state+8. Volume 0 sends host `0x83` payload 0. Nonzero volume sends host `0x84` payload 0 after mute-flag checks. Send helper `0xD00C` opens `b:\USER\UART_COM`, ioctl 2, `r2` command, `r3` payload.
 - Computed frames, not sent: `55 AA 01 83 00 7C` and `55 AA 01 84 00 7B`.
-- HYPOTHESIS: `0x83` is mute or zero, `0x84` is unmute.
-- UNRESOLVED: cabin behavior. These frames stay unsent until the bytes are technically verified and Abe approves the exact test.
+- FACTORY-CODE: `0x83` is mute or zero volume. `0x84` is unmute or nonzero volume.
+- UNRESOLVED: cabin behavior. These frames stay unsent until Abe approves the documented test.
+- Proposed later test, not approved: listen on UART2 460800, send one `0x84`, watch MCU frames and cabin, then send `0x83`. Recovery is power-off and factory reboot. Do not enter firmware-update mode.
 
 ## Harness A5
 
@@ -77,6 +78,6 @@ Do not assume the MCU or harness A5 is responsible without evidence.
 
 1. Keep offline decode of mute, standby, amplifier enable, A5, MCU initialization, and external audio routing.
 2. Recover who drives TDA7388-class STBY/MUTE if that chip class is later confirmed.
-3. 0095 AUDIO reads codec, I2C, and GPIO state and does not replay factory startup or tone. Cabin audio is not newly tested.
-4. Continue recovering the actual MCU communication protocol and verified runtime commands. Do not send `0x83`/`0x84`.
-5. 0095 ran and recorded cabin not newly tested. Do not write another SD image until Abe approves that write.
+3. 0096 AUDIO is unmuted playback at volume 20 with live volume and mute. That is a new MCU-listen and routing path, not a repeat of 0093 or 0095.
+4. Keep MCU `0x83`/`0x84` unsent until Abe approves the documented test.
+5. Do not write 0096 until Abe reviews the recovered commands and proposed tests and approves that write.

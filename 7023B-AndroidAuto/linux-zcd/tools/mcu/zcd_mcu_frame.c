@@ -83,7 +83,7 @@ const char *zcd_mcu_rx_name(uint8_t command)
 	case 0x11:
 		return "rx_11_copy7";
 	case 0x12:
-		return "rx_12_version";
+		return "rx_12_clock";
 	case 0x13:
 		return "rx_13_key";
 	case 0x14:
@@ -118,6 +118,8 @@ const char *zcd_mcu_rx_name(uint8_t command)
 const char *zcd_mcu_tx_name(uint8_t command)
 {
 	switch (command) {
+	case 0x0F:
+		return "tx_0f_startup_ack";
 	case 0x80:
 		return "tx_80";
 	case 0x81:
@@ -175,4 +177,45 @@ int zcd_mcu_is_aoap_id(uint16_t vid, uint16_t pid)
 		return 0;
 	return pid == 0x2D00 || pid == 0x2D01 || pid == 0x2D02 ||
 	       pid == 0x2D03 || pid == 0x2D04 || pid == 0x2D05;
+}
+
+size_t zcd_mcu_build(uint8_t command, const uint8_t *payload, uint8_t length,
+		     uint8_t *out, size_t max)
+{
+	size_t frame_len = (size_t)length + 5;
+	size_t i;
+
+	if (out == NULL || max < frame_len)
+		return 0;
+	if (length > 0 && payload == NULL)
+		return 0;
+	out[0] = ZCD_MCU_HDR0;
+	out[1] = ZCD_MCU_HDR1;
+	out[2] = length;
+	out[3] = command;
+	for (i = 0; i < length; i++)
+		out[4 + i] = payload[i];
+	out[frame_len - 1] = zcd_mcu_checksum(out + 2, (size_t)length + 2);
+	return frame_len;
+}
+
+int zcd_mcu_decode_clock(const struct zcd_mcu_frame *frame, int *year,
+			 int *month, int *day, int *hour, int *minute,
+			 int *second)
+{
+	if (frame == NULL || frame->command != 0x12 || frame->length != 8)
+		return 0;
+	if (year)
+		*year = ((int)frame->payload[0] << 8) | frame->payload[1];
+	if (month)
+		*month = frame->payload[2];
+	if (day)
+		*day = frame->payload[3];
+	if (hour)
+		*hour = frame->payload[5];
+	if (minute)
+		*minute = frame->payload[6];
+	if (second)
+		*second = frame->payload[7];
+	return 1;
 }

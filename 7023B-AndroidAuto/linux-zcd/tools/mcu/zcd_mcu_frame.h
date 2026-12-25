@@ -32,5 +32,10 @@ size_t zcd_mcu_find(const uint8_t *data, size_t len, size_t start,
 const char *zcd_mcu_rx_name(uint8_t command);
 const char *zcd_mcu_tx_name(uint8_t command);
 int zcd_mcu_is_aoap_id(uint16_t vid, uint16_t pid);
+size_t zcd_mcu_build(uint8_t command, const uint8_t *payload, uint8_t length,
+		     uint8_t *out, size_t max);
+int zcd_mcu_decode_clock(const struct zcd_mcu_frame *frame, int *year,
+			 int *month, int *day, int *hour, int *minute,
+			 int *second);
 
 #endif

@@ -37,7 +37,31 @@ int main(void)
 	       "parse_vol0_fields");
 	expect(strcmp(zcd_mcu_tx_name(0x83), "tx_83_volume_zero") == 0, "name_83");
 	expect(strcmp(zcd_mcu_rx_name(0x13), "rx_13_key") == 0, "name_13");
-	expect(strcmp(zcd_mcu_rx_name(0x12), "rx_12_version") == 0, "name_12");
+	expect(strcmp(zcd_mcu_rx_name(0x12), "rx_12_clock") == 0, "name_12");
+	expect(strcmp(zcd_mcu_tx_name(0x0F), "tx_0f_startup_ack") == 0, "name_0f");
+	{
+		uint8_t built[8];
+		uint8_t payload0 = 0;
+		uint8_t clock_payload[8] = { 0x07, 0xE4, 0x01, 0x04, 0x00, 0x00, 0x32, 0x32 };
+		uint8_t clock_frame[16];
+		size_t n;
+		int year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0;
+
+		n = zcd_mcu_build(0x83, &payload0, 1, built, sizeof(built));
+		expect(n == 6 && built[0] == 0x55 && built[5] == 0x7C, "build_83");
+		n = zcd_mcu_build(0x84, &payload0, 1, built, sizeof(built));
+		expect(n == 6 && built[5] == 0x7B, "build_84");
+		n = zcd_mcu_build(0x0F, &payload0, 1, built, sizeof(built));
+		expect(n == 6 && built[3] == 0x0F && built[5] == 0xF0, "build_0f");
+		n = zcd_mcu_build(0x12, clock_payload, 8, clock_frame, sizeof(clock_frame));
+		expect(n == 13 && zcd_mcu_parse(clock_frame, n, &frame), "build_12");
+		expect(zcd_mcu_decode_clock(&frame, &year, &month, &day, &hour,
+					    &minute, &second),
+		       "decode_12");
+		expect(year == 2020 && month == 1 && day == 4 && hour == 0 &&
+			       minute == 50 && second == 50,
+		       "decode_12_fields");
+	}
 
 	/* Build a valid key frame checksum for the synthetic test only. */
 	key[6] = zcd_mcu_checksum(key + 2, 4);
