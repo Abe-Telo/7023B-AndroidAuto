@@ -1,0 +1,80 @@
+fm test start ZCD7106-20261223-0091
+0084 tones are not replayed
+MCU 0x83/0x84 are not sent
+seek helpers are not used
+aux /usr/diag/zcd-aux.bin plan-mute
+aux result rc=0 plan-mute
+phase 1 standard approved factory init
+fm /usr/diag/zcd-fm.bin identify
+fm result rc=0 identify
+fm /usr/diag/zcd-fm.bin init
+fm result rc=0 init
+fm /usr/diag/zcd-fm.bin tune --freq 10670
+fm result rc=0 tune --freq 10670
+fm /usr/diag/zcd-fm.bin rx --gain 3
+fm result rc=0 rx --gain 3
+zcd-fm slave=0x10 mode=status execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x03
+fm read 0x03=0x5b
+fm read slave=0x10 reg=0x02
+fm read 0x02=0x15
+fm read slave=0x10 reg=0x04
+fm read 0x04=0xdc
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x11
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm status rssi=91 rssi_dbuv=48 snr=21 status1=0xdc fsm=5 receiving=1 stereo=1 agc_settled=1 agc_error=0 sys=0x11 ch=0xa6 step=0x7b
+fm reception established rssi=91 stereo=1
+FM reception established on WLTW 106.7 phase1
+listen station=WLTW freq_mhz=106.7
+phase 3 cabin listen analog_gain=3 first controlled listen
+aux /usr/diag/zcd-aux.bin plan-mute
+aux result rc=0 plan-mute
+fm /usr/diag/zcd-fm.bin gain --gain 3
+fm result rc=0 gain --gain 3
+factory audio.drv FM init 0x817c: FMIN mixer, LHPIS/RHPIS, HPPA
+OM_DACA before FM analog 
+factory FM analog target OM_DACA=0x3F048400
+factory FM analog write rc=127 OM_DACA=
+restore mute start
+aux /usr/diag/zcd-aux.bin plan-mute
+aux result rc=0 plan-mute
+fm /usr/diag/zcd-fm.bin standby
+fm result rc=0 standby
+codec restore Headphone Playback Switch 0 0
+codec dump after mute restore
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   4 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        On
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       On
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         DAC, > Mixer, , DAC, > Mixer, 
+DAC_DPC=
+OM_DACA=
+ADC_MIXER=
+restore mute done

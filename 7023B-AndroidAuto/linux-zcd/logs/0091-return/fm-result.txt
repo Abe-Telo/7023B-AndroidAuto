@@ -1,0 +1,4 @@
+test fm
+status FUNCTIONAL
+revision ZCD7106-20261223-0091
+diagnostic PASS hardware PASS approved 106.7 path; other stations UNVERIFIED; cabin UNKNOWN

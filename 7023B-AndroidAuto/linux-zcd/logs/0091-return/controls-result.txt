@@ -1,0 +1,4 @@
+test controls
+status OBSERVE
+revision ZCD7106-20261223-0091
+diagnostic PASS hardware UNKNOWN GPIO and input observe

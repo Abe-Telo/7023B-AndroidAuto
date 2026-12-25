@@ -1,0 +1,4 @@
+test mcu
+status LISTEN
+revision ZCD7106-20261223-0091
+diagnostic PASS hardware UNKNOWN UART map and listen-only; no transmit
