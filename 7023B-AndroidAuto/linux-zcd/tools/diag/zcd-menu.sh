@@ -635,12 +635,19 @@ start_mcu_service() {
 	"$_svc" --device /dev/ttyS2 --baud 460800 --dir "$LOGROOT" --seconds 0 \
 		>> "$LOG" 2>&1 &
 	echo $! > "$LOGROOT/mcu-svc.pid"
+	sleep 1
+	if ! kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null; then
+		log "MCU SERVICE startup failed"
+		return 1
+	fi
 	log "MCU SERVICE started UART2 460800 pid=$(cat "$LOGROOT/mcu-svc.pid")"
 }
 
 stop_mcu_service() {
 	if [ -f "$LOGROOT/mcu-svc.pid" ]; then
-		kill "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null || true
+		_pid=$(cat "$LOGROOT/mcu-svc.pid")
+		kill "$_pid" 2>/dev/null || true
+		wait "$_pid" 2>/dev/null || true
 		rm -f "$LOGROOT/mcu-svc.pid"
 		log "MCU SERVICE stopped"
 	fi
@@ -649,8 +656,8 @@ stop_mcu_service() {
 run_audio() {
 	log "MENU AUDIO START"
 	screen "AUDIO FUNCTIONAL
-Unmuted playback at volume 20
-Knob and mute available
+One second tone at volume 20
+Knob and mute during playback
 MCU 0x83/0x84 unsent
 A5 not driven"
 	_audio_diag=PASS
@@ -681,10 +688,11 @@ A5 not driven"
 	start_mcu_service || true
 	write_audio_vol 20 >/dev/null
 	echo 0 > "$LOGROOT/audio.mute"
-	ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" /bin/sh "$_func" start >> "$LOG" 2>&1 || {
-		log "audio functional start failed"
-		_audio_diag=FAIL
-	}
+	if ! ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" /bin/sh "$_func" prepare >> "$LOG" 2>&1; then
+		record_pair audio FAIL UNKNOWN FUNCTIONAL "setup failed; playback withheld"
+		log "STEP FAIL audio"
+		return 1
+	fi
 	_watch=$(helper_path zcd-input-watch)
 	if [ -n "$_watch" ]; then
 		"$_watch" --seconds 40 --vol-start 20 --vol-max 30 --vol-file "$LOGROOT/audio.vol" \
@@ -696,16 +704,25 @@ A5 not driven"
 	_fb=$(fb_helper)
 	_lastvol=20
 	_lastmute=0
-	while true; do
+	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play >> "$LOG" 2>&1 &
+	_player=$!
+	_ticks=0
+	while kill -0 "$_player" 2>/dev/null; do
+		_ticks=$((_ticks + 1))
+		if [ "$_ticks" -gt 12 ]; then
+			log "audio player timeout"
+			_audio_diag=FAIL
+			break
+		fi
 		_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
 		_mute=$(cat "$LOGROOT/audio.mute" 2>/dev/null || echo 0)
 		if [ "$_cvol" != "$_lastvol" ] || [ "$_mute" != "$_lastmute" ]; then
-			ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" apply >> "$LOG" 2>&1 || true
+			ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" apply >> "$LOG" 2>&1 || { _audio_diag=FAIL; break; }
 			_lastvol=$_cvol
 			_lastmute=$_mute
 		fi
 		if fb_ready; then
-			if [ "$_mute" = 1 ]; then
+			if [ "$_mute" = 1 ] || [ "$_cvol" = 0 ]; then
 				fb_draw --volume-live "MUTED" "$_cvol" || true
 			else
 				fb_draw --volume-live "UNMUTED" "$_cvol" || true
@@ -719,12 +736,13 @@ A5 not driven"
 				_hit=$("$_fb" --hit-volume-live "$1" "$2" 2>>"$ERRDST" || true)
 				if [ "$_hit" = mute ]; then
 					log "AUDIO touch MUTE"
-					ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" mute >> "$LOG" 2>&1 || true
+					echo 1 > "$LOGROOT/audio.mute"
 				elif [ "$_hit" = unmute ]; then
 					log "AUDIO touch UNMUTE"
-					ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" unmute >> "$LOG" 2>&1 || true
+					echo 0 > "$LOGROOT/audio.mute"
 				elif [ "$_hit" = stop ] || [ "$_hit" = home ]; then
 					log "STOP audio during run"
+					_audio_diag=STOP
 					break
 				fi
 			fi
@@ -732,6 +750,7 @@ A5 not driven"
 			sleep 1
 		fi
 		if [ -n "$_wpid" ] && ! kill -0 "$_wpid" 2>/dev/null; then
+			_audio_diag=FAIL
 			break
 		fi
 	done
@@ -739,7 +758,20 @@ A5 not driven"
 		kill "$_wpid" 2>/dev/null || true
 		wait "$_wpid" 2>/dev/null || true
 	fi
-	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || true
+	if [ "$_audio_diag" != PASS ]; then
+		kill "$_player" 2>/dev/null || true
+	fi
+	wait "$_player" || { [ "$_audio_diag" = STOP ] || _audio_diag=FAIL; }
+	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || _audio_diag=FAIL
+	if [ "$_audio_diag" = STOP ]; then
+		record_pair audio PASS UNKNOWN FUNCTIONAL "playback stopped by user"
+		return 0
+	fi
+	if [ "$_audio_diag" = FAIL ]; then
+		record_pair audio FAIL UNKNOWN FUNCTIONAL "setup, playback or shutdown failed; see audio-commands.log"
+		log "STEP FAIL audio"
+		return 1
+	fi
 	log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
 	log "A5 not driven"
 	_ans=$(ask_heard "FUNCTIONAL UNMUTED")
@@ -754,6 +786,24 @@ A5 not driven"
 		log "STEP FAIL audio"
 	else
 		log "STEP OK audio"
+	fi
+}
+
+rx_mark() {
+	_rx_pid=$(cat "$LOGROOT/mcu-svc.pid") || return 1
+	_rx_start=$(wc -c < "$LOGROOT/mcu-svc-rx.bin") || return 1
+	_rx_count=$(grep -c '^MCU RX cmd=' "$LOGROOT/mcu-svc.log") || _rx_count=0
+	log "UART2 $1 start_bytes=$_rx_start frames=$_rx_count"
+}
+
+rx_check() {
+	_rx_end=$(wc -c < "$LOGROOT/mcu-svc-rx.bin") || return 1
+	_rx_now=$(grep -c '^MCU RX cmd=' "$LOGROOT/mcu-svc.log") || _rx_now=0
+	log "UART2 $1 end_bytes=$_rx_end frames=$_rx_now"
+	if ! kill -0 "$_rx_pid" 2>/dev/null || [ "$_rx_end" -le "$_rx_start" ] ||
+	   [ "$_rx_now" -le "$_rx_count" ]; then
+		log "UART2 $1 missing fresh checksum-valid MCU evidence"
+		return 1
 	fi
 }
 
@@ -779,7 +829,7 @@ bt_window() {
 	_p1=
 	_p2=
 	_bt_rc=0
-	start_mcu_service || true
+	start_mcu_service && rx_mark "$_label" || return 1
 	log "BT WINDOW $_label UART2 owned by MCU service at 460800"
 	if [ -c /dev/ttyS1 ]; then
 		"$_listen" --listen /dev/ttyS1 --baud 460800 --seconds "$_secs" \
@@ -794,9 +844,7 @@ bt_window() {
 	if [ -n "$_p1" ]; then
 		wait "$_p1" || _bt_rc=1
 	fi
-	if [ -f "$LOGROOT/mcu-svc.log" ]; then
-		cat "$LOGROOT/mcu-svc.log" >> "$LOG" 2>/dev/null || true
-	fi
+	rx_check "$_label" || _bt_rc=1
 	if [ "$_bt_rc" != 0 ]; then
 		log "BT WINDOW $_label capture failed"
 		return 1
@@ -840,13 +888,6 @@ Listen-only UART" 15 "$_listen" || _bt_diag=FAIL
 Listen-only UART" 15 "$_listen" || _bt_diag=FAIL
 	bt_window disconnect "DISCONNECT BLUETOOTH
 Listen-only UART" 15 "$_listen" || _bt_diag=FAIL
-	_parse=$(helper_path zcd-mcu-parse)
-	if [ -n "$_parse" ]; then
-		for _f in "$LOGROOT"/bt-*-ttyS2*.bin; do
-			[ -f "$_f" ] || continue
-			"$_parse" "$_f" >> "$LOG" 2>&1 || true
-		done
-	fi
 	log "FACTORY Bluetooth audio uses AuxDevice source 0x50 after CAR-KIT play"
 	log "FACTORY Bluetooth volume UART command remains unrecovered"
 	log "Bluetooth discovery transmit is UNSUPPORTED"
@@ -892,9 +933,10 @@ No firmware update"
 			_mcu_diag=FAIL
 		}
 		log "MCU SERVICE live UART2 460800 snapshot 10 seconds"
+		rx_mark mcu || _mcu_diag=FAIL
 		sleep 10
-		if [ -f "$LOGROOT/mcu-svc.log" ]; then
-			cat "$LOGROOT/mcu-svc.log" >> "$LOG" 2>/dev/null || true
+		if [ "$_mcu_diag" != FAIL ]; then
+			rx_check mcu || _mcu_diag=FAIL
 		fi
 	fi
 	_parse=$(helper_path zcd-mcu-parse)
@@ -918,48 +960,12 @@ No firmware update"
 }
 
 apply_controls_vol() {
-	_cv=$1
-	write_audio_vol "$_cv" >/dev/null
-	_aux=$(helper_path zcd-aux.bin)
-	if [ -z "$_aux" ]; then
-		_aux=$(helper_path zcd-aux)
-	fi
-	log "COMMAND controls AuxDevice plan-vol --vol $_cv"
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-		log "COMMAND host-test aux plan-vol --vol $_cv"
-		log "COMMAND host-test codec Headphone Playback Volume $_cv"
+		log "COMMAND host-test aux plan-vol --vol $1"
+		log "COMMAND host-test codec Headphone Playback Volume $1"
 		return 0
 	fi
-	if [ "$(cat "$LOGROOT/audio.mute" 2>/dev/null || echo 0)" = 1 ]; then
-		mute_controls_aux
-		tinymix -D 0 set "Headphone Playback Switch" 0 0 >> "$LOG" 2>&1 || true
-		return 0
-	fi
-	tinymix -D 0 set "Headphone Playback Switch" 1 1 >> "$LOG" 2>&1 || true
-	tinymix -D 0 set "Headphone Playback Volume" "$_cv" >> "$LOG" 2>&1 || true
-	tinymix -D 0 set "DAC Playback Volume" "$_cv" >> "$LOG" 2>&1 || true
-	if [ -n "$_aux" ]; then
-		ZCD_AUX_EXECUTE=1 "$_aux" plan-vol --vol "$_cv" --execute >> "$LOG" 2>&1 || log "controls aux volume failed"
-	else
-		log "COMMAND zcd-aux missing"
-	fi
-}
-
-mute_controls_aux() {
-	_aux=$(helper_path zcd-aux.bin)
-	if [ -z "$_aux" ]; then
-		_aux=$(helper_path zcd-aux)
-	fi
-	log "COMMAND controls AuxDevice plan-mute 0x3F 0x9F 0xBF 0xDF 0xFF"
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-		log "COMMAND host-test aux plan-mute"
-		return 0
-	fi
-	if [ -n "$_aux" ]; then
-		ZCD_AUX_EXECUTE=1 "$_aux" plan-mute --execute >> "$LOG" 2>&1 || log "controls aux mute failed"
-	else
-		log "COMMAND zcd-aux missing"
-	fi
+	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_controls_func" apply >> "$LOG" 2>&1
 }
 
 run_controls() {
@@ -976,7 +982,8 @@ STOP ends watch"
 	write_audio_vol 20 >/dev/null
 	echo 0 > "$LOGROOT/audio.mute"
 	start_mcu_service || true
-	apply_controls_vol 20
+	_controls_func=$(helper_path zcd-audio-func.sh)
+	_controls_diag=PASS
 	log "CONTROLS UI VOLUME start 20"
 	log "CONTROLS default unmuted at conservative volume 20"
 	log "CONTROLS knob invert enabled; physical clockwise increases volume"
@@ -1011,6 +1018,11 @@ STOP ends watch"
 			log "STEP OK controls"
 			return 1
 		fi
+		if [ -z "$_controls_func" ] || ! apply_controls_vol 20; then
+			record_pair controls FAIL UNKNOWN FUNCTIONAL "initial volume setup failed"
+			log "STEP FAIL controls"
+			return 1
+		fi
 		"$_watch" --seconds 32 --vol-start 20 --vol-max 30 --vol-file "$LOGROOT/audio.vol" \
 			--invert-knob --mute-file "$LOGROOT/audio.mute" \
 			>> "$LOGROOT/controls-watch.log" 2>&1 &
@@ -1022,12 +1034,16 @@ STOP ends watch"
 			_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
 			_mute=$(cat "$LOGROOT/audio.mute" 2>/dev/null || echo 0)
 			if [ "$_cvol" != "$_lastvol" ] || [ "$_mute" != "$_lastmute" ]; then
-				apply_controls_vol "$_cvol"
+				if ! apply_controls_vol "$_cvol"; then
+					_controls_diag=FAIL
+					kill "$_wpid" 2>/dev/null || true
+					break
+				fi
 				_lastvol=$_cvol
 				_lastmute=$_mute
 			fi
 			if fb_ready; then
-				if [ "$_mute" = 1 ]; then
+				if [ "$_mute" = 1 ] || [ "$_cvol" = 0 ]; then
 					fb_draw --volume-live "MUTED" "$_cvol" || true
 				else
 					fb_draw --volume-live "UNMUTED" "$_cvol" || true
@@ -1061,6 +1077,12 @@ START 20 UNMUTED"
 			fi
 		done
 		wait "$_wpid" 2>/dev/null || true
+		ZCD_LOGROOT="$LOGROOT" /bin/sh "$_controls_func" stop >> "$LOG" 2>&1 || _controls_diag=FAIL
+		if [ "$_controls_diag" = FAIL ]; then
+			record_pair controls FAIL UNKNOWN FUNCTIONAL "volume update or shutdown failed"
+			log "STEP FAIL controls"
+			return 1
+		fi
 		cat "$LOGROOT/controls-watch.log" >> "$LOG" 2>/dev/null || true
 		_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
 		log "CONTROLS UI VOLUME $_cvol"

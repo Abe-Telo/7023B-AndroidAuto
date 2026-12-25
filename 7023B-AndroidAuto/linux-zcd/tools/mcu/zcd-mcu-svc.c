@@ -72,7 +72,10 @@ static int open_uart(const char *path, int baud, int writable)
 	tio.c_cflag &= ~CSTOPB;
 	tio.c_cflag &= ~CSIZE;
 	tio.c_cflag |= CS8;
-	if (tcsetattr(fd, TCSANOW, &tio) != 0) {
+	if (tcsetattr(fd, TCSANOW, &tio) != 0 ||
+	    tcgetattr(fd, &tio) != 0 || cfgetispeed(&tio) != speed ||
+	    cfgetospeed(&tio) != speed ||
+	    (tio.c_cflag & (CSIZE | PARENB | CSTOPB | CREAD)) != (CS8 | CREAD)) {
 		close(fd);
 		return -1;
 	}
@@ -258,6 +261,10 @@ int main(int argc, char **argv)
 		g_log = fopen(path, "a");
 		snprintf(path, sizeof(path), "%s/mcu-svc-rx.bin", dir);
 		g_raw = fopen(path, "ab");
+		if (!g_log || !g_raw) {
+			fprintf(stderr, "MCU capture files unavailable in %s\n", dir);
+			return 1;
+		}
 	}
 
 	logmsg("MCU SERVICE start device=%s baud=%d tx=%s",
@@ -314,13 +321,23 @@ int main(int argc, char **argv)
 		ssize_t n = read(fd, tmp, sizeof(tmp));
 
 		if (n > 0) {
-			if (g_raw)
-				fwrite(tmp, 1, (size_t)n, g_raw);
+			/* The menu stops us with SIGTERM. Persist each read before
+			 * reporting it so even short sessions have raw evidence. */
+			if (fwrite(tmp, 1, (size_t)n, g_raw) != (size_t)n ||
+			    fflush(g_raw) != 0) {
+				perror("MCU raw capture");
+				close(fd);
+				return 1;
+			}
 			if (used + (size_t)n > sizeof(buf))
 				used = 0;
 			memcpy(buf + used, tmp, (size_t)n);
 			used += (size_t)n;
 			consume(buf, &used);
+		} else if (n < 0 && errno != EAGAIN && errno != EINTR) {
+			perror("MCU read");
+			close(fd);
+			return 1;
 		} else {
 			usleep(20000);
 		}

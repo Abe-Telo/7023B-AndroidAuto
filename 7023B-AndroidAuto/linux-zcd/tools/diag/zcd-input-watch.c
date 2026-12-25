@@ -51,30 +51,20 @@ static int clamp_vol(int vol, int vmax)
 	return vol;
 }
 
-static void write_vol_file(const char *path, int vol)
+static void write_state(const char *path, int value)
 {
+	char tmp[512];
 	FILE *fp;
 
-	if (!path || !path[0])
+	if (!path || !path[0] ||
+	    snprintf(tmp, sizeof(tmp), "%s.tmp", path) >= (int)sizeof(tmp))
 		return;
-	fp = fopen(path, "w");
+	fp = fopen(tmp, "w");
 	if (!fp)
 		return;
-	fprintf(fp, "%d\n", vol);
-	fclose(fp);
-}
-
-static void write_mute_file(const char *path, int muted)
-{
-	FILE *fp;
-
-	if (!path || !path[0])
-		return;
-	fp = fopen(path, "w");
-	if (!fp)
-		return;
-	fprintf(fp, "%d\n", muted ? 1 : 0);
-	fclose(fp);
+	int written = fprintf(fp, "%d\n", value);
+	if (fclose(fp) || written < 0 || rename(tmp, path))
+		unlink(tmp);
 }
 
 static int is_touch_code(unsigned code)
@@ -133,7 +123,7 @@ int main(int argc, char **argv)
 		printf("input-watch host-test REL_WHEEL=0 keys=0\n");
 		if (track) {
 			vol = clamp_vol(vol < 0 ? 20 : vol, vmax);
-			write_vol_file(volfile, vol);
+			write_state(volfile, vol);
 			printf("CONTROLS UI VOLUME start %d %s invert=%d\n", vol,
 			       muted ? "muted" : "unmuted", invert);
 			if (invert) {
@@ -163,8 +153,8 @@ int main(int argc, char **argv)
 		if (vol < 0)
 			vol = 20;
 		vol = clamp_vol(vol, vmax);
-		write_vol_file(volfile, vol);
-		write_mute_file(mutefile, muted);
+		write_state(volfile, vol);
+		write_state(mutefile, muted);
 		printf("CONTROLS UI VOLUME start %d %s invert=%d\n", vol,
 		       muted ? "muted" : "unmuted", invert);
 		fflush(stdout);
@@ -195,7 +185,7 @@ int main(int argc, char **argv)
 					knob++;
 					if (track) {
 						vol = clamp_vol(vol + step, vmax);
-						write_vol_file(volfile, vol);
+						write_state(volfile, vol);
 						printf("KNOB %s REL_WHEEL value=%d dir=%s vol=%d\n",
 						       names[i], ev.value, dir, vol);
 					} else {
@@ -217,9 +207,13 @@ int main(int argc, char **argv)
 						panel++;
 						printf("PANEL %s code=%u value=%d\n",
 						       names[i], ev.code, ev.value);
-						if (ev.value == 1 && mutefile) {
-							muted = !muted;
-							write_mute_file(mutefile, muted);
+						if (ev.value == 1 && ev.code == KEY_MUTE && mutefile) {
+							FILE *state = fopen(mutefile, "r");
+							int current = state ? fgetc(state) : EOF;
+							if (state)
+								fclose(state);
+							muted = current != '1';
+							write_state(mutefile, muted);
 							printf("PANEL mute toggle status=%s\n",
 							       muted ? "MUTED" : "UNMUTED");
 						}

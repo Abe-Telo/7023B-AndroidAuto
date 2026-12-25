@@ -47,7 +47,7 @@ fi
 
 aux_bin() {
 	find_bin aux /usr/diag/zcd-aux.bin /usr/diag/zcd-aux \
-		/src/tools/audio/zcd-aux "$(dirname "$0")/../audio/zcd-aux"
+		/src/tools/audio/zcd-aux "${0%/*}/../audio/zcd-aux"
 }
 
 aux_run() {
@@ -69,42 +69,32 @@ codec_set() {
 		log "COMMAND host-test codec $*"
 		return 0
 	fi
-	tinymix -D 0 set "$@"
-}
-
-read_ui_vol() {
-	_v=$(cat "$VOLFILE" 2>/dev/null || echo "$VOL_START")
-	echo "$_v"
-}
-
-is_muted() {
-	[ "$(cat "$MUTEFILE" 2>/dev/null || echo 0)" = 1 ]
+	tinymix -D 0 set "$@" >> "$CMDLOG" 2>&1
 }
 
 protective_mute() {
 	log "PROTECTIVE MUTE $1"
-	echo 1 > "$MUTEFILE"
-	aux_run plan-mute || true
-	if [ "$HOST" != 1 ]; then
-		tinymix -D 0 set "Headphone Playback Switch" 0 0 >/dev/null 2>&1 || true
-	fi
+	_failed=0
+	echo 1 > "$MUTEFILE" || _failed=1
+	aux_run plan-mute || _failed=1
+	codec_set "Headphone Playback Switch" 0 0 || _failed=1
+	return "$_failed"
 }
 
 apply_live_volume() {
-	_v=$(read_ui_vol)
-	if is_muted; then
+	_v=$(cat "$VOLFILE") || return 1
+	case "$_v" in 0|[1-9]|[12][0-9]|30) ;; *) return 1 ;; esac
+	if [ "$(cat "$MUTEFILE")" != 0 ] || [ "$_v" = 0 ]; then
 		log "VOLUME $_v STATUS MUTED"
-		aux_run plan-mute || true
-		if [ "$HOST" != 1 ]; then
-			tinymix -D 0 set "Headphone Playback Switch" 0 0 >/dev/null 2>&1 || true
-		fi
-		return 0
+		aux_run plan-mute || return 1
+		codec_set "Headphone Playback Switch" 0 0
+		return $?
 	fi
 	log "VOLUME $_v STATUS UNMUTED source $SRC"
-	codec_set "Headphone Playback Switch" 1 1 || true
-	codec_set "Headphone Playback Volume" "$_v" || true
-	codec_set "DAC Playback Volume" "$_v" || true
-	aux_run plan-vol --vol "$_v" || true
+	codec_set "Headphone Playback Volume" "$_v" || return 1
+	codec_set "DAC Playback Volume" "$_v" || return 1
+	codec_set "Headphone Playback Switch" 1 1 || return 1
+	aux_run plan-vol --vol "$_v"
 }
 
 apply_codec_analog() {
@@ -114,55 +104,48 @@ apply_codec_analog() {
 		return 0
 	fi
 	_reg=$(find_bin reg /usr/diag/zcd-reg) || return 1
-	"$_reg" write 0x01C23C20 0xCC068614 >> "$CMDLOG" 2>&1 || true
+	_rb=$("$_reg" write 0x01C23C20 0xCC068614 2>> "$CMDLOG") || return 1
+	log "REGISTER readback OM_DACA=$_rb"
+	[ "$_rb" = 0xCC068614 ]
 }
 
 start_playback() {
 	log "AUDIO FUNCTIONAL unmuted playback start vol=$VOL_START"
 	log "FACTORY MCU 0x83 mute and 0x84 unmute remain unsent"
 	log "A5 not driven"
-	echo "$VOL_START" > "$VOLFILE"
-	protective_mute init
+	[ "$HOST" = 1 ] || [ -f "$TONE" ] || return 1
+	echo "$VOL_START" > "$VOLFILE" || return 1
+	protective_mute init || return 1
 	codec_set "Headphone Source Playback Route" DAC || return 1
 	apply_codec_analog || return 1
-	echo 0 > "$MUTEFILE"
-	apply_live_volume
+	echo 0 > "$MUTEFILE" || return 1
+	apply_live_volume || return 1
 	if [ "$HOST" = 1 ]; then
 		log "COMMAND host-test tinyplay $TONE"
 		log "AUDIO FUNCTIONAL host-test unmuted vol=$VOL_START"
 		return 0
 	fi
-	if [ ! -f "$TONE" ]; then
-		log "COMMAND tone missing $TONE"
-		return 1
-	fi
-	tinyplay "$TONE" >> "$CMDLOG" 2>&1 &
-	echo $! > "$LOGROOT/audio.playpid"
-	log "COMMAND playback started pid=$(cat "$LOGROOT/audio.playpid")"
 }
 
 stop_playback() {
-	protective_mute shutdown
-	if [ -f "$LOGROOT/audio.playpid" ]; then
-		kill "$(cat "$LOGROOT/audio.playpid")" 2>/dev/null || true
-		rm -f "$LOGROOT/audio.playpid"
-	fi
+	protective_mute shutdown || return 1
 	log "AUDIO FUNCTIONAL playback stopped"
 }
 
 case "${1:-}" in
-start) start_playback ;;
-apply) apply_live_volume ;;
-mute)
-	echo 1 > "$MUTEFILE"
-	apply_live_volume
+prepare) start_playback || { protective_mute failure; exit 1; } ;;
+play)
+	[ "$HOST" != 1 ] || exit 0
+	exec tinyplay "$TONE" >> "$CMDLOG" 2>&1
 	;;
-unmute)
-	echo 0 > "$MUTEFILE"
-	apply_live_volume
+apply) apply_live_volume || { protective_mute failure; exit 1; } ;;
+mute|unmute)
+	if [ "$1" = mute ]; then echo 1; else echo 0; fi > "$MUTEFILE" || exit 1
+	apply_live_volume || { protective_mute failure; exit 1; }
 	;;
 stop) stop_playback ;;
 host-test)
+	set -e
 	HOST=1
 	start_playback
 	echo 1 > "$MUTEFILE"
@@ -173,7 +156,7 @@ host-test)
 	stop_playback
 	;;
 *)
-	echo "usage: zcd-audio-func.sh start|apply|mute|unmute|stop|host-test" >&2
+	echo "usage: zcd-audio-func.sh prepare|play|apply|mute|unmute|stop|host-test" >&2
 	exit 2
 	;;
 esac

@@ -1,5 +1,9 @@
 """Offline regression tests. No serial devices, firmware, or live logs."""
 from pathlib import Path
+import os
+import pty
+import termios
+import time
 import subprocess
 import tempfile
 import unittest
@@ -14,6 +18,31 @@ def report(command, *payload):
 
 
 class Replay(unittest.TestCase):
+    def test_short_session_shutdown(self):
+        # Only a private pseudo-terminal and the saved radio RX fixture.
+        master, slave = pty.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+        with tempfile.TemporaryDirectory() as directory:
+            raw = Path(directory) / "mcu-svc-rx.bin"
+            with subprocess.Popen([HERE / "zcd-mcu-svc", "--device",
+                                   os.ttyname(slave), "--dir", directory],
+                                  stdout=subprocess.DEVNULL) as service:
+                try:
+                    deadline = time.monotonic() + 3
+                    while termios.tcgetattr(slave)[4] != termios.B460800:
+                        self.assertLess(time.monotonic(), deadline)
+                        time.sleep(0.01)
+                    data = CAPTURE.read_bytes()
+                    os.write(master, data)
+                    while raw.stat().st_size < len(data):
+                        self.assertLess(time.monotonic(), deadline)
+                        time.sleep(0.01)
+                finally:
+                    service.terminate()
+            self.assertEqual(raw.read_bytes(), data)
+            self.assertIn("frames=33 checksum_ok=33", self.replay(data))
+
     def replay(self, data, expected=0):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "mcu-svc-rx.bin"

@@ -560,7 +560,8 @@ if grep -E '(^|[^$])basename[[:space:]]' "$OUT/initramfs/usr/diag/zcd-camera-pre
 	exit 1
 fi
 grep -qx 'usr/diag/zcd-reverse-watch.sh' "$OUT/initramfs.list"
-grep -q 'COMMAND controls AuxDevice plan-mute' "$OUT/initramfs/usr/bin/zcd-menu.sh"
+grep -q 'aux_run plan-mute' "$OUT/initramfs/usr/diag/zcd-audio-func.sh"
+grep -q '"$_controls_func" stop' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'COMMAND touch volume AuxDevice plan-vol' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -qx 'bin/touch' "$OUT/initramfs.list"
 grep -qx 'sbin/insmod' "$OUT/initramfs.list"
