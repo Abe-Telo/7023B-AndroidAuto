@@ -32,7 +32,7 @@ Checked after the 0093 return read on 2026-12-25 at 2:53 PM ET. The card still h
 | Card location | In the PC reader after the 0093 car test. `D:` is mounted. |
 | Safe to remove | Not ejected this return. The return read was read-only. |
 | Latest physical test | 0093 return read after 2:53 PM ET. Factory startup ran. Abe marked NOT HEARD. Cabin sound FAIL stands. CONTROLS recorded 109 knob steps. CAMERA loaded TVD and then failed because `basename` is missing. |
-| Prepared next revision | 0093 remains on the card. No new image is prepared. |
+| Prepared next revision | 0094 is prepared offline and not deployed. Initramfs `7B88AEAF78FFD8DDD08219BA4BF9C711ADC8111E05E5D6DC5E85773DF5FED6C3`. Boot script `DFF8CC4F82ED404B97D4B27978F165871CEE6A27E897E7CC3B1E7DCB2D0E3ED3`. |
 | Latest diagnostic records | Return p3 `D816128F…` holds the 0093 record plus the earlier records. Return p2 still matches installed 0093 `5841C138…`. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` before and after the 0093 p2 write. |

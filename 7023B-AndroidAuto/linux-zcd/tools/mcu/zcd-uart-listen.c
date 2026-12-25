@@ -135,8 +135,10 @@ static int listen_device(const char *path, int baud, int seconds,
 	FILE *raw = NULL;
 	FILE *stamp = NULL;
 
-	if (baud != 115200) {
-		fprintf(stderr, "listen-only helper accepts 115200 only until another rate is verified\n");
+	if (baud == 460800)
+		speed = B460800;
+	else if (baud != 115200) {
+		fprintf(stderr, "listen-only helper accepts 115200 or 460800\n");
 		return 1;
 	}
 	fd = open(path, O_RDONLY | O_NOCTTY | O_NONBLOCK);
@@ -208,6 +210,7 @@ int main(int argc, char **argv)
 	const char *raw_path = NULL;
 	const char *stamp_path = NULL;
 	const char *label = NULL;
+	int baud = 115200;
 
 	for (i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "--file") == 0 && i + 1 < argc)
@@ -218,6 +221,8 @@ int main(int argc, char **argv)
 			listen_both = 1;
 		else if (strcmp(argv[i], "--seconds") == 0 && i + 1 < argc)
 			seconds = atoi(argv[++i]);
+		else if (strcmp(argv[i], "--baud") == 0 && i + 1 < argc)
+			baud = atoi(argv[++i]);
 		else if (strcmp(argv[i], "--raw") == 0 && i + 1 < argc)
 			raw_path = argv[++i];
 		else if (strcmp(argv[i], "--stamp") == 0 && i + 1 < argc)
@@ -234,16 +239,16 @@ int main(int argc, char **argv)
 	if (file)
 		return classify_file(file);
 	if (listen_both) {
-		if (listen_device("/dev/ttyS1", 115200, seconds, raw_path, stamp_path,
+		if (listen_device("/dev/ttyS1", baud, seconds, raw_path, stamp_path,
 				  label ? label : "ttyS1") != 0)
 			rc = 1;
-		if (listen_device("/dev/ttyS2", 115200, seconds, raw_path, stamp_path,
+		if (listen_device("/dev/ttyS2", baud, seconds, raw_path, stamp_path,
 				  label ? label : "ttyS2") != 0)
 			rc = 1;
 		return rc;
 	}
 	if (dev)
-		return listen_device(dev, 115200, seconds, raw_path, stamp_path, label);
-	fprintf(stderr, "usage: %s --file capture.bin | --listen /dev/ttyS1|/dev/ttyS2 [--seconds N] [--raw file] [--stamp file] [--label name] | --listen-both [--seconds N]\n", argv[0]);
+		return listen_device(dev, baud, seconds, raw_path, stamp_path, label);
+	fprintf(stderr, "usage: %s --file capture.bin | --listen /dev/ttyS1|/dev/ttyS2 [--baud 115200|460800] [--seconds N] [--raw file] [--stamp file] [--label name] | --listen-both [--seconds N]\n", argv[0]);
 	return 1;
 }

@@ -2,7 +2,7 @@
 
 This folder is the Linux/Buildroot work for the 7023B radio, board `ZCD7106-6925C-V2.0`, Allwinner F1C100s/F1C200s.
 
-Current handover documents are in `../handover/`. The latest completed physical test is the 0093 return in `logs/0093-return/ANALYSIS.md`. 0093 booted, ran recovered factory audio startup at UI volume 30, and saved results at FINISH. Abe marked FACTORY STARTUP NOT HEARD. Cabin sound FAIL stands. CONTROLS recorded 109 volume-knob steps. CAMERA loaded TVD and then failed because `basename` is missing. MCU test was not started. 0086 remains the verified hardware baseline. 0081R1 remains the known-working diagnostic fallback.
+Current handover documents are in `../handover/`. The latest completed physical test is the 0093 return in `logs/0093-return/ANALYSIS.md`. 0093 booted, ran recovered factory audio startup at UI volume 30, and saved results at FINISH. Abe marked FACTORY STARTUP NOT HEARD. Cabin sound FAIL stands. CONTROLS recorded 109 volume-knob steps. CAMERA loaded TVD and then failed because `basename` is missing. MCU test was not started. 0094 is prepared offline and is not deployed. 0086 remains the verified hardware baseline. 0081R1 remains the known-working diagnostic fallback.
 
 Earlier returns stay in `logs/0081-ext/`, `logs/0081r1/`, `logs/0082/`, `logs/0083/`, `logs/0084-return/`, `logs/0085-return/`, `logs/0086-return/`, `logs/0087-return/` through `logs/0092-return-2/`, and `logs/0093-install/`.
 

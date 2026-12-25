@@ -1,6 +1,6 @@
 # Audio architecture
 
-Checked 2026-12-25 after the 0093 return. Cabin sound FAIL stands. Factory AuxDevice startup ran and Abe marked NOT HEARD. MCU `0x83`/`0x84` stayed unsent. A5 was not driven. Do not repeat audio listen tests unless a new routing correction is identified.
+Checked 2026-12-25 after the 0093 return and the offline 0094 preparation. Cabin sound FAIL stands. Factory AuxDevice startup ran and Abe marked NOT HEARD. MCU `0x83`/`0x84` stayed unsent. A5 was not driven. Do not repeat factory startup or tone tests without a new technical finding.
 
 ## Signal path recovered so far
 
@@ -22,8 +22,10 @@ IIS on PD7–PD11 is named in `iis_para` and is not the live factory playback pa
 
 - FACTORY-CODE: `init` loads `audio.drv`, opens `b:\AUDIO\CTRL`, default interface 1.
 - FACTORY-CODE: `audio.drv` `paNotMuteBit` is the SoC codec PA, not a cabin amplifier GPIO.
-- PHYSICALLY VERIFIED on 0093: factory analog `OM_DACA=0xCC068614` read back. After playback `DAC_DPC=0x80021000` and `OM_DACA=0xCCE6861E`. `tinyplay` returned `rc=0` twice.
-- PHYSICALLY VERIFIED: cabin stayed silent.
+- PHYSICALLY VERIFIED on 0093: factory analog `OM_DACA=0xCC068614` read back. After playback `DAC_DPC=0x80021000` and `OM_DACA=0xCCE6861E`. After mute `OM_DACA=0xC0E68600`. `tinyplay` returned `rc=0` twice.
+- Linux suniv `OM_DACA` map: HPVOL bits 5:0, HPPAEN bit 15, COMPTEN bit 21, HPCOM_FC bits 23:22, L/R HP PA mute bits 26/27, DAC enables bits 30/31.
+- FACTORY-CODE / Linux map: factory `0xCC068614` has HPVOL 20, HPCOM_FC 0, COMPTEN 0. Playback `0xCCE6861E` has HPVOL 30, HPCOM_FC 3, COMPTEN 1, LINEIN mixer bit also set. Mute `0xC0E68600` clears HPVOL and the HP PA unmute bits.
+- PHYSICALLY VERIFIED: cabin stayed silent. The analog headphone-path change is not a cabin result.
 
 A successful codec register write is not a cabin result.
 
@@ -69,7 +71,8 @@ Do not assume the MCU or harness A5 is responsible without evidence.
 
 ## Next audio work
 
-1. Keep offline decode of mute, standby, and amplifier enable.
+1. Keep offline decode of mute, standby, amplifier enable, A5, MCU initialization, and external audio routing.
 2. Recover who drives TDA7388-class STBY/MUTE if that chip class is later confirmed.
-3. Prepare a bounded hardware test only after a new routing correction is identified.
-4. Do not deploy a new SD image until Abe approves that write.
+3. 0094 AUDIO reads the live `OM_DACA` value and does not replay factory startup or tone.
+4. Continue recovering the actual MCU communication protocol and verified runtime commands. Do not send `0x83`/`0x84`.
+5. Do not deploy a new SD image until Abe approves that write.

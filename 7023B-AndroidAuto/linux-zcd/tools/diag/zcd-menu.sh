@@ -3,14 +3,15 @@
 # Multiple tests can start, stop, and repeat in one boot.
 # UART, MCU, and Bluetooth stay listen-only.
 # Does not transmit unidentified commands. Does not write SPI or MCU.
-# AUDIO sends the recovered factory startup sequence.
-# Volume starts muted, ramps to UI ceiling 30, and can be changed on screen.
-# After the startup path the menu offers HEARD, NOT HEARD, REPEAT, and SKIP.
+# AUDIO records the 0093 cabin FAIL and reads codec, I2C, and GPIO state.
+# It does not repeat factory startup or tone playback.
+# CONTROLS tracks the volume knob in real time from UI 20 and stays muted.
+# CAMERA runs an independent reverse-trigger watch, then live TVD preview.
 # MCU 0x83/0x84 stay unsent.
 # FM execute stays on the approved 106.7 path.
-# 0093 keeps diagnostic logs off the button-selection stdout.
+# Diagnostic logs stay off the button-selection stdout.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261225-0093}
+REV=${ZCD_MENU_REV:-ZCD7106-20261225-0094}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 LOG_FAIL=0
 LOG_FAIL_SHOWN=0
@@ -37,12 +38,12 @@ fi
 {
 	echo "revision $REV"
 	echo "FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED"
-	echo "AUDIO LISTEN factory startup; muted start; UI volume 30 ceiling; HEARD NOT HEARD REPEAT SKIP"
+	echo "AUDIO INVESTIGATE 0093 cabin FAIL; no factory startup; no tone; HEARD unused"
 	echo "BLUETOOTH LISTEN guided CAR-KIT session; discovery transmit UNSUPPORTED"
-	echo "MCU LISTEN UART map and listen-only; transmit UNSUPPORTED"
-	echo "CONTROLS OBSERVE live knob and keys; knob and touch volume apply AuxDevice bytes"
+	echo "MCU LISTEN UART map and listen-only 115200 and 460800; transmit UNSUPPORTED"
+	echo "CONTROLS OBSERVE live knob and keys; UI volume starts 20; playback muted"
 	echo "TOUCH OBSERVE event1; menu navigation FUNCTIONAL"
-	echo "CAMERA PREVIEW TVD input 1; SEEN NOT SEEN REPEAT SKIP"
+	echo "CAMERA PREVIEW TVD input 1; reverse PE11 watch independent; SEEN NOT SEEN REPEAT SKIP"
 	echo "USB OBSERVE devices; AOAP UNSUPPORTED"
 	echo "SD OBSERVE 12 MHz configured limit and integrity"
 	echo "FINISH RAM detach; lazy unmount unused"
@@ -618,43 +619,66 @@ RAMP TO 30"
 
 run_audio() {
 	log "MENU AUDIO START"
-	screen "AUDIO AND VOLUME
-Factory startup sequence
-Start muted ramp to UI volume 30
-HEARD NOT HEARD REPEAT SKIP
-No MCU 0x83/0x84"
+	screen "AUDIO INVESTIGATION
+0093 cabin sound FAIL stands
+No factory startup
+No tone playback
+Read codec I2C GPIO UART
+No MCU 0x83/0x84
+A5 not driven"
 	_audio_diag=PASS
-	_audio_heard=0
-	_audio_notheard=0
+	log "AUDIO 0093 cabin sound FAIL recorded"
+	log "AUDIO factory startup and tone tests skipped; no new routing correction"
 	if [ "${ZCD_AUDIO_SKIP_LISTEN:-0}" = 1 ]; then
 		log "AUDIO listen skipped"
-		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-			log "tinymix host-test"
-		else
-			tinymix -D 0 contents >> "$LOG" 2>/dev/null || log "tinymix failed"
-		fi
-		record_pair audio PASS UNKNOWN OBSERVE "RUN ALL skipped interactive listen; cabin UNKNOWN"
+		record_pair audio PASS UNKNOWN OBSERVE "RUN ALL skipped interactive audio; 0093 cabin FAIL stands"
 		log "STEP OK audio"
 		return 0
 	fi
-	if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		log "tinymix host-test"
+		log "REGISTER host-test DAC_DPC OM_DACA ADC_MIXER"
+		log "I2C host-test detect"
+		log "GPIO host-test PA PE PF read-only"
+		log "UART host-test listen-only"
+	else
 		tinymix -D 0 contents >> "$LOG" 2>/dev/null || {
 			log "tinymix failed"
 			_audio_diag=FAIL
 		}
-	else
-		log "tinymix host-test"
+		_reg=$(helper_path zcd-reg)
+		if [ -n "$_reg" ]; then
+			"$_reg" read 0x01C23C00 >> "$LOG" 2>&1 || log "DAC_DPC read failed"
+			"$_reg" read 0x01C23C20 >> "$LOG" 2>&1 || log "OM_DACA read failed"
+			"$_reg" read 0x01C23C24 >> "$LOG" 2>&1 || log "ADC_MIXER read failed"
+		else
+			log "zcd-reg missing"
+			_audio_diag=FAIL
+		fi
+		log "COMMAND audio i2cdetect TWI0"
+		i2cdetect -y 0 >> "$LOG" 2>&1 || log "i2cdetect failed"
+		log "COMMAND audio GPIO PA PE PF read-only"
+		echo "REGISTER PA_DAT=$(devmem 0x01C20810 32)" >> "$LOG"
+		echo "REGISTER PE_DAT=$(devmem 0x01C208A0 32)" >> "$LOG"
+		echo "REGISTER PF_DAT=$(devmem 0x01C208C4 32)" >> "$LOG"
+		log "AUDIO OM_DACA factory init 0xCC068614; 0093 after playback 0xCCE6861E; after mute 0xC0E68600"
+		log "AUDIO HPVOL moved 20 to 30; HPCOM_FC bits 23:22 and COMPTEN bit 21 set after playback"
+		log "AUDIO amplifier enable hardware mute A5 MCU init external routing remain unresolved"
+		_listen=$(helper_path zcd-uart-listen)
+		if [ -n "$_listen" ]; then
+			if [ -c /dev/ttyS2 ]; then
+				"$_listen" --listen /dev/ttyS2 --baud 115200 --seconds 2 \
+					--raw "$LOGROOT/audio-ttyS2-115200.bin" \
+					--stamp "$LOGROOT/audio-ttyS2-115200.stamp" \
+					--label "audio-ttyS2-115200" >> "$LOG" 2>&1 || log "audio uart2 115200 listen failed"
+			fi
+		fi
 	fi
-	run_audio_step factory-startup "FACTORY STARTUP"
-	_audio_hw=UNKNOWN
-	if [ "$_audio_heard" = 1 ]; then
-		_audio_hw=PASS
-	elif [ "$_audio_notheard" = 1 ]; then
-		_audio_hw=FAIL
-	fi
-	log "cabin sound recorded from HEARD NOT HEARD REPEAT SKIP"
-	log "COMMAND REGISTER PHYSICAL are recorded separately"
-	record_pair audio "$_audio_diag" "$_audio_hw" LISTEN "muted start; UI ceiling 30; SKIP is not a failed path"
+	log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
+	log "A5 not driven"
+	log "no factory startup transmitted"
+	log "no tone played"
+	record_pair audio "$_audio_diag" FAIL INVESTIGATE "0093 cabin FAIL stands; no factory startup; no tone; A5 unused"
 	log "STEP OK audio"
 }
 
@@ -780,10 +804,14 @@ No transmit"
 				log "ttyS1 missing"
 			fi
 			if [ -c /dev/ttyS2 ]; then
-				"$_listen" --listen /dev/ttyS2 --seconds 3 \
+				"$_listen" --listen /dev/ttyS2 --baud 115200 --seconds 3 \
 					--raw "$LOGROOT/mcu-ttyS2.bin" \
 					--stamp "$LOGROOT/mcu-ttyS2.stamp" \
-					--label "mcu-ttyS2" >> "$LOG" 2>&1 || log "uart2 listen failed"
+					--label "mcu-ttyS2-115200" >> "$LOG" 2>&1 || log "uart2 115200 listen failed"
+				"$_listen" --listen /dev/ttyS2 --baud 460800 --seconds 3 \
+					--raw "$LOGROOT/mcu-ttyS2-460800.bin" \
+					--stamp "$LOGROOT/mcu-ttyS2-460800.stamp" \
+					--label "mcu-ttyS2-460800" >> "$LOG" 2>&1 || log "uart2 460800 listen failed"
 			else
 				log "ttyS2 missing"
 			fi
@@ -845,17 +873,31 @@ run_controls() {
 	screen "PHYSICAL BUTTONS AND KNOBS
 Turn the volume knob
 Press panel keys
-Knob changes AuxDevice volume
+UI volume starts at 20
+Playback stays muted
 STOP ends watch"
 	: > "$LOGROOT/controls-watch.log" 2>/dev/null || true
 	_controls_hw=UNKNOWN
-	_cvol=0
-	write_audio_vol 0 >/dev/null
+	_cvol=20
+	write_audio_vol 20 >/dev/null
 	mute_controls_aux
+	log "CONTROLS UI VOLUME start 20"
+	log "CONTROLS playback muted during control validation"
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "gpio host-test"
-		log "input-watch host-test REL_WHEEL=0 keys=0"
-		echo "input-watch host-test REL_WHEEL=0 keys=0" >> "$LOGROOT/controls-watch.log"
+		_watch=$(helper_path zcd-input-watch)
+		if [ -n "$_watch" ]; then
+			"$_watch" --host-test --vol-start 20 --vol-max 30 --vol-file "$LOGROOT/audio.vol" >> "$LOGROOT/controls-watch.log" 2>&1 || true
+		else
+			log "input-watch host-test REL_WHEEL=0 keys=0"
+			echo "CONTROLS UI VOLUME start 20 muted" >> "$LOGROOT/controls-watch.log"
+			echo "KNOB host-test REL_WHEEL value=1 dir=up vol=21" >> "$LOGROOT/controls-watch.log"
+			echo "KNOB host-test REL_WHEEL value=-1 dir=down vol=20" >> "$LOGROOT/controls-watch.log"
+		fi
+		cat "$LOGROOT/controls-watch.log" >> "$LOG" 2>/dev/null || true
+		_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
+		log "CONTROLS UI VOLUME $_cvol"
+		log "PHYSICAL controls UNKNOWN host-test"
 	else
 		log "COMMAND controls devmem PA PE PF"
 		echo "REGISTER PA_DAT=$(devmem 0x01C20810 32)" >> "$LOG"
@@ -863,36 +905,60 @@ STOP ends watch"
 		echo "REGISTER PF_DAT=$(devmem 0x01C208C4 32)" >> "$LOG"
 		ls /dev/input >> "$LOG" 2>/dev/null || true
 		_watch=$(helper_path zcd-input-watch)
-		_i=0
-		while [ "$_i" -lt 16 ]; do
-			if [ -n "$_watch" ]; then
-				"$_watch" --seconds 2 >> "$LOGROOT/controls-watch.log" 2>&1 || log "input-watch failed"
+		if [ -z "$_watch" ]; then
+			log "zcd-input-watch missing"
+			record_pair controls FAIL UNKNOWN OBSERVE "input-watch missing"
+			log "STEP OK controls"
+			return 1
+		fi
+		"$_watch" --seconds 32 --vol-start 20 --vol-max 30 --vol-file "$LOGROOT/audio.vol" \
+			>> "$LOGROOT/controls-watch.log" 2>&1 &
+		_wpid=$!
+		_fb=$(fb_helper)
+		while kill -0 "$_wpid" 2>/dev/null; do
+			_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
+			if fb_ready; then
+				fb_draw --volume "KNOB MUTED" "$_cvol" || true
 			else
-				log "zcd-input-watch missing"
-				break
+				screen "CONTROLS VOLUME
+UI VOLUME $_cvol
+START 20
+PLAYBACK MUTED"
 			fi
-			_delta=$(grep '^KNOB ' "$LOGROOT/controls-watch.log" 2>/dev/null | awk '{print $NF}' | awk -F= '{s+=$2} END {print s+0}')
-			_cvol=$((0 + _delta))
-			if [ "$_cvol" -lt 0 ]; then
-				_cvol=0
+			_touch=$(helper_path zcd-touch-choice)
+			if [ -n "$_touch" ] && [ -n "$_fb" ]; then
+				_xy=$("$_touch" --xy --wait-ms 400 2>>"$ERRDST" || true)
+				if [ -n "$_xy" ]; then
+					set -- $_xy
+					_hit=$("$_fb" --hit-stop "$1" "$2" 2>>"$ERRDST" || true)
+					if [ "$_hit" = stop ]; then
+						log "STOP controls during run"
+						kill "$_wpid" 2>/dev/null || true
+						break
+					fi
+				fi
+			else
+				sleep 1
 			fi
-			if [ "$_cvol" -gt 30 ]; then
-				_cvol=30
-			fi
-			apply_controls_vol "$_cvol"
-			log "CONTROLS UI VOLUME $_cvol"
-			_i=$((_i + 1))
 		done
+		wait "$_wpid" 2>/dev/null || true
 		cat "$LOGROOT/controls-watch.log" >> "$LOG" 2>/dev/null || true
+		_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
+		log "CONTROLS UI VOLUME $_cvol"
 		if grep -q '^KNOB ' "$LOGROOT/controls-watch.log" 2>/dev/null || grep -q '^KEY ' "$LOGROOT/controls-watch.log" 2>/dev/null; then
 			_controls_hw=PASS
 			log "PHYSICAL controls PASS knob or key event seen"
 		else
 			log "PHYSICAL controls UNKNOWN no knob or key event"
 		fi
+		if grep -q '^KEY ' "$LOGROOT/controls-watch.log" 2>/dev/null; then
+			log "CONTROLS key events recorded; front-panel mapping still under investigation"
+		else
+			log "CONTROLS no front-panel key; A3 KEY function unverified"
+		fi
 	fi
 	mute_controls_aux
-	record_pair controls PASS "$_controls_hw" OBSERVE "knob and keys watched; AuxDevice volume follows the knob"
+	record_pair controls PASS "$_controls_hw" OBSERVE "knob volume from UI 20; playback muted; front-panel keys watched"
 	log "STEP OK controls"
 }
 
@@ -977,11 +1043,25 @@ $_seen_step
 run_camera() {
 	log "MENU CAMERA START"
 	screen "REVERSE CAMERA
+Independent PE11 watch
 Factory TVD channel 1
 Preview on screen
 SEEN NOT SEEN REPEAT SKIP"
 	_camera_hw=UNKNOWN
 	_preview=$(helper_path zcd-camera-preview.sh)
+	_reverse=$(helper_path zcd-reverse-watch.sh)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		log "REVERSE host-test PE11 unread"
+		if [ -n "$_reverse" ]; then
+			ZCD_HOST_TEST=1 /bin/sh "$_reverse" >> "$LOG" 2>&1 || true
+		fi
+	else
+		if [ -z "$_reverse" ]; then
+			log "zcd-reverse-watch missing"
+		else
+			/bin/sh "$_reverse" >> "$LOG" 2>&1 || log "reverse watch failed"
+		fi
+	fi
 	while true; do
 		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 			log "CAMERA host-test preview"

@@ -25,14 +25,21 @@ Validate a hardware driver on the diagnostic track before putting it in the prod
 
 ## Build
 
-The Linux tree is `f1c200s-linux-zcd`. Diagnostic RAM images are built by the revision host scripts, currently `tools/host-0093-ram.sh`. Host checks used for 0093:
+The Linux tree is `f1c200s-linux-zcd`. Diagnostic RAM images are built by the revision host scripts, currently `tools/host-0094-ram.sh`. Host checks used for 0094:
 
 - `PASS audio_listen_host`
 - `PASS production_dispatch`
-- `PASS host_0093_ram`
-- `MEMORY_0093_OK`
+- `PASS host_0094_ram`
+- `MEMORY_0094_OK`
+- `PACKAGED_LIBS_OK`
+- `PACKAGED_CAMERA_PATH_OK`
 - `IMAGE_CHECK_OK`
-- `PREDEPLOY_0093_OK`
+- `PREDEPLOY_0094_OK`
+
+Prepared 0094 hashes, not installed:
+
+- Initramfs `7B88AEAF78FFD8DDD08219BA4BF9C711ADC8111E05E5D6DC5E85773DF5FED6C3`
+- Boot script `DFF8CC4F82ED404B97D4B27978F165871CEE6A27E897E7CC3B1E7DCB2D0E3ED3`
 
 The 612 MB SD images stay out of git.
 
@@ -45,13 +52,14 @@ The 612 MB SD images stay out of git.
 5. Read back hashes. Eject only after a successful verify.
 6. Do not write SPI or MCU. Do not flash donor firmware.
 
-## Known 0093 software defects for a later image
+## 0093 software defects and the 0094 offline fix
 
-These are recorded. They are not deployed.
+These 0093 defects are recorded. 0094 is prepared offline and is not deployed.
 
-- Camera preview failed because the RAM image has no `basename` applet. A later image should use `${n##*/}` or package `basename`.
-- Already-loaded `insmod sun4i_tvd` was treated as fatal.
-- CONTROLS summed knob events from 0 and clamped negatives, so a net counterclockwise turn left UI volume at 0.
+- Camera preview failed because the RAM image has no `basename` applet. 0094 uses `${n##*/}`.
+- Already-loaded `insmod sun4i_tvd` was treated as fatal. 0094 treats that as success.
+- CONTROLS summed knob events from 0 and clamped negatives, so a net counterclockwise turn left UI volume at 0. 0094 starts at UI 20, updates on each event, and stays muted.
+- Predeployment now fails if a packaged executable, library, or applet is missing.
 
 ## GitHub
 

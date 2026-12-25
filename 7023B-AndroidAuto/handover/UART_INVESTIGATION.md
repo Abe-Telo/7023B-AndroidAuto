@@ -88,6 +88,6 @@ Do not send guessed commands.
 
 ## Next listen-only work
 
-A later approved image may compare UART2 receive at 115200 and 460800, record framing-error counts, and keep transmit disabled. That is a receive-only baud check. It is not a command test. Do not deploy it until Abe approves the write.
+0094 prepares a listen-only UART2 compare at 115200 and 460800, with framing-error counts, and keeps transmit disabled. That is a receive-only baud check. It is not a command test. Do not deploy it until Abe approves the write.
 
 Do not send a factory poll until the live baud, port, and exact query bytes are technically verified.

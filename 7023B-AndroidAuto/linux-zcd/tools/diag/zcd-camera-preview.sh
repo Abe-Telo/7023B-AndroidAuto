@@ -3,13 +3,16 @@
 # Factory cvbs_para channel 1. 0080 used /dev/video1 input 1.
 # Live 0092 /dev/video0 is sun4i-frontend-m2m, not the camera.
 # Open only a node whose name is the TVD decoder. Do not guess another node.
-# Does not transmit UART bytes. Does not write SPI or MCU.
+# Node names come from ${path##*/}. Does not transmit UART bytes. Does not write SPI or MCU.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261225-0093}
+REV=${ZCD_MENU_REV:-ZCD7106-20261225-0094}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
 HOST=${ZCD_HOST_TEST:-0}
 MODDIR=${ZCD_MODDIR:-/lib/modules/6.18.42}
+SYSFS=${ZCD_CAMERA_SYSFS:-/sys/class/video4linux}
+DEVROOT=${ZCD_CAMERA_DEVROOT:-/dev}
 LOG=$LOGROOT/camera-preview.log
+SELECT_ONLY=${ZCD_CAMERA_SELECT_ONLY:-0}
 
 mkdir -p "$LOGROOT"
 : >> "$LOG"
@@ -17,6 +20,44 @@ mkdir -p "$LOGROOT"
 log() {
 	echo "$*" >> "$LOG"
 	echo "$*"
+}
+
+node_base() {
+	_nb=$1
+	echo "${_nb##*/}"
+}
+
+tvd_loaded() {
+	if [ -r /proc/modules ] && grep -q '^sun4i_tvd ' /proc/modules 2>/dev/null; then
+		return 0
+	fi
+	if command -v lsmod >/dev/null 2>&1; then
+		lsmod 2>/dev/null | grep -q '^sun4i_tvd ' && return 0
+	fi
+	return 1
+}
+
+load_mod() {
+	_lm_name=$1
+	_lm_path=$2
+	if [ ! -f "$_lm_path" ]; then
+		log "COMMAND $_lm_name.ko missing"
+		return 1
+	fi
+	log "COMMAND insmod $_lm_name.ko"
+	if insmod "$_lm_path" >> "$LOG" 2>&1; then
+		return 0
+	fi
+	if [ "$_lm_name" = sun4i_tvd ] && tvd_loaded; then
+		log "COMMAND insmod sun4i_tvd already loaded"
+		return 0
+	fi
+	if [ "$_lm_name" != sun4i_tvd ]; then
+		log "COMMAND $_lm_name already loaded or failed"
+		return 0
+	fi
+	log "COMMAND insmod sun4i_tvd failed"
+	return 1
 }
 
 if [ "$HOST" = 1 ]; then
@@ -27,40 +68,28 @@ if [ "$HOST" = 1 ]; then
 fi
 
 log "CAMERA preview start factory cvbs channel 1"
-ls /sys/class/video4linux >> "$LOG" 2>/dev/null || log "no video4linux class"
-ls /dev/video* >> "$LOG" 2>/dev/null || log "no /dev/video nodes before load"
+ls "$SYSFS" >> "$LOG" 2>/dev/null || log "no video4linux class"
+ls "$DEVROOT"/video* >> "$LOG" 2>/dev/null || log "no $DEVROOT/video nodes before load"
 
-if [ -f "$MODDIR/kernel/drivers/media/v4l2-core/v4l2-jpeg.ko" ]; then
-	log "COMMAND insmod v4l2-jpeg.ko"
-	insmod "$MODDIR/kernel/drivers/media/v4l2-core/v4l2-jpeg.ko" >> "$LOG" 2>&1 || log "v4l2-jpeg already loaded or failed"
-fi
-if [ -f "$MODDIR/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko" ]; then
-	log "COMMAND insmod sunxi-cedrus.ko"
-	insmod "$MODDIR/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko" >> "$LOG" 2>&1 || log "cedrus already loaded or failed"
-fi
-if [ -f "$MODDIR/kernel/drivers/media/platform/sunxi/sun4i-tvd/sun4i_tvd.ko" ]; then
-	log "COMMAND insmod sun4i_tvd.ko"
-	insmod "$MODDIR/kernel/drivers/media/platform/sunxi/sun4i-tvd/sun4i_tvd.ko" >> "$LOG" 2>&1 || {
-		log "COMMAND insmod sun4i_tvd failed"
-		exit 1
-	}
-else
-	log "COMMAND sun4i_tvd.ko missing"
+load_mod v4l2-jpeg "$MODDIR/kernel/drivers/media/v4l2-core/v4l2-jpeg.ko" || true
+load_mod sunxi-cedrus "$MODDIR/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko" || true
+if ! load_mod sun4i_tvd "$MODDIR/kernel/drivers/media/platform/sunxi/sun4i-tvd/sun4i_tvd.ko"; then
 	exit 1
 fi
 
 sleep 1
-ls /sys/class/video4linux >> "$LOG" 2>/dev/null || true
-ls /dev/video* >> "$LOG" 2>/dev/null || true
+ls "$SYSFS" >> "$LOG" 2>/dev/null || true
+ls "$DEVROOT"/video* >> "$LOG" 2>/dev/null || true
 
 DEV=
-for n in /sys/class/video4linux/video*; do
+for n in "$SYSFS"/video*; do
 	[ -e "$n/name" ] || continue
 	_name=$(cat "$n/name" 2>/dev/null || true)
-	log "VIDEO node $(basename "$n") name=$_name"
+	_node=$(node_base "$n")
+	log "VIDEO node $_node name=$_name"
 	case "$_name" in
 	*tvd*|*TVD*|*"TV decoder"*)
-		DEV=/dev/$(basename "$n")
+		DEV=$DEVROOT/$_node
 		;;
 	esac
 done
@@ -68,8 +97,8 @@ if [ -z "$DEV" ]; then
 	log "COMMAND camera TVD node missing"
 	exit 1
 fi
-_chosen=$(basename "$DEV")
-_chosen_name=$(cat "/sys/class/video4linux/$_chosen/name" 2>/dev/null || true)
+_chosen=$(node_base "$DEV")
+_chosen_name=$(cat "$SYSFS/$_chosen/name" 2>/dev/null || true)
 log "CAMERA chosen $DEV name=$_chosen_name"
 case "$_chosen_name" in
 *tvd*|*TVD*|*"TV decoder"*)
@@ -79,6 +108,11 @@ case "$_chosen_name" in
 	exit 1
 	;;
 esac
+
+if [ "$SELECT_ONLY" = 1 ]; then
+	log "CAMERA select-only $DEV"
+	exit 0
+fi
 
 PREVIEW=
 for p in /usr/diag/zcd-cam-preview /usr/bin/zcd-cam-preview; do

@@ -4,7 +4,7 @@
 # Does not repeat the five 0092 listen paths.
 # MCU 0x83/0x84 stay unsent. Does not write SPI or MCU.
 
-REV=${ZCD_AUDIO_REV:-ZCD7106-20261225-0093}
+REV=${ZCD_AUDIO_REV:-ZCD7106-20261225-0094}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
 HOST=${ZCD_HOST_TEST:-0}
 VOL_MAX=${ZCD_AUDIO_VOL:-30}

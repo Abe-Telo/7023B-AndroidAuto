@@ -1,5 +1,6 @@
 /* Watch Linux input events for the ZCD7106 volume knob and keys.
- * Listen-only. Does not transmit UART bytes. Does not write SPI or MCU.
+ * Optional real-time UI volume tracking. Listen-only.
+ * Does not transmit UART bytes. Does not write SPI or MCU.
  */
 #define _DEFAULT_SOURCE
 #include <dirent.h>
@@ -40,6 +41,28 @@ static int open_events(int *fds, char names[][64], int max)
 	return n;
 }
 
+static int clamp_vol(int vol, int vmax)
+{
+	if (vol < 0)
+		return 0;
+	if (vol > vmax)
+		return vmax;
+	return vol;
+}
+
+static void write_vol_file(const char *path, int vol)
+{
+	FILE *fp;
+
+	if (!path || !path[0])
+		return;
+	fp = fopen(path, "w");
+	if (!fp)
+		return;
+	fprintf(fp, "%d\n", vol);
+	fclose(fp);
+}
+
 int main(int argc, char **argv)
 {
 	int fds[16];
@@ -49,20 +72,59 @@ int main(int argc, char **argv)
 	int seconds = 2;
 	int loops;
 	int got = 0;
+	int vol = -1;
+	int vmax = 30;
+	int track = 0;
+	const char *volfile = NULL;
+	int argi;
+	int host = 0;
 
-	if (argc > 1 && strcmp(argv[1], "--host-test") == 0) {
+	for (argi = 1; argi < argc; argi++) {
+		if (strcmp(argv[argi], "--host-test") == 0) {
+			host = 1;
+		} else if (strcmp(argv[argi], "--seconds") == 0 && argi + 1 < argc) {
+			seconds = atoi(argv[++argi]);
+		} else if (strcmp(argv[argi], "--vol-start") == 0 && argi + 1 < argc) {
+			vol = atoi(argv[++argi]);
+			track = 1;
+		} else if (strcmp(argv[argi], "--vol-max") == 0 && argi + 1 < argc) {
+			vmax = atoi(argv[++argi]);
+		} else if (strcmp(argv[argi], "--vol-file") == 0 && argi + 1 < argc) {
+			volfile = argv[++argi];
+			track = 1;
+		}
+	}
+	if (host) {
 		printf("input-watch host-test REL_WHEEL=0 keys=0\n");
+		if (track) {
+			vol = clamp_vol(vol < 0 ? 20 : vol, vmax);
+			write_vol_file(volfile, vol);
+			printf("CONTROLS UI VOLUME start %d muted\n", vol);
+			printf("KNOB host-test REL_WHEEL value=1 dir=up vol=%d\n",
+			       clamp_vol(vol + 1, vmax));
+			printf("KNOB host-test REL_WHEEL value=-1 dir=down vol=%d\n",
+			       vol);
+		}
 		return 0;
 	}
-	if (argc > 2 && strcmp(argv[1], "--seconds") == 0)
-		seconds = atoi(argv[2]);
 	if (seconds < 1)
 		seconds = 1;
-	if (seconds > 8)
-		seconds = 8;
+	if (seconds > 40)
+		seconds = 40;
+	if (vmax < 1)
+		vmax = 30;
+	if (track) {
+		if (vol < 0)
+			vol = 20;
+		vol = clamp_vol(vol, vmax);
+		write_vol_file(volfile, vol);
+		printf("CONTROLS UI VOLUME start %d muted\n", vol);
+		fflush(stdout);
+	}
 
 	n = open_events(fds, names, 16);
 	printf("input-watch devices=%d seconds=%d\n", n, seconds);
+	fflush(stdout);
 	if (n == 0) {
 		printf("input-watch no /dev/input/event nodes\n");
 		return 0;
@@ -73,10 +135,22 @@ int main(int argc, char **argv)
 
 			while (read(fds[i], &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
 				if (ev.type == EV_REL && ev.code == REL_WHEEL) {
-					printf("KNOB %s REL_WHEEL value=%d\n", names[i], ev.value);
+					if (track) {
+						const char *dir = ev.value > 0 ? "up" :
+							(ev.value < 0 ? "down" : "hold");
+						vol = clamp_vol(vol + ev.value, vmax);
+						write_vol_file(volfile, vol);
+						printf("KNOB %s REL_WHEEL value=%d dir=%s vol=%d\n",
+						       names[i], ev.value, dir, vol);
+					} else {
+						printf("KNOB %s REL_WHEEL value=%d\n",
+						       names[i], ev.value);
+					}
+					fflush(stdout);
 					got++;
 				} else if (ev.type == EV_KEY && ev.value != 2) {
 					printf("KEY %s code=%u value=%d\n", names[i], ev.code, ev.value);
+					fflush(stdout);
 					got++;
 				}
 			}
@@ -84,6 +158,8 @@ int main(int argc, char **argv)
 		usleep(50000);
 	}
 	printf("input-watch events=%d\n", got);
+	if (track)
+		printf("CONTROLS UI VOLUME end %d muted\n", vol);
 	for (i = 0; i < n; i++)
 		close(fds[i]);
 	return 0;
