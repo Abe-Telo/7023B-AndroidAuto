@@ -26,7 +26,9 @@ Evidence classes used below:
 | Amplifier mark | unread | UNRESOLVED |
 | Harness | ISO-style A/B plug, 10A fuse, RCA block | PHYSICALLY VERIFIED from Abe's photo |
 
-The original verified firmware backup remains the primary source: `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`.
+The original verified firmware backup remains the primary source: `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. Rechecked 2026-12-25.
+
+FACTORY-CODE: `app_config.fex` sets `pro_info` to `ZCD7106-6925C-V2.0`. Commented alternatives in the same file name `ZCD-7089-6905C-APK`, `ZCD-7106-6925C-APK`, `HD7023-6925C-APK`, and `ZCD-7100-6905C-APK`. Those comments are nearby product strings, not this unit's identity. The live Product Info string remains `ZCD7106-6925C-V2.0`.
 
 ## Related platforms named for comparison
 
@@ -40,10 +42,11 @@ These names were researched on 2026-12-25. None of them is this radio until the 
 | `ZCD7106-C200S-MAIN-V2.2A` | 7018B listing with platform `ZCD7106-6925-V2.0`, C200S, 25Q64. Another V2.2A listing: F1C200s, EN25F64 | EXTERNAL-BOARD. Nearby dumps. Not downloaded. |
 | `ZCD7106-C200S-MAIN-V2.2D` / `V2.2d` | 7018B V2.2D listing: F1C200S, 25QH64CH10. Pioneer.UP GRS-881DP5 listing: MCU `V129.78`, info `ZCD7106-6925-HD-V20`, F1C200s, UC25HQ64, YD7388, TM2313, Bluetooth `AC23BP0F481-25C4` | EXTERNAL-BOARD. Different MCU string and info string. |
 | `ZCD7106-C200S-MAIN-V2.2E` | Public notes mention V2.2E with MCU `V129.78` | EXTERNAL-BOARD. Not photographed here. |
+| `ZCD7106-C200S-MAIN-V2.2G` | Elektroda 7023B report: board dated 2024-10-25, F1C200S, 25QH64DHIQ, button board `ZCD-RF701-KEY_v2.0` | EXTERNAL-BOARD. Later silk than this unit's 2021 firmware. Not this radio. |
 | `ZCD7106-6925-V2.0` | Software/platform family string used by several 7012B/7018B units | This unit's Product Info is `ZCD7106-6925C-V2.0`, with a `C`. Treat nearby `6925-V2.0` dumps as different until proven otherwise. |
 | CML-PLAY 7012B | Box name CML-PLAY 7012B, board `ZCD7106-C200S-MAIN-V2.2` | EXTERNAL-BOARD |
 | AIPLNE MP5-8035 | Board `ZCD7106-C200S-MAIN-V2.2` dated 2022.04.02: F1C200s, 25Q64ASIG, TM2313, `AS22BP0G968-25C4`, NDP2331KC | EXTERNAL-BOARD |
-| XA-M628B | FCC ID `2BE7DM628B`, CAD Business LLC, 6.5 inch double-DIN, MOSFET 60 W x 4, FM 87.5–107.9 MHz, rear camera, 12 V, Bluetooth 2402–2480 MHz | EXTERNAL-BOARD. FCC internal-photo PDF text extract named only `ANT`. Chip marks on those photographs remain unread. The PDF download from this PC was blocked. |
+| XA-M628B | FCC ID `2BE7DM628B`, CAD Business LLC, 6.5 inch double-DIN, MOSFET 60 W x 4, FM 87.5–107.9 MHz, rear camera, 12 V, Bluetooth 2402–2480 MHz, conducted output 1.6 mW | EXTERNAL-BOARD. The first public internal-photo page shows a chassis, ribbon cables, a large QFP, a heatsink, RCA jacks, and an ISO-style connector. Chip marks on that page are unread. Later photo pages and the PDF download stayed blocked from this PC. |
 | No Name 7023B / `ZCD7089 C200S V 2.0` | Listing: F1C200S, EN25QH64, TDA7388, TM2313 | EXTERNAL-BOARD. Same faceplate number, different board silk. Not this unit until silk and platform string match. |
 
 A public comment says a V2.0 firmware image was flashed onto a V2.2 board and the radio started, with a different boot logo. That is not compatibility proof for this unit.
