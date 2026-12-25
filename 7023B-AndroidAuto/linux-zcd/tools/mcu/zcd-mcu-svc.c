@@ -23,6 +23,8 @@ static int g_frames;
 static int g_good;
 static int g_clock;
 static int g_keys;
+static int g_routes;
+static int g_source = -1, g_mode = -1;
 
 static void logmsg(const char *fmt, ...)
 {
@@ -106,6 +108,22 @@ static void dispatch_frame(const struct zcd_mcu_frame *frame)
 	} else if (frame->command == 0x13 && frame->length >= 1) {
 		g_keys++;
 		logmsg("MCU KEY code=0x%02x", frame->payload[0]);
+	} else if (frame->command == 0x14 && frame->length >= 2) {
+		/* uart_com.drv E280082C compares the two fields independently.
+		 * No implied connection, mute state or automatic response. */
+		int source = frame->payload[0], mode = frame->payload[1];
+		const char *change = g_source < 0 ? "initial" :
+			source != g_source ? (mode != g_mode ? "both" : "source") :
+			mode != g_mode ? "mode" : "repeat";
+
+		g_routes++;
+		logmsg("MCU SOURCE source=%d mode=%d change=%s", source, mode, change);
+		g_source = source;
+		g_mode = mode;
+	} else if (frame->command == 0x15 || frame->command == 0x19) {
+		logmsg("MCU BT status_ioctl=%d len=%u source=%d mode=%d",
+		       frame->command == 0x15 ? 10 : 11, frame->length,
+		       g_source, g_mode);
 	}
 	if (g_log)
 		fflush(g_log);
@@ -128,6 +146,10 @@ static int consume(uint8_t *buf, size_t *used)
 			logmsg("MCU RX bad checksum cmd=0x%02x", frame.command);
 		off = found + (checksum_ok ? frame.frame_len : 1);
 	}
+	/* Only an incomplete frame can need more bytes. Bound noise retention
+	 * so a subsequent read never forces a partial frame to be discarded. */
+	if (*used - off >= ZCD_MCU_MAX_FRAME)
+		off = *used - (ZCD_MCU_MAX_FRAME - 1);
 	if (off > 0 && off < *used)
 		memmove(buf, buf + off, *used - off);
 	if (off > 0)
@@ -139,19 +161,25 @@ static int parse_file(const char *path)
 {
 	FILE *fp = fopen(path, "rb");
 	uint8_t buf[4096];
+	size_t used = 0;
 	size_t n;
 
 	if (!fp) {
 		fprintf(stderr, "missing %s\n", path);
 		return 1;
 	}
-	n = fread(buf, 1, sizeof(buf), fp);
+	while ((n = fread(buf + used, 1, sizeof(buf) - used, fp)) > 0) {
+		used += n;
+		consume(buf, &used);
+	}
+	if (ferror(fp)) {
+		perror(path);
+		fclose(fp);
+		return 1;
+	}
 	fclose(fp);
-	if (g_raw)
-		fwrite(buf, 1, n, g_raw);
-	consume(buf, &n);
-	logmsg("MCU FILE %s frames=%d checksum_ok=%d clock=%d keys=%d",
-	       path, g_frames, g_good, g_clock, g_keys);
+	logmsg("MCU FILE %s frames=%d checksum_ok=%d clock=%d keys=%d source_reports=%d",
+	       path, g_frames, g_good, g_clock, g_keys, g_routes);
 	return g_good > 0 ? 0 : 1;
 }
 
@@ -220,6 +248,9 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
+	/* Offline replay is stdout-only, even when the input is the raw log. */
+	if (file)
+		return parse_file(file);
 	{
 		char path[256];
 
@@ -248,9 +279,6 @@ int main(int argc, char **argv)
 			fclose(g_raw);
 		return (g_clock == 1) ? 0 : 1;
 	}
-	if (file)
-		return parse_file(file);
-
 	if (tx_cmd >= 0 && !tx_allowed(tx_enable)) {
 		logmsg("MCU TX refused; transmit stays gated");
 		if (g_log)

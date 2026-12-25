@@ -4,7 +4,7 @@
 CC ?= gcc
 CFLAGS ?= -std=c99 -Wall -Wextra -Werror -O2
 
-.PHONY: all test arm clean
+.PHONY: all test test-replay arm clean
 
 all: zcd-mcu-parse test_zcd_mcu_frame zcd-uart-listen zcd-mcu-svc
 
@@ -22,6 +22,9 @@ test_zcd_mcu_frame: test_zcd_mcu_frame.c zcd_mcu_frame.c zcd_mcu_frame.h
 
 test: test_zcd_mcu_frame
 	./test_zcd_mcu_frame
+
+test-replay: zcd-mcu-svc
+	python3 test_replay.py
 
 arm: zcd-mcu-parse.c zcd-uart-listen.c zcd-mcu-svc.c zcd_mcu_frame.c zcd_mcu_frame.h
 	$(ARM_CC) $(CFLAGS) -static -o zcd-mcu-parse.arm zcd-mcu-parse.c zcd_mcu_frame.c
