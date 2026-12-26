@@ -75,7 +75,8 @@ static int classify_file(const char *path)
 			printf("  @%zu ok=0 cmd=%02x len=%u\n", found,
 			       frame.command, frame.length);
 		}
-		off = found + 1;
+		/* Do not interpret embedded headers inside a validated payload. */
+		off = found + (checksum_ok ? frame.frame_len : 1);
 	}
 	printf("55AA candidates %d checksum_ok %d\n", frames, good);
 	printf("AA55 count %d\n", aa55);

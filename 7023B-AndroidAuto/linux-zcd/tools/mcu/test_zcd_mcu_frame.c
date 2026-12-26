@@ -123,7 +123,36 @@ int main(void)
 		bad13[9] ^= 0xFF;
 		expect(!zcd_mcu_parse(bad13, sizeof(bad13), &frame), "bad_13_checksum");
 		expect(!zcd_mcu_format_status(NULL, status, sizeof(status)), "format_null");
-		expect(zcd_mcu_known_rx(0x12) && !zcd_mcu_known_rx(0x30), "known_rx");
+		expect(zcd_mcu_known_rx(0x12) && !zcd_mcu_known_rx(0x35), "known_rx");
+		{
+			static const uint8_t cmds[] = {0x30, 0x31, 0x32, 0x33, 0x34, 0x40, 0x41, 0x42, 0x50};
+			static const uint8_t sizes[] = {1, 1, 1, 2, 2, 8, 8, 91, 3};
+			static const char *const values[] = {
+				"capped=200 short=1", "count=201", "count=201",
+				"word=0xc902", "word=0xc902", "words=51458,768,0,1",
+				"kadc_max=51458,768,0,1", "prefix=201 triples=30",
+				"word=0xc902 bit0=1"
+			};
+			struct zcd_mcu_frame sample;
+			size_t i;
+
+			memset(&sample, 0, sizeof(sample));
+			sample.payload[0] = 201;
+			sample.payload[1] = 2;
+			sample.payload[2] = 3;
+			sample.payload[7] = 1;
+			for (i = 0; i < sizeof(cmds); ++i) {
+				sample.command = cmds[i];
+				sample.length = (uint8_t)(sizes[i] - 1);
+				expect(!zcd_mcu_format_status(&sample, status, sizeof(status)),
+				       "short_v733");
+				sample.length = sizes[i];
+				expect(zcd_mcu_known_rx(sample.command) &&
+					       zcd_mcu_format_status(&sample, status, sizeof(status)) &&
+					       strstr(status, values[i]),
+				       zcd_mcu_rx_name(sample.command));
+			}
+		}
 		frame.command = 0x14;
 		frame.length = 1;
 		frame.payload[0] = 9;

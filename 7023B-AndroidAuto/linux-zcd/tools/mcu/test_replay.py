@@ -114,6 +114,36 @@ class Replay(unittest.TestCase):
     def test_truncated(self):
         self.assertIn("frames=0", self.replay(report(0x14, 3, 1)[:-1], 1))
 
+    def test_nested_headers_and_recovery(self):
+        inner = report(0x12, 7, 228, 1, 4, 0, 0, 50, 50)
+        outer = report(0x30, *inner)
+        nested = outer + report(0x12, 7, 228, 1, 4, 0, 0, 50, 51)
+        log = self.replay(nested)
+        self.assertIn("frames=2 checksum_ok=2", log)
+        self.assertIn("cmd=0x30", log)
+        self.assertIn("MCU DATA count=", log)
+        parse = subprocess.run([HERE / "zcd-mcu-parse", self._write(nested)],
+                               capture_output=True, text=True)
+        self.assertIn("55AA candidates 2 checksum_ok 2", parse.stdout)
+        listen = subprocess.run([HERE / "zcd-uart-listen", "--file", self._write(nested)],
+                                capture_output=True, text=True)
+        self.assertEqual(listen.returncode, 0, listen.stderr)
+        self.assertIn("factory_frames 2", listen.stdout)
+        self.assertIn("factory_checksum_ok 2", listen.stdout)
+        damaged = report(0x12, 7, 228, 1, 4, 0, 0, 50, 50)
+        damaged = damaged[:-1] + b"\x00"
+        recovered = self.replay(b"\x00\x11" + damaged + report(0x12, 7, 228, 1, 4, 0, 0, 50, 52) +
+                                report(0x14, 3, 1)[:-1], 1)
+        self.assertIn("bad checksum", recovered)
+        self.assertIn("clock=1", recovered)
+
+    def _write(self, data):
+        handle = tempfile.NamedTemporaryFile(delete=False)
+        handle.write(data)
+        handle.close()
+        self.addCleanup(lambda: Path(handle.name).unlink(missing_ok=True))
+        return handle.name
+
 
 if __name__ == "__main__":
     unittest.main()
