@@ -136,3 +136,9 @@ Do not write SPI for development. MCU recovery does not exist yet because no MCU
 6. Motherboard inspection stays postponed. Software MCU extraction stays open. 0082 UART2 still has 0 `55 AA` frames.
 7. Do not rerun 0081R1, 0082, 0083, 0084, 0085, or 0086. 0086 is the verified hardware baseline. Continue Bluetooth, amplifier, MCU, buttons, FM controls, and the safe reboot path in parallel.
 8. Preserve original firmware and all existing diagnostics. Update these handover documents after any new finding.
+
+## 2026-12-26 independent Codex 1c5a36f review
+
+Codex commit `1c5a36f` was reviewed against extracted factory firmware, the Linux suniv codec driver, diagnostic scripts, and saved hardware logs. Factory digital DAC, analog headphone, and AuxDevice volume are separate stages. Desktop slot `0x604` uses AuxDevice ioctl 5 for volume. Ioctl 9 modifies source. Desktop `0xD8FC` stores a Boolean audio request, then selects `0x83` or `0x84`. Cached enable does not prove physical unmute. 0096 now holds DAC Playback Volume at 20, lets headphone and AuxDevice follow the UI volume, records codec and mixer snapshots, and leaves MCU transmit gated. Hardware gain values were not raised. Steady-state factory DAC and headphone settings remain unresolved. Cabin audio remains FAIL. The card was not written.
+
+Repaired offline 0096 hashes: initramfs `5CDC0E3447ED671A39DEE1B44823D87448FBD7F19C06B20A6256516C32DE6535` (4664408 bytes), boot script `BDCBA7694F6C5EA0DBC12E23A3A5D79986B587E261B4C366482706D2640248C4` (19434 bytes). `PREDEPLOY_0096_OK`. Do not write the card until Abe approves that write.

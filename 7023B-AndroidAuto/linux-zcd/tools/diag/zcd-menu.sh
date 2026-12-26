@@ -706,6 +706,7 @@ A5 not driven"
 	_lastmute=0
 	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play >> "$LOG" 2>&1 &
 	_player=$!
+	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot during-playback >> "$LOG" 2>&1 || true
 	_play_start=$(date +%s)
 	while kill -0 "$_player" 2>/dev/null; do
 		_now=$(date +%s)

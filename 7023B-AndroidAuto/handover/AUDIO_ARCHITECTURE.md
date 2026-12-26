@@ -57,7 +57,7 @@ Do not assume the MCU or harness A5 is responsible without evidence.
 
 ## MCU commands 0x83 and 0x84
 
-- FACTORY-CODE: desktop helper `0xD8FC` stores caller volume at state+8. Volume 0 sends host `0x83` payload 0. Nonzero volume sends host `0x84` payload 0 after mute-flag checks. Send helper `0xD00C` opens `b:\USER\UART_COM`, ioctl 2, `r2` command, `r3` payload.
+- FACTORY-CODE: desktop helper `0xD8FC` stores a Boolean audio request at state+8. Request 0, selected stored volume 0, or an active inhibit flag selects host `0x83` payload 0. Otherwise request 1 selects host `0x84` payload 0. The cache is written before those checks. The send result is discarded. Cached enable does not prove physical unmute. Send helper `0xD00C` opens `b:\USER\UART_COM`, ioctl 2, `r2` command, `r3` payload.
 - Computed frames, not sent: `55 AA 01 83 00 7C` and `55 AA 01 84 00 7B`.
 - FACTORY-CODE: `0x83` is mute or zero volume. `0x84` is unmute or nonzero volume.
 - UNRESOLVED: cabin behavior. These frames stay unsent until Abe approves the documented test.
@@ -89,3 +89,13 @@ Do not assume the MCU or harness A5 is responsible without evidence.
 ## 2026-12-26 repaired 0096 integration
 
 Touch MUTE and UNMUTE now apply immediately. Player timeout uses a 10-second wall clock. Cabin sound remains FAIL from 0093 and 0095. Repaired 0096 has not been booted. MCU `0x83`/`0x84` stay unsent. A5 stays undriven.
+
+## 2026-12-26 offline audio and MCU findings
+
+Factory interface 1 clears digital attenuation at audio.drv 0x6D20. PLAY ioctl 0x19 selects an ordinary volume path distinct from the 0x3C digital control. AuxDevice ioctl 5 sets volume. Ioctl 9 modifies source, correcting older log labels. Linux applies UI volume to both codec stages and AuxDevice. Nominal DAC plus HP loss is 71.28 dB for 0093 after playback and 92.88 dB during 0084 second playback and predicted for 0096. WAV peak −18.27 dBFS. These are model estimates. 0074 had 5 dB codec loss but a different path and was silent. No gain increase or MCU test follows from this result.
+
+## 2026-12-26 independent Codex 1c5a36f review
+
+Codex commit `1c5a36f` was reviewed against extracted factory firmware, the Linux suniv codec driver, diagnostic scripts, and saved hardware logs. Factory digital DAC, analog headphone, and AuxDevice volume are separate stages. Desktop slot `0x604` uses AuxDevice ioctl 5 for volume. Ioctl 9 modifies source. Desktop `0xD8FC` stores a Boolean audio request, then selects `0x83` or `0x84`. Cached enable does not prove physical unmute. 0096 now holds DAC Playback Volume at 20, lets headphone and AuxDevice follow the UI volume, records codec and mixer snapshots, and leaves MCU transmit gated. Hardware gain values were not raised. Steady-state factory DAC and headphone settings remain unresolved. Cabin audio remains FAIL. The card was not written.
+
+Repaired offline 0096 hashes: initramfs `5CDC0E3447ED671A39DEE1B44823D87448FBD7F19C06B20A6256516C32DE6535` (4664408 bytes), boot script `BDCBA7694F6C5EA0DBC12E23A3A5D79986B587E261B4C366482706D2640248C4` (19434 bytes). `PREDEPLOY_0096_OK`. Do not write the card until Abe approves that write.

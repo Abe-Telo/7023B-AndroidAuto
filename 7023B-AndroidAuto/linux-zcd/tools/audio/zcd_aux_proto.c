@@ -148,6 +148,11 @@ int zcd_aux_factory_init(uint8_t src, int ui_vol, uint8_t *out, int max)
 	return n;
 }
 
+int zcd_aux_vol_only(int ui_vol, uint8_t *out, int max)
+{
+	return put(out, max, 0, zcd_aux_vol_byte(ui_vol));
+}
+
 int zcd_aux_mute(uint8_t *out, int max)
 {
 	int n = 0;

@@ -1,7 +1,9 @@
 #!/bin/sh
 # 0096 functional audio path.
 # Protective mute during init, then unmuted playback at conservative volume.
-# Volume and mute can change during playback.
+# Digital DAC, analog headphone and AuxDevice volume stay separate.
+# DAC Playback Volume is held at the conservative start value.
+# Headphone and AuxDevice follow the UI volume within the existing ceiling.
 # MCU 0x83/0x84 stay unsent. A5 stays undriven. Does not write SPI or MCU.
 
 REV=${ZCD_AUDIO_REV:-ZCD7106-20261225-0096}
@@ -12,8 +14,10 @@ BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 TONE=${ZCD_TONE:-}
 VOLFILE=${ZCD_AUDIO_VOLFILE:-$LOGROOT/audio.vol}
 MUTEFILE=${ZCD_AUDIO_MUTEFILE:-$LOGROOT/audio.mute}
+INITFILE=${ZCD_AUDIO_INITFILE:-$LOGROOT/audio.auxinit}
 CMDLOG=$LOGROOT/audio-commands.log
 SRC=0x49
+DAC_HOLD=$VOL_START
 
 mkdir -p "$LOGROOT"
 : >> "$CMDLOG" 2>/dev/null || true
@@ -58,9 +62,13 @@ aux_run() {
 	log "COMMAND zcd-aux $*"
 	if [ "$HOST" = 1 ]; then
 		log "COMMAND host-test aux $*"
+		log "AUX RESULT host-test $*"
 		return 0
 	fi
 	ZCD_AUX_EXECUTE=1 "$_aux" "$@" --execute >> "$CMDLOG" 2>&1
+	_rc=$?
+	log "AUX RESULT rc=$_rc $*"
+	return "$_rc"
 }
 
 codec_set() {
@@ -72,6 +80,32 @@ codec_set() {
 	tinymix -D 0 set "$@" >> "$CMDLOG" 2>&1
 }
 
+codec_get() {
+	if [ "$HOST" = 1 ]; then
+		echo "host-test $*"
+		return 0
+	fi
+	tinymix -D 0 get "$@" 2>> "$CMDLOG"
+}
+
+reg_read() {
+	if [ "$HOST" = 1 ]; then
+		echo host
+		return 0
+	fi
+	_reg=$(find_bin reg /usr/diag/zcd-reg) || return 1
+	"$_reg" read "$1"
+}
+
+snapshot_audio() {
+	_tag=$1
+	log "REGISTER $_tag DAC_DPC=$(reg_read 0x01C23C00) OM_DACA=$(reg_read 0x01C23C20) ADC_MIXER=$(reg_read 0x01C23C24)"
+	log "MIXER $_tag Headphone Playback Volume=$(codec_get 'Headphone Playback Volume')"
+	log "MIXER $_tag DAC Playback Volume=$(codec_get 'DAC Playback Volume')"
+	log "MIXER $_tag Headphone Playback Switch=$(codec_get 'Headphone Playback Switch')"
+	log "RESULT $_tag software_playback=recorded codec_config=recorded electrical_output=UNMEASURED cabin_audibility=SEPARATE"
+}
+
 protective_mute() {
 	log "PROTECTIVE MUTE $1"
 	_failed=0
@@ -79,6 +113,11 @@ protective_mute() {
 	aux_run plan-mute || _failed=1
 	codec_set "Headphone Playback Switch" 0 0 || _failed=1
 	return "$_failed"
+}
+
+hold_dac() {
+	log "GAIN DAC hold $DAC_HOLD; UI volume does not drive DAC Playback Volume"
+	codec_set "DAC Playback Volume" "$DAC_HOLD"
 }
 
 apply_live_volume() {
@@ -90,11 +129,15 @@ apply_live_volume() {
 		codec_set "Headphone Playback Switch" 0 0
 		return $?
 	fi
-	log "VOLUME $_v STATUS UNMUTED source $SRC"
+	log "VOLUME $_v STATUS UNMUTED source $SRC hp=$_v dac_hold=$DAC_HOLD aux=$_v"
 	codec_set "Headphone Playback Volume" "$_v" || return 1
-	codec_set "DAC Playback Volume" "$_v" || return 1
 	codec_set "Headphone Playback Switch" 1 1 || return 1
-	aux_run plan-vol --vol "$_v"
+	if [ "$(cat "$INITFILE" 2>/dev/null || echo 0)" = 1 ]; then
+		aux_run plan-vol-only --vol "$_v" || return 1
+	else
+		aux_run plan-vol --vol "$_v" || return 1
+		echo 1 > "$INITFILE"
+	fi
 }
 
 apply_codec_analog() {
@@ -113,15 +156,22 @@ start_playback() {
 	log "AUDIO FUNCTIONAL unmuted playback start vol=$VOL_START"
 	log "FACTORY MCU 0x83 mute and 0x84 unmute remain unsent"
 	log "A5 not driven"
+	log "GAIN stages separate: DAC hold, headphone UI, AuxDevice UI"
+	log "TONE one second; live controls exist only during that playback"
 	[ "$HOST" = 1 ] || [ -f "$TONE" ] || return 1
 	echo "$VOL_START" > "$VOLFILE" || return 1
+	echo 0 > "$INITFILE" || return 1
+	snapshot_audio before-prepare
 	protective_mute init || return 1
 	codec_set "Headphone Source Playback Route" DAC || return 1
 	apply_codec_analog || return 1
+	hold_dac || return 1
 	echo 0 > "$MUTEFILE" || return 1
 	apply_live_volume || return 1
+	snapshot_audio before-playback
 	if [ "$HOST" = 1 ]; then
 		log "COMMAND host-test tinyplay $TONE"
+		snapshot_audio during-playback
 		log "AUDIO FUNCTIONAL host-test unmuted vol=$VOL_START"
 		return 0
 	fi
@@ -129,6 +179,7 @@ start_playback() {
 
 stop_playback() {
 	protective_mute shutdown || return 1
+	snapshot_audio after-shutdown
 	log "AUDIO FUNCTIONAL playback stopped"
 }
 
@@ -143,6 +194,7 @@ mute|unmute)
 	if [ "$1" = mute ]; then echo 1; else echo 0; fi > "$MUTEFILE" || exit 1
 	apply_live_volume || { protective_mute failure; exit 1; }
 	;;
+snapshot) snapshot_audio "${2:-manual}" ;;
 stop) stop_playback ;;
 host-test)
 	set -e
@@ -156,7 +208,7 @@ host-test)
 	stop_playback
 	;;
 *)
-	echo "usage: zcd-audio-func.sh prepare|play|apply|mute|unmute|stop|host-test" >&2
+	echo "usage: zcd-audio-func.sh prepare|play|apply|mute|unmute|snapshot|stop|host-test" >&2
 	exit 2
 	;;
 esac

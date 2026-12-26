@@ -64,6 +64,13 @@ int main(void)
 	if (n != 11 || seq[0] != 0x42 || seq[1] != 0x42 || seq[8] != 0x09)
 		return fail("fm source 0x42");
 
+	n = zcd_aux_vol_only(20, seq, ZCD_AUX_MAX_CMDS);
+	if (n != 1 || seq[0] != 0x13)
+		return fail("vol only 20");
+	n = zcd_aux_vol_only(30, seq, ZCD_AUX_MAX_CMDS);
+	if (n != 1 || seq[0] != 0x09)
+		return fail("vol only 30");
+
 	n = zcd_aux_low_test(seq, ZCD_AUX_MAX_CMDS);
 	if (n != 16)
 		return fail("low test length");

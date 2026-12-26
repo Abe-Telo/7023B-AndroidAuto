@@ -30,6 +30,9 @@ uint8_t zcd_aux_switch_byte(int loudness_on, uint8_t src);
 /* Factory open/init from AuxDevice.drv 0xf20 with packed defaults. */
 int zcd_aux_factory_init(uint8_t src, int ui_vol, uint8_t *out, int max);
 
+/* Factory ioctl 5 volume byte only. Does not rewrite source or tone. */
+int zcd_aux_vol_only(int ui_vol, uint8_t *out, int max);
+
 /* Mute: volume 0x3F and all speakers 0x1F. */
 int zcd_aux_mute(uint8_t *out, int max);
 

@@ -211,7 +211,7 @@ step_factory_startup() {
 	log "FACTORY I2C slave 0x44 write 0x88 one command byte"
 	log "FACTORY init order src src 0x80 0xC0 0xA0 0xE0 0x67 0x77 vol 0x67 0x77"
 	log "FACTORY desktop source ioctl 1 then delay 10 ticks"
-	log "FACTORY desktop volume ioctl 9"
+	log "FACTORY desktop volume ioctl 5; ioctl 9 modifies source"
 	log "FACTORY MCU 0x83 mute and 0x84 unmute remain unsent"
 	log "COMPARE Linux 0092 codec-tone left SRC=codec so AuxDevice stayed muted"
 	snapshot_regs before-factory

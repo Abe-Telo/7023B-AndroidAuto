@@ -99,9 +99,13 @@ class Replay(unittest.TestCase):
                           report(0x14, 4, 2) + report(0x14, 1, 0) + report(0x19, 1))
         self.assertIn("status_ioctl=10 len=1 source=-1 mode=-1", log)
         self.assertIn("status_ioctl=11 len=1 source=1 mode=0", log)
-        self.assertEqual([s.split("change=")[1] for s in log.splitlines()
+        self.assertEqual([s.split("change=")[1].split()[0] for s in log.splitlines()
                           if s.startswith("MCU SOURCE ")],
                          ["initial", "mode", "source", "repeat", "both"])
+        self.assertIn("source=3 mode=1 change=initial app_state=2", log)
+        self.assertIn("source=3 mode=2 change=mode app_state=2", log)
+        self.assertIn("source=4 mode=2 change=source app_state=unresolved", log)
+        self.assertIn("source=1 mode=0 change=both app_state=0", log)
         self.assertIn("bad checksum", log)
         self.assertIn("source_reports=5", log)
 

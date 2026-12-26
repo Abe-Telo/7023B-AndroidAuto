@@ -20,14 +20,16 @@ class MenuTest(unittest.TestCase):
 
     def test_audio_failures(self):
         # Use only shell functions, never the helper lookup or actual player.
-        functions = AUDIO[AUDIO.index("protective_mute()"):AUDIO.index('case "${1:-}"')]
+        functions = AUDIO[AUDIO.index("codec_get()"):AUDIO.index('case "${1:-}"')]
         for failed in ("aux", "codec", "readback", "none"):
             log = self.shell("failed=" + failed + "\n" + functions + """
-HOST=0 VOL_START=20 VOLFILE=vol MUTEFILE=mute TONE=tone CMDLOG=cmd
+HOST=0 VOL_START=20 DAC_HOLD=20 VOLFILE=vol MUTEFILE=mute INITFILE=init TONE=tone CMDLOG=cmd
 touch tone
 log() { echo "$*"; }
 aux_run() { echo "$*"; [ "$failed" != aux ]; }
 codec_set() { echo "$*"; [ "$failed" != codec ]; }
+codec_get() { echo host; }
+reg_read() { echo host; }
 find_bin() { echo fake_register; }
 fake_register() { if [ "$failed" = readback ]; then echo 0; else echo 0xCC068614; fi; }
 if start_playback; then echo prepared; else echo failed; fi
@@ -35,9 +37,31 @@ if start_playback; then echo prepared; else echo failed; fi
             if failed == "none":
                 self.assertIn("prepared", log)
                 self.assertIn("plan-vol --vol 20", log)
+                self.assertIn("DAC Playback Volume 20", log)
+                self.assertIn("REGISTER before-playback", log)
             else:
                 self.assertIn("failed", log)
                 self.assertNotIn("plan-vol", log)
+
+    def test_live_volume_does_not_drive_dac(self):
+        functions = AUDIO[AUDIO.index("codec_get()"):AUDIO.index('case "${1:-}"')]
+        log = self.shell(functions + """
+HOST=1 VOL_START=20 DAC_HOLD=20 VOLFILE=vol MUTEFILE=mute INITFILE=init TONE=tone CMDLOG=cmd
+touch tone
+log() { echo "$*"; }
+aux_run() { echo "$*"; }
+codec_set() { echo "$*"; }
+codec_get() { echo host; }
+reg_read() { echo host; }
+start_playback
+echo 21 > vol
+echo 0 > mute
+apply_live_volume
+""")
+        self.assertIn("Headphone Playback Volume 21", log)
+        self.assertIn("plan-vol-only --vol 21", log)
+        self.assertNotIn("DAC Playback Volume 21", log)
+        self.assertIn("dac_hold=20", log)
 
     def test_window_requires_fresh_reports(self):
         functions = MENU[MENU.index("rx_mark()"):MENU.index("bt_window()")]
@@ -74,7 +98,10 @@ if run_audio; then exit 1; fi
 cat calls
 """)
         self.assertIn("audio FAIL UNKNOWN", result)
-        self.assertIn("prepare\nplay\nstop", result)
+        self.assertIn("prepare", result)
+        self.assertIn("play", result)
+        self.assertIn("snapshot", result)
+        self.assertIn("stop", result)
 
 
 if __name__ == "__main__":
