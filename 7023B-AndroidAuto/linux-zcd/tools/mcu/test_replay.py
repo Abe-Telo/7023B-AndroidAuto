@@ -108,6 +108,8 @@ class Replay(unittest.TestCase):
         self.assertIn("source=1 mode=0 change=both app_state=0", log)
         self.assertIn("bad checksum", log)
         self.assertIn("source_reports=5", log)
+        self.assertIn("MCU BT bt_state=3 call_state=1", log)
+        self.assertIn("bad checksum", log)
 
     def test_truncated(self):
         self.assertIn("frames=0", self.replay(report(0x14, 3, 1)[:-1], 1))

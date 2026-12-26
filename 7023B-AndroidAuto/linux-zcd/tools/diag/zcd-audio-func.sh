@@ -277,10 +277,18 @@ snapshot_audio() {
 	log "RESULT $_tag software_playback=recorded pcm_playback=$_class codec_config=recorded electrical_output=UNMEASURED cabin_audibility=SEPARATE"
 }
 
+invalidate_aux_init() {
+	# A mute or a partial plan can change the four speaker attenuators.
+	echo 0 > "$INITFILE"
+}
+
 protective_mute() {
 	log "PROTECTIVE MUTE $1"
 	_failed=0
 	echo 1 > "$MUTEFILE" || _failed=1
+	# Even a partial mute can leave the speaker channels attenuated.
+	invalidate_aux_init || _failed=1
+	log "AUX PLAN plan-mute reason=protective_mute_$1"
 	aux_run plan-mute || _failed=1
 	codec_set "Headphone Playback Switch" 0 0 || _failed=1
 	return "$_failed"
@@ -296,18 +304,33 @@ apply_live_volume() {
 	case "$_v" in 0|[1-9]|[12][0-9]|30) ;; *) return 1 ;; esac
 	if [ "$(cat "$MUTEFILE")" != 0 ] || [ "$_v" = 0 ]; then
 		log "VOLUME $_v STATUS MUTED"
+		log "SOFTWARE MUTE requested; cabin sound remains SEPARATE"
+		# The next audible request must restore all channels before master-only updates.
+		invalidate_aux_init || return 1
+		log "AUX PLAN plan-mute reason=live_mute_or_volume_zero"
 		aux_run plan-mute || return 1
 		codec_set "Headphone Playback Switch" 0 0
 		return $?
 	fi
 	log "VOLUME $_v STATUS UNMUTED source $SRC hp=$_v dac_hold=$DAC_HOLD aux=$_v"
+	log "SOFTWARE UNMUTE requested; cabin sound remains SEPARATE"
 	codec_set "Headphone Playback Volume" "$_v" || return 1
 	codec_set "Headphone Playback Switch" 1 1 || return 1
 	if [ "$(cat "$INITFILE" 2>/dev/null || echo 0)" = 1 ]; then
-		aux_run plan-vol-only --vol "$_v" || return 1
+		log "AUX PLAN plan-vol-only reason=cached_init_valid"
+		if ! aux_run plan-vol-only --vol "$_v"; then
+			invalidate_aux_init || true
+			return 1
+		fi
 	else
-		aux_run plan-vol --vol "$_v" || return 1
-		echo 1 > "$INITFILE"
+		log "AUX PLAN plan-vol reason=restore_speakers_and_master"
+		# Do not keep a stale success flag across a partial restore.
+		invalidate_aux_init || return 1
+		if ! aux_run plan-vol --vol "$_v"; then
+			invalidate_aux_init || true
+			return 1
+		fi
+		echo 1 > "$INITFILE" || return 1
 	fi
 }
 

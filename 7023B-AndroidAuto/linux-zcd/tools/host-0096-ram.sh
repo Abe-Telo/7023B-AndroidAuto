@@ -225,12 +225,15 @@ make -C "$ROOT/tools/mcu" test test-replay
 make -C "$ROOT/tools/audio" test
 python3 "$ROOT/tools/diag/test_0096_menu.py"
 python3 "$ROOT/tools/diag/test_0096_playback.py"
+python3 "$ROOT/tools/diag/test_0096_aux_restore.py"
 ZCD_HOST_TEST=1 ZCD_LOGROOT="$LISTEN" /bin/sh "$ROOT/tools/diag/zcd-audio-func.sh" host-test
 grep -q 'AUDIO FUNCTIONAL host-test unmuted vol=20' "$LISTEN/audio-commands.log"
 grep -q 'STATUS UNMUTED' "$LISTEN/audio-commands.log"
 grep -q 'Headphone Playback Volume 21' "$LISTEN/audio-commands.log"
 grep -q 'plan-vol --vol 20' "$LISTEN/audio-commands.log"
-grep -q 'plan-vol-only --vol 21' "$LISTEN/audio-commands.log"
+grep -q 'plan-vol --vol 21' "$LISTEN/audio-commands.log"
+grep -q 'AUX PLAN plan-vol reason=restore_speakers_and_master' "$LISTEN/audio-commands.log"
+grep -q 'SOFTWARE UNMUTE requested; cabin sound remains SEPARATE' "$LISTEN/audio-commands.log"
 grep -q 'DAC Playback Volume 20' "$LISTEN/audio-commands.log"
 if grep -q 'DAC Playback Volume 21' "$LISTEN/audio-commands.log"; then
 	echo "FAIL live UI volume still drives DAC Playback Volume"

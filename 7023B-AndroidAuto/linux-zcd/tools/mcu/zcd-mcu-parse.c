@@ -63,10 +63,14 @@ static int classify_file(const char *path)
 			break;
 		frames++;
 		if (checksum_ok) {
+			char status[128];
+
 			good++;
 			printf("  @%zu ok=1 cmd=%02x %s len=%u\n", found,
 			       frame.command, zcd_mcu_rx_name(frame.command),
 			       frame.length);
+			if (zcd_mcu_format_status(&frame, status, sizeof(status)))
+				printf("    %s\n", status);
 		} else {
 			printf("  @%zu ok=0 cmd=%02x len=%u\n", found,
 			       frame.command, frame.length);

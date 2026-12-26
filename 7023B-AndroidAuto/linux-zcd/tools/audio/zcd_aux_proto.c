@@ -52,21 +52,16 @@ uint8_t zcd_aux_treble_byte(int step)
 	return (uint8_t)(0x70 | zcd_aux_tone_tab[clamp_tone(step) + 7]);
 }
 
-static uint8_t clamp_speaker(int v)
+/* Factory group path 0xD4C -> 0xBC8. Each step below 15 counts twice.
+ * At 15 or above the group routine selects maximum attenuation. */
+static uint8_t speaker_attenuation(int steps)
 {
-	if (v < 0)
-		return 0;
-	if (v > 0x0f)
-		return 0x1f;
-	return (uint8_t)v;
+	return steps >= 15 ? 0x1f : (uint8_t)(steps * 2);
 }
 
 void zcd_aux_speaker_bytes(int bal, int fad, uint8_t out[4])
 {
-	uint8_t sp[4] = {0, 0, 0, 0};
-	int r1 = 0;
-	int r2 = 0;
-	int r3;
+	int first, second, even, odd;
 
 	if (bal < 0)
 		bal = 0;
@@ -77,37 +72,14 @@ void zcd_aux_speaker_bytes(int bal, int fad, uint8_t out[4])
 	if (fad > 30)
 		fad = 30;
 
-	r3 = bal;
-	if (r3 < 0x0f) {
-		r2 = (0x0f - r3) & 0xff;
-		sp[3] = (uint8_t)r2;
-		r2 = r1 & 0xff;
-		sp[2] = (uint8_t)r2;
-	} else {
-		r1 = (r3 - 0x0f) & 0xff;
-		sp[1] = (uint8_t)r1;
-		sp[0] = (uint8_t)r1;
-	}
-	r3 = fad;
-	if (r3 < 0x0f)
-		r3 = (0x0f - r3) & 0xff;
-	else
-		r3 = (r3 - 0x0f) & 0xff;
-	r1 = (r3 + r1) & 0xff;
-	if (fad < 0x0f)
-		sp[0] = (uint8_t)r1;
-	else
-		sp[1] = (uint8_t)r1;
-	r1 = (r3 + r2) & 0xff;
-	if (fad < 0x0f)
-		sp[2] = (uint8_t)r1;
-	else
-		sp[3] = (uint8_t)r1;
-
-	out[0] = (uint8_t)(0x80 | clamp_speaker(sp[0]));
-	out[1] = (uint8_t)(0xc0 | clamp_speaker(sp[1]));
-	out[2] = (uint8_t)(0xa0 | clamp_speaker(sp[2]));
-	out[3] = (uint8_t)(0xe0 | clamp_speaker(sp[3]));
+	first = bal > 15 ? bal - 15 : 0;
+	second = bal < 15 ? 15 - bal : 0;
+	even = fad < 15 ? 15 - fad : 0;
+	odd = fad > 15 ? fad - 15 : 0;
+	out[0] = (uint8_t)(0x80 | speaker_attenuation(first + even));
+	out[1] = (uint8_t)(0xc0 | speaker_attenuation(first + odd));
+	out[2] = (uint8_t)(0xa0 | speaker_attenuation(second + even));
+	out[3] = (uint8_t)(0xe0 | speaker_attenuation(second + odd));
 }
 
 uint8_t zcd_aux_switch_byte(int loudness_on, uint8_t src)

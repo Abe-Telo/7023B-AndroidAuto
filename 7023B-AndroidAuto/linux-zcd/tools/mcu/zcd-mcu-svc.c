@@ -26,6 +26,7 @@ static int g_clock;
 static int g_keys;
 static int g_routes;
 static int g_source = -1, g_mode = -1, g_app_state = -1;
+static int g_unknown;
 
 /* One app_root 0x1249C evaluation. -2 means unresolved, not a named mode. */
 static int map_app_state(int source, int mode, int previous)
@@ -113,25 +114,45 @@ static int open_uart(const char *path, int baud, int writable)
 	return fd;
 }
 
+static void stamp(char *buf, size_t size)
+{
+	time_t now = time(NULL);
+	struct tm *tm = localtime(&now);
+
+	if (!tm || !strftime(buf, size, "%Y-%m-%d %H:%M:%S", tm))
+		snprintf(buf, size, "unknown");
+}
+
 static void dispatch_frame(const struct zcd_mcu_frame *frame)
 {
+	char status[128];
+	char when[32];
 	int year, month, day, hour, minute, second;
 	int i;
 
 	g_frames++;
 	g_good++;
-	printf("MCU RX cmd=0x%02x name=%s len=%u",
-	       frame->command, zcd_mcu_rx_name(frame->command), frame->length);
+	stamp(when, sizeof(when));
+	printf("MCU RX time=%s cmd=0x%02x name=%s len=%u frame_len=%zu",
+	       when, frame->command, zcd_mcu_rx_name(frame->command),
+	       frame->length, frame->frame_len);
 	for (i = 0; i < frame->length; i++)
 		printf(" %02X", frame->payload[i]);
 	printf("\n");
 	if (g_log) {
-		fprintf(g_log, "MCU RX cmd=0x%02x name=%s len=%u",
-			frame->command, zcd_mcu_rx_name(frame->command),
-			frame->length);
+		fprintf(g_log, "MCU RX time=%s cmd=0x%02x name=%s len=%u frame_len=%zu",
+			when, frame->command, zcd_mcu_rx_name(frame->command),
+			frame->length, frame->frame_len);
 		for (i = 0; i < frame->length; i++)
 			fprintf(g_log, " %02X", frame->payload[i]);
 		fputc('\n', g_log);
+	}
+	if (zcd_mcu_format_status(frame, status, sizeof(status)))
+		logmsg("%s", status);
+	if (!zcd_mcu_known_rx(frame->command)) {
+		g_unknown++;
+		logmsg("MCU UNKNOWN cmd=0x%02x len=%u count=%d",
+		       frame->command, frame->length, g_unknown);
 	}
 	if (zcd_mcu_decode_clock(frame, &year, &month, &day, &hour, &minute,
 				 &second)) {
@@ -140,10 +161,14 @@ static void dispatch_frame(const struct zcd_mcu_frame *frame)
 		       year, month, day, hour, minute, second,
 		       frame->payload[4]);
 	} else if (frame->command == 0x13 && frame->length >= 1) {
-		g_keys++;
-		logmsg("MCU KEY code=0x%02x", frame->payload[0]);
+		if (frame->payload[0]) {
+			g_keys++;
+			logmsg("MCU KEY code=0x%02x", frame->payload[0]);
+		} else {
+			logmsg("MCU STATUS zero_key=1 key_press=0");
+		}
 	} else if (frame->command == 0x14 && frame->length >= 2) {
-		/* uart_com.drv E280082C compares the two fields independently.
+		/* V7.33 0x1608 calls these BT and call state. Keep legacy log fields.
 		 * No implied connection, mute state or automatic response. */
 		int source = frame->payload[0], mode = frame->payload[1];
 		const char *change = g_source < 0 ? "initial" :
@@ -220,8 +245,8 @@ static int parse_file(const char *path)
 	fclose(fp);
 	if (used > 0)
 		logmsg("MCU FILE leftover bytes=%zu", used);
-	logmsg("MCU FILE %s frames=%d checksum_ok=%d clock=%d keys=%d source_reports=%d",
-	       path, g_frames, g_good, g_clock, g_keys, g_routes);
+	logmsg("MCU FILE %s frames=%d checksum_ok=%d clock=%d keys=%d source_reports=%d unknown=%d",
+	       path, g_frames, g_good, g_clock, g_keys, g_routes, g_unknown);
 	return (g_good > 0 && used == 0) ? 0 : 1;
 }
 
@@ -413,8 +438,8 @@ int main(int argc, char **argv)
 		consume(buf, &used);
 	}
 	close(fd);
-	logmsg("MCU SERVICE stop frames=%d checksum_ok=%d clock=%d keys=%d",
-	       g_frames, g_good, g_clock, g_keys);
+	logmsg("MCU SERVICE stop frames=%d checksum_ok=%d clock=%d keys=%d unknown=%d",
+	       g_frames, g_good, g_clock, g_keys, g_unknown);
 	if (g_log)
 		fclose(g_log);
 	if (g_raw)

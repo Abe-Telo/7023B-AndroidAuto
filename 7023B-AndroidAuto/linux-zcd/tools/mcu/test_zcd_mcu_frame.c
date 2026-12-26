@@ -82,6 +82,57 @@ int main(void)
 	expect(!zcd_mcu_is_aoap_id(0x1D6B, 0x0002), "not_aoap_root_hub");
 	expect(!zcd_mcu_is_aoap_id(0x18D1, 0x4EE0), "not_aoap_other_google");
 
+	{
+		char status[128];
+		uint8_t ver[8];
+		uint8_t keyst[10];
+		uint8_t bt[8];
+		uint8_t short13[6];
+		uint8_t bad13[10];
+		uint8_t payload_ver[2] = { 0x12, 0x34 };
+		uint8_t payload_key[5] = { 0x00, 0xA5, 0x00, 0x12, 0x34 };
+		uint8_t payload_bt[2] = { 0x04, 0x02 };
+		uint8_t payload_short[1] = { 0x01 };
+		size_t n;
+
+		n = zcd_mcu_build(0x1B, payload_ver, 2, ver, sizeof(ver));
+		expect(n == 7 && zcd_mcu_parse(ver, n, &frame), "parse_1b");
+		expect(zcd_mcu_format_status(&frame, status, sizeof(status)) &&
+			       strcmp(status, "MCU VERSION mcu_ver_raw=0x1234") == 0,
+		       "format_1b");
+		n = zcd_mcu_build(0x13, payload_key, 5, keyst, sizeof(keyst));
+		expect(n == 10 && zcd_mcu_parse(keyst, n, &frame), "parse_13");
+		expect(zcd_mcu_format_status(&frame, status, sizeof(status)) &&
+			       strstr(status, "key_event=0") &&
+			       strstr(status, "flags=0xa5") &&
+			       strstr(status, "paired_key_map=0x1234"),
+		       "format_13");
+		expect(frame.payload[0] == 0, "zero_key_not_press");
+		n = zcd_mcu_build(0x14, payload_bt, 2, bt, sizeof(bt));
+		expect(n == 7 && zcd_mcu_parse(bt, n, &frame), "parse_14");
+		expect(zcd_mcu_format_status(&frame, status, sizeof(status)) &&
+			       strcmp(status, "MCU BT bt_state=4 call_state=2") == 0,
+		       "format_14");
+		n = zcd_mcu_build(0x13, payload_short, 1, short13, sizeof(short13));
+		expect(zcd_mcu_parse(short13, n, &frame), "parse_short_13");
+		expect(zcd_mcu_format_status(&frame, status, sizeof(status)) &&
+			       strstr(status, "key_raw=0x01") &&
+			       strstr(status, "paired_key_map") == NULL,
+		       "short_13_no_overread");
+		memcpy(bad13, keyst, sizeof(keyst));
+		bad13[9] ^= 0xFF;
+		expect(!zcd_mcu_parse(bad13, sizeof(bad13), &frame), "bad_13_checksum");
+		expect(!zcd_mcu_format_status(NULL, status, sizeof(status)), "format_null");
+		expect(zcd_mcu_known_rx(0x12) && !zcd_mcu_known_rx(0x30), "known_rx");
+		frame.command = 0x14;
+		frame.length = 1;
+		frame.payload[0] = 9;
+		expect(!zcd_mcu_format_status(&frame, status, sizeof(status)), "short_14");
+		frame.command = 0x1B;
+		frame.length = 1;
+		expect(!zcd_mcu_format_status(&frame, status, sizeof(status)), "short_1b");
+	}
+
 	if (failures) {
 		fprintf(stderr, "%d failures\n", failures);
 		return 1;

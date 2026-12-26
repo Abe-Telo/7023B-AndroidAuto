@@ -34,6 +34,30 @@ int main(void)
 	zcd_aux_speaker_bytes(15, 15, sp);
 	if (sp[0] != 0x80 || sp[1] != 0xc0 || sp[2] != 0xa0 || sp[3] != 0xe0)
 		return fail("speakers center");
+	/* Replay the factory stack byte updates at 0xD64..0xDAC. */
+	{
+		int b, f, i;
+		const uint8_t prefix[4] = {0x80, 0xc0, 0xa0, 0xe0};
+
+		for (b = 0; b <= 30; ++b) {
+			for (f = 0; f <= 30; ++f) {
+				int raw[4] = {0};
+				int index = b < 15 ? 2 : 0;
+
+				raw[index] = raw[index + 1] = b < 15 ? 15 - b : b - 15;
+				index = f < 15 ? 0 : 1;
+				raw[index] += f < 15 ? 15 - f : f - 15;
+				raw[index + 2] += f < 15 ? 15 - f : f - 15;
+				zcd_aux_speaker_bytes(b, f, sp);
+				for (i = 0; i < 4; ++i) {
+					int code = raw[i] < 15 ? raw[i] << 1 : 31;
+
+					if (sp[i] != (prefix[i] | code))
+						return fail("factory speaker attenuation");
+				}
+			}
+		}
+	}
 	if (zcd_aux_switch_byte(1, 0x00) != 0x40)
 		return fail("switch loudness on");
 	if (zcd_aux_switch_byte(0, 0x00) != 0x44)
