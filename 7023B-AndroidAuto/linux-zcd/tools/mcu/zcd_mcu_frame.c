@@ -1,0 +1,221 @@
+#include "zcd_mcu_frame.h"
+
+uint8_t zcd_mcu_checksum(const uint8_t *from_length, size_t n)
+{
+	unsigned int sum = 0;
+	size_t i;
+
+	for (i = 0; i < n; i++)
+		sum += from_length[i];
+	return (uint8_t)((~sum + 1) & 0xFF);
+}
+
+int zcd_mcu_checksum_ok(const uint8_t *frame, size_t len)
+{
+	uint8_t length;
+	size_t expect;
+
+	if (frame == NULL || len < 5)
+		return 0;
+	if (frame[0] != ZCD_MCU_HDR0 || frame[1] != ZCD_MCU_HDR1)
+		return 0;
+	length = frame[2];
+	expect = (size_t)length + 5;
+	if (len != expect)
+		return 0;
+	return zcd_mcu_checksum(frame + 2, (size_t)length + 2) == frame[len - 1];
+}
+
+int zcd_mcu_parse(const uint8_t *frame, size_t len, struct zcd_mcu_frame *out)
+{
+	size_t i;
+
+	if (out == NULL || !zcd_mcu_checksum_ok(frame, len))
+		return 0;
+	out->length = frame[2];
+	out->command = frame[3];
+	for (i = 0; i < out->length; i++)
+		out->payload[i] = frame[4 + i];
+	out->checksum = frame[len - 1];
+	out->frame_len = len;
+	return 1;
+}
+
+size_t zcd_mcu_find(const uint8_t *data, size_t len, size_t start,
+		    struct zcd_mcu_frame *out, int *checksum_ok)
+{
+	size_t i;
+
+	if (data == NULL || start >= len)
+		return len;
+	for (i = start; i + 4 < len; i++) {
+		uint8_t length;
+		size_t end;
+
+		if (data[i] != ZCD_MCU_HDR0 || data[i + 1] != ZCD_MCU_HDR1)
+			continue;
+		length = data[i + 2];
+		end = i + (size_t)length + 5;
+		if (end > len)
+			continue;
+		if (checksum_ok)
+			*checksum_ok = zcd_mcu_checksum_ok(data + i, end - i);
+		if (out && checksum_ok && *checksum_ok)
+			zcd_mcu_parse(data + i, end - i, out);
+		else if (out && (!checksum_ok || !*checksum_ok)) {
+			out->length = length;
+			out->command = data[i + 3];
+			out->checksum = data[end - 1];
+			out->frame_len = end - i;
+		}
+		return i;
+	}
+	return len;
+}
+
+const char *zcd_mcu_rx_name(uint8_t command)
+{
+	switch (command) {
+	case 0x0F:
+		return "rx_0f_keyed_check";
+	case 0x10:
+		return "rx_10_copy7";
+	case 0x11:
+		return "rx_11_copy7";
+	case 0x12:
+		return "rx_12_clock";
+	case 0x13:
+		return "rx_13_key";
+	case 0x14:
+		return "rx_14_source_mode";
+	case 0x15:
+		return "rx_15_bt_status30";
+	case 0x16:
+		return "rx_16_counted";
+	case 0x17:
+		return "rx_17_counted";
+	case 0x18:
+		return "rx_18_ignore";
+	case 0x19:
+		return "rx_19_bt_status30b";
+	case 0x1A:
+		return "rx_1a_ignore";
+	case 0x1B:
+		return "rx_1b_copy7";
+	case 0x1C:
+		return "rx_1c_copy12";
+	case 0x1D:
+		return "rx_1d_copy6";
+	case 0x1E:
+		return "rx_1e_copy20";
+	case 0x1F:
+		return "rx_1f_bt_mac";
+	default:
+		return "rx_unknown";
+	}
+}
+
+const char *zcd_mcu_tx_name(uint8_t command)
+{
+	switch (command) {
+	case 0x0F:
+		return "tx_0f_startup_ack";
+	case 0x80:
+		return "tx_80";
+	case 0x81:
+		return "tx_81_no_send";
+	case 0x83:
+		return "tx_83_volume_zero";
+	case 0x84:
+		return "tx_84_volume_nonzero";
+	case 0x85:
+		return "tx_85_bt";
+	case 0x86:
+		return "tx_86_bt";
+	case 0x87:
+		return "tx_87_bt";
+	case 0x88:
+		return "tx_88_bt";
+	case 0x8A:
+		return "tx_8a_bt";
+	case 0x8B:
+		return "tx_8b_bt";
+	case 0x8C:
+		return "tx_8c_bt";
+	case 0x8D:
+		return "tx_8d_bt";
+	case 0x8F:
+		return "tx_8f_bt";
+	case 0x90:
+		return "tx_90_bt";
+	case 0x91:
+		return "tx_91_bt";
+	case 0x92:
+		return "tx_92_bt";
+	case 0x93:
+		return "tx_93_bt";
+	case 0x94:
+		return "tx_94_mode3";
+	case 0x95:
+		return "tx_95_bt";
+	case 0x9B:
+		return "tx_9b";
+	case 0x9D:
+		return "tx_9d_key_ic";
+	case 0x9F:
+		return "tx_9f";
+	case 0xA8:
+		return "tx_a8";
+	default:
+		return "tx_unknown";
+	}
+}
+
+int zcd_mcu_is_aoap_id(uint16_t vid, uint16_t pid)
+{
+	if (vid != 0x18D1)
+		return 0;
+	return pid == 0x2D00 || pid == 0x2D01 || pid == 0x2D02 ||
+	       pid == 0x2D03 || pid == 0x2D04 || pid == 0x2D05;
+}
+
+size_t zcd_mcu_build(uint8_t command, const uint8_t *payload, uint8_t length,
+		     uint8_t *out, size_t max)
+{
+	size_t frame_len = (size_t)length + 5;
+	size_t i;
+
+	if (out == NULL || max < frame_len)
+		return 0;
+	if (length > 0 && payload == NULL)
+		return 0;
+	out[0] = ZCD_MCU_HDR0;
+	out[1] = ZCD_MCU_HDR1;
+	out[2] = length;
+	out[3] = command;
+	for (i = 0; i < length; i++)
+		out[4 + i] = payload[i];
+	out[frame_len - 1] = zcd_mcu_checksum(out + 2, (size_t)length + 2);
+	return frame_len;
+}
+
+int zcd_mcu_decode_clock(const struct zcd_mcu_frame *frame, int *year,
+			 int *month, int *day, int *hour, int *minute,
+			 int *second)
+{
+	if (frame == NULL || frame->command != 0x12 || frame->length != 8)
+		return 0;
+	if (year)
+		*year = ((int)frame->payload[0] << 8) | frame->payload[1];
+	if (month)
+		*month = frame->payload[2];
+	if (day)
+		*day = frame->payload[3];
+	if (hour)
+		*hour = frame->payload[5];
+	if (minute)
+		*minute = frame->payload[6];
+	if (second)
+		*second = frame->payload[7];
+	return 1;
+}

@@ -1,0 +1,50 @@
+#!/bin/sh
+# Minimal diagnostic launcher for ZCD7106.
+# The full interactive runner lives on the FAT boot partition.
+# This file does not send UART bytes and does not write amplifier,
+# codec, MCU, or SPI registers.
+
+REV=ZCD7106-20261222-0087
+BOOTMNT=/mnt/zcd-boot
+MARKDIR=/var/log/zcd-diag
+
+stamp() {
+	echo "$(cut -d. -f1 /proc/uptime 2>/dev/null)s $(date 2>/dev/null)"
+}
+
+note() {
+	mkdir -p "$MARKDIR"
+	echo "$*" >> "$MARKDIR/launcher.log"
+	sync
+}
+
+case "$1" in
+start)
+	if [ ! -f /etc/zcd-diag ]; then
+		exit 0
+	fi
+	note "LAUNCHER START rev=$REV $(stamp)"
+	mkdir -p "$BOOTMNT"
+	if ! mount -t vfat -o ro /dev/mmcblk0p1 "$BOOTMNT" 2>/dev/null; then
+		note "LAUNCHER FAIL fat mount $(stamp)"
+		printf '%s\n' "DIAG LAUNCHER FAIL
+FAT mount failed
+rev $REV" > /dev/tty0 2>/dev/null || true
+		exit 0
+	fi
+	if [ ! -f "$BOOTMNT/zcd-runner.sh" ]; then
+		note "LAUNCHER FAIL runner missing $(stamp)"
+		printf '%s\n' "DIAG LAUNCHER FAIL
+FAT runner missing
+rev $REV" > /dev/tty0 2>/dev/null || true
+		exit 0
+	fi
+	note "LAUNCHER EXEC $BOOTMNT/zcd-runner.sh $(stamp)"
+	exec /bin/sh "$BOOTMNT/zcd-runner.sh" start
+	;;
+stop)
+	;;
+*)
+	echo "usage: $0 {start|stop}"
+	;;
+esac

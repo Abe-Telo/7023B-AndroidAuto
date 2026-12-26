@@ -1,0 +1,20 @@
+MARK 125 phase Baseline idle capture
+MARK 127 phase done Baseline idle capture
+MARK 129 phase Observe USB devices
+MARK 130 phase done Observe USB devices
+MARK 144 phase Scan UART captures
+MARK 145 phase done Scan UART captures
+MARK 151 phase Scan MCU frames
+MARK 152 phase done Scan MCU frames
+MARK 175 phase Controlled cabin playback
+MARK 177 phase done Controlled cabin playback
+MARK 180 phase Identify FM tuner registers
+MARK 182 phase done Identify FM tuner registers
+MARK 186 phase Read SD clock and throughput
+MARK 188 phase done Read SD clock and throughput
+MARK 189 phase Read memory
+MARK 190 phase done Read memory
+MARK 193 phase Observe Bluetooth
+MARK 194 phase done Observe Bluetooth
+MARK 201 phase Write diagnostic report
+MARK 203 phase done Write diagnostic report

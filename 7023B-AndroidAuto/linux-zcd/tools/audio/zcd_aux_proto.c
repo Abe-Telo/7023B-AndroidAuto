@@ -1,0 +1,178 @@
+#include "zcd_aux_proto.h"
+
+/* Packed AuxDevice.drv data: UI volume 0..39 -> chip attenuation. */
+static const uint8_t zcd_aux_vol_tab[40] = {
+	0x3f, 0x3c, 0x39, 0x36, 0x33, 0x31, 0x2f, 0x2d, 0x2b, 0x29,
+	0x27, 0x25, 0x23, 0x20, 0x1f, 0x1d, 0x1b, 0x19, 0x17, 0x15,
+	0x13, 0x12, 0x11, 0x10, 0x0f, 0x0e, 0x0d, 0x0c, 0x0b, 0x0a,
+	0x09, 0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01, 0x00
+};
+
+/* AuxDevice.drv file table at 0x1e50. Index is step+7 for -7..7. */
+static const uint8_t zcd_aux_tone_tab[16] = {
+	0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+	0x0e, 0x0d, 0x0c, 0x0b, 0x0a, 0x09, 0x08, 0x00
+};
+
+/* AuxDevice.drv file table at 0x1e48. Stride 4, default input 0. */
+static const uint8_t zcd_aux_input_tab[8] = {
+	0x00, 0x00, 0x03, 0x01, 0x04, 0x06, 0x00, 0x04
+};
+
+uint8_t zcd_aux_clamp_vol(int ui)
+{
+	if (ui < 0)
+		return 0;
+	if (ui > ZCD_AUX_UI_VOL_MAX)
+		return ZCD_AUX_UI_VOL_MAX;
+	return (uint8_t)ui;
+}
+
+uint8_t zcd_aux_vol_byte(int ui)
+{
+	return zcd_aux_vol_tab[zcd_aux_clamp_vol(ui)];
+}
+
+static int clamp_tone(int step)
+{
+	if (step < -7)
+		return -7;
+	if (step > 7)
+		return 7;
+	return step;
+}
+
+uint8_t zcd_aux_bass_byte(int step)
+{
+	return (uint8_t)(0x60 | zcd_aux_tone_tab[clamp_tone(step) + 7]);
+}
+
+uint8_t zcd_aux_treble_byte(int step)
+{
+	return (uint8_t)(0x70 | zcd_aux_tone_tab[clamp_tone(step) + 7]);
+}
+
+static uint8_t clamp_speaker(int v)
+{
+	if (v < 0)
+		return 0;
+	if (v > 0x0f)
+		return 0x1f;
+	return (uint8_t)v;
+}
+
+void zcd_aux_speaker_bytes(int bal, int fad, uint8_t out[4])
+{
+	uint8_t sp[4] = {0, 0, 0, 0};
+	int r1 = 0;
+	int r2 = 0;
+	int r3;
+
+	if (bal < 0)
+		bal = 0;
+	if (bal > 30)
+		bal = 30;
+	if (fad < 0)
+		fad = 0;
+	if (fad > 30)
+		fad = 30;
+
+	r3 = bal;
+	if (r3 < 0x0f) {
+		r2 = (0x0f - r3) & 0xff;
+		sp[3] = (uint8_t)r2;
+		r2 = r1 & 0xff;
+		sp[2] = (uint8_t)r2;
+	} else {
+		r1 = (r3 - 0x0f) & 0xff;
+		sp[1] = (uint8_t)r1;
+		sp[0] = (uint8_t)r1;
+	}
+	r3 = fad;
+	if (r3 < 0x0f)
+		r3 = (0x0f - r3) & 0xff;
+	else
+		r3 = (r3 - 0x0f) & 0xff;
+	r1 = (r3 + r1) & 0xff;
+	if (fad < 0x0f)
+		sp[0] = (uint8_t)r1;
+	else
+		sp[1] = (uint8_t)r1;
+	r1 = (r3 + r2) & 0xff;
+	if (fad < 0x0f)
+		sp[2] = (uint8_t)r1;
+	else
+		sp[3] = (uint8_t)r1;
+
+	out[0] = (uint8_t)(0x80 | clamp_speaker(sp[0]));
+	out[1] = (uint8_t)(0xc0 | clamp_speaker(sp[1]));
+	out[2] = (uint8_t)(0xa0 | clamp_speaker(sp[2]));
+	out[3] = (uint8_t)(0xe0 | clamp_speaker(sp[3]));
+}
+
+uint8_t zcd_aux_switch_byte(int loudness_on, uint8_t src)
+{
+	if (loudness_on)
+		return (uint8_t)(src | 0x40);
+	return (uint8_t)(src | 0x44);
+}
+
+static int put(uint8_t *out, int max, int n, uint8_t b)
+{
+	if (n < max)
+		out[n] = b;
+	return n + 1;
+}
+
+int zcd_aux_factory_init(uint8_t src, int ui_vol, uint8_t *out, int max)
+{
+	uint8_t sp[4];
+	int input = 0;
+	int bass = zcd_aux_input_tab[input * 4];
+	int treble = zcd_aux_input_tab[input * 4 + 1];
+	int n = 0;
+
+	/* 0xf20: state+2 is 0 at first open, so write the source twice. */
+	n = put(out, max, n, src);
+	n = put(out, max, n, src);
+	zcd_aux_speaker_bytes(ZCD_AUX_FACTORY_BAL, ZCD_AUX_FACTORY_FAD, sp);
+	n = put(out, max, n, sp[0]);
+	n = put(out, max, n, sp[1]);
+	n = put(out, max, n, sp[2]);
+	n = put(out, max, n, sp[3]);
+	n = put(out, max, n, zcd_aux_bass_byte(bass));
+	n = put(out, max, n, zcd_aux_treble_byte(treble));
+	n = put(out, max, n, zcd_aux_vol_byte(ui_vol));
+	n = put(out, max, n, zcd_aux_bass_byte(bass));
+	n = put(out, max, n, zcd_aux_treble_byte(treble));
+	return n;
+}
+
+int zcd_aux_mute(uint8_t *out, int max)
+{
+	int n = 0;
+
+	n = put(out, max, n, 0x3f);
+	n = put(out, max, n, 0x9f);
+	n = put(out, max, n, 0xbf);
+	n = put(out, max, n, 0xdf);
+	n = put(out, max, n, 0xff);
+	return n;
+}
+
+int zcd_aux_low_test(uint8_t *out, int max)
+{
+	uint8_t mute[8];
+	uint8_t init[ZCD_AUX_MAX_CMDS];
+	int nm = zcd_aux_mute(mute, 8);
+	int ni = zcd_aux_factory_init(ZCD_AUX_FACTORY_SRC, ZCD_AUX_TEST_VOL, init,
+				     ZCD_AUX_MAX_CMDS);
+	int n = 0;
+	int i;
+
+	for (i = 0; i < nm; i++)
+		n = put(out, max, n, mute[i]);
+	for (i = 0; i < ni; i++)
+		n = put(out, max, n, init[i]);
+	return n;
+}

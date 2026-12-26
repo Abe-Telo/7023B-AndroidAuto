@@ -1,0 +1,4 @@
+test audio
+status LISTEN
+revision ZCD7106-20261224-0092
+diagnostic PASS hardware FAIL muted start; UI ceiling 30; SKIP is not a failed path

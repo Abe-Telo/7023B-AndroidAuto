@@ -8,4 +8,4 @@ The radio's front USB-A port stays disconnected from the PC. That port is a USB 
 
 ## Current engineering documents
 
-Current handover documents are in [7023B-AndroidAuto/handover](7023B-AndroidAuto/handover/). The latest completed physical test is the 0093 return on 2026-12-25. Factory audio startup ran at UI volume 30. Cabin sound FAIL stands. UART2 still has no factory `55 AA` frames. Diagnostic source and later logs remain on `cursor/linux-diag-images-da59`. This `main` branch keeps the earlier bring-up notes, SPI recovery, and the published SPI backup.
+Current handover documents are in [7023B-AndroidAuto/handover](7023B-AndroidAuto/handover/). The latest completed physical test is the 0095 return on 2026-12-25. Camera hardware PASS. Knob direction is reversed. Cabin sound FAIL stands. UART2 `ttyS2` at 460800 captured factory `55 AA` clock frames. Repaired 0096 is prepared offline and is not installed. MCU `0x83`/`0x84`/`0x0F` stay unsent. A5 stays undriven. Do not write the card until that write is approved.

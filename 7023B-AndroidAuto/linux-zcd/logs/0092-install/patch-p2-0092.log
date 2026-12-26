@@ -1,0 +1,42 @@
+PRE_P2 4D2646B326E4EA0A65E0C28E05F9DC1A33F549C951E2497BC11BD7677C6DD368
+e2fsck 1.47.0 (5-Feb-2023)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+buildroot: 2021/32768 files (0.1% non-contiguous), 30437/131072 blocks
+PRE_OSTREE_DTB 5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC
+PRE_OSTREE_KERNEL 99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508
+INITRAMFS 447EF3CD4DD1CF51A5B3736FD961488FB8AFA9BEA18EA79679B67EB198F60633
+POST_OSTREE_DTB 5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC
+OSTree 12 MHz bytes 00 b7 1b 00
+kernel_image=/boot/ostree/buildroot-d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/vmlinuz-6.18.42
+fdt_file=/boot/ostree/buildroot-d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/devicetree-6.18.42
+bootargs=init=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0/usr/lib/ostree/ostree-prepare-root ostree=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0
+Filesystem     1K-blocks   Used Available Use% Mounted on
+/dev/loop2        498900 100300    388116  21% /mnt/p2
+e2fsck 1.47.0 (5-Feb-2023)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+buildroot: 2023/32768 files (0.1% non-contiguous), 31422/131072 blocks
+REMOUNT_OSTREE_DTB 5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC
+447ef3cd4dd1cf51a5b3736fd961488fb8afa9bea18ea79679b67eb198f60633  /mnt/p2/boot/zcd-0092.cpio.gz
+b8e76ddb4f667c392c8b245aa48b50fe82caf4aa1b51ea87bb5acfb9e94f69e2  /mnt/p2/boot/zcd-0092.flag
+5363cb7e06c15b240ee0179492c27c9e0f6f73eee67c20df9ae42d2db40203ac  /mnt/p2/boot/ostree/buildroot-d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/devicetree-6.18.42
+f1f69e8463ab977ede603c997c5bc1126fbca83efc12de009a09150aa36e70c1  /mnt/p2/boot/loader/uEnv.txt
+99d704bae63bb15202296fa264e905314212e9b6daafa5bb05ae7cb40d43d508  /mnt/p2/boot/ostree/buildroot-d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/vmlinuz-6.18.42
+e2fsck 1.47.0 (5-Feb-2023)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+buildroot: 2023/32768 files (0.1% non-contiguous), 31422/131072 blocks
+dumpe2fs 1.47.0 (5-Feb-2023)
+Filesystem state:         clean
+84e8f2118bbfe5297e5d09df20afcc6d19e20e46ef618d6642a1f63694564086  /src/output/card-read/p2-0092.ext4
+P2_0092_OK

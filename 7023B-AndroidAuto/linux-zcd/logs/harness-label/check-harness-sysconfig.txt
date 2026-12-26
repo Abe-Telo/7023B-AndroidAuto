@@ -1,0 +1,21 @@
+==== SPI hash ====
+0d7c0ed946a45433d37e6fbcc2268e76f07bda5f5859cd3f7415b1dc61121498  /src-gh/backups/spi-original.bin
+==== offsets ====
+mute_para hits=1 ['0x6384']
+pa_ctrl hits=0 []
+pa_gpio hits=0 []
+antenna hits=0 []
+ant_ctrl hits=0 []
+reverse_det hits=1 ['0x784c']
+Parking_det hits=1 ['0x7874']
+back_io hits=3 ['0x6c6c', '0x99bc', '0x99e4']
+key_ic_para hits=1 ['0x6474']
+gpio_para hits=0 []
+amp hits=8 ['0x275665', '0x275675', '0x276295', '0x277181', '0x27719d', '0x5670ea', '0x56e95d', '0x57a7bf']
+ACC hits=0 []
+==== mute_para window ====
+offset 0x6384
+....................r...display_mode............................mute_para...............................audio_type..............................tvout_para..............................auto_test_para..........................matrixkey_para..........................fm_reset................................key_ic_para.....
+==== [mute_para] section ====
+[mute_para] absent
+CHECK_HARNESS_SYSCONFIG_OK

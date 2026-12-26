@@ -1,0 +1,270 @@
+#!/bin/sh
+# Controlled ZCD7106 FM reception and cabin listen test for 0086.
+# Phase 1: standard approved QN8035 init, tune WLTW 106.7, record reception.
+# Phase 2: if phase 1 fails, complete approved factory init and station-set.
+# Phase 3: if reception is established, listen at analog gain 3, then gain 7.
+# Cabin volume stays at UI 5. Mute is restored between transitions.
+# Seek helpers are not used. 0084 tones are not replayed.
+# MCU 0x83/0x84 are not sent. Starts muted. Restores mute and standby.
+
+REV=${ZCD_FM_REV:-ZCD7106-20261222-0086}
+LOGROOT=${ZCD_LOGROOT:-/var/log/$REV}
+FM=${ZCD_FM_BIN:-}
+AUX=${ZCD_AUX_BIN:-}
+BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
+HOST=${ZCD_HOST_TEST:-0}
+LISTEN=${ZCD_FM_LISTEN:-15}
+
+mkdir -p "$LOGROOT"
+CMDLOG=$LOGROOT/fm-commands.log
+: > "$CMDLOG"
+
+log() {
+	echo "$*" | tee -a "$CMDLOG"
+}
+
+screen() {
+	if [ "$HOST" = 1 ]; then
+		printf '%s\n' "$*" >> "$LOGROOT/screen.log"
+		return 0
+	fi
+	printf '\033[2J\033[H' > /dev/tty0 2>/dev/null || true
+	printf '%s\n' "$*" > /dev/tty0 2>/dev/null || true
+}
+
+find_bin() {
+	_name=$1
+	shift
+	for p in "$@"; do
+		if [ -n "$p" ] && [ -x "$p" ]; then
+			echo "$p"
+			return 0
+		fi
+	done
+	return 1
+}
+
+find_fm() {
+	find_bin fm "$FM" "$BOOTMNT/zcd-fm.bin" /mnt/zcd-boot/zcd-fm.bin \
+		/usr/bin/zcd-fm.bin /usr/bin/zcd-fm
+}
+
+find_aux() {
+	find_bin aux "$AUX" "$BOOTMNT/zcd-aux.bin" /mnt/zcd-boot/zcd-aux.bin \
+		/usr/bin/zcd-aux.bin /usr/bin/zcd-aux
+}
+
+fm_run() {
+	_bin=$(find_fm) || {
+		log "zcd-fm binary missing"
+		return 1
+	}
+	log "fm $_bin $*"
+	if [ "$HOST" = 1 ]; then
+		"$_bin" "$@" || true
+		echo "host-test fm $*"
+		return 0
+	fi
+	ZCD_FM_EXECUTE=1 "$_bin" "$@" --execute
+	_rc=$?
+	log "fm result rc=$_rc $*"
+	return $_rc
+}
+
+aux_run() {
+	_bin=$(find_aux) || {
+		log "zcd-aux binary missing"
+		return 1
+	}
+	log "aux $_bin $*"
+	if [ "$HOST" = 1 ]; then
+		"$_bin" "$@" || true
+		echo "host-test aux $*"
+		return 0
+	fi
+	ZCD_AUX_EXECUTE=1 "$_bin" "$@" --execute
+	_rc=$?
+	log "aux result rc=$_rc $*"
+	return $_rc
+}
+
+dump_codec() {
+	_when=$1
+	log "codec dump $_when"
+	if [ "$HOST" = 1 ]; then
+		log "OM_DACA=host-test"
+		return 0
+	fi
+	tinymix -D 0 contents 2>/dev/null | tee -a "$CMDLOG" || log "tinymix failed"
+	log "DAC_DPC=$(devmem 0x01C23C00 32)"
+	log "OM_DACA=$(devmem 0x01C23C20 32)"
+	log "ADC_MIXER=$(devmem 0x01C23C24 32)"
+}
+
+apply_factory_fm_analog() {
+	log "factory audio.drv FM init 0x817c: FMIN mixer, LHPIS/RHPIS, HPPA"
+	if [ "$HOST" = 1 ]; then
+		echo "host-test factory FM analog"
+		return 0
+	fi
+	_cur=$(devmem 0x01C23C20 32)
+	log "OM_DACA before FM analog $_cur"
+	_val=$(printf '%d' "$_cur")
+	_val=$((_val & ~0x1f00))
+	_val=$((_val & ~0x1f0000))
+	_val=$((_val | (4 << 8) | (4 << 16)))
+	_val=$((_val | 0x01000000 | 0x02000000 | 0x04000000 | 0x08000000))
+	_val=$((_val | 0x10000000 | 0x20000000 | 0x00008000))
+	_hex=$(printf '0x%08X' "$_val")
+	log "factory FM analog target OM_DACA=$_hex"
+	devmem 0x01C23C20 32 "$_hex"
+	_rc=$?
+	log "factory FM analog write rc=$_rc OM_DACA=$(devmem 0x01C23C20 32)"
+	return $_rc
+}
+
+restore_mute() {
+	log "restore mute start"
+	aux_run plan-mute || log "restore aux mute failed"
+	fm_run standby || log "restore tuner standby failed"
+	if [ "$HOST" != 1 ]; then
+		tinymix -D 0 set "Headphone Playback Switch" 0 0 >/dev/null 2>&1 || true
+		tinymix -D 0 set "Headphone Playback Volume" 0 >/dev/null 2>&1 || true
+		log "codec restore Headphone Playback Switch 0 0"
+		dump_codec "after mute restore"
+	fi
+	log "restore mute done"
+}
+
+poll_reception() {
+	_tag=$1
+	_n=0
+	while [ "$_n" -lt 8 ]; do
+		ZCD_FM_EXECUTE=1 "$(find_fm)" status --execute | tee -a "$CMDLOG"
+		if grep -q 'fm reception established' "$CMDLOG"; then
+			log "FM reception established on WLTW 106.7 $_tag"
+			return 0
+		fi
+		_n=$((_n + 1))
+		sleep 1
+	done
+	log "FM reception not established $_tag"
+	log "cabin silence is not a confirmed amplifier failure"
+	return 1
+}
+
+phase1_standard() {
+	log "phase 1 standard approved factory init"
+	fm_run identify || return 1
+	fm_run init || return 1
+	fm_run tune --freq 10670 || return 1
+	fm_run rx --gain 3 || return 1
+	if [ "$HOST" = 1 ]; then
+		log "host-test status WLTW 106.7"
+		log "fm reception host-test"
+		return 0
+	fi
+	sleep 1
+	poll_reception "phase1"
+}
+
+phase2_complete() {
+	log "phase 2 complete approved factory init and station-set"
+	fm_run standby || log "phase 2 pre-reset standby failed"
+	fm_run identify || return 1
+	fm_run phase2 --gain 3 || return 1
+	if [ "$HOST" = 1 ]; then
+		log "host-test phase2 WLTW 106.7"
+		return 0
+	fi
+	sleep 1
+	poll_reception "phase2"
+}
+
+cabin_listen() {
+	_gain=$1
+	_label=$2
+	log "phase 3 cabin listen analog_gain=$_gain $_label"
+	if [ "$HOST" != 1 ]; then
+		tinymix -D 0 set "Headphone Playback Switch" 0 0 >/dev/null 2>&1 || true
+		tinymix -D 0 set "Headphone Playback Volume" 0 >/dev/null 2>&1 || true
+	fi
+	aux_run plan-mute || return 1
+	fm_run gain --gain "$_gain" || return 1
+	if [ "$HOST" != 1 ]; then
+		tinymix -D 0 set "Headphone Source Playback Route" Mixer >/dev/null 2>&1 || true
+		tinymix -D 0 set "Left Mixer FM In Playback Switch" 1 >/dev/null 2>&1 || true
+		tinymix -D 0 set "Right Mixer FM In Playback Switch" 1 >/dev/null 2>&1 || true
+		tinymix -D 0 set "FM In Playback Volume" 4 >/dev/null 2>&1 || true
+		tinymix -D 0 set "Headphone Playback Volume" 20 >/dev/null 2>&1 || true
+	fi
+	apply_factory_fm_analog || return 1
+	aux_run plan-fm --vol 5 || return 1
+	if [ "$HOST" != 1 ]; then
+		tinymix -D 0 set "Headphone Playback Switch" 1 1 >/dev/null 2>&1 || true
+	fi
+	apply_factory_fm_analog || return 1
+	dump_codec "during FM listen gain $_gain"
+	screen "ZCD7106 DIAG $REV
+LISTEN
+WLTW 106.7 FM
+UI volume 5
+Tuner analog gain $_gain
+Listen at the cabin speakers"
+	log "FM listen start station=WLTW freq_mhz=106.7 gain=$_gain seconds=$LISTEN"
+	if [ "$HOST" = 1 ]; then
+		echo "host-test FM listen gain $_gain"
+	else
+		sleep "$LISTEN"
+	fi
+	log "FM listen done gain=$_gain"
+	restore_mute
+}
+
+trap restore_mute EXIT INT TERM
+
+log "fm test start $REV"
+log "0084 tones are not replayed"
+log "MCU 0x83/0x84 are not sent"
+log "seek helpers are not used"
+screen "ZCD7106 DIAG $REV
+FM test
+Starting muted"
+
+aux_run plan-mute || exit 1
+if [ "$HOST" != 1 ]; then
+	tinymix -D 0 set "Headphone Playback Switch" 0 0 >/dev/null 2>&1 || true
+	tinymix -D 0 set "Headphone Playback Volume" 0 >/dev/null 2>&1 || true
+fi
+
+phase1_standard
+_rx=$?
+if [ "$_rx" -ne 0 ]; then
+	phase2_complete
+	_rx=$?
+fi
+log "listen station=WLTW freq_mhz=106.7"
+
+if [ "$_rx" -ne 0 ] && [ "$HOST" != 1 ]; then
+	log "FM cabin audio skipped because reception is not established"
+	screen "ZCD7106 DIAG $REV
+FM reception not established
+Cabin audio skipped
+WLTW 106.7"
+	log "cabin sound: software cannot observe the speakers"
+	log "fm test complete"
+	exit 0
+fi
+
+cabin_listen 3 "first controlled listen" || exit 1
+cabin_listen 7 "factory tuner gain" || exit 1
+if [ "$HOST" != 1 ]; then
+	ZCD_FM_EXECUTE=1 "$(find_fm)" status --execute | tee -a "$CMDLOG" || true
+fi
+if [ "$HOST" != 1 ] && ! grep -q 'fm reception established' "$CMDLOG"; then
+	log "FM reception not established"
+	log "cabin silence is not a confirmed amplifier failure"
+fi
+log "cabin sound: software cannot observe the speakers"
+log "fm test complete"
+exit 0

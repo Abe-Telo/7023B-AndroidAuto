@@ -1,0 +1,1264 @@
+TOUCH CALIBRATION START
+corner TOP LEFT raw_x=3578 raw_y=1156
+corner TOP RIGHT raw_x=487 raw_y=1050
+corner BOTTOM LEFT raw_x=3637 raw_y=3073
+corner BOTTOM RIGHT raw_x=474 raw_y=3274
+touch calibration swap=0 invert_x=1 invert_y=0
+center raw_x=2006 raw_y=2060 x=408 y=241 row=7
+CONTINUE after calibration result
+RESULT touchcal OBSERVE
+STEP OK touchcal
+tap menu x=134 y=103 hit=fm
+tap actions x=175 y=149 hit=start
+MENU FM START
+fm identify slave=0x10
+i2cget -y 0 0x10 0x00
+0x21
+i2cget -y 0 0x10 0x06
+0x84
+i2cget -y 0 0x10 0x07
+0x30
+i2cget -y 0 0x10 0x0a
+0x7a
+i2cget -y 0 0x10 0x14
+0x47
+i2cget -y 0 0x10 0x1b
+0x70
+note: register values identify the tuner class. They are not a chip photo.
+zcd-fm slave=0x10 mode=status execute=0 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x03
+fm read 0x03=0x00
+fm read slave=0x10 reg=0x02
+fm read 0x02=0x00
+fm read slave=0x10 reg=0x04
+fm read 0x04=0x00
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0x30
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm status rssi=0 rssi_dbuv=-43 snr=0 status1=0x00 fsm=0 receiving=0 stereo=1 agc_settled=0 agc_error=0 sys=0x21 ch=0x30 step=0x7a
+fm reception host-test
+FM station selection other than 106.7 is UNVERIFIED
+FM execute remains the approved 0086 106.7 path
+fm test start ZCD7106-20261223-0091
+0084 tones are not replayed
+MCU 0x83/0x84 are not sent
+seek helpers are not used
+aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+aux result rc=0 plan-mute
+phase 1 standard approved factory init
+fm /usr/diag/zcd-fm.bin identify
+zcd-fm slave=0x10 mode=identify execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0x30
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm read slave=0x10 reg=0x15
+fm read 0x15=0x01
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x08
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x5c
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0x30 step=0x7a vol=0x47 xtal=0x01,0x08,0x5c variant=2
+fm result rc=0 identify
+fm /usr/diag/zcd-fm.bin init
+zcd-fm slave=0x10 mode=init execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0x30
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm read slave=0x10 reg=0x15
+fm read 0x15=0x01
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x08
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x5c
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0x30 step=0x7a vol=0x47 xtal=0x01,0x08,0x5c variant=2
+fm factory init start complete=0
+fm write slave=0x10 reg=0x00 val=0x81
+ack fm write 0x00=0x81
+fm delay arg=10 ticks=2
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm factory init cid1=0x42 variant=2
+fm read slave=0x10 reg=0x01
+fm read 0x01=0x80
+fm rmw reg=0x01 mask=0x80 val=0x00 cur=0x80 next=0x00
+fm write slave=0x10 reg=0x01 val=0x00
+ack fm write 0x01=0x00
+fm write slave=0x10 reg=0x15 val=0xdc
+ack fm write 0x15=0xdc
+fm write slave=0x10 reg=0x16 val=0x02
+ack fm write 0x16=0x02
+fm write slave=0x10 reg=0x17 val=0x54
+ack fm write 0x17=0x54
+fm delay arg=10 ticks=2
+fm write slave=0x10 reg=0x54 val=0x47
+ack fm write 0x54=0x47
+fm phase1 skips complete-factory write 0x19=0x40
+fm write slave=0x10 reg=0x2d val=0xd6
+ack fm write 0x2d=0xd6
+fm write slave=0x10 reg=0x43 val=0x10
+ack fm write 0x43=0x10
+fm phase1 skips complete-factory rmw 0x47 mask 0x0c val 0x08
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm read slave=0x10 reg=0x46
+fm read 0x46=0x00
+fm saved init 0x16=0x02 0x17=0x54 0x46=0x00
+fm read slave=0x10 reg=0x04
+fm read 0x04=0x89
+fm calibration status1=0x89 fsm=0
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm read slave=0x10 reg=0x01
+fm read 0x01=0x00
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm factory clock readback 0x01=0x00 0x15=0xdc 0x16=0x02 0x17=0x54 0x46=0x00
+fm factory init done xtal_div=732 pll_dlt=2688 ref=24MHz complete=0
+fm result rc=0 init
+fm /usr/diag/zcd-fm.bin tune --freq 10670
+zcd-fm slave=0x10 mode=tune execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0x30
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0x30 step=0x7a vol=0x47 xtal=0xdc,0x02,0x54 variant=2
+fm read slave=0x10 reg=0x46
+fm read 0x46=0x00
+fm write slave=0x10 reg=0x16 val=0x02
+ack fm write 0x16=0x02
+fm write slave=0x10 reg=0x17 val=0x54
+ack fm write 0x17=0x54
+fm phase1 skips complete-factory restore 0x46=0x00
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm rmw reg=0x00 mask=0x01 val=0x01 cur=0x21 next=0x21
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm write slave=0x10 reg=0x07 val=0xa6
+ack fm write 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm write slave=0x10 reg=0x0a val=0x7b
+ack fm write 0x0a=0x7b
+fm tune station=WLTW freq_mhz=106.7 channel=934 complete=0
+fm result rc=0 tune --freq 10670
+fm /usr/diag/zcd-fm.bin rx --gain 3
+zcd-fm slave=0x10 mode=rx execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0xa6 step=0x7b vol=0x47 xtal=0xdc,0x02,0x54 variant=2
+fm write slave=0x10 reg=0x00 val=0x11
+ack fm write 0x00=0x11
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm rmw reg=0x14 mask=0x80 val=0x00 cur=0x47 next=0x47
+fm write slave=0x10 reg=0x14 val=0x47
+ack fm write 0x14=0x47
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm rmw reg=0x14 mask=0x07 val=0x03 cur=0x47 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x38 val=0x00 cur=0x43 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm volume analog=3 digital=0
+fm rx SYSTEM1=0x11 analog=3
+fm result rc=0 rx --gain 3
+zcd-fm slave=0x10 mode=status execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x03
+fm read 0x03=0x5b
+fm read slave=0x10 reg=0x02
+fm read 0x02=0x15
+fm read slave=0x10 reg=0x04
+fm read 0x04=0xdc
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x11
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm status rssi=91 rssi_dbuv=48 snr=21 status1=0xdc fsm=5 receiving=1 stereo=1 agc_settled=1 agc_error=0 sys=0x11 ch=0xa6 step=0x7b
+fm reception established rssi=91 stereo=1
+FM reception established on WLTW 106.7 phase1
+listen station=WLTW freq_mhz=106.7
+phase 3 cabin listen analog_gain=3 first controlled listen
+aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+aux result rc=0 plan-mute
+fm /usr/diag/zcd-fm.bin gain --gain 3
+zcd-fm slave=0x10 mode=gain execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x11
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x11 ch=0xa6 step=0x7b vol=0x43 xtal=0xdc,0x02,0x54 variant=2
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x80 val=0x00 cur=0x43 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x07 val=0x03 cur=0x43 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x38 val=0x00 cur=0x43 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm volume analog=3 digital=0
+fm result rc=0 gain --gain 3
+factory audio.drv FM init 0x817c: FMIN mixer, LHPIS/RHPIS, HPPA
+/usr/diag/zcd-fm-test.sh: line 110: devmem: not found
+OM_DACA before FM analog 
+sh: invalid number ''
+factory FM analog target OM_DACA=0x3F048400
+/usr/diag/zcd-fm-test.sh: line 120: devmem: not found
+/usr/diag/zcd-fm-test.sh: line 122: devmem: not found
+factory FM analog write rc=127 OM_DACA=
+restore mute start
+aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+aux result rc=0 plan-mute
+fm /usr/diag/zcd-fm.bin standby
+zcd-fm slave=0x10 mode=standby execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x11
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x11 ch=0xa6 step=0x7b vol=0x43 xtal=0xdc,0x02,0x54 variant=2
+fm delay arg=100 ticks=11
+fm read slave=0x10 reg=0x4c
+fm read 0x4c=0x10
+fm rmw reg=0x4c mask=0x08 val=0x00 cur=0x10 next=0x10
+fm write slave=0x10 reg=0x4c val=0x10
+ack fm write 0x4c=0x10
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x11
+fm rmw reg=0x00 mask=0x30 val=0x20 cur=0x11 next=0x21
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm read slave=0x10 reg=0x4a
+fm read 0x4a=0x10
+fm rmw reg=0x4a mask=0x20 val=0x20 cur=0x10 next=0x30
+fm write slave=0x10 reg=0x4a val=0x30
+ack fm write 0x4a=0x30
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x80 val=0x80 cur=0x43 next=0xc3
+fm write slave=0x10 reg=0x14 val=0xc3
+ack fm write 0x14=0xc3
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm result rc=0 standby
+codec restore Headphone Playback Switch 0 0
+codec dump after mute restore
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   4 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        On
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       On
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         DAC, > Mixer, , DAC, > Mixer, 
+/usr/diag/zcd-fm-test.sh: line 99: devmem: not found
+DAC_DPC=
+/usr/diag/zcd-fm-test.sh: line 100: devmem: not found
+OM_DACA=
+/usr/diag/zcd-fm-test.sh: line 101: devmem: not found
+ADC_MIXER=
+restore mute done
+fm approved path failed
+RESULT fm FUNCTIONAL
+DIAG fm PASS
+HARDWARE fm PASS
+STEP OK fm
+tap result x=626 y=353 missed button
+tap result x=613 y=387 hit=home
+HOME fm
+tap actions x=335 y=277 hit=home
+HOME fm
+tap menu x=76 y=236 hit=controls
+tap actions x=134 y=161 hit=start
+MENU CONTROLS START
+PA_DAT=
+PE_DAT=
+PF_DAT=
+event0
+event1
+event2
+event3
+RESULT controls OBSERVE
+DIAG controls PASS
+HARDWARE controls UNKNOWN
+STEP OK controls
+tap result x=627 y=380 hit=home
+HOME controls
+tap actions x=409 y=333 hit=home
+HOME controls
+tap menu x=527 y=271 hit=camera
+tap actions x=104 y=161 hit=start
+MENU CAMERA START
+video0
+reverse camera capture is UNVERIFIED
+RESULT camera OBSERVE
+DIAG camera PASS
+HARDWARE camera UNKNOWN
+STEP OK camera
+tap result x=540 y=412 hit=home
+HOME camera
+tap actions x=400 y=355 hit=home
+HOME camera
+tap menu x=511 y=140 hit=bt
+tap actions x=140 y=158 hit=start
+MENU BLUETOOTH START
+no bluetooth class
+zcd-uart-map read-only
+alias serial0=/soc/serial@1c25400
+alias serial1=/soc/serial@1c25000
+alias serial2=/soc/serial@1c25800
+map ttyS0 UART1 MMIO 0x01C25400 status disabled on this radio
+map ttyS1 UART0 MMIO 0x01C25000 PE0/PE1 irq 1
+map ttyS2 UART2 MMIO 0x01C25800 PE7/PE8 irq 3
+clock UART0 CLK_BUS_UART0 id=38 parent=apb gate=0x068 bit20
+clock UART1 CLK_BUS_UART1 id=39 parent=apb gate=0x068 bit21
+clock UART2 CLK_BUS_UART2 id=40 parent=apb gate=0x068 bit22
+kernel base_baud 6250000 implies uartclk 100000000
+expected 115200 divisor 54 from uartclk/(16*baud)
+live DLL/DLH unread: reading them would require a DLAB write
+gpio PE_CFG0=0x37707755 PE_CFG1=0x00047663 source=live-or-saved
+pinmux PE0 mux=5 expect=5 UART0 MATCH
+pinmux PE1 mux=5 expect=5 UART0 MATCH
+pinmux PE7 mux=3 expect=3 UART2 MATCH
+pinmux PE8 mux=3 expect=3 UART2 MATCH
+dmesg UART0 ttyS1 MMIO 0x01C25000
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+dmesg UART2 ttyS2 MMIO 0x01C25800
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+ttyS0 UART1 not registered
+serial_stats 0: uart:unknown port:00000000 irq:0
+serial_stats 1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+serial_stats 2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:0 CTS
+serial_stats 3: uart:unknown port:00000000 irq:0
+serial_stats 4: uart:unknown port:00000000 irq:0
+serial_stats 5: uart:unknown port:00000000 irq:0
+serial_stats 6: uart:unknown port:00000000 irq:0
+serial_stats 7: uart:unknown port:00000000 irq:0
+listen-only: no UART bytes transmitted
+BT WINDOW search
+serial_before search
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:0 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+icount before rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+168.674 search-ttyS2 bytes=0
+168.975 search-ttyS2 bytes=4
+169.276 search-ttyS2 bytes=3
+169.577 search-ttyS2 bytes=4
+169.878 search-ttyS2 bytes=4
+170.180 search-ttyS2 bytes=4
+170.481 search-ttyS2 bytes=4
+170.782 search-ttyS2 bytes=4
+171.088 search-ttyS2 bytes=4
+171.389 search-ttyS2 bytes=4
+171.592 search-ttyS2 bytes=4
+171.893 search-ttyS2 bytes=4
+172.194 search-ttyS2 bytes=4
+172.495 search-ttyS2 bytes=4
+172.796 search-ttyS2 bytes=4
+173.097 search-ttyS2 bytes=4
+173.400 search-ttyS2 bytes=4
+173.701 search-ttyS2 bytes=4
+174.002 search-ttyS2 bytes=4
+174.310 search-ttyS2 bytes=4
+174.611 search-ttyS2 bytes=4
+174.912 search-ttyS2 bytes=4
+175.213 search-ttyS2 bytes=4
+175.514 search-ttyS2 bytes=4
+175.815 search-ttyS2 bytes=4
+176.116 search-ttyS2 bytes=4
+176.417 search-ttyS2 bytes=4
+176.718 search-ttyS2 bytes=4
+177.019 search-ttyS2 bytes=4
+177.320 search-ttyS2 bytes=4
+177.621 search-ttyS2 bytes=4
+177.922 search-ttyS2 bytes=4
+178.223 search-ttyS2 bytes=4
+178.524 search-ttyS2 bytes=4
+178.825 search-ttyS2 bytes=4
+179.126 search-ttyS2 bytes=4
+179.427 search-ttyS2 bytes=4
+179.728 search-ttyS2 bytes=4
+180.029 search-ttyS2 bytes=4
+180.331 search-ttyS2 bytes=4
+180.631 search-ttyS2 bytes=4
+180.933 search-ttyS2 bytes=4
+181.234 search-ttyS2 bytes=4
+181.535 search-ttyS2 bytes=4
+181.836 search-ttyS2 bytes=4
+182.137 search-ttyS2 bytes=4
+182.440 search-ttyS2 bytes=4
+182.741 search-ttyS2 bytes=4
+183.042 search-ttyS2 bytes=4
+183.343 search-ttyS2 bytes=4
+183.644 search-ttyS2 bytes=4
+183.948 search-ttyS2 bytes=4
+184.249 search-ttyS2 bytes=4
+184.550 search-ttyS2 bytes=4
+184.851 search-ttyS2 bytes=4
+185.152 search-ttyS2 bytes=4
+185.453 search-ttyS2 bytes=4
+185.754 search-ttyS2 bytes=4
+186.055 search-ttyS2 bytes=4
+186.356 search-ttyS2 bytes=4
+186.657 search-ttyS2 bytes=4
+186.959 search-ttyS2 bytes=4
+187.260 search-ttyS2 bytes=4
+187.561 search-ttyS2 bytes=4
+187.862 search-ttyS2 bytes=4
+188.163 search-ttyS2 bytes=4
+188.465 search-ttyS2 bytes=4
+icount after rx=267 tx=0 frame=147 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS2
+bytes 263
+55AA 0
+AA55 0
+E366 0
+E324 57
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+icount before rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+168.677 search-ttyS1 bytes=0
+168.677 search-ttyS1 bytes=2
+icount after rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+source /dev/ttyS1
+bytes 2
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after search
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:267 fe:147 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+BT WINDOW connect
+serial_before connect
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:267 fe:147 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+icount before rx=267 tx=0 frame=147 overrun=0 parity=0 brk=0 buf_overrun=0
+189.059 connect-ttyS2 bytes=0
+189.361 connect-ttyS2 bytes=4
+189.662 connect-ttyS2 bytes=4
+189.963 connect-ttyS2 bytes=4
+190.264 connect-ttyS2 bytes=4
+190.566 connect-ttyS2 bytes=4
+190.867 connect-ttyS2 bytes=4
+191.168 connect-ttyS2 bytes=4
+191.469 connect-ttyS2 bytes=4
+191.778 connect-ttyS2 bytes=4
+192.079 connect-ttyS2 bytes=4
+192.380 connect-ttyS2 bytes=4
+192.684 connect-ttyS2 bytes=4
+192.985 connect-ttyS2 bytes=4
+193.286 connect-ttyS2 bytes=4
+193.588 connect-ttyS2 bytes=4
+193.889 connect-ttyS2 bytes=4
+193.989 connect-ttyS2 bytes=2
+194.089 connect-ttyS2 bytes=12
+194.190 connect-ttyS2 bytes=4
+194.291 connect-ttyS2 bytes=2
+194.391 connect-ttyS2 bytes=3
+194.492 connect-ttyS2 bytes=4
+194.592 connect-ttyS2 bytes=2
+194.693 connect-ttyS2 bytes=3
+194.793 connect-ttyS2 bytes=4
+194.893 connect-ttyS2 bytes=2
+194.994 connect-ttyS2 bytes=3
+195.094 connect-ttyS2 bytes=4
+195.195 connect-ttyS2 bytes=2
+195.295 connect-ttyS2 bytes=3
+195.395 connect-ttyS2 bytes=4
+195.496 connect-ttyS2 bytes=4
+195.596 connect-ttyS2 bytes=4
+195.697 connect-ttyS2 bytes=3
+195.797 connect-ttyS2 bytes=3
+195.899 connect-ttyS2 bytes=4
+195.999 connect-ttyS2 bytes=2
+196.100 connect-ttyS2 bytes=3
+196.200 connect-ttyS2 bytes=4
+196.301 connect-ttyS2 bytes=45
+196.401 connect-ttyS2 bytes=3
+196.501 connect-ttyS2 bytes=4
+196.602 connect-ttyS2 bytes=10
+196.702 connect-ttyS2 bytes=7
+196.802 connect-ttyS2 bytes=4
+196.903 connect-ttyS2 bytes=2
+197.003 connect-ttyS2 bytes=3
+197.104 connect-ttyS2 bytes=4
+197.204 connect-ttyS2 bytes=6
+197.305 connect-ttyS2 bytes=3
+197.405 connect-ttyS2 bytes=4
+197.506 connect-ttyS2 bytes=2
+197.606 connect-ttyS2 bytes=3
+197.707 connect-ttyS2 bytes=9
+197.807 connect-ttyS2 bytes=2
+197.907 connect-ttyS2 bytes=3
+198.008 connect-ttyS2 bytes=4
+198.108 connect-ttyS2 bytes=2
+198.209 connect-ttyS2 bytes=7
+198.309 connect-ttyS2 bytes=4
+198.409 connect-ttyS2 bytes=2
+198.510 connect-ttyS2 bytes=3
+198.612 connect-ttyS2 bytes=12
+198.712 connect-ttyS2 bytes=6
+198.813 connect-ttyS2 bytes=3
+198.913 connect-ttyS2 bytes=4
+199.014 connect-ttyS2 bytes=2
+199.114 connect-ttyS2 bytes=3
+199.215 connect-ttyS2 bytes=8
+199.316 connect-ttyS2 bytes=2
+199.416 connect-ttyS2 bytes=3
+199.516 connect-ttyS2 bytes=4
+199.617 connect-ttyS2 bytes=2
+199.717 connect-ttyS2 bytes=7
+199.818 connect-ttyS2 bytes=4
+199.918 connect-ttyS2 bytes=2
+200.018 connect-ttyS2 bytes=3
+200.119 connect-ttyS2 bytes=4
+200.219 connect-ttyS2 bytes=6
+200.320 connect-ttyS2 bytes=3
+200.420 connect-ttyS2 bytes=4
+200.521 connect-ttyS2 bytes=2
+200.621 connect-ttyS2 bytes=3
+200.722 connect-ttyS2 bytes=4
+200.827 connect-ttyS2 bytes=2
+200.927 connect-ttyS2 bytes=3
+201.027 connect-ttyS2 bytes=4
+201.128 connect-ttyS2 bytes=2
+201.228 connect-ttyS2 bytes=3
+201.329 connect-ttyS2 bytes=4
+201.429 connect-ttyS2 bytes=2
+201.529 connect-ttyS2 bytes=3
+201.630 connect-ttyS2 bytes=4
+201.730 connect-ttyS2 bytes=2
+201.831 connect-ttyS2 bytes=3
+201.932 connect-ttyS2 bytes=4
+202.032 connect-ttyS2 bytes=2
+202.132 connect-ttyS2 bytes=3
+202.233 connect-ttyS2 bytes=4
+202.333 connect-ttyS2 bytes=2
+202.434 connect-ttyS2 bytes=3
+202.534 connect-ttyS2 bytes=4
+202.635 connect-ttyS2 bytes=2
+202.735 connect-ttyS2 bytes=3
+202.836 connect-ttyS2 bytes=4
+202.936 connect-ttyS2 bytes=2
+203.036 connect-ttyS2 bytes=3
+203.137 connect-ttyS2 bytes=4
+203.237 connect-ttyS2 bytes=2
+203.338 connect-ttyS2 bytes=3
+203.438 connect-ttyS2 bytes=4
+203.540 connect-ttyS2 bytes=2
+203.640 connect-ttyS2 bytes=3
+203.741 connect-ttyS2 bytes=4
+203.841 connect-ttyS2 bytes=2
+203.942 connect-ttyS2 bytes=3
+204.042 connect-ttyS2 bytes=4
+204.142 connect-ttyS2 bytes=2
+204.243 connect-ttyS2 bytes=3
+204.343 connect-ttyS2 bytes=4
+204.443 connect-ttyS2 bytes=2
+204.644 connect-ttyS2 bytes=4
+204.745 connect-ttyS2 bytes=2
+204.945 connect-ttyS2 bytes=4
+205.046 connect-ttyS2 bytes=2
+205.247 connect-ttyS2 bytes=4
+205.347 connect-ttyS2 bytes=2
+205.548 connect-ttyS2 bytes=4
+205.749 connect-ttyS2 bytes=3
+205.849 connect-ttyS2 bytes=4
+206.050 connect-ttyS2 bytes=3
+206.151 connect-ttyS2 bytes=4
+206.351 connect-ttyS2 bytesicount before rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+189.054 connect-ttyS1 bytes=0
+icount after rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+=3
+206.452 connect-ttyS2 bytes=4
+206.658 connect-ttyS2 bytes=3
+206.758 connect-ttyS2 bytes=4
+206.959 connect-ttyS2 bytes=3
+207.060 connect-ttyS2 bytes=4
+207.260 connect-ttyS2 bytes=3
+207.361 connect-ttyS2 bytes=4
+207.562 connect-ttyS2 bytes=3
+207.662 connect-ttyS2 bytes=4
+207.863 connect-ttyS2 bytes=3
+207.963 connect-ttyS2 bytes=4
+208.164 connect-ttyS2 bytes=3
+208.270 connect-ttyS2 bytes=4
+208.471 connect-ttyS2 bytes=3
+208.571 connect-ttyS2 bytes=4
+208.772 connect-ttyS2 bytes=3
+208.872 connect-ttyS2 bytes=4
+209.073 connect-ttyS2 bytes=3
+icount after rx=855 tx=0 frame=510 overrun=0 parity=0 brk=1 buf_overrun=0
+source /dev/ttyS2
+bytes 584
+55AA 0
+AA55 0
+E366 0
+E324 52
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after connect
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:855 fe:510 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+BT WINDOW play
+serial_before play
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:855 fe:510 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+icount before rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+209.309 play-ttyS1 bytes=0
+icount after rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+icount before rx=855 tx=0 frame=510 overrun=0 parity=0 brk=1 buf_overrun=0
+209.323 play-ttyS2 bytes=0
+209.423 play-ttyS2 bytes=4
+209.624 play-ttyS2 bytes=3
+209.724 play-ttyS2 bytes=4
+209.925 play-ttyS2 bytes=3
+210.026 play-ttyS2 bytes=4
+210.327 play-ttyS2 bytes=4
+210.628 play-ttyS2 bytes=4
+210.929 play-ttyS2 bytes=4
+211.240 play-ttyS2 bytes=4
+211.541 play-ttyS2 bytes=4
+211.842 play-ttyS2 bytes=4
+212.144 play-ttyS2 bytes=4
+212.445 play-ttyS2 bytes=4
+212.746 play-ttyS2 bytes=4
+213.047 play-ttyS2 bytes=4
+213.351 play-ttyS2 bytes=4
+213.657 play-ttyS2 bytes=4
+213.958 play-ttyS2 bytes=4
+214.259 play-ttyS2 bytes=4
+214.560 play-ttyS2 bytes=4
+214.861 play-ttyS2 bytes=4
+215.162 play-ttyS2 bytes=4
+215.471 play-ttyS2 bytes=4
+215.772 play-ttyS2 bytes=4
+216.073 play-ttyS2 bytes=4
+216.374 play-ttyS2 bytes=4
+216.675 play-ttyS2 bytes=4
+216.978 play-ttyS2 bytes=4
+217.279 play-ttyS2 bytes=4
+217.580 play-ttyS2 bytes=4
+217.881 play-ttyS2 bytes=4
+218.182 play-ttyS2 bytes=4
+218.483 play-ttyS2 bytes=4
+218.785 play-ttyS2 bytes=4
+219.086 play-ttyS2 bytes=4
+219.387 play-ttyS2 bytes=4
+219.690 play-ttyS2 bytes=4
+219.991 play-ttyS2 bytes=4
+220.292 play-ttyS2 bytes=4
+220.593 play-ttyS2 bytes=4
+220.894 play-ttyS2 bytes=4
+221.197 play-ttyS2 bytes=4
+221.499 play-ttyS2 bytes=4
+221.699 play-ttyS2 bytes=2
+221.819 play-ttyS2 bytes=2
+222.020 play-ttyS2 bytes=4
+222.321 play-ttyS2 bytes=4
+222.622 play-ttyS2 bytes=4
+222.925 play-ttyS2 bytes=4
+223.226 play-ttyS2 bytes=4
+223.529 play-ttyS2 bytes=4
+223.831 play-ttyS2 bytes=4
+224.132 play-ttyS2 bytes=4
+icount after rx=1065 tx=0 frame=628 overrun=0 parity=0 brk=1 buf_overrun=0
+source /dev/ttyS2
+bytes 206
+55AA 0
+AA55 0
+E366 0
+E324 28
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after play
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1065 fe:628 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+BT WINDOW pause
+serial_before pause
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1065 fe:628 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+icount before rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+224.680 pause-ttyS1 bytes=0
+icount after rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+icount before rx=1065 tx=0 frame=628 overrun=0 parity=0 brk=1 buf_overrun=0
+224.685 pause-ttyS2 bytes=0
+224.786 pause-ttyS2 bytes=4
+225.087 pause-ttyS2 bytes=4
+225.388 pause-ttyS2 bytes=4
+225.690 pause-ttyS2 bytes=4
+225.991 pause-ttyS2 bytes=4
+226.293 pause-ttyS2 bytes=4
+226.594 pause-ttyS2 bytes=4
+226.896 pause-ttyS2 bytes=4
+227.197 pause-ttyS2 bytes=4
+227.498 pause-ttyS2 bytes=4
+227.799 pause-ttyS2 bytes=4
+228.000 pause-ttyS2 bytes=2
+228.101 pause-ttyS2 bytes=2
+228.301 pause-ttyS2 bytes=4
+228.602 pause-ttyS2 bytes=4
+228.904 pause-ttyS2 bytes=4
+229.205 pause-ttyS2 bytes=4
+229.506 pause-ttyS2 bytes=4
+229.807 pause-ttyS2 bytes=4
+230.109 pause-ttyS2 bytes=4
+230.410 pause-ttyS2 bytes=4
+230.711 pause-ttyS2 bytes=4
+231.012 pause-ttyS2 bytes=4
+231.314 pause-ttyS2 bytes=4
+231.615 pause-ttyS2 bytes=4
+231.916 pause-ttyS2 bytes=4
+232.217 pause-ttyS2 bytes=4
+232.518 pause-ttyS2 bytes=4
+232.819 pause-ttyS2 bytes=4
+233.128 pause-ttyS2 bytes=4
+233.429 pause-ttyS2 bytes=4
+233.736 pause-ttyS2 bytes=4
+234.037 pause-ttyS2 bytes=4
+234.338 pause-ttyS2 bytes=4
+234.639 pause-ttyS2 bytes=4
+234.941 pause-ttyS2 bytes=4
+235.242 pause-ttyS2 bytes=3
+235.543 pause-ttyS2 bytes=4
+235.845 pause-ttyS2 bytes=4
+236.146 pause-ttyS2 bytes=4
+236.447 pause-ttyS2 bytes=4
+236.748 pause-ttyS2 bytes=4
+237.049 pause-ttyS2 bytes=4
+237.350 pause-ttyS2 bytes=4
+237.651 pause-ttyS2 bytes=4
+237.960 pause-ttyS2 bytes=4
+238.262 pause-ttyS2 bytes=4
+238.563 pause-ttyS2 bytes=4
+238.864 pause-ttyS2 bytes=4
+239.165 pause-ttyS2 bytes=4
+239.466 pause-ttyS2 bytes=4
+icount after rx=1268 tx=0 frame=732 overrun=0 parity=0 brk=1 buf_overrun=0
+source /dev/ttyS2
+bytes 199
+55AA 0
+AA55 0
+E366 0
+E324 33
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after pause
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1268 fe:732 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+BT WINDOW disconnect
+serial_before disconnect
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1268 fe:732 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+icount before rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+239.916 disconnect-ttyS1 bytes=0
+icount after rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+icount before rx=1268 tx=0 frame=732 overrun=0 parity=0 brk=1 buf_overrun=0
+239.923 disconnect-ttyS2 bytes=0
+240.023 disconnect-ttyS2 bytes=4
+240.329 disconnect-ttyS2 bytes=4
+240.632 disconnect-ttyS2 bytes=4
+240.937 disconnect-ttyS2 bytes=4
+241.238 disconnect-ttyS2 bytes=4
+241.539 disconnect-ttyS2 bytes=4
+241.841 disconnect-ttyS2 bytes=4
+242.142 disconnect-ttyS2 bytes=4
+242.443 disconnect-ttyS2 bytes=4
+242.744 disconnect-ttyS2 bytes=4
+243.045 disconnect-ttyS2 bytes=4
+243.346 disconnect-ttyS2 bytes=4
+243.651 disconnect-ttyS2 bytes=4
+243.952 disconnect-ttyS2 bytes=4
+244.253 disconnect-ttyS2 bytes=4
+244.554 disconnect-ttyS2 bytes=4
+244.855 disconnect-ttyS2 bytes=4
+245.157 disconnect-ttyS2 bytes=4
+245.458 disconnect-ttyS2 bytes=4
+245.759 disconnect-ttyS2 bytes=4
+246.060 disconnect-ttyS2 bytes=4
+246.361 disconnect-ttyS2 bytes=4
+246.670 disconnect-ttyS2 bytes=4
+246.971 disconnect-ttyS2 bytes=4
+247.272 disconnect-ttyS2 bytes=4
+247.473 disconnect-ttyS2 bytes=3
+247.573 disconnect-ttyS2 bytes=1
+247.774 disconnect-ttyS2 bytes=4
+248.075 disconnect-ttyS2 bytes=4
+248.381 disconnect-ttyS2 bytes=4
+248.682 disconnect-ttyS2 bytes=4
+248.983 disconnect-ttyS2 bytes=4
+249.290 disconnect-ttyS2 bytes=4
+249.591 disconnect-ttyS2 bytes=4
+249.893 disconnect-ttyS2 bytes=4
+250.194 disconnect-ttyS2 bytes=4
+250.495 disconnect-ttyS2 bytes=4
+250.796 disconnect-ttyS2 bytes=4
+251.097 disconnect-ttyS2 bytes=4
+251.398 disconnect-ttyS2 bytes=4
+251.699 disconnect-ttyS2 bytes=4
+252.010 disconnect-ttyS2 bytes=4
+252.311 disconnect-ttyS2 bytes=4
+252.612 disconnect-ttyS2 bytes=4
+252.913 disconnect-ttyS2 bytes=4
+253.218 disconnect-ttyS2 bytes=4
+253.518 disconnect-ttyS2 bytes=4
+253.819 disconnect-ttyS2 bytes=4
+254.121 disconnect-ttyS2 bytes=4
+254.422 disconnect-ttyS2 bytes=4
+254.723 disconnect-ttyS2 bytes=4
+icount after rx=1472 tx=0 frame=864 overrun=0 parity=0 brk=1 buf_overrun=0
+source /dev/ttyS2
+bytes 200
+55AA 0
+AA55 0
+E366 0
+E324 42
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after disconnect
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1472 fe:864 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+Bluetooth discovery transmit is UNSUPPORTED
+no Bluetooth UART bytes transmitted
+RESULT bluetooth LISTEN
+DIAG bluetooth PASS
+HARDWARE bluetooth UNKNOWN
+STEP OK bt
+tap result x=561 y=376 hit=home
+HOME bt
+tap actions x=423 y=360 hit=home
+HOME bt
+tap menu x=699 y=129 hit=mcu
+tap actions x=121 y=158 hit=start
+MENU MCU UART START
+zcd-uart-map read-only
+alias serial0=/soc/serial@1c25400
+alias serial1=/soc/serial@1c25000
+alias serial2=/soc/serial@1c25800
+map ttyS0 UART1 MMIO 0x01C25400 status disabled on this radio
+map ttyS1 UART0 MMIO 0x01C25000 PE0/PE1 irq 1
+map ttyS2 UART2 MMIO 0x01C25800 PE7/PE8 irq 3
+clock UART0 CLK_BUS_UART0 id=38 parent=apb gate=0x068 bit20
+clock UART1 CLK_BUS_UART1 id=39 parent=apb gate=0x068 bit21
+clock UART2 CLK_BUS_UART2 id=40 parent=apb gate=0x068 bit22
+kernel base_baud 6250000 implies uartclk 100000000
+expected 115200 divisor 54 from uartclk/(16*baud)
+live DLL/DLH unread: reading them would require a DLAB write
+gpio PE_CFG0=0x37707755 PE_CFG1=0x00047663 source=live-or-saved
+pinmux PE0 mux=5 expect=5 UART0 MATCH
+pinmux PE1 mux=5 expect=5 UART0 MATCH
+pinmux PE7 mux=3 expect=3 UART2 MATCH
+pinmux PE8 mux=3 expect=3 UART2 MATCH
+dmesg UART0 ttyS1 MMIO 0x01C25000
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+dmesg UART2 ttyS2 MMIO 0x01C25800
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+ttyS0 UART1 not registered
+serial_stats 0: uart:unknown port:00000000 irq:0
+serial_stats 1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+serial_stats 2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1472 fe:864 brk:1 CTS
+serial_stats 3: uart:unknown port:00000000 irq:0
+serial_stats 4: uart:unknown port:00000000 irq:0
+serial_stats 5: uart:unknown port:00000000 irq:0
+serial_stats 6: uart:unknown port:00000000 irq:0
+serial_stats 7: uart:unknown port:00000000 irq:0
+listen-only: no UART bytes transmitted
+icount before rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+454.485 mcu-ttyS1 bytes=0
+icount after rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+icount before rx=1472 tx=0 frame=864 overrun=0 parity=0 brk=1 buf_overrun=0
+457.516 mcu-ttyS2 bytes=0
+457.818 mcu-ttyS2 bytes=4
+458.119 mcu-ttyS2 bytes=4
+458.421 mcu-ttyS2 bytes=4
+458.722 mcu-ttyS2 bytes=4
+459.023 mcu-ttyS2 bytes=4
+459.324 mcu-ttyS2 bytes=4
+459.624 mcu-ttyS2 bytes=4
+459.926 mcu-ttyS2 bytes=4
+460.227 mcu-ttyS2 bytes=4
+icount after rx=1512 tx=0 frame=885 overrun=0 parity=0 brk=1 buf_overrun=0
+source /dev/ttyS2
+bytes 36
+55AA 0
+AA55 0
+E366 0
+E324 7
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+no MCU UART bytes transmitted
+RESULT mcu LISTEN
+DIAG mcu PASS
+HARDWARE mcu UNKNOWN
+STEP OK mcu
+tap result x=591 y=403 hit=home
+HOME mcu
+tap actions x=423 y=341 hit=home
+HOME mcu
+tap menu x=327 y=117 hit=audio
+tap actions x=162 y=165 hit=start
+MENU AUDIO START
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   4 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        On
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       On
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         DAC, > Mixer, , DAC, > Mixer, 
+cabin sound: software cannot observe the speakers
+volume write is UNVERIFIED and was not sent
+RESULT audio OBSERVE
+DIAG audio PASS
+HARDWARE audio UNKNOWN
+STEP OK audio
+tap result x=203 y=432 hit=repeat
+REPEAT audio
+MENU AUDIO START
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   4 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        On
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       On
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         DAC, > Mixer, , DAC, > Mixer, 
+cabin sound: software cannot observe the speakers
+volume write is UNVERIFIED and was not sent
+RESULT audio OBSERVE
+DIAG audio PASS
+HARDWARE audio UNKNOWN
+STEP OK audio
+tap result x=41 y=232 missed button
+tap result x=546 y=348 missed button
+tap result x=571 y=383 hit=home
+HOME audio
+tap actions x=437 y=363 hit=home
+HOME audio
+tap menu x=481 y=372 hit=finish
+FINISH requested; confirmation required
+tap confirm x=214 y=255 hit=confirm
+FINISH confirmed
+MENU FINISH
+SD SAVE OK
+RAM pid 1 will detach SD storage

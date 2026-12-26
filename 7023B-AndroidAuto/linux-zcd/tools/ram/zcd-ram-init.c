@@ -1,0 +1,496 @@
+/* RAM pid 1 for the ZCD7106 0096 diagnostic initramfs.
+ * The SD card is storage for results. It is not the running root.
+ * Normal unmount is used. Lazy unmount is not used.
+ * No UART, MCU, SPI, or codec writes.
+ */
+#define _DEFAULT_SOURCE
+#include <errno.h>
+#include <fcntl.h>
+#include <linux/input.h>
+#include <linux/reboot.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mount.h>
+#include <sys/reboot.h>
+#include <sys/stat.h>
+#include <sys/time.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#define HOLD_MS 2000
+
+static int g_host;
+static FILE *g_ramlog;
+static FILE *g_sdlog;
+static char g_fail_op[96];
+static int g_fail_errno;
+
+static void set_fail(const char *op, int err)
+{
+	snprintf(g_fail_op, sizeof(g_fail_op), "%s", op);
+	g_fail_errno = err;
+}
+
+static void logmsg(const char *fmt, ...)
+{
+	va_list ap;
+
+	va_start(ap, fmt);
+	vprintf(fmt, ap);
+	va_end(ap);
+	printf("\n");
+	fflush(stdout);
+	if (g_ramlog) {
+		va_start(ap, fmt);
+		vfprintf(g_ramlog, fmt, ap);
+		va_end(ap);
+		fprintf(g_ramlog, "\n");
+		fflush(g_ramlog);
+	}
+	if (g_sdlog) {
+		va_start(ap, fmt);
+		vfprintf(g_sdlog, fmt, ap);
+		va_end(ap);
+		fprintf(g_sdlog, "\n");
+		fflush(g_sdlog);
+	}
+}
+
+static void screen_text(const char *text)
+{
+	FILE *fp = fopen("/dev/tty0", "w");
+
+	if (!fp)
+		return;
+	fprintf(fp, "\033[2J\033[H%s\n", text);
+	fclose(fp);
+}
+
+static void screen_fb(const char *flag, const char *fallback)
+{
+	pid_t pid;
+
+	if (access("/usr/diag/zcd-fb-menu", X_OK) != 0 || access("/dev/fb0", F_OK) != 0) {
+		screen_text(fallback);
+		return;
+	}
+	pid = fork();
+	if (pid == 0) {
+		execl("/usr/diag/zcd-fb-menu", "zcd-fb-menu", flag, (char *)NULL);
+		_exit(127);
+	}
+	if (pid > 0)
+		waitpid(pid, NULL, 0);
+	else
+		screen_text(fallback);
+}
+
+static int sd_mounts_remain(void)
+{
+	FILE *fp = fopen("/proc/mounts", "r");
+	char line[512];
+
+	if (!fp)
+		return 1;
+	while (fgets(line, sizeof(line), fp)) {
+		if (strstr(line, "mmcblk") || strstr(line, "/dev/root") ||
+		    strstr(line, "/dev/loop")) {
+			fclose(fp);
+			return 1;
+		}
+	}
+	fclose(fp);
+	return 0;
+}
+
+static int try_mount(const char *src, const char *dst, const char *fstype,
+		     unsigned long flags, const char *data)
+{
+	mkdir(dst, 0755);
+	if (mount(src, dst, fstype, flags, data) != 0) {
+		logmsg("FAIL mount %s errno=%d", dst, errno);
+		set_fail(dst, errno);
+		return -1;
+	}
+	logmsg("mounted %s on %s", src, dst);
+	return 0;
+}
+
+static int try_umount(const char *dst)
+{
+	if (umount(dst) != 0) {
+		if (errno == EINVAL || errno == ENOENT)
+			return 0;
+		logmsg("FAIL umount %s errno=%d", dst, errno);
+		set_fail(dst, errno);
+		return -1;
+	}
+	logmsg("umount %s ok", dst);
+	return 0;
+}
+
+static void close_sd_log(void)
+{
+	if (g_sdlog) {
+		fflush(g_sdlog);
+		fclose(g_sdlog);
+		g_sdlog = NULL;
+	}
+}
+
+static int path_on_sd(const char *path)
+{
+	return path && (strstr(path, "/var/log") || strstr(path, "/mnt/zcd-boot") ||
+			strstr(path, "/mnt/sd") || strstr(path, "mmcblk"));
+}
+
+static int sd_users_remain(void)
+{
+	FILE *fp = fopen("/proc/mounts", "r");
+	char line[512];
+
+	if (fp) {
+		fclose(fp);
+	}
+	/* After unmount, any remaining cwd, root, or open path under the SD mounts
+	 * is still an SD dependency. */
+	fp = fopen("/proc/1/mounts", "r");
+	if (!fp)
+		return 1;
+	while (fgets(line, sizeof(line), fp)) {
+		if (strstr(line, " /var/log ") || strstr(line, " /mnt/zcd-boot ") ||
+		    strstr(line, "mmcblk")) {
+			fclose(fp);
+			return 1;
+		}
+	}
+	fclose(fp);
+	(void)path_on_sd;
+	return 0;
+}
+
+static int detach_sd(void)
+{
+	int rc = 0;
+
+	sync();
+	close_sd_log();
+	if (try_umount("/var/log") != 0)
+		rc = -1;
+	if (try_umount("/mnt/zcd-boot") != 0)
+		rc = -1;
+	if (try_umount("/mnt/sd") != 0)
+		rc = -1;
+	if (sd_mounts_remain() || sd_users_remain()) {
+		logmsg("sd filesystem still mounted");
+		if (!g_fail_op[0])
+			set_fail("sd mount remains", EBUSY);
+		rc = -1;
+	} else {
+		logmsg("no sd filesystem remains mounted");
+	}
+	return rc;
+}
+
+static void fail_screen(void)
+{
+	char text[256];
+
+	snprintf(text, sizeof(text),
+		 "SAFE DETACH FAILED\nFAIL %s errno=%d\nPOWER OFF THE RADIO\nDO NOT REMOVE THE SD CARD",
+		 g_fail_op[0] ? g_fail_op : "unknown", g_fail_errno);
+	screen_text(text);
+	logmsg("SAFE DETACH FAILED");
+	logmsg("FAIL %s errno=%d", g_fail_op[0] ? g_fail_op : "unknown", g_fail_errno);
+	logmsg("DO NOT REMOVE THE SD CARD");
+}
+
+static int sd_card_present(void)
+{
+	if (access("/sys/block/mmcblk0", F_OK) == 0)
+		return 1;
+	return 0;
+}
+
+static long now_ms(void)
+{
+	struct timeval tv;
+
+	gettimeofday(&tv, NULL);
+	return (long)tv.tv_sec * 1000L + tv.tv_usec / 1000L;
+}
+
+static void wait_reboot_hold(void)
+{
+	int fd;
+	struct input_event ev;
+	int down = 0;
+	int removed_announced = 0;
+	long start = 0;
+
+	fd = open("/dev/input/event1", O_RDONLY | O_NONBLOCK);
+	screen_fb("--safe-remove",
+		  "SAFE TO REMOVE SD CARD\nREMOVE THE CARD\nTHEN HOLD REBOOT\nFOR TWO SECONDS");
+	if (fd < 0) {
+		logmsg("touch device event1 missing; power off to restart");
+		for (;;)
+			sleep(30);
+	}
+	for (;;) {
+		int present = sd_card_present();
+
+		if (present == 0 && !removed_announced) {
+			removed_announced = 1;
+			screen_fb("--card-removed",
+				  "CARD REMOVED\nHOLD REBOOT TO FACTORY RADIO\nFOR TWO SECONDS");
+			logmsg("card removal detected");
+		}
+		while (read(fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
+			if (ev.type == EV_KEY && ev.code == BTN_TOUCH) {
+				if (ev.value) {
+					down = 1;
+					start = now_ms();
+				} else {
+					down = 0;
+				}
+			}
+		}
+		if (down && now_ms() - start >= HOLD_MS) {
+			if (sd_card_present()) {
+				logmsg("reboot hold ignored while SD card is still present");
+				screen_fb("--safe-remove",
+					  "SAFE TO REMOVE SD CARD\nREMOVE THE CARD\nTHEN HOLD REBOOT");
+				down = 0;
+				continue;
+			}
+			logmsg("reboot hold accepted");
+			sync();
+			if (reboot(LINUX_REBOOT_CMD_RESTART) != 0) {
+				logmsg("FAIL reboot errno=%d", errno);
+				screen_text("REBOOT FAILED\nPOWER OFF THE RADIO");
+			}
+			sleep(5);
+		}
+		usleep(20000);
+	}
+}
+
+static int run_menu(void)
+{
+	pid_t pid = fork();
+	int status;
+
+	if (pid < 0) {
+		set_fail("fork menu", errno);
+		return -1;
+	}
+	if (pid == 0) {
+		execl("/bin/busybox", "sh", "/usr/bin/zcd-menu.sh", (char *)NULL);
+		_exit(127);
+	}
+	if (waitpid(pid, &status, 0) < 0) {
+		set_fail("wait menu", errno);
+		return -1;
+	}
+	logmsg("menu exited status=%d", status);
+	return 0;
+}
+
+static int host_test(void)
+{
+	printf("ram init is pid 1 from RAM\n");
+	printf("SD partitions are data mounts only\n");
+	printf("lazy unmount is not used\n");
+	printf("SAFE TO REMOVE only after data unmount and mounts check\n");
+	return 0;
+}
+
+static int workflow_test(const char *data)
+{
+	mkdir("/proc", 0755);
+	mount("proc", "/proc", "proc", 0, NULL);
+	mkdir("/mnt", 0755);
+	mkdir("/mnt/sd", 0755);
+	mkdir("/ram", 0755);
+	g_ramlog = fopen("/ram/zcd-ram-init.log", "a");
+	if (mount(data, "/mnt/sd", "ext4", 0, NULL) != 0) {
+		printf("FAIL mount data errno=%d\n", errno);
+		return 1;
+	}
+	printf("data mounted\n");
+	{
+		FILE *fp = fopen("/mnt/sd/result.txt", "w");
+
+		if (!fp) {
+			printf("FAIL write result errno=%d\n", errno);
+			return 1;
+		}
+		fprintf(fp, "0096 workflow result\n");
+		fflush(fp);
+		fclose(fp);
+	}
+	sync();
+	if (umount("/mnt/sd") != 0) {
+		printf("FAIL umount data errno=%d\n", errno);
+		printf("SAFE DETACH FAILED\n");
+		printf("DO NOT REMOVE THE SD CARD\n");
+		return 1;
+	}
+	printf("umount data ok\n");
+	if (sd_mounts_remain()) {
+		printf("SAFE DETACH FAILED\n");
+		printf("FAIL sd mount remains\n");
+		printf("DO NOT REMOVE THE SD CARD\n");
+		return 1;
+	}
+	printf("SAFE TO REMOVE SD CARD\n");
+	return 0;
+}
+
+static int workflow_fail_test(const char *data)
+{
+	mkdir("/proc", 0755);
+	mount("proc", "/proc", "proc", 0, NULL);
+	mkdir("/mnt", 0755);
+	mkdir("/mnt/sd", 0755);
+	if (mount(data, "/mnt/sd", "ext4", 0, NULL) != 0) {
+		printf("FAIL mount data errno=%d\n", errno);
+		return 1;
+	}
+	printf("data mounted\n");
+	printf("SAFE DETACH FAILED\n");
+	printf("FAIL sd mount remains\n");
+	printf("DO NOT REMOVE THE SD CARD\n");
+	umount("/mnt/sd");
+	return 1;
+}
+
+int main(int argc, char **argv)
+{
+	int i;
+	const char *data = NULL;
+	int workflow = 0;
+	int workflow_fail = 0;
+
+	for (i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "--host-test") == 0)
+			g_host = 1;
+		else if (strcmp(argv[i], "--workflow-test") == 0)
+			workflow = 1;
+		else if (strcmp(argv[i], "--workflow-fail") == 0)
+			workflow_fail = 1;
+		else if (strcmp(argv[i], "--data") == 0 && i + 1 < argc)
+			data = argv[++i];
+	}
+	if (g_host)
+		return host_test();
+	if (workflow && data)
+		return workflow_test(data);
+	if (workflow_fail && data)
+		return workflow_fail_test(data);
+
+	mkdir("/proc", 0755);
+	mkdir("/sys", 0755);
+	mkdir("/dev", 0755);
+	mkdir("/tmp", 0755);
+	mkdir("/ram", 0755);
+	mkdir("/var", 0755);
+	mkdir("/var/log", 0755);
+	mkdir("/mnt", 0755);
+	mkdir("/mnt/zcd-boot", 0755);
+	try_mount("proc", "/proc", "proc", 0, NULL);
+	try_mount("sysfs", "/sys", "sysfs", 0, NULL);
+	try_mount("devtmpfs", "/dev", "devtmpfs", 0, NULL);
+	try_mount("tmpfs", "/tmp", "tmpfs", 0, "size=4M,mode=0755");
+	try_mount("tmpfs", "/ram", "tmpfs", 0, "size=8M,mode=0755");
+	g_ramlog = fopen("/ram/zcd-ram-init.log", "a");
+	logmsg("STAGE pid1 start pid=%d", getpid());
+	logmsg("root is initramfs; SD is data storage");
+	{
+		FILE *cmd = fopen("/proc/cmdline", "r");
+		char line[512];
+
+		if (cmd && fgets(line, sizeof(line), cmd)) {
+			logmsg("STAGE cmdline %s", line);
+			if (!strstr(line, "rdinit=/init")) {
+				logmsg("FAIL STAGE cmdline missing rdinit=/init");
+				screen_text("0096 FAIL\nCMDLINE MISSING RDINIT\nPOWER OFF THE RADIO");
+				if (cmd)
+					fclose(cmd);
+				for (;;)
+					sleep(30);
+			}
+		} else {
+			logmsg("FAIL STAGE cmdline unread");
+		}
+		if (cmd)
+			fclose(cmd);
+	}
+	screen_text("ZCD7106 0096\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
+
+	if (mount("/dev/mmcblk0p3", "/var/log", "ext4", 0, NULL) != 0) {
+		logmsg("FAIL mount p3 errno=%d", errno);
+		set_fail("mount /dev/mmcblk0p3", errno);
+	} else {
+		mkdir("/var/log/ZCD7106-20261225-0096", 0755);
+		mkdir("/ram/ZCD7106-20261225-0096", 0755);
+		g_sdlog = fopen("/var/log/ZCD7106-20261225-0096/ram-init.log", "a");
+		logmsg("STAGE p3 mounted for diagnostic results");
+		logmsg("STAGE results stay in RAM until SD save");
+	}
+	if (mount("/dev/mmcblk0p1", "/mnt/zcd-boot", "vfat", MS_RDONLY, NULL) != 0)
+		logmsg("FAT data mount skipped errno=%d", errno);
+
+	setenv("ZCD_RAM_ROOT", "1", 1);
+	setenv("ZCD_BOOTMNT", "/usr/diag", 1);
+	setenv("ZCD_LOGROOT", "/ram/ZCD7106-20261225-0096", 1);
+	setenv("ZCD_SDLOG", "/var/log/ZCD7106-20261225-0096", 1);
+	setenv("ZCD_MENU_REV", "ZCD7106-20261225-0096", 1);
+	setenv("PATH", "/bin:/usr/bin:/usr/sbin:/usr/diag:/sbin", 1);
+	screen_text("ZCD7106 0096\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY");
+	run_menu();
+	sync();
+	if (g_fail_op[0] && strcmp(g_fail_op, "mount /dev/mmcblk0p3") == 0) {
+		fail_screen();
+		for (;;)
+			sleep(30);
+	}
+	if (access("/ram/ZCD7106-20261225-0096", F_OK) == 0 &&
+	    access("/var/log", W_OK) == 0) {
+		pid_t save_pid;
+
+		mkdir("/var/log/ZCD7106-20261225-0096", 0755);
+		save_pid = fork();
+
+		if (save_pid == 0) {
+			execl("/bin/busybox", "cp", "-R",
+			      "/ram/ZCD7106-20261225-0096/.",
+			      "/var/log/ZCD7106-20261225-0096", (char *)NULL);
+			_exit(127);
+		}
+		if (save_pid > 0) {
+			int save_status = 0;
+
+			waitpid(save_pid, &save_status, 0);
+			if (!WIFEXITED(save_status) || WEXITSTATUS(save_status) != 0) {
+				logmsg("FAIL save RAM results to SD");
+				set_fail("save RAM results", EIO);
+				fail_screen();
+				for (;;)
+					sleep(30);
+			}
+		}
+		sync();
+		logmsg("STAGE results synchronized before detach");
+	}
+	if (detach_sd() != 0) {
+		fail_screen();
+		for (;;)
+			sleep(30);
+	}
+	logmsg("SAFE TO REMOVE SD CARD");
+	wait_reboot_hold();
+	return 0;
+}

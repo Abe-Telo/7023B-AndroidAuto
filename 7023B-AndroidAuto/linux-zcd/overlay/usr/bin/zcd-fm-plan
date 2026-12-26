@@ -1,0 +1,19 @@
+#!/bin/sh
+# 0086 QN8035 plan. Phase 1 standard approved init, then complete factory
+# phase 2 if needed. Does not open I2C. MCU 0x83/0x84 are not sent.
+
+echo "zcd-fm-plan slave=0x10"
+echo "station WLTW 106.7 MHz"
+echo "channel 934 = 0x3A6"
+echo "verify CID2 0x84 before any tuner write"
+echo "phase 1: reset 0x00=0x81, clock 0x15=0xDC 0x16=0x02 0x17=0x54"
+echo "phase 1: write 0x54=0x47 0x2d=0xd6 0x43=0x10"
+echo "phase 1: tune WLTW, receive, record FSM RSSI SNR"
+echo "phase 2 if needed: write 0x19=0x40, CID1==2 rmw 0x47, restore 0x46"
+echo "phase 2: helper 0x510, station-set 0x49 IMR scan range CHSC 0x4F"
+echo "phase 2: mute/unmute 0x4A, shutdown 0x4C"
+echo "phase 3: cabin listen analog gain 3 then gain 7, UI volume 5"
+echo "seek helpers are not used"
+echo "MCU 0x83/0x84 are not sent"
+echo "dry-run: no I2C bytes sent"
+exit 0

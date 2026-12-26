@@ -1,0 +1,62 @@
+#!/bin/sh
+# Shared listen-only hardware observe for the diagnostic and production tracks.
+# Reads sysfs, proc, and codec mixer state. Does not send UART, MCU,
+# amplifier, codec, or USB control bytes. Does not start AOAP or HCI.
+echo "zcd hw observe:"
+echo "uptime $(cut -d. -f1 /proc/uptime 2>/dev/null)"
+if [ -x /usr/bin/usb-observe ]; then
+	/usr/bin/usb-observe
+else
+	echo "usb-observe missing"
+fi
+echo "tty:"
+ls -l /dev/ttyS1 /dev/ttyS2 2>/dev/null || true
+echo "i2c:"
+ls /sys/bus/i2c/devices 2>/dev/null || true
+echo "mmc:"
+dmesg 2>/dev/null | grep -E 'mmc0|mmcblk0' | tail -n 8 || true
+dt_u32() {
+	_f=$1
+	[ -r "$_f" ] || return 1
+	set -- $(od -An -tu1 "$_f" 2>/dev/null)
+	[ $# -ge 4 ] || return 1
+	echo $(( $1 * 16777216 + $2 * 65536 + $3 * 256 + $4 ))
+}
+for _dt in /proc/device-tree/soc/mmc@1c0f000 \
+	/sys/firmware/devicetree/base/soc/mmc@1c0f000; do
+	[ -d "$_dt" ] || continue
+	echo "mmc0 dt $_dt"
+	_bw=$(dt_u32 "$_dt/bus-width" || true)
+	_mf=$(dt_u32 "$_dt/max-frequency" || true)
+	[ -n "${_bw:-}" ] && echo "mmc0 dt bus-width=$_bw"
+	[ -n "${_mf:-}" ] && echo "mmc0 dt max-frequency=$_mf"
+	break
+done
+if [ -r /proc/config.gz ]; then
+	zcat /proc/config.gz 2>/dev/null | grep '^CONFIG_DEBUG_FS' || true
+fi
+if [ ! -e /sys/kernel/debug ]; then
+	echo "debugfs absent"
+elif ! grep -q ' /sys/kernel/debug ' /proc/mounts 2>/dev/null; then
+	mkdir -p /sys/kernel/debug
+	mount -t debugfs debugfs /sys/kernel/debug 2>/dev/null || echo "debugfs mount failed"
+fi
+if [ -f /sys/kernel/debug/mmc0/ios ]; then
+	echo "mmc0 ios:"
+	cat /sys/kernel/debug/mmc0/ios
+else
+	echo "mmc0 ios missing"
+fi
+echo "mem:"
+grep -E 'MemTotal|MemFree|MemAvailable|SwapTotal' /proc/meminfo 2>/dev/null || true
+echo "mixer read-only:"
+tinymix -D 0 contents 2>/dev/null || echo "tinymix failed"
+echo "note: mixer values are codec configuration, not cabin electrical audio"
+if [ -x /usr/bin/zcd-aux ]; then
+	/usr/bin/zcd-aux plan-low
+fi
+if [ -x /usr/bin/zcd-fm-plan ]; then
+	/usr/bin/zcd-fm-plan
+fi
+echo "hci:"
+ls /sys/class/bluetooth 2>/dev/null || echo "no linux hci class"

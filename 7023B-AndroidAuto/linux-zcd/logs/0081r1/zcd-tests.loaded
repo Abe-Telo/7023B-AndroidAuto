@@ -1,0 +1,12 @@
+countdown 5
+step wait Baseline idle capture
+step usb Observe USB devices
+step uart Scan UART captures
+step mcu Scan MCU frames
+step baud Listen UART2 at several bauds
+step audio Read codec mixer
+step fm Scan FM I2C bus
+step mmc Read SD clock
+step mem Read memory
+step bt Observe Bluetooth
+step report Write diagnostic report

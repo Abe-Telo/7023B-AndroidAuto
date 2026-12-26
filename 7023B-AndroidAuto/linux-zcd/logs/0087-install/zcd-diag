@@ -1,0 +1,7 @@
+ZCD7106-20261222-0087
+interactive nine-screen diagnostic, listen-only Bluetooth session, RAM safe removal, OSTree 12 MHz DTB
+0086 remains the verified hardware baseline for 12 MHz SD, storage integrity, FM reception, and stereo lock
+0081R1 remains the known-working fallback
+0082 and 0084 cabin sound FAIL are preserved
+0085 4 MHz PASS and FM reception not established are preserved
+12 MHz DTB must be the p2 OSTree boot DTB; 4 MHz, 1 MHz, and 400 kHz rollbacks remain on FAT

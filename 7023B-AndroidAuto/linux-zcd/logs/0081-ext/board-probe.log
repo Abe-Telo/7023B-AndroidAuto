@@ -1,0 +1,2404 @@
+--- 144s: diag 0081 listen-only ---
+cmdline: console=ttyS0,115200 console=tty0 panic=30 rootwait root=/dev/mmcblk0p2 rw rootfstype=ext4 musb_hdrc.use_dma=0 snd_soc_core.prealloc_buffer_size_kbytes=64 cma=28M init=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0/usr/lib/ostree/ostree-prepare-root ostree=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0 musb_hdrc.use_dma=0 consoleblank=0
+input:
+I: Bus=0019 Vendor=0001 Product=0001 Version=0100
+N: Name="1c23400.lradc"
+P: Phys=sun4i_lradc/input0
+S: Sysfs=/devices/platform/soc/1c23400.lradc/input/input0
+U: Uniq=
+H: Handlers=sysrq kbd event0 
+B: PROP=0
+B: EV=3
+B: KEY=3 ffffffff fffffffc
+
+I: Bus=0019 Vendor=0001 Product=0001 Version=0100
+N: Name="1c24800.rtp"
+P: Phys=sun4i_ts/input0
+S: Sysfs=/devices/platform/soc/1c24800.rtp/input/input1
+U: Uniq=
+H: Handlers=event1 
+B: PROP=0
+B: EV=b
+B: KEY=400 0 0 0 0 0 0 0 0 0 0
+B: ABS=3
+
+I: Bus=0019 Vendor=0000 Product=0000 Version=0000
+N: Name="soc:knob_pf"
+P: Phys=
+S: Sysfs=/devices/platform/soc/soc:knob_pf/input/input2
+U: Uniq=
+H: Handlers=event2 
+B: PROP=0
+B: EV=5
+B: REL=100
+
+I: Bus=0019 Vendor=0000 Product=0000 Version=0000
+N: Name="soc:knob_pe"
+P: Phys=
+S: Sysfs=/devices/platform/soc/soc:knob_pe/input/input3
+U: Uniq=
+H: Handlers=event3 
+B: PROP=0
+B: EV=5
+B: REL=100
+
+interrupts before:
+           CPU0       
+ 16:       1021 sun4i_irq  13 Edge      timer@1c20c00
+ 17:          0 sun4i_irq  18 Edge      1c02000.dma-controller
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+120:          0 sun4i_irq  10 Edge      sun6i-spi
+121:          0 sun4i_irq  26 Edge      musb-hdrc.1.auto
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+123:          0 sun4i_irq   7 Edge      mv64xxx_i2c
+124:        914 sun4i_irq  23 Edge      sunxi-mmc
+125:          0 sun4i_irq  30 Edge      sun4i-frontend-m2m
+126:         51 sun4i_irq  29 Edge      1c0c000.lcd-controller
+Err:          0
+gpio-full:
+PA_CFG0=0x00002222
+PA_CFG1=0x00000000
+PA_CFG2=0x00000000
+PA_CFG3=0x00000000
+PA_DAT=0x00000000
+PA_DRV0=0x00000055
+PA_DRV1=0x00000000
+PA_PUL0=0x00000040
+PA_PUL1=0x00000000
+PB_CFG0=0x00007222
+PB_CFG1=0x00000000
+PB_CFG2=0x00000000
+PB_CFG3=0x00000000
+PB_DAT=0x00000000
+PB_DRV0=0x00000055
+PB_DRV1=0x00000000
+PB_PUL0=0x00000000
+PB_PUL1=0x00000000
+PC_CFG0=0x00002222
+PC_CFG1=0x00000000
+PC_CFG2=0x00000000
+PC_CFG3=0x00000000
+PC_DAT=0x00000000
+PC_DRV0=0x00000055
+PC_DRV1=0x00000000
+PC_PUL0=0x00000004
+PC_PUL1=0x00000000
+PD_CFG0=0x22222223
+PD_CFG1=0x22232222
+PD_CFG2=0x00222222
+PD_CFG3=0x00000000
+PD_DAT=0x00000000
+PD_DRV0=0x55555555
+PD_DRV1=0x00000555
+PD_PUL0=0x01000001
+PD_PUL1=0x00000000
+PE_CFG0=0x37707755
+PE_CFG1=0x00047663
+PE_CFG2=0x00000000
+PE_CFG3=0x00000000
+PE_DAT=0x00001000
+PE_DRV0=0x01555555
+PE_DRV1=0x00000000
+PE_PUL0=0x00000000
+PE_PUL1=0x00000000
+PF_CFG0=0x00662222
+PF_CFG1=0x00000000
+PF_CFG2=0x00000000
+PF_CFG3=0x00000000
+PF_DAT=0x00000000
+PF_DRV0=0x00000AAA
+PF_DRV1=0x00000000
+PF_PUL0=0x00000555
+PF_PUL1=0x00000000
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+mixer read-only:
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+codec:
+DAC_DPC=0x00000000
+DAC_FIFOC=0x00000F00
+DAC_FIFOS=0x00808008
+OM_DACA=0x00000000
+ADC_ACTL=0x03034004
+rtp:
+TP_CTRL0=0x0027003F
+TP_CTRL1=0x00005220
+TP_CTRL2=0xF0000000
+TP_CTRL3=0x00000005
+TP_INT=0x00000000
+TP_FIFO=0x00000000
+TP_DATA=0x00000E3E
+bt observe:
+usb:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 product=MUSB HDRC host driver
+bluetooth sys:
+no bluetooth class
+capture pids pe=265 lradc=264
+fat boot mounted ro
+test file /mnt/zcd-boot/zcd-tests.conf
+loaded tests:
+countdown 5
+step wait Wait, press nothing
+step buttons Press forward button
+step buttons Press back button
+step buttons Press the button with the light
+step buttons Press the knob button
+step knob2 Turn the second knob right
+step knob2 Turn the second knob left
+step buttons Press any other front button
+step sound Listen for the tone
+step bt Connect Bluetooth PIN 0000
+step wheel Turn the steering wheel left
+step wheel Turn the steering wheel right
+step reverse Only if parked, put the car in reverse
+step camera Watch the camera
+countdown 5
+STEP wait Wait, press nothing
+MARK 166 phase Wait, press nothing
+COUNT Wait, press nothing 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:         44 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Wait, press nothing 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:         86 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Wait, press nothing 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        124 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Wait, press nothing 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        158 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Wait, press nothing 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        192 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 182 phase done Wait, press nothing
+STEP buttons Press forward button
+MARK 183 phase Press forward button
+COUNT Press forward button 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        250 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press forward button 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        289 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press forward button 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        328 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press forward button 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        367 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press forward button 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        404 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 197 phase done Press forward button
+STEP buttons Press back button
+MARK 198 phase Press back button
+COUNT Press back button 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        456 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press back button 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        492 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press back button 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        531 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press back button 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        559 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press back button 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        587 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 213 phase done Press back button
+STEP buttons Press the button with the light
+MARK 214 phase Press the button with the light
+COUNT Press the button with the light 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        608 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press the button with the light 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        622 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press the button with the light 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        638 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press the button with the light 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        655 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press the button with the light 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        670 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 228 phase done Press the button with the light
+STEP buttons Press the knob button
+MARK 229 phase Press the knob button
+COUNT Press the knob button 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        693 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press the knob button 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        710 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press the knob button 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        723 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press the knob button 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        738 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press the knob button 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        752 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 243 phase done Press the knob button
+STEP knob2 Turn the second knob right
+MARK 244 phase Turn the second knob right
+COUNT Turn the second knob right 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:          0 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:          0 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        773 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the second knob right 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:         49 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:         47 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        784 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the second knob right 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        122 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        124 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        799 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the second knob right 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        196 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        203 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        813 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the second knob right 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        213 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        220 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        827 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 258 phase done Turn the second knob right
+STEP knob2 Turn the second knob left
+MARK 260 phase Turn the second knob left
+COUNT Turn the second knob left 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000010
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        224 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        233 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        846 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the second knob left 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000020
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        263 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        267 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        862 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the second knob left 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        265 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        270 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        876 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the second knob left 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        270 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        272 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        891 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the second knob left 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000000
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        288 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        290 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        910 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 274 phase done Turn the second knob left
+STEP buttons Press any other front button
+MARK 275 phase Press any other front button
+COUNT Press any other front button 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        289 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        291 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        934 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press any other front button 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        289 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        291 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        949 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press any other front button 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        289 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        291 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        967 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press any other front button 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        289 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        291 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:        985 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Press any other front button 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        289 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        291 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1031 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 289 phase done Press any other front button
+STEP sound Listen for the tone
+sound before:
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+codec:
+DAC_DPC=0x00000000
+DAC_FIFOC=0x00000F00
+DAC_FIFOS=0x00808008
+OM_DACA=0x00000000
+ADC_ACTL=0x03034004
+tinyplay pid=1122
+MARK 290 phase Listen for the tone
+COUNT Listen for the tone 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        289 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        291 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1147 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Listen for the tone 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1225 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Listen for the tone 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1259 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Listen for the tone 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1293 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Listen for the tone 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1330 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 336 phase done Listen for the tone
+sound after:
+playing '/usr/share/sounds/zcd-tone.wav': 2 ch, 48000 hz, 16 bit
+closed
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+codec:
+DAC_DPC=0x00000000
+DAC_FIFOC=0x05604000
+DAC_FIFOS=0x00001E04
+OM_DACA=0x00000000
+ADC_ACTL=0x03034004
+STEP bt Connect Bluetooth PIN 0000
+bt observe:
+usb:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 product=MUSB HDRC host driver
+bluetooth sys:
+no bluetooth class
+MARK 338 phase Connect Bluetooth PIN 0000
+COUNT Connect Bluetooth PIN 0000 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1383 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Connect Bluetooth PIN 0000 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1417 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Connect Bluetooth PIN 0000 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1454 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Connect Bluetooth PIN 0000 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1497 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Connect Bluetooth PIN 0000 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1537 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 353 phase done Connect Bluetooth PIN 0000
+bt observe:
+usb:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 product=MUSB HDRC host driver
+bluetooth sys:
+no bluetooth class
+STEP wheel Turn the steering wheel left
+MARK 354 phase Turn the steering wheel left
+COUNT Turn the steering wheel left 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1582 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the steering wheel left 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1598 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the steering wheel left 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1613 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the steering wheel left 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1628 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the steering wheel left 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1642 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 368 phase done Turn the steering wheel left
+STEP wheel Turn the steering wheel right
+MARK 369 phase Turn the steering wheel right
+COUNT Turn the steering wheel right 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1662 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the steering wheel right 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1678 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the steering wheel right 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1692 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the steering wheel right 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1704 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Turn the steering wheel right 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1717 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 427 phase done Turn the steering wheel right
+STEP reverse Only if parked, put the car in reverse
+MARK 428 phase Only if parked, put the car in reverse
+COUNT Only if parked, put the car in reverse 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1883 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Only if parked, put the car in reverse 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1897 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Only if parked, put the car in reverse 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1938 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Only if parked, put the car in reverse 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       1976 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Only if parked, put the car in reverse 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       2002 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 443 phase done Only if parked, put the car in reverse
+STEP camera Watch the camera
+tvd loaded
+Video input set to 1 (Composite 1: Camera, no hsync lock)
+MARK 501 phase Watch the camera
+COUNT Watch the camera 5
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       2244 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+cam input 1
+cam input now 1
+cam /dev/video1 720x576 fb 800x480 32bpp
+cam frames 5
+COUNT Watch the camera 4
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       2329 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Watch the camera 3
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       2346 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Watch the camera 2
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       2361 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+COUNT Watch the camera 1
+gpio:
+PA_DAT=0x00000000
+PB_DAT=0x00000000
+PC_DAT=0x00000000
+PD_DAT=0x00000000
+PE_DAT=0x00001000
+PF_DAT=0x00000030
+PA_CFG0=0x00002222
+PE_CFG1=0x00047663
+PF_CFG0=0x00662222
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+118:          2 sun4i_irq   1 Edge      ttyS1
+119:       2374 sun4i_irq   3 Edge      ttyS2
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+MARK 538 phase done Watch the camera
+pe bytes=0
+lradc bytes=0
+uart2-ts.log bytes=41080
+uart0-ts.log bytes=47
+uart2-raw.bin bytes=7956
+uart0-raw.bin bytes=2
+diag-marks.log bytes=1204
+uart2 timestamped:
+165.46 listen /dev/ttyS2 115200
+165.49 2 e3 f8
+165.60 3 f7 84 d0
+165.69 3 e3 66 86
+165.69 1 f9
+165.79 2 e3 f8
+165.89 3 77 18 f6
+165.99 3 9f ba e5
+165.99 1 c1
+166.09 2 e3 c1
+166.19 3 77 38 f6
+166.29 4 e3 66 86 f9
+166.39 3 3f 06 ff
+166.49 3 77 38 f6
+166.59 4 42 58 03 e8
+166.70 2 e3 f8
+166.89 3 f7 c1 d2
+166.89 4 e3 3e 0c f4
+167.90 9 e3 f8 76 38 f6 73 55 0c f4
+167.90 20 63 f8 77 38 f6 e3 66 06 fa d2 e1 77 38 ee e2 66 06 ff 63 f8
+167.99 3 77 80 92
+168.24 4 e3 66 06 fa
+168.24 2 56 fc
+168.33 3 27 42 e9
+168.42 4 3f 9c c6 e0
+168.50 2 e2 f8
+168.59 3 77 38 f6
+168.76 4 e3 66 86 fe
+168.84 2 b3 e1
+169.02 4 e3 66 86 fa
+169.09 1 e3
+169.09 1 c0
+169.29 3 e3 66 86
+169.29 1 fa
+169.39 1 e3
+169.39 1 f8
+169.60 4 73 58 73 e9
+169.94 6 63 f8 e3 66 86 fa
+170.05 2 63 b8
+170.20 4 e3 66 86 ff
+170.30 2 63 f0
+170.39 2 77 f0
+170.39 1 d2
+170.56 4 e3 66 16 f4
+170.59 1 1f
+170.59 1 00
+170.69 1 76
+170.69 3 ff 08 fd
+170.79 1 e3
+170.79 3 e6 ac f4
+170.89 1 fe
+170.89 2 56 fc
+170.99 2 77 30
+170.99 1 f6
+171.09 3 e3 66 06
+171.09 1 fd
+171.19 1 e3
+171.19 1 f8
+171.29 2 77 38
+171.29 1 f6
+171.39 3 e2 66 06
+171.39 1 fd
+171.49 1 e3
+171.49 1 8f
+171.60 3 76 38 f6
+171.69 3 e3 66 06
+171.69 1 fd
+171.79 2 63 f0
+171.89 3 77 30 f6
+171.99 4 f3 32 72 e8
+172.11 2 e3 f0
+172.20 4 77 f8 c3 ff
+172.69 9 e3 06 7e d0 e3 e1 77 38 f6
+172.69 6 e3 66 86 fd e3 f8
+172.80 3 37 2a f6
+172.97 4 b2 65 34 ff
+172.99 2 63 f8
+173.25 7 77 38 f6 33 95 ac ff
+173.29 1 e3
+173.29 1 f8
+uart2 55aa scan:
+55aa frames=0 good=0 bytes=7956
+marks:
+MARK 166 phase Wait, press nothing
+MARK 182 phase done Wait, press nothing
+MARK 183 phase Press forward button
+MARK 197 phase done Press forward button
+MARK 198 phase Press back button
+MARK 213 phase done Press back button
+MARK 214 phase Press the button with the light
+MARK 228 phase done Press the button with the light
+MARK 229 phase Press the knob button
+MARK 243 phase done Press the knob button
+MARK 244 phase Turn the second knob right
+MARK 258 phase done Turn the second knob right
+MARK 260 phase Turn the second knob left
+MARK 274 phase done Turn the second knob left
+MARK 275 phase Press any other front button
+MARK 289 phase done Press any other front button
+MARK 290 phase Listen for the tone
+MARK 336 phase done Listen for the tone
+MARK 338 phase Connect Bluetooth PIN 0000
+MARK 353 phase done Connect Bluetooth PIN 0000
+MARK 354 phase Turn the steering wheel left
+MARK 368 phase done Turn the steering wheel left
+MARK 369 phase Turn the steering wheel right
+MARK 427 phase done Turn the steering wheel right
+MARK 428 phase Only if parked, put the car in reverse
+MARK 443 phase done Only if parked, put the car in reverse
+MARK 501 phase Watch the camera
+MARK 538 phase done Watch the camera
+interrupts after:
+           CPU0       
+ 16:       9972 sun4i_irq  13 Edge      timer@1c20c00
+ 17:         14 sun4i_irq  18 Edge      1c02000.dma-controller
+ 18:          1 sun4i_irq  22 Edge      sun4i-a10-lradc-keys
+ 63:          0 sunxi_pio_edge  41 Edge      rotary-encoder
+ 64:          0 sunxi_pio_edge  42 Edge      rotary-encoder
+ 90:        292 sunxi_pio_edge  68 Edge      rotary-encoder
+ 91:        295 sunxi_pio_edge  69 Edge      rotary-encoder
+120:          0 sun4i_irq  10 Edge      sun6i-spi
+121:          0 sun4i_irq  26 Edge      musb-hdrc.1.auto
+122:          0 sun4i_irq  20 Edge      sun4i-ts
+123:          0 sun4i_irq   7 Edge      mv64xxx_i2c
+124:       5032 sun4i_irq  23 Edge      sunxi-mmc
+125:          0 sun4i_irq  30 Edge      sun4i-frontend-m2m
+126:         51 sun4i_irq  29 Edge      1c0c000.lcd-controller
+127:         64 sun4i_irq  27 Edge      1c0b000.video-decoder
+Err:          0
+gpio-full:
+PA_CFG0=0x00002222
+PA_CFG1=0x00000000
+PA_CFG2=0x00000000
+PA_CFG3=0x00000000
+PA_DAT=0x00000000
+PA_DRV0=0x00000055
+PA_DRV1=0x00000000
+PA_PUL0=0x00000040
+PA_PUL1=0x00000000
+PB_CFG0=0x00007222
+PB_CFG1=0x00000000
+PB_CFG2=0x00000000
+PB_CFG3=0x00000000
+PB_DAT=0x00000000
+PB_DRV0=0x00000055
+PB_DRV1=0x00000000
+PB_PUL0=0x00000000
+PB_PUL1=0x00000000
+PC_CFG0=0x00002222
+PC_CFG1=0x00000000
+PC_CFG2=0x00000000
+PC_CFG3=0x00000000
+PC_DAT=0x00000000
+PC_DRV0=0x00000055
+PC_DRV1=0x00000000
+PC_PUL0=0x00000004
+PC_PUL1=0x00000000
+PD_CFG0=0x22222223
+PD_CFG1=0x22232222
+PD_CFG2=0x00222222
+PD_CFG3=0x00000000
+PD_DAT=0x00000000
+PD_DRV0=0x55555555
+PD_DRV1=0x00000555
+PD_PUL0=0x01000001
+PD_PUL1=0x00000000
+PE_CFG0=0x37707755
+PE_CFG1=0x00047663
+PE_CFG2=0x00000000
+PE_CFG3=0x00000000
+PE_DAT=0x00001000
+PE_DRV0=0x01555555
+PE_DRV1=0x00000000
+PE_PUL0=0x00000000
+PE_PUL1=0x00000000
+PF_CFG0=0x00662222
+PF_CFG1=0x00000000
+PF_CFG2=0x00000000
+PF_CFG3=0x00000000
+PF_DAT=0x00000030
+PF_DRV0=0x00000AAA
+PF_DRV1=0x00000000
+PF_PUL0=0x00000555
+PF_PUL1=0x00000000
+knob2 PE9=0 PE10=0 PE_DAT=0x00001000
+reverse PE11=0 PE_DAT=0x00001000
+buttons KEYADC DATA0=0x00000020
+keyadc:
+CTRL=0x02000141
+INTS=0x00000001
+DATA0=0x00000020
+codec:
+DAC_DPC=0x00000000
+DAC_FIFOC=0x05604000
+DAC_FIFOS=0x00001E04
+OM_DACA=0x00000000
+ADC_ACTL=0x03034004
+rtp:
+TP_CTRL0=0x0027003F
+TP_CTRL1=0x00005220
+TP_CTRL2=0xF0000000
+TP_CTRL3=0x00000005
+TP_INT=0x00000000
+TP_FIFO=0x00011F00
+TP_DATA=0x00000901
+bt observe:
+usb:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 product=MUSB HDRC host driver
+bluetooth sys:
+no bluetooth class
+input after:
+I: Bus=0019 Vendor=0001 Product=0001 Version=0100
+N: Name="1c23400.lradc"
+P: Phys=sun4i_lradc/input0
+S: Sysfs=/devices/platform/soc/1c23400.lradc/input/input0
+U: Uniq=
+H: Handlers=sysrq kbd event0 
+B: PROP=0
+B: EV=3
+B: KEY=3 ffffffff fffffffc
+
+I: Bus=0019 Vendor=0001 Product=0001 Version=0100
+N: Name="1c24800.rtp"
+P: Phys=sun4i_ts/input0
+S: Sysfs=/devices/platform/soc/1c24800.rtp/input/input1
+U: Uniq=
+H: Handlers=event1 
+B: PROP=0
+B: EV=b
+B: KEY=400 0 0 0 0 0 0 0 0 0 0
+B: ABS=3
+
+I: Bus=0019 Vendor=0000 Product=0000 Version=0000
+N: Name="soc:knob_pf"
+P: Phys=
+S: Sysfs=/devices/platform/soc/soc:knob_pf/input/input2
+U: Uniq=
+H: Handlers=event2 
+B: PROP=0
+B: EV=5
+B: REL=100
+
+I: Bus=0019 Vendor=0000 Product=0000 Version=0000
+N: Name="soc:knob_pe"
+P: Phys=
+S: Sysfs=/devices/platform/soc/soc:knob_pe/input/input3
+U: Uniq=
+H: Handlers=event3 
+B: PROP=0
+B: EV=5
+B: REL=100
+
+--- 555s: DIAG DONE ---

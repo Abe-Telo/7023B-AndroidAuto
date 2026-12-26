@@ -1,0 +1,4 @@
+test fm
+status FUNCTIONAL
+revision ZCD7106-20261223-0089
+approved 106.7 path; other stations UNVERIFIED

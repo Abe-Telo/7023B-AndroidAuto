@@ -1,0 +1,4 @@
+test audio
+status OBSERVE
+revision ZCD7106-20261223-0089
+mixer observe only; cabin UNKNOWN; volume UNVERIFIED

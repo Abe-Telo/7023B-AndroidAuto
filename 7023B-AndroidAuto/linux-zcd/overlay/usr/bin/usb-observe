@@ -1,0 +1,19 @@
+#!/bin/sh
+# Listen-only USB observe. Reads sysfs. Does not send USB control requests
+# and does not start AOAP.
+echo "usb observe:"
+ls /sys/bus/usb/devices 2>/dev/null || true
+for _d in /sys/bus/usb/devices/*; do
+	[ -f "$_d/idVendor" ] || continue
+	_vid=$(cat "$_d/idVendor" 2>/dev/null)
+	_pid=$(cat "$_d/idProduct" 2>/dev/null)
+	_prod=$(cat "$_d/product" 2>/dev/null)
+	_speed=$(cat "$_d/speed" 2>/dev/null)
+	_manu=$(cat "$_d/manufacturer" 2>/dev/null)
+	echo "usb $_d vid=$_vid pid=$_pid speed=$_speed manufacturer=$_manu product=$_prod"
+	case "$_vid:$_pid" in
+	18d1:2d00|18d1:2d01|18d1:2d02|18d1:2d03|18d1:2d04|18d1:2d05)
+		echo "usb $_d aoap accessory id"
+		;;
+	esac
+done

@@ -1,0 +1,5 @@
+file /src/output/card-read/extract-0081/uart2-raw.bin
+bytes 7956
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 819

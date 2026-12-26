@@ -4,8 +4,10 @@
 # these are set. Runs before the app stack (S45) so the head unit (ALSA
 # "default" = this card) and the CarPlay mic work from the first session.
 #
-# Playback: DAC -> headphone (HPL/HPR), which also drives the board's PAM8301
-# speaker amp (always on, no enable GPIO). Capture: MICIN -> boost -> ADC.
+# Playback: DAC -> headphone (HPL/HPR). PAM8301 is the Lctech Pi amp, not
+# this radio. Factory playback on ZCD7106 is the SoC codec, interface 1.
+# Mixer writes here configure the codec. They are not proof of cabin audio.
+# Capture: MICIN -> boost -> ADC.
 # Values are ALSA-side: max 63 for DAC/HP volume, 7 for the mic/ADC gains.
 # Supports both tinymix syntaxes (new `tinymix set NAME V..`, old `tinymix NAME V..`).
 # Never fails the boot: a missing card or tool just logs and exits 0.
@@ -41,6 +43,11 @@ start)
 	set_ctl "ADC Capture Volume" 2
 	echo "audio: codec mixer configured (headphone/speaker + mic)"
 	tinymix -D "$CARD" contents > /var/log/audio-mixer.log 2>&1 || true
+	# Shared AuxDevice helper. Dry-run only until a named approval
+	# authorizes the documented 0x44 bytes.
+	if [ -x /usr/bin/zcd-aux ]; then
+		/usr/bin/zcd-aux plan-factory >> /var/log/audio-mixer.log 2>&1 || true
+	fi
 	;;
 stop)
 	if [ -f /etc/zcd-diag ]; then

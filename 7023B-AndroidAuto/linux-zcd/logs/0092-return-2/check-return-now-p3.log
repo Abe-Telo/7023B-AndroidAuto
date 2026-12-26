@@ -1,0 +1,13 @@
+e2fsck 1.47.0 (5-Feb-2023)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+logs: 291/16384 files (7.6% non-contiguous), 11178/65536 blocks
+ZCD7106-20261223-0089 dir present
+ZCD7106-20261223-0090 dir present
+ZCD7106-20261223-0091 dir present
+ZCD7106-20261224-0092 dir present
+ZCD7106-20261225-0093 dir absent
+P3_CHECK_OK

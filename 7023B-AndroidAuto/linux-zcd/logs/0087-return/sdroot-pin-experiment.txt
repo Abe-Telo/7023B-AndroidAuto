@@ -1,0 +1,12 @@
+==== case 1: pid 1 executable lives on the SD-like root ====
+CASE1 start pid=1
+pid1 exe=/init
+CASE1 pivot_root ok
+pid1 exe=/oldroot/init
+CASE1_UMOUNT_OLDROOT_FAIL errno=16 Device or resource busy
+==== case 2: pid 1 lives on RAM, SD-like disk is data only ====
+CASE2 start pid=1
+pid1 exe=/init
+CASE2 data mounted
+CASE2_UMOUNT_DATA_OK
+SDROOT_PIN_EXP_DONE

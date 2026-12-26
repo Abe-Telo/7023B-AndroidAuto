@@ -1,0 +1,4 @@
+data mounted
+SAFE DETACH FAILED
+FAIL sd mount remains
+DO NOT REMOVE THE SD CARD

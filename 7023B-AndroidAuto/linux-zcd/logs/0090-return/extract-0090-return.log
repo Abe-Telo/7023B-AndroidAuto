@@ -1,0 +1,358 @@
+==== hashes ====
+c6eb4076c3a36e23294da516ed77be4d550021a4d055383d20e3dea8d37598b4  /src/output/card-read/p2-0090-return.ext4
+9b6d74adc47ea247ecff36cb1abe46973b4ed5d6c5861d63b2b296642bf95fb6  /src/output/card-read/p3-0090-return.ext4
+==== p2 fsck ====
+e2fsck 1.47.0 (5-Feb-2023)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+buildroot: 2019/32768 files (0.1% non-contiguous), 29340/131072 blocks
+==== p3 fsck ====
+e2fsck 1.47.0 (5-Feb-2023)
+Warning: skipping journal recovery because doing a read-only filesystem check.
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+Block bitmap differences:  -8652 -13855
+Fix? no
+
+Free blocks count wrong (54714, counted=54681).
+Fix? no
+
+Free inodes count wrong (16245, counted=16219).
+Fix? no
+
+Feature orphan_present is set but orphan file is clean.
+Clear? no
+
+
+logs: ********** WARNING: Filesystem still has errors **********
+
+logs: 139/16384 files (14.4% non-contiguous), 10822/65536 blocks
+e2fsck 1.47.0 (5-Feb-2023)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+buildroot: 2019/32768 files (0.1% non-contiguous), 29340/131072 blocks
+e2fsck 1.47.0 (5-Feb-2023)
+logs: recovering journal
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+Free blocks count wrong (54714, counted=54681).
+Fix? yes
+
+Free inodes count wrong (16245, counted=16219).
+Fix? yes
+
+Feature orphan_present is set but orphan file is clean.
+Clear? yes
+
+
+logs: ***** FILE SYSTEM WAS MODIFIED *****
+logs: 165/16384 files (12.1% non-contiguous), 10855/65536 blocks
+==== p2 boot files ====
+-rw-r--r-- 1 root root     473 Dec 22 04:10 /mnt/p2ret/boot/loader/uEnv.txt
+-rw-r--r-- 1 root root 4200545 Dec 23 19:43 /mnt/p2ret/boot/zcd-0089.cpio.gz
+-rw-r--r-- 1 root root 4482519 Dec 23 20:34 /mnt/p2ret/boot/zcd-0090.cpio.gz
+-rw-r--r-- 1 root root      22 Dec 23 20:34 /mnt/p2ret/boot/zcd-0090.flag
+7a7a3dcfe820722e06632ccaf5ac6ffffc51df0256f777da3db667b1f31fc6ac  /mnt/p2ret/boot/zcd-0090.cpio.gz
+5363cb7e06c15b240ee0179492c27c9e0f6f73eee67c20df9ae42d2db40203ac  /mnt/p2ret/boot/ostree/buildroot-d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/devicetree-6.18.42
+kernel_image=/boot/ostree/buildroot-d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/vmlinuz-6.18.42
+fdt_file=/boot/ostree/buildroot-d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/devicetree-6.18.42
+bootargs=init=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0/usr/lib/ostree/ostree-prepare-root ostree=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0
+ZCD7106-20261223-0090
+==== p3 root ====
+total 348
+drwxr-xr-x 13 root root   1024 Jan  1  1970 .
+drwxr-xr-x  1 root root   4096 Dec 23 22:27 ..
+drwxr-xr-x  2 root root   1024 Jan  1  1970 ZCD7106-20261222-0081R1
+drwxr-xr-x  2 root root   1024 Jan  1  1970 ZCD7106-20261222-0082
+drwxr-xr-x  2 root root   1024 Jan  1  1970 ZCD7106-20261222-0083
+drwxr-xr-x  2 root root   1024 Jan  1  1970 ZCD7106-20261222-0084
+drwxr-xr-x  2 root root   1024 Jan  1  1970 ZCD7106-20261222-0085
+drwxr-xr-x  2 root root   1024 Jan  1  1970 ZCD7106-20261222-0086
+drwxr-xr-x  2 root root   1024 Jan  1  1970 ZCD7106-20261222-0087
+drwxr-xr-x  2 root root   1024 Jan  1  1970 ZCD7106-20261223-0089
+drwxr-xr-x  2 root root   1024 Jan  1  1970 ZCD7106-20261223-0090
+-rw-r--r--  1 root root    400 Jan  1  1970 aa-stack.log
+-rw-r--r--  1 root root  74109 Jan  1  1970 board-probe.log
+-rw-r--r--  1 root root   1204 Jan  1  1970 diag-marks.log
+drwx------  2 root root  12288 Dec 22 04:11 lost+found
+-rw-r--r--  1 root root 192752 Jan  1  1970 messages
+-rw-r--r--  1 root root      2 Jan  1  1970 uart0-raw.bin
+-rw-r--r--  1 root root     47 Jan  1  1970 uart0-ts.log
+-rw-r--r--  1 root root   7956 Jan  1  1970 uart2-raw.bin
+-rw-r--r--  1 root root  41080 Jan  1  1970 uart2-ts.log
+drwxr-xr-x  2 root root   1024 Jan  1  1970 zcd-diag
+-rw-r--r--  1 root root     17 Jan  1  1970 zcd-ram-finish.log
+==== p3 listing ====
+/mnt/p3ret
+/mnt/p3ret/ZCD7106-20261222-0081R1
+/mnt/p3ret/ZCD7106-20261222-0081R1/DONE
+/mnt/p3ret/ZCD7106-20261222-0081R1/STARTED
+/mnt/p3ret/ZCD7106-20261222-0081R1/board-probe.log
+/mnt/p3ret/ZCD7106-20261222-0081R1/diag-marks.log
+/mnt/p3ret/ZCD7106-20261222-0081R1/diag-report.txt
+/mnt/p3ret/ZCD7106-20261222-0081R1/step-results.log
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart0-raw.bin
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart0-ts.log
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart2-baud-115200.bin
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart2-baud-115200.log
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart2-baud-19200.bin
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart2-baud-19200.log
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart2-baud-38400.bin
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart2-baud-38400.log
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart2-baud-57600.bin
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart2-baud-57600.log
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart2-baud-9600.bin
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart2-baud-9600.log
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart2-raw.bin
+/mnt/p3ret/ZCD7106-20261222-0081R1/uart2-ts.log
+/mnt/p3ret/ZCD7106-20261222-0081R1/zcd-tests.loaded
+/mnt/p3ret/ZCD7106-20261222-0082
+/mnt/p3ret/ZCD7106-20261222-0082/DONE
+/mnt/p3ret/ZCD7106-20261222-0082/STARTED
+/mnt/p3ret/ZCD7106-20261222-0082/audio-commands.log
+/mnt/p3ret/ZCD7106-20261222-0082/board-probe.log
+/mnt/p3ret/ZCD7106-20261222-0082/diag-marks.log
+/mnt/p3ret/ZCD7106-20261222-0082/diag-report.txt
+/mnt/p3ret/ZCD7106-20261222-0082/step-results.log
+/mnt/p3ret/ZCD7106-20261222-0082/uart0-raw.bin
+/mnt/p3ret/ZCD7106-20261222-0082/uart0-ts.log
+/mnt/p3ret/ZCD7106-20261222-0082/uart2-raw.bin
+/mnt/p3ret/ZCD7106-20261222-0082/uart2-ts.log
+/mnt/p3ret/ZCD7106-20261222-0082/zcd-tests.loaded
+/mnt/p3ret/ZCD7106-20261222-0083
+/mnt/p3ret/ZCD7106-20261222-0083/DONE
+/mnt/p3ret/ZCD7106-20261222-0083/STARTED
+/mnt/p3ret/ZCD7106-20261222-0083/audio-commands.log
+/mnt/p3ret/ZCD7106-20261222-0083/board-probe.log
+/mnt/p3ret/ZCD7106-20261222-0083/diag-marks.log
+/mnt/p3ret/ZCD7106-20261222-0083/diag-report.txt
+/mnt/p3ret/ZCD7106-20261222-0083/step-results.log
+/mnt/p3ret/ZCD7106-20261222-0083/uart0-raw.bin
+/mnt/p3ret/ZCD7106-20261222-0083/uart0-ts.log
+/mnt/p3ret/ZCD7106-20261222-0083/uart2-raw.bin
+/mnt/p3ret/ZCD7106-20261222-0083/uart2-ts.log
+/mnt/p3ret/ZCD7106-20261222-0083/zcd-tests.loaded
+/mnt/p3ret/ZCD7106-20261222-0084
+/mnt/p3ret/ZCD7106-20261222-0084/DONE
+/mnt/p3ret/ZCD7106-20261222-0084/STARTED
+/mnt/p3ret/ZCD7106-20261222-0084/audio-commands.log
+/mnt/p3ret/ZCD7106-20261222-0084/board-probe.log
+/mnt/p3ret/ZCD7106-20261222-0084/diag-marks.log
+/mnt/p3ret/ZCD7106-20261222-0084/diag-report.txt
+/mnt/p3ret/ZCD7106-20261222-0084/step-results.log
+/mnt/p3ret/ZCD7106-20261222-0084/uart0-raw.bin
+/mnt/p3ret/ZCD7106-20261222-0084/uart2-raw.bin
+/mnt/p3ret/ZCD7106-20261222-0084/zcd-tests.loaded
+/mnt/p3ret/ZCD7106-20261222-0085
+/mnt/p3ret/ZCD7106-20261222-0085/DONE
+/mnt/p3ret/ZCD7106-20261222-0085/STARTED
+/mnt/p3ret/ZCD7106-20261222-0085/board-probe.log
+/mnt/p3ret/ZCD7106-20261222-0085/diag-marks.log
+/mnt/p3ret/ZCD7106-20261222-0085/diag-report.txt
+/mnt/p3ret/ZCD7106-20261222-0085/fm-commands.log
+/mnt/p3ret/ZCD7106-20261222-0085/step-results.log
+/mnt/p3ret/ZCD7106-20261222-0085/uart0-raw.bin
+/mnt/p3ret/ZCD7106-20261222-0085/uart2-raw.bin
+/mnt/p3ret/ZCD7106-20261222-0085/zcd-tests.loaded
+/mnt/p3ret/ZCD7106-20261222-0086
+/mnt/p3ret/ZCD7106-20261222-0086/DONE
+/mnt/p3ret/ZCD7106-20261222-0086/STARTED
+/mnt/p3ret/ZCD7106-20261222-0086/board-probe.log
+/mnt/p3ret/ZCD7106-20261222-0086/diag-marks.log
+/mnt/p3ret/ZCD7106-20261222-0086/diag-report.txt
+/mnt/p3ret/ZCD7106-20261222-0086/fm-commands.log
+/mnt/p3ret/ZCD7106-20261222-0086/step-results.log
+/mnt/p3ret/ZCD7106-20261222-0086/uart0-raw.bin
+/mnt/p3ret/ZCD7106-20261222-0086/uart2-raw.bin
+/mnt/p3ret/ZCD7106-20261222-0086/zcd-tests.loaded
+/mnt/p3ret/ZCD7106-20261222-0087
+/mnt/p3ret/ZCD7106-20261222-0087/RUNNING
+/mnt/p3ret/ZCD7106-20261222-0087/STARTED
+/mnt/p3ret/ZCD7106-20261222-0087/menu.log
+/mnt/p3ret/ZCD7106-20261222-0087/test-classes.txt
+/mnt/p3ret/ZCD7106-20261223-0089
+/mnt/p3ret/ZCD7106-20261223-0089/audio-result.txt
+/mnt/p3ret/ZCD7106-20261223-0089/bluetooth-result.txt
+/mnt/p3ret/ZCD7106-20261223-0089/bt-connect-ttyS1.bin
+/mnt/p3ret/ZCD7106-20261223-0089/bt-connect-ttyS1.stamp
+/mnt/p3ret/ZCD7106-20261223-0089/bt-connect-ttyS2.bin
+/mnt/p3ret/ZCD7106-20261223-0089/bt-connect-ttyS2.stamp
+/mnt/p3ret/ZCD7106-20261223-0089/bt-disconnect-ttyS1.bin
+/mnt/p3ret/ZCD7106-20261223-0089/bt-disconnect-ttyS1.stamp
+/mnt/p3ret/ZCD7106-20261223-0089/bt-disconnect-ttyS2.bin
+/mnt/p3ret/ZCD7106-20261223-0089/bt-disconnect-ttyS2.stamp
+/mnt/p3ret/ZCD7106-20261223-0089/bt-pause-ttyS1.bin
+/mnt/p3ret/ZCD7106-20261223-0089/bt-pause-ttyS1.stamp
+/mnt/p3ret/ZCD7106-20261223-0089/bt-pause-ttyS2.bin
+/mnt/p3ret/ZCD7106-20261223-0089/bt-pause-ttyS2.stamp
+/mnt/p3ret/ZCD7106-20261223-0089/bt-play-ttyS1.bin
+/mnt/p3ret/ZCD7106-20261223-0089/bt-play-ttyS1.stamp
+/mnt/p3ret/ZCD7106-20261223-0089/bt-play-ttyS2.bin
+/mnt/p3ret/ZCD7106-20261223-0089/bt-play-ttyS2.stamp
+/mnt/p3ret/ZCD7106-20261223-0089/bt-search-ttyS1.bin
+/mnt/p3ret/ZCD7106-20261223-0089/bt-search-ttyS1.stamp
+/mnt/p3ret/ZCD7106-20261223-0089/bt-search-ttyS2.bin
+/mnt/p3ret/ZCD7106-20261223-0089/bt-search-ttyS2.stamp
+/mnt/p3ret/ZCD7106-20261223-0089/fm-commands.log
+/mnt/p3ret/ZCD7106-20261223-0089/fm-result.txt
+/mnt/p3ret/ZCD7106-20261223-0089/menu.log
+/mnt/p3ret/ZCD7106-20261223-0089/ram-init.log
+/mnt/p3ret/ZCD7106-20261223-0089/test-classes.txt
+/mnt/p3ret/ZCD7106-20261223-0089/touchcal-result.txt
+/mnt/p3ret/ZCD7106-20261223-0089/zcd-touch.cal
+/mnt/p3ret/ZCD7106-20261223-0090
+/mnt/p3ret/ZCD7106-20261223-0090/audio.diag
+/mnt/p3ret/ZCD7106-20261223-0090/audio.hw
+/mnt/p3ret/ZCD7106-20261223-0090/bluetooth.diag
+/mnt/p3ret/ZCD7106-20261223-0090/bluetooth.hw
+/mnt/p3ret/ZCD7106-20261223-0090/camera.diag
+/mnt/p3ret/ZCD7106-20261223-0090/camera.hw
+/mnt/p3ret/ZCD7106-20261223-0090/controls.diag
+/mnt/p3ret/ZCD7106-20261223-0090/controls.hw
+/mnt/p3ret/ZCD7106-20261223-0090/fm.diag
+/mnt/p3ret/ZCD7106-20261223-0090/fm.hw
+/mnt/p3ret/ZCD7106-20261223-0090/mcu.diag
+/mnt/p3ret/ZCD7106-20261223-0090/mcu.hw
+/mnt/p3ret/ZCD7106-20261223-0090/menu.log
+/mnt/p3ret/ZCD7106-20261223-0090/ram-init.log
+/mnt/p3ret/ZCD7106-20261223-0090/runall.diag
+/mnt/p3ret/ZCD7106-20261223-0090/runall.hw
+/mnt/p3ret/ZCD7106-20261223-0090/sd.diag
+/mnt/p3ret/ZCD7106-20261223-0090/sd.hw
+/mnt/p3ret/ZCD7106-20261223-0090/test-classes.txt
+/mnt/p3ret/ZCD7106-20261223-0090/touch.diag
+/mnt/p3ret/ZCD7106-20261223-0090/touch.hw
+/mnt/p3ret/ZCD7106-20261223-0090/touchcal-result.txt
+/mnt/p3ret/ZCD7106-20261223-0090/usb.diag
+/mnt/p3ret/ZCD7106-20261223-0090/usb.hw
+/mnt/p3ret/ZCD7106-20261223-0090/zcd-touch.cal
+/mnt/p3ret/aa-stack.log
+/mnt/p3ret/board-probe.log
+/mnt/p3ret/diag-marks.log
+/mnt/p3ret/lost+found
+/mnt/p3ret/messages
+/mnt/p3ret/uart0-raw.bin
+/mnt/p3ret/uart0-ts.log
+/mnt/p3ret/uart2-raw.bin
+/mnt/p3ret/uart2-ts.log
+/mnt/p3ret/zcd-diag
+/mnt/p3ret/zcd-diag/launcher.log
+/mnt/p3ret/zcd-ram-finish.log
+0089 dir present
+total 483
+drwxr-xr-x  2 root root   1024 Jan  1  1970 .
+drwxr-xr-x 13 root root   1024 Jan  1  1970 ..
+-rw-r--r--  1 root root    110 Jan  1  1970 audio-result.txt
+-rw-r--r--  1 root root      0 Jan  1  1970 bluetooth-result.txt
+-rw-r--r--  1 root root      0 Jan  1  1970 bt-connect-ttyS1.bin
+-rw-r--r--  1 root root     30 Jan  1  1970 bt-connect-ttyS1.stamp
+-rw-r--r--  1 root root    268 Jan  1  1970 bt-connect-ttyS2.bin
+-rw-r--r--  1 root root   2070 Jan  1  1970 bt-connect-ttyS2.stamp
+-rw-r--r--  1 root root      0 Jan  1  1970 bt-disconnect-ttyS1.bin
+-rw-r--r--  1 root root      0 Jan  1  1970 bt-disconnect-ttyS1.stamp
+-rw-r--r--  1 root root      0 Jan  1  1970 bt-disconnect-ttyS2.bin
+-rw-r--r--  1 root root      0 Jan  1  1970 bt-disconnect-ttyS2.stamp
+-rw-r--r--  1 root root      0 Jan  1  1970 bt-pause-ttyS1.bin
+-rw-r--r--  1 root root      0 Jan  1  1970 bt-pause-ttyS1.stamp
+-rw-r--r--  1 root root      0 Jan  1  1970 bt-pause-ttyS2.bin
+-rw-r--r--  1 root root      0 Jan  1  1970 bt-pause-ttyS2.stamp
+-rw-r--r--  1 root root      0 Jan  1  1970 bt-play-ttyS1.bin
+-rw-r--r--  1 root root     27 Jan  1  1970 bt-play-ttyS1.stamp
+-rw-r--r--  1 root root    200 Jan  1  1970 bt-play-ttyS2.bin
+-rw-r--r--  1 root root   1377 Jan  1  1970 bt-play-ttyS2.stamp
+-rw-r--r--  1 root root      2 Jan  1  1970 bt-search-ttyS1.bin
+-rw-r--r--  1 root root     58 Jan  1  1970 bt-search-ttyS1.stamp
+-rw-r--r--  1 root root    264 Jan  1  1970 bt-search-ttyS2.bin
+-rw-r--r--  1 root root   1972 Jan  1  1970 bt-search-ttyS2.stamp
+-rw-r--r--  1 root root   3281 Jan  1  1970 fm-commands.log
+-rw-r--r--  1 root root    104 Jan  1  1970 fm-result.txt
+-rw-r--r--  1 root root 467511 Jan  1  1970 menu.log
+-rw-r--r--  1 root root     40 Jan  1  1970 ram-init.log
+-rw-r--r--  1 root root    544 Jan  1  1970 test-classes.txt
+-rw-r--r--  1 root root    101 Jan  1  1970 touchcal-result.txt
+-rwxr-xr-x  1 root root     50 Jan  1  1970 zcd-touch.cal
+0090 dir present
+total 34
+drwxr-xr-x  2 root root 1024 Jan  1  1970 .
+drwxr-xr-x 13 root root 1024 Jan  1  1970 ..
+-rw-r--r--  1 root root   11 Jan  1  1970 audio.diag
+-rw-r--r--  1 root root   11 Jan  1  1970 audio.hw
+-rw-r--r--  1 root root   11 Jan  1  1970 bluetooth.diag
+-rw-r--r--  1 root root   11 Jan  1  1970 bluetooth.hw
+-rw-r--r--  1 root root   11 Jan  1  1970 camera.diag
+-rw-r--r--  1 root root   11 Jan  1  1970 camera.hw
+-rw-r--r--  1 root root   11 Jan  1  1970 controls.diag
+-rw-r--r--  1 root root   11 Jan  1  1970 controls.hw
+-rw-r--r--  1 root root   11 Jan  1  1970 fm.diag
+-rw-r--r--  1 root root   11 Jan  1  1970 fm.hw
+-rw-r--r--  1 root root   11 Jan  1  1970 mcu.diag
+-rw-r--r--  1 root root   11 Jan  1  1970 mcu.hw
+-rw-r--r--  1 root root 7140 Jan  1  1970 menu.log
+-rw-r--r--  1 root root   40 Jan  1  1970 ram-init.log
+-rw-r--r--  1 root root   11 Jan  1  1970 runall.diag
+-rw-r--r--  1 root root   11 Jan  1  1970 runall.hw
+-rw-r--r--  1 root root   11 Jan  1  1970 sd.diag
+-rw-r--r--  1 root root   11 Jan  1  1970 sd.hw
+-rw-r--r--  1 root root  544 Jan  1  1970 test-classes.txt
+-rw-r--r--  1 root root   11 Jan  1  1970 touch.diag
+-rw-r--r--  1 root root   11 Jan  1  1970 touch.hw
+-rw-r--r--  1 root root  101 Jan  1  1970 touchcal-result.txt
+-rw-r--r--  1 root root   11 Jan  1  1970 usb.diag
+-rw-r--r--  1 root root   11 Jan  1  1970 usb.hw
+-rwxr-xr-x  1 root root   50 Jan  1  1970 zcd-touch.cal
+==== zcd-ram-finish.log ====
+ram finish start
+==== messages ====
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.583873] input: 1c24800.rtp as /devices/platform/soc/1c24800.rtp/input/input1
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.586485] rotary-encoder soc:knob_pf: gray
+Jan  1 01:00:05 zcd7106 kern.warn kernel: [    0.586961] suniv-f1c100s-pinctrl 1c20800.pinctrl: supply vcc-pf not found, using dummy regulator
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.590568] input: soc:knob_pf as /devices/platform/soc/soc:knob_pf/input/input2
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.593002] rotary-encoder soc:knob_pe: gray
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.597138] input: soc:knob_pe as /devices/platform/soc/soc:knob_pe/input/input3
+Jan  1 01:00:05 zcd7106 kern.warn kernel: [    0.600419] suniv-f1c100s-pinctrl 1c20800.pinctrl: supply vcc-pd not found, using dummy regulator
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.616679] sun4i-frontend 1e00000.display-frontend: memory-to-memory scaler as /dev/video0
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.616934] sun4i-drm soc:display-engine: bound 1e00000.display-frontend (ops 0xc07745a4)
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.618081] sun4i-drm soc:display-engine: bound 1e60000.display-backend (ops 0xc0773d00)
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.620289] sun4i-drm soc:display-engine: bound 1c0c000.lcd-controller (ops 0xc0772c00)
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.623736] [drm] Initialized sun4i-drm 1.0.0 for soc:display-engine on minor 0
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.644419] sunxi-mmc 1c0f000.mmc: initialized, max. request size: 16 KB
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.684991] Console: switching to colour frame buffer device 100x30
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.724703] sun4i-drm soc:display-engine: [drm] fb0: sun4i-drmdrmfb frame buffer device
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.741689] clk: Disabling unused clocks
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.753389] ALSA device list:
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.764753]   #0: F1C100s Audio Codec
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.785158] mmc0: new high speed SDXC card at address aaaa
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.800380] mmcblk0: mmc0:aaaa SD128 119 GiB
+Jan  1 01:00:05 zcd7106 kern.warn kernel: [    0.812031] check access for rdinit=/init failed: -2, ignoring
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    0.842727]  mmcblk0: p1 p2 p3 p4 < p5 >
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    1.113145] EXT4-fs (mmcblk0p2): mounted filesystem 1969ff59-86eb-44c9-9145-96bcc414efc8 r/w with ordered data mode. Quota mode: disabled.
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    1.135220] VFS: Mounted root (ext4 filesystem) on device 179:2.
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    1.156484] devtmpfs: mounted
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    1.170024] Freeing unused kernel image (initmem) memory: 284K
+Jan  1 01:00:05 zcd7106 kern.warn kernel: [    1.181085] Kernel memory protection not selected by kernel config.
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    1.192136] Run /ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0/usr/lib/ostree/ostree-prepare-root as init process
+Jan  1 01:00:05 zcd7106 kern.debug kernel: [    1.214344]   with arguments:
+Jan  1 01:00:05 zcd7106 kern.debug kernel: [    1.214397]     /ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0/usr/lib/ostree/ostree-prepare-root
+Jan  1 01:00:05 zcd7106 kern.debug kernel: [    1.214445]   with environment:
+Jan  1 01:00:05 zcd7106 kern.debug kernel: [    1.214469]     HOME=/
+Jan  1 01:00:05 zcd7106 kern.debug kernel: [    1.214497]     TERM=linux
+Jan  1 01:00:05 zcd7106 kern.debug kernel: [    1.214578]     ostree=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    3.659442] EXT4-fs (mmcblk0p2): re-mounted 1969ff59-86eb-44c9-9145-96bcc414efc8.
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    4.284903] EXT4-fs (mmcblk0p3): recovery complete
+Jan  1 01:00:05 zcd7106 kern.info kernel: [    4.304736] EXT4-fs (mmcblk0p3): mounted filesystem 7bf902a8-3947-4d4b-b323-fa61aa987fc0 r/w with ordered data mode. Quota mode: disabled.
+Jan  1 01:00:05 zcd7106 kern.info sysctl: * Applying /etc/sysctl.conf ...
+Jan  1 01:00:05 zcd7106 kern.info sysctl: vm.swappiness = 10
+Jan  1 01:00:05 zcd7106 kern.info sysctl: vm.page-cluster = 0
+EXTRACT_0090_RETURN_OK

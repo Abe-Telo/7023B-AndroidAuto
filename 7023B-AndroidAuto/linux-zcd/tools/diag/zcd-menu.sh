@@ -1,0 +1,1772 @@
+#!/bin/sh
+# Interactive hardware diagnostic menu for ZCD7106.
+# Multiple tests can start, stop, and repeat in one boot.
+# MCU receive uses UART2 ttyS2 at 460800.
+# Transmit stays gated. MCU 0x83/0x84 stay unsent until named approval.
+# AUDIO runs unmuted functional playback at conservative volume 20.
+# CONTROLS uses corrected knob direction and live mute/unmute.
+# CAMERA keeps the 0095 TVD preview. Reverse PE11 watch stays independent.
+# FM execute stays on the approved 106.7 path.
+# Diagnostic logs stay off the button-selection stdout.
+
+REV=${ZCD_MENU_REV:-ZCD7106-20261225-0096}
+BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
+LOG_FAIL=0
+LOG_FAIL_SHOWN=0
+SAVE_OK=1
+
+if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+	LOGROOT=${ZCD_LOGROOT:-/tmp/zcd-menu-log}
+	BOOTMNT=${ZCD_BOOTMNT:-/tmp/zcd-menu-boot}
+	SDROOT=${ZCD_SDLOG:-}
+else
+	LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
+	SDROOT=${ZCD_SDLOG:-/var/log/$REV}
+fi
+
+LOG=$LOGROOT/menu.log
+RAMERR=$LOGROOT/helper.err
+ERRDST=$RAMERR
+if ! mkdir -p "$LOGROOT" 2>/dev/null; then
+	LOG_FAIL=1
+	ERRDST=/dev/null
+fi
+: > "$LOG" 2>/dev/null || LOG_FAIL=1
+: > "$RAMERR" 2>/dev/null || ERRDST=/dev/null
+{
+	echo "revision $REV"
+	echo "FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED"
+	echo "AUDIO FUNCTIONAL unmuted playback at volume 20; MCU 0x83/0x84 unsent"
+	echo "BLUETOOTH LISTEN guided CAR-KIT session; UART2 460800; discovery transmit UNSUPPORTED"
+	echo "MCU SERVICE UART2 ttyS2 460800; transmit gated"
+	echo "CONTROLS FUNCTIONAL knob cw increases, ccw decreases; touch mute; volume 20 unmuted"
+	echo "TOUCH OBSERVE event1; menu navigation FUNCTIONAL"
+	echo "CAMERA PREVIEW TVD input 1 preserved from 0095; reverse PE11 watch independent"
+	echo "USB OBSERVE devices; AOAP UNSUPPORTED"
+	echo "SD OBSERVE 12 MHz configured limit and integrity"
+	echo "FINISH RAM detach; lazy unmount unused"
+} > "$LOGROOT/test-classes.txt" 2>/dev/null || LOG_FAIL=1
+for _st in fm audio bluetooth mcu controls touch camera usb sd runall; do
+	echo "NOT TESTED" > "$LOGROOT/${_st}.diag" 2>/dev/null || LOG_FAIL=1
+	echo "NOT TESTED" > "$LOGROOT/${_st}.hw" 2>/dev/null || LOG_FAIL=1
+done
+
+fb_helper() {
+	helper_path zcd-fb-menu
+}
+
+fb_ready() {
+	_fb=$(fb_helper)
+	[ -n "$_fb" ] || return 1
+	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		return 0
+	fi
+	[ -e /dev/fb0 ]
+}
+
+fb_draw() {
+	_fb=$(fb_helper)
+	[ -n "$_fb" ] || return 1
+	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		if [ -d "$LOGROOT" ]; then
+			"$_fb" --host "$@" >>"$LOGROOT/screen.log" 2>>"$ERRDST" && return 0
+		else
+			"$_fb" --host "$@" >/dev/null 2>>"$ERRDST" && return 0
+		fi
+		return 1
+	fi
+	"$_fb" "$@" 2>>"$ERRDST"
+}
+
+note_log_fail() {
+	LOG_FAIL=1
+	if [ "$LOG_FAIL_SHOWN" != 1 ]; then
+		LOG_FAIL_SHOWN=1
+		screen "LOG WRITE FAILED
+RESULTS STAY IN RAM
+MENU STILL USABLE"
+	fi
+}
+
+log() {
+	if ! echo "$*" >> "$LOG" 2>/dev/null; then
+		note_log_fail
+	fi
+}
+
+save_results_to_sd() {
+	if [ -z "$SDROOT" ]; then
+		return 0
+	fi
+	if ! mkdir -p "$SDROOT" 2>/dev/null; then
+		SAVE_OK=0
+		log "SD SAVE FAILED mkdir"
+		return 1
+	fi
+	if ! cp -R "$LOGROOT/." "$SDROOT/" 2>/dev/null; then
+		SAVE_OK=0
+		log "SD SAVE FAILED copy"
+		return 1
+	fi
+	sync
+	SAVE_OK=1
+	log "SD SAVE OK"
+	return 0
+}
+
+screen() {
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		printf '%s\n' "$*" >> "$LOGROOT/screen.log" 2>/dev/null || true
+		return 0
+	fi
+	if fb_ready; then
+		fb_draw --text "$*" && return 0
+	fi
+	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		printf '%s\n' "$*" >> "$LOGROOT/screen.log" 2>/dev/null || true
+		return 0
+	fi
+	printf '\033[2J\033[H' > /dev/tty0 2>/dev/null || true
+	printf '%s\n' "$*" > /dev/tty0 2>/dev/null || true
+}
+
+save_result() {
+	_res_name=$1
+	_status=$2
+	shift 2
+	{
+		echo "test $_res_name"
+		echo "status $_status"
+		echo "revision $REV"
+		echo "$*"
+	} > "$LOGROOT/${_res_name}-result.txt" 2>/dev/null || note_log_fail
+	log "RESULT $_res_name $_status"
+}
+
+record_pair() {
+	_pair_name=$1
+	_pair_diag=$2
+	_pair_hw=$3
+	_pair_class=$4
+	shift 4
+	echo "$_pair_diag" > "$LOGROOT/${_pair_name}.diag" 2>/dev/null || note_log_fail
+	echo "$_pair_hw" > "$LOGROOT/${_pair_name}.hw" 2>/dev/null || note_log_fail
+	save_result "$_pair_name" "$_pair_class" "diagnostic $_pair_diag hardware $_pair_hw $*"
+	log "DIAG $_pair_name $_pair_diag"
+	log "HARDWARE $_pair_name $_pair_hw"
+}
+
+helper_path() {
+	_helper_name=$1
+	if [ -x "$BOOTMNT/$_helper_name" ]; then
+		echo "$BOOTMNT/$_helper_name"
+	elif [ -x "/usr/diag/$_helper_name" ]; then
+		echo "/usr/diag/$_helper_name"
+	elif [ -x "/usr/bin/$_helper_name" ]; then
+		echo "/usr/bin/$_helper_name"
+	elif [ -x "$(dirname "$0")/$_helper_name" ]; then
+		echo "$(dirname "$0")/$_helper_name"
+	fi
+}
+
+last_line() {
+	_file=$1
+	_pat=$2
+	if [ -f "$_file" ]; then
+		grep "$_pat" "$_file" | tail -n 1
+	fi
+}
+
+show_running() {
+	_fb=$(fb_helper)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		screen "$1
+$2
+$3
+STOP"
+		return 0
+	fi
+	if fb_ready; then
+		fb_draw --running "$1" "$2" "$3" && return 0
+	fi
+	screen "$1
+$2
+$3
+STOP"
+}
+
+show_test_result() {
+	_fb=$(fb_helper)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		screen "$1
+DIAG $2
+HARDWARE $3
+$4
+$5"
+		return 0
+	fi
+	if fb_ready; then
+		fb_draw --test-result "$1" "$2" "$3" "$4" "$5" && return 0
+	fi
+	screen "$1
+DIAG $2
+HARDWARE $3
+$4
+$5
+REPEAT OR HOME"
+}
+
+measure_lines() {
+	_mname=$1
+	_l1="WAITING FOR MEASUREMENT"
+	_l2=""
+	case "$_mname" in
+	fm)
+		_l1=$(last_line "$LOGROOT/fm-commands.log" "fm status rssi=")
+		_l2=$(last_line "$LOGROOT/fm-commands.log" "fm reception")
+		[ -z "$_l1" ] && _l1=$(last_line "$LOG" "fm status rssi=")
+		[ -z "$_l2" ] && _l2=$(last_line "$LOG" "reception")
+		;;
+	audio)
+		_l1=$(last_line "$LOG" "AUDIO HEARD")
+		_l2=$(last_line "$LOG" "AUDIO NOT HEARD")
+		[ -z "$_l1" ] && _l1=$(last_line "$LOG" "AUDIO STEP")
+		;;
+	sd)
+		_l1=$(last_line "$LOG" "mmc integrity")
+		;;
+	touch)
+		_l1=$(last_line "$LOG" "touch sample")
+		;;
+	controls)
+		_l1=$(last_line "$LOGROOT/controls-watch.log" "KNOB ")
+		_cvol_live=0
+		if [ -f "$LOGROOT/audio.vol" ]; then
+			_cvol_live=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 0)
+		fi
+		_l2="UI VOLUME $_cvol_live"
+		_ckey=$(last_line "$LOGROOT/controls-watch.log" "KEY ")
+		[ -z "$_ckey" ] && _ckey=$(last_line "$LOG" "KEY ")
+		[ -n "$_ckey" ] && _l2="UI VOLUME $_cvol_live $_ckey"
+		[ -z "$_l1" ] && _l1=$(last_line "$LOG" "KNOB ")
+		[ -z "$_l1" ] && _l1="TURN THE VOLUME KNOB"
+		;;
+	esac
+	[ -z "$_l1" ] && _l1="DIAGNOSTIC RUNNING"
+}
+
+wait_result() {
+	_fb=$(fb_helper)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		echo home
+		return 0
+	fi
+	while true; do
+		_xy=$(read_touch_xy)
+		[ -z "$_xy" ] && continue
+		set -- $_xy
+		_hit=$("$_fb" --hit-result "$1" "$2" 2>>"$ERRDST" || true)
+		if [ "$_hit" = repeat ] || [ "$_hit" = home ]; then
+			log "tap result x=$1 y=$2 hit=$_hit"
+			echo "$_hit"
+			return 0
+		fi
+		log "tap result x=$1 y=$2 missed button"
+	done
+}
+
+run_named_live() {
+	_live_name=$1
+	_live_title=$2
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		run_named "$_live_name"
+		return 0
+	fi
+	if [ "$_live_name" = audio ]; then
+		run_named audio
+		return 0
+	fi
+	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		measure_lines "$_live_name"
+		show_running "$_live_title" "$_l1" "$_l2"
+		_fb=$(fb_helper)
+		# Host tests finish at once, so the next tap usually belongs to
+		# the result screen. The running STOP band overlaps result HOME.
+		# Consume the tap here only when it is STOP and not REPEAT/HOME.
+		if [ -n "${ZCD_TOUCH_XY:-}" ] && [ -f "$ZCD_TOUCH_XY" ]; then
+			_xy=$(sed -n '1p' "$ZCD_TOUCH_XY")
+			if [ -n "$_xy" ]; then
+				set -- $_xy
+				_hit=$("$_fb" --hit-stop "$1" "$2" 2>>"$ERRDST" || true)
+				_res=$("$_fb" --hit-result "$1" "$2" 2>>"$ERRDST" || true)
+				if [ "$_hit" = stop ] && [ -z "$_res" ]; then
+					next_dispatch_xy >/dev/null
+					log "STOP $_live_name during run"
+					return 0
+				fi
+			fi
+		fi
+		run_named "$_live_name"
+		return 0
+	fi
+	run_named "$_live_name" &
+	_live_pid=$!
+	while kill -0 "$_live_pid" 2>/dev/null; do
+		measure_lines "$_live_name"
+		show_running "$_live_title" "$_l1" "$_l2"
+		_touch=$(helper_path zcd-touch-choice)
+		_fb=$(fb_helper)
+		if [ -n "$_touch" ] && [ -n "$_fb" ]; then
+			_xy=$("$_touch" --xy --wait-ms 400 2>>"$ERRDST" || true)
+			if [ -n "$_xy" ]; then
+				set -- $_xy
+				_hit=$("$_fb" --hit-stop "$1" "$2" 2>>"$ERRDST" || true)
+				if [ "$_hit" = stop ]; then
+					log "STOP $_live_name during run"
+					kill "$_live_pid" 2>/dev/null || true
+					wait "$_live_pid" 2>/dev/null || true
+					return 0
+				fi
+			fi
+		else
+			sleep 1
+		fi
+	done
+	wait "$_live_pid" 2>/dev/null || true
+}
+
+present_result() {
+	_pr_name=$1
+	_pr_title=$2
+	_pr_diag=$(cat "$LOGROOT/${_pr_name}.diag" 2>/dev/null || echo UNKNOWN)
+	_pr_hw=$(cat "$LOGROOT/${_pr_name}.hw" 2>/dev/null || echo UNKNOWN)
+	measure_lines "$_pr_name"
+	show_test_result "$_pr_title" "$_pr_diag" "$_pr_hw" "$_l1" "$_l2"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		return 0
+	fi
+	while true; do
+		_pr_hit=$(wait_result)
+		if [ "$_pr_hit" = home ]; then
+			log "HOME $_pr_name"
+			return 0
+		fi
+		if [ "$_pr_hit" = repeat ]; then
+			log "REPEAT $_pr_name"
+			run_named_live "$_pr_name" "$_pr_title"
+			_pr_diag=$(cat "$LOGROOT/${_pr_name}.diag" 2>/dev/null || echo UNKNOWN)
+			_pr_hw=$(cat "$LOGROOT/${_pr_name}.hw" 2>/dev/null || echo UNKNOWN)
+			measure_lines "$_pr_name"
+			show_test_result "$_pr_title" "$_pr_diag" "$_pr_hw" "$_l1" "$_l2"
+		fi
+	done
+}
+
+run_fm() {
+	log "MENU FM START"
+	screen "FM RADIO
+START approved 106.7 path
+Other stations UNVERIFIED
+STOP returns to menu"
+	_id=$(helper_path zcd-fm-identify.sh)
+	if [ -n "$_id" ]; then
+		/bin/sh "$_id" >> "$LOG" 2>&1 || log "fm identify failed"
+	else
+		log "zcd-fm-identify missing"
+	fi
+	_fm=$(helper_path zcd-fm)
+	if [ -z "$_fm" ]; then
+		_fm=$(helper_path zcd-fm.bin)
+	fi
+	if [ -n "$_fm" ]; then
+		"$_fm" status >> "$LOG" 2>&1 || log "fm status dry-run"
+	fi
+	log "FM station selection other than 106.7 is UNVERIFIED"
+	log "FM execute remains the approved 0086 106.7 path"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		log "host-test FM menu skips live tuner writes"
+	else
+		_fmtest=$(helper_path zcd-fm-test.sh)
+		if [ -n "$_fmtest" ]; then
+			ZCD_LOGROOT="$LOGROOT" ZCD_FM_REV="$REV" /bin/sh "$_fmtest" >> "$LOG" 2>&1 || log "fm approved path failed"
+		else
+			log "zcd-fm-test missing"
+		fi
+	fi
+	_fm_diag=PASS
+	_fm_hw=UNKNOWN
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		_fm_hw=UNKNOWN
+	elif grep -q 'fm reception established' "$LOGROOT/fm-commands.log" 2>/dev/null || grep -q 'fm reception established' "$LOG"; then
+		_fm_hw=PASS
+	elif grep -q 'MENU FM START' "$LOG"; then
+		_fm_hw=FAIL
+	fi
+	if [ -z "$(helper_path zcd-fm-test.sh)" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		_fm_diag=FAIL
+	fi
+	record_pair fm "$_fm_diag" "$_fm_hw" FUNCTIONAL "approved 106.7 path; other stations UNVERIFIED; cabin UNKNOWN"
+	log "STEP OK fm"
+}
+
+ask_heard() {
+	_heard_step=$1
+	_fb=$(fb_helper)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		log "AUDIO NOT HEARD $_heard_step host-test"
+		echo notheard
+		return 0
+	fi
+	if fb_ready; then
+		fb_draw --heard "$_heard_step" || true
+	else
+		screen "DID YOU HEAR THAT?
+$_heard_step
+1 HEARD
+2 NOT HEARD
+3 REPEAT
+4 SKIP"
+	fi
+	while true; do
+		_xy=$(read_touch_xy)
+		if [ -z "$_xy" ]; then
+			if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+				log "DISPATCH SCRIPT EMPTY during heard"
+				echo notheard
+				return 0
+			fi
+			continue
+		fi
+		set -- $_xy
+		if [ -n "$_fb" ]; then
+			_hit=$("$_fb" --hit-heard "$1" "$2" 2>>"$ERRDST" || true)
+		else
+			_hit=
+		fi
+		if [ "$_hit" = heard ] || [ "$_hit" = notheard ] || [ "$_hit" = repeat ] || [ "$_hit" = skip ]; then
+			log "tap heard x=$1 y=$2 hit=$_hit step=$_heard_step"
+			echo "$_hit"
+			return 0
+		fi
+		log "tap heard x=$1 y=$2 missed button"
+	done
+}
+
+ask_ready() {
+	_ready_step=$1
+	_fb=$(fb_helper)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		echo ready
+		return 0
+	fi
+	if fb_ready; then
+		fb_draw --ready "$_ready_step" || true
+	else
+		screen "WAIT FOR AUDIO SOURCE
+$_ready_step
+1 READY
+2 SKIP"
+	fi
+	while true; do
+		_xy=$(read_touch_xy)
+		if [ -z "$_xy" ]; then
+			if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+				log "DISPATCH SCRIPT EMPTY during ready"
+				echo skip
+				return 0
+			fi
+			continue
+		fi
+		set -- $_xy
+		if [ -n "$_fb" ]; then
+			_hit=$("$_fb" --hit-ready "$1" "$2" 2>>"$ERRDST" || true)
+		else
+			_hit=
+		fi
+		if [ "$_hit" = ready ] || [ "$_hit" = skip ]; then
+			log "tap ready x=$1 y=$2 hit=$_hit step=$_ready_step"
+			echo "$_hit"
+			return 0
+		fi
+		log "tap ready x=$1 y=$2 missed button"
+	done
+}
+
+write_audio_vol() {
+	_wv=$1
+	if [ "$_wv" -lt 0 ]; then
+		_wv=0
+	fi
+	if [ "$_wv" -gt 30 ]; then
+		_wv=30
+	fi
+	echo "$_wv" > "$LOGROOT/audio.vol" 2>/dev/null || true
+	echo "$_wv"
+}
+
+run_audio_listen_live() {
+	_listen=$1
+	_step_id=$2
+	_step_label=$3
+	_vol=0
+	write_audio_vol 0 >/dev/null
+	rm -f "$LOGROOT/audio.manual"
+	ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" ZCD_AUDIO_VOL=30 ZCD_AUDIO_VOLFILE="$LOGROOT/audio.vol" \
+		/bin/sh "$_listen" "$_step_id" >> "$LOG" 2>&1 &
+	_apid=$!
+	_fb=$(fb_helper)
+	while kill -0 "$_apid" 2>/dev/null; do
+		_vol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 0)
+		if fb_ready; then
+			fb_draw --volume "$_step_label" "$_vol" || true
+		else
+			screen "AUDIO VOLUME
+$_step_label
+UI VOLUME $_vol
+CEILING 30"
+		fi
+		_touch=$(helper_path zcd-touch-choice)
+		if [ -n "$_touch" ] && [ -n "$_fb" ]; then
+			_xy=$("$_touch" --xy --wait-ms 400 2>>"$ERRDST" || true)
+			if [ -n "$_xy" ]; then
+				set -- $_xy
+				_hit=$("$_fb" --hit-volume "$1" "$2" 2>>"$ERRDST" || true)
+				_vol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 0)
+				case "$_vol" in
+				''|*[!0-9]*) _vol=0 ;;
+				esac
+				if [ "$_hit" = volup ]; then
+					_vol=$((_vol + 1))
+					write_audio_vol "$_vol" >/dev/null
+					echo manual > "$LOGROOT/audio.manual"
+					log "VOLUME manual up UI $_vol step=$_step_id"
+					log "COMMAND touch volume AuxDevice plan-vol --vol $_vol"
+				elif [ "$_hit" = voldown ]; then
+					_vol=$((_vol - 1))
+					write_audio_vol "$_vol" >/dev/null
+					echo manual > "$LOGROOT/audio.manual"
+					log "VOLUME manual down UI $_vol step=$_step_id"
+					log "COMMAND touch volume AuxDevice plan-vol --vol $_vol"
+				fi
+			fi
+		else
+			sleep 1
+		fi
+	done
+	wait "$_apid" 2>/dev/null || true
+	rm -f "$LOGROOT/audio.manual"
+}
+
+run_audio_step() {
+	_step_id=$1
+	_step_label=$2
+	_need_ready=$3
+	_listen=$(helper_path zcd-audio-listen.sh)
+	while true; do
+		log "AUDIO STEP $_step_id UI ceiling 30"
+		screen "AUDIO AND VOLUME
+$_step_label
+START MUTED
+RAMP TO 30"
+		if [ "$_need_ready" = ready ]; then
+			_ready=$(ask_ready "$_step_label")
+			if [ "$_ready" = skip ]; then
+				log "AUDIO SKIP $_step_id source-unavailable"
+				log "PHYSICAL $_step_id UNKNOWN skip"
+				echo "SKIP" > "$LOGROOT/audio-${_step_id}.heard" 2>/dev/null || note_log_fail
+				return 0
+			fi
+			log "AUDIO READY $_step_id"
+		fi
+		if [ -z "$_listen" ]; then
+			log "zcd-audio-listen missing"
+			_audio_diag=FAIL
+			log "COMMAND $_step_id missing"
+			log "PHYSICAL $_step_id UNKNOWN"
+			return 1
+		fi
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			ZCD_HOST_TEST=1 ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" ZCD_AUDIO_VOL=30 \
+				/bin/sh "$_listen" "$_step_id" >> "$LOG" 2>&1 || log "audio step $_step_id host failed"
+		else
+			run_audio_listen_live "$_listen" "$_step_id" "$_step_label" || log "audio step $_step_id send failed"
+		fi
+		_ans=$(ask_heard "$_step_label")
+		if [ "$_ans" = repeat ]; then
+			log "AUDIO REPEAT $_step_id"
+			continue
+		fi
+		if [ "$_ans" = heard ]; then
+			log "AUDIO HEARD $_step_id"
+			log "PHYSICAL $_step_id PASS heard"
+			_audio_heard=1
+			echo "HEARD" > "$LOGROOT/audio-${_step_id}.heard" 2>/dev/null || note_log_fail
+		elif [ "$_ans" = skip ]; then
+			log "AUDIO SKIP $_step_id"
+			log "PHYSICAL $_step_id UNKNOWN skip"
+			echo "SKIP" > "$LOGROOT/audio-${_step_id}.heard" 2>/dev/null || note_log_fail
+		else
+			log "AUDIO NOT HEARD $_step_id"
+			log "PHYSICAL $_step_id FAIL not-heard"
+			_audio_notheard=1
+			echo "NOT HEARD" > "$LOGROOT/audio-${_step_id}.heard" 2>/dev/null || note_log_fail
+		fi
+		return 0
+	done
+}
+
+start_mcu_service() {
+	_svc=$(helper_path zcd-mcu-svc)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		if [ -n "$_svc" ]; then
+			"$_svc" --host-test --dir "$LOGROOT" >> "$LOG" 2>&1 || log "MCU service host-test failed"
+		else
+			log "MCU SERVICE host-test"
+		fi
+		return 0
+	fi
+	if [ -z "$_svc" ]; then
+		log "zcd-mcu-svc missing"
+		return 1
+	fi
+	if [ -f "$LOGROOT/mcu-svc.pid" ] && kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null; then
+		return 0
+	fi
+	"$_svc" --device /dev/ttyS2 --baud 460800 --dir "$LOGROOT" --seconds 0 \
+		>> "$LOG" 2>&1 &
+	echo $! > "$LOGROOT/mcu-svc.pid"
+	sleep 1
+	if ! kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null; then
+		log "MCU SERVICE startup failed"
+		return 1
+	fi
+	log "MCU SERVICE started UART2 460800 pid=$(cat "$LOGROOT/mcu-svc.pid")"
+}
+
+stop_mcu_service() {
+	if [ -f "$LOGROOT/mcu-svc.pid" ]; then
+		_pid=$(cat "$LOGROOT/mcu-svc.pid")
+		kill "$_pid" 2>/dev/null || true
+		wait "$_pid" 2>/dev/null || true
+		rm -f "$LOGROOT/mcu-svc.pid"
+		log "MCU SERVICE stopped"
+	fi
+}
+
+run_audio() {
+	log "MENU AUDIO START"
+	screen "AUDIO FUNCTIONAL
+One second tone at volume 20
+Knob and mute during playback
+MCU 0x83/0x84 unsent
+A5 not driven"
+	_audio_diag=PASS
+	_func=$(helper_path zcd-audio-func.sh)
+	if [ "${ZCD_AUDIO_SKIP_LISTEN:-0}" = 1 ]; then
+		log "AUDIO listen skipped"
+		record_pair audio PASS UNKNOWN OBSERVE "RUN ALL skipped interactive audio"
+		log "STEP OK audio"
+		return 0
+	fi
+	if [ -z "$_func" ]; then
+		log "zcd-audio-func missing"
+		record_pair audio FAIL UNKNOWN FUNCTIONAL "functional audio helper missing"
+		log "STEP FAIL audio"
+		return 1
+	fi
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		ZCD_HOST_TEST=1 ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" host-test >> "$LOG" 2>&1 || {
+			log "audio functional host-test failed"
+			_audio_diag=FAIL
+		}
+		log "AUDIO FUNCTIONAL host-test unmuted vol=20"
+		log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
+		record_pair audio "$_audio_diag" UNKNOWN FUNCTIONAL "host-test unmuted playback; cabin UNKNOWN; 0x83/0x84 unsent"
+		log "STEP OK audio"
+		return 0
+	fi
+	start_mcu_service || true
+	write_audio_vol 20 >/dev/null
+	echo 0 > "$LOGROOT/audio.mute"
+	if ! ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" /bin/sh "$_func" prepare >> "$LOG" 2>&1; then
+		record_pair audio FAIL UNKNOWN FUNCTIONAL "setup failed; playback withheld"
+		log "STEP FAIL audio"
+		return 1
+	fi
+	_watch=$(helper_path zcd-input-watch)
+	if [ -n "$_watch" ]; then
+		"$_watch" --seconds 40 --vol-start 20 --vol-max 30 --vol-file "$LOGROOT/audio.vol" \
+			--invert-knob --mute-file "$LOGROOT/audio.mute" >> "$LOGROOT/audio-watch.log" 2>&1 &
+		_wpid=$!
+	else
+		_wpid=
+	fi
+	_fb=$(fb_helper)
+	_lastvol=20
+	_lastmute=0
+	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play >> "$LOG" 2>&1 &
+	_player=$!
+	_play_start=$(date +%s)
+	while kill -0 "$_player" 2>/dev/null; do
+		_now=$(date +%s)
+		if [ $((_now - _play_start)) -gt 10 ]; then
+			log "audio player timeout"
+			_audio_diag=FAIL
+			break
+		fi
+		_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
+		_mute=$(cat "$LOGROOT/audio.mute" 2>/dev/null || echo 0)
+		if [ "$_cvol" != "$_lastvol" ] || [ "$_mute" != "$_lastmute" ]; then
+			ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" apply >> "$LOG" 2>&1 || { _audio_diag=FAIL; break; }
+			_lastvol=$_cvol
+			_lastmute=$_mute
+		fi
+		if fb_ready; then
+			if [ "$_mute" = 1 ] || [ "$_cvol" = 0 ]; then
+				fb_draw --volume-live "MUTED" "$_cvol" || true
+			else
+				fb_draw --volume-live "UNMUTED" "$_cvol" || true
+			fi
+		fi
+		_touch=$(helper_path zcd-touch-choice)
+		if [ -n "$_touch" ] && [ -n "$_fb" ]; then
+			_xy=$("$_touch" --xy --wait-ms 400 2>>"$ERRDST" || true)
+			if [ -n "$_xy" ]; then
+				set -- $_xy
+				_hit=$("$_fb" --hit-volume-live "$1" "$2" 2>>"$ERRDST" || true)
+				if [ "$_hit" = mute ]; then
+					log "AUDIO touch MUTE"
+					echo 1 > "$LOGROOT/audio.mute"
+					ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" apply >> "$LOG" 2>&1 || { _audio_diag=FAIL; break; }
+					_lastmute=1
+				elif [ "$_hit" = unmute ]; then
+					log "AUDIO touch UNMUTE"
+					echo 0 > "$LOGROOT/audio.mute"
+					ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" apply >> "$LOG" 2>&1 || { _audio_diag=FAIL; break; }
+					_lastmute=0
+				elif [ "$_hit" = stop ] || [ "$_hit" = home ]; then
+					log "STOP audio during run"
+					_audio_diag=STOP
+					break
+				fi
+			fi
+		else
+			sleep 1
+		fi
+		if [ -n "$_wpid" ] && ! kill -0 "$_wpid" 2>/dev/null; then
+			_audio_diag=FAIL
+			break
+		fi
+	done
+	if [ -n "$_wpid" ]; then
+		kill "$_wpid" 2>/dev/null || true
+		wait "$_wpid" 2>/dev/null || true
+	fi
+	if [ "$_audio_diag" != PASS ]; then
+		kill "$_player" 2>/dev/null || true
+	fi
+	wait "$_player" || { [ "$_audio_diag" = STOP ] || _audio_diag=FAIL; }
+	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || _audio_diag=FAIL
+	if [ "$_audio_diag" = STOP ]; then
+		record_pair audio PASS UNKNOWN FUNCTIONAL "playback stopped by user"
+		return 0
+	fi
+	if [ "$_audio_diag" = FAIL ]; then
+		record_pair audio FAIL UNKNOWN FUNCTIONAL "setup, playback or shutdown failed; see audio-commands.log"
+		log "STEP FAIL audio"
+		return 1
+	fi
+	log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
+	log "A5 not driven"
+	_ans=$(ask_heard "FUNCTIONAL UNMUTED")
+	if [ "$_ans" = heard ]; then
+		record_pair audio "$_audio_diag" PASS FUNCTIONAL "unmuted playback; cabin HEARD; 0x83/0x84 unsent"
+	elif [ "$_ans" = notheard ]; then
+		record_pair audio "$_audio_diag" FAIL FUNCTIONAL "unmuted playback; cabin NOT HEARD; 0x83/0x84 unsent"
+	else
+		record_pair audio "$_audio_diag" UNKNOWN FUNCTIONAL "unmuted playback; cabin $_ans; 0x83/0x84 unsent"
+	fi
+	if [ "$_audio_diag" = FAIL ]; then
+		log "STEP FAIL audio"
+	else
+		log "STEP OK audio"
+	fi
+}
+
+rx_mark() {
+	_rx_pid=$(cat "$LOGROOT/mcu-svc.pid") || return 1
+	_rx_start=$(wc -c < "$LOGROOT/mcu-svc-rx.bin") || return 1
+	_rx_count=$(grep -c '^MCU RX cmd=' "$LOGROOT/mcu-svc.log") || _rx_count=0
+	log "UART2 $1 start_bytes=$_rx_start frames=$_rx_count"
+}
+
+rx_check() {
+	_rx_end=$(wc -c < "$LOGROOT/mcu-svc-rx.bin") || return 1
+	_rx_now=$(grep -c '^MCU RX cmd=' "$LOGROOT/mcu-svc.log") || _rx_now=0
+	log "UART2 $1 end_bytes=$_rx_end frames=$_rx_now"
+	if ! kill -0 "$_rx_pid" 2>/dev/null || [ "$_rx_end" -le "$_rx_start" ] ||
+	   [ "$_rx_now" -le "$_rx_count" ]; then
+		log "UART2 $1 missing fresh checksum-valid MCU evidence"
+		return 1
+	fi
+}
+
+bt_window() {
+	_label=$1
+	_prompt=$2
+	_secs=$3
+	_listen=$4
+	log "BT WINDOW $_label"
+	screen "$_prompt"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		log "bt window host-test $_label"
+		return 0
+	fi
+	if [ -z "$_listen" ]; then
+		log "bt listen helper missing"
+		return 1
+	fi
+	if [ -f /proc/tty/driver/serial ]; then
+		echo "serial_before $_label" >> "$LOG"
+		cat /proc/tty/driver/serial >> "$LOG"
+	fi
+	_p1=
+	_p2=
+	_bt_rc=0
+	start_mcu_service && rx_mark "$_label" || return 1
+	log "BT WINDOW $_label UART2 owned by MCU service at 460800"
+	if [ -c /dev/ttyS1 ]; then
+		"$_listen" --listen /dev/ttyS1 --baud 460800 --seconds "$_secs" \
+			--raw "$LOGROOT/bt-${_label}-ttyS1-460800.bin" \
+			--stamp "$LOGROOT/bt-${_label}-ttyS1-460800.stamp" \
+			--label "$_label-ttyS1-460800" >> "$LOG" 2>&1 &
+		_p1=$!
+	else
+		log "ttyS1 missing"
+		sleep "$_secs"
+	fi
+	if [ -n "$_p1" ]; then
+		wait "$_p1" || _bt_rc=1
+	fi
+	rx_check "$_label" || _bt_rc=1
+	if [ "$_bt_rc" != 0 ]; then
+		log "BT WINDOW $_label capture failed"
+		return 1
+	fi
+	if [ -f /proc/tty/driver/serial ]; then
+		echo "serial_after $_label" >> "$LOG"
+		cat /proc/tty/driver/serial >> "$LOG"
+	fi
+}
+
+run_bt() {
+	log "MENU BLUETOOTH START"
+	screen "BLUETOOTH
+Listen-only session
+Discovery transmit UNSUPPORTED
+No unverified commands"
+	ls /sys/class/bluetooth >> "$LOG" 2>/dev/null || log "no bluetooth class"
+	_map=$(helper_path zcd-uart-map)
+	if [ -n "$_map" ]; then
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			"$_map" --host-test --dts "$BOOTMNT/uart.dts" --dmesg "$BOOTMNT/uart-dmesg.txt" >> "$LOG" 2>&1 || log "uart map host failed"
+		else
+			"$_map" >> "$LOG" 2>&1 || log "uart map failed"
+		fi
+	fi
+	_listen=$(helper_path zcd-uart-listen)
+	_bt_diag=PASS
+	if [ -z "$_listen" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		log "zcd-uart-listen missing"
+		_bt_diag=FAIL
+	fi
+	bt_window search "SEARCH CAR-KIT
+FROM YOUR PHONE
+Listen-only UART" 20 "$_listen" || _bt_diag=FAIL
+	bt_window connect "CONNECT CAR-KIT
+FROM YOUR PHONE
+Listen-only UART" 20 "$_listen" || _bt_diag=FAIL
+	bt_window play "START MEDIA PLAYBACK
+Listen-only UART" 15 "$_listen" || _bt_diag=FAIL
+	bt_window pause "PAUSE MEDIA PLAYBACK
+Listen-only UART" 15 "$_listen" || _bt_diag=FAIL
+	bt_window disconnect "DISCONNECT BLUETOOTH
+Listen-only UART" 15 "$_listen" || _bt_diag=FAIL
+	log "FACTORY Bluetooth audio uses AuxDevice source 0x50 after CAR-KIT play"
+	log "FACTORY Bluetooth volume UART command remains unrecovered"
+	log "Bluetooth discovery transmit is UNSUPPORTED"
+	log "no Bluetooth UART bytes transmitted"
+	record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "listen-only session; discovery transmit UNSUPPORTED; cabin UNKNOWN"
+	if [ "$_bt_diag" = FAIL ]; then
+		log "STEP FAIL bt"
+	else
+		log "STEP OK bt"
+	fi
+}
+
+run_mcu() {
+	log "MENU MCU UART START"
+	screen "MCU SERVICE
+UART2 ttyS2
+460800 verified
+Clock frames
+Transmit gated
+No firmware update"
+	_map=$(helper_path zcd-uart-map)
+	if [ -n "$_map" ]; then
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			"$_map" --host-test --dts "$BOOTMNT/uart.dts" --dmesg "$BOOTMNT/uart-dmesg.txt" >> "$LOG" 2>&1 || log "uart map host failed"
+		else
+			"$_map" >> "$LOG" 2>&1 || log "uart map failed"
+		fi
+	fi
+	_svc=$(helper_path zcd-mcu-svc)
+	_mcu_diag=PASS
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		start_mcu_service || _mcu_diag=FAIL
+		log "MCU SERVICE host-test UART2 460800"
+		if [ -f "$BOOTMNT/uart2-sample.bin" ] && [ -n "$_svc" ]; then
+			"$_svc" --file "$BOOTMNT/uart2-sample.bin" --dir "$LOGROOT" >> "$LOG" 2>&1 || {
+				log "MCU service sample parse failed"
+				_mcu_diag=FAIL
+			}
+		fi
+	else
+		start_mcu_service || {
+			log "MCU service start failed"
+			_mcu_diag=FAIL
+		}
+		log "MCU SERVICE live UART2 460800 snapshot 10 seconds"
+		rx_mark mcu || _mcu_diag=FAIL
+		sleep 10
+		if [ "$_mcu_diag" != FAIL ]; then
+			rx_check mcu || _mcu_diag=FAIL
+		fi
+	fi
+	_parse=$(helper_path zcd-mcu-parse)
+	if [ -n "$_parse" ]; then
+		if [ -f "$LOGROOT/mcu-svc-rx.bin" ]; then
+			"$_parse" "$LOGROOT/mcu-svc-rx.bin" >> "$LOG" 2>&1 || true
+		elif [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			log "mcu parse host-test 55AA clock"
+		fi
+	fi
+	log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
+	log "FACTORY recovered host ack stays unsent: 55 AA 01 0F 00 F0"
+	log "FACTORY recovered name frame stays unsent: 55 AA 07 95 43 41 52 2D 4B 49 54 79"
+	log "no MCU UART bytes transmitted"
+	record_pair mcu "$_mcu_diag" UNKNOWN SERVICE "UART2 460800 persistent receive; transmit gated"
+	if [ "$_mcu_diag" = FAIL ]; then
+		log "STEP FAIL mcu"
+	else
+		log "STEP OK mcu"
+	fi
+}
+
+apply_controls_vol() {
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		log "COMMAND host-test aux plan-vol --vol $1"
+		log "COMMAND host-test codec Headphone Playback Volume $1"
+		return 0
+	fi
+	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_controls_func" apply >> "$LOG" 2>&1
+}
+
+run_controls() {
+	log "MENU CONTROLS START"
+	screen "VOLUME AND MUTE
+Clockwise increases
+Counterclockwise decreases
+Touch MUTE or UNMUTE
+Volume starts 20 unmuted
+STOP ends watch"
+	: > "$LOGROOT/controls-watch.log" 2>/dev/null || true
+	_controls_hw=UNKNOWN
+	_cvol=20
+	write_audio_vol 20 >/dev/null
+	echo 0 > "$LOGROOT/audio.mute"
+	start_mcu_service || true
+	_controls_func=$(helper_path zcd-audio-func.sh)
+	_controls_diag=PASS
+	log "CONTROLS UI VOLUME start 20"
+	log "CONTROLS default unmuted at conservative volume 20"
+	log "CONTROLS knob invert enabled; physical clockwise increases volume"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		log "gpio host-test"
+		_watch=$(helper_path zcd-input-watch)
+		if [ -n "$_watch" ]; then
+			"$_watch" --host-test --vol-start 20 --vol-max 30 --vol-file "$LOGROOT/audio.vol" \
+				--invert-knob --mute-file "$LOGROOT/audio.mute" >> "$LOGROOT/controls-watch.log" 2>&1 || true
+		else
+			log "input-watch host-test REL_WHEEL=0 keys=0"
+			echo "CONTROLS UI VOLUME start 20 unmuted invert=1" >> "$LOGROOT/controls-watch.log"
+			echo "KNOB host-test REL_WHEEL value=1 dir=ccw vol=19" >> "$LOGROOT/controls-watch.log"
+			echo "KNOB host-test REL_WHEEL value=-1 dir=cw vol=20" >> "$LOGROOT/controls-watch.log"
+			echo "TOUCH host-test code=330 value=1" >> "$LOGROOT/controls-watch.log"
+			echo "CONTROLS SUMMARY knob_cw=1 knob_ccw=1 touch=1 panel=0" >> "$LOGROOT/controls-watch.log"
+		fi
+		cat "$LOGROOT/controls-watch.log" >> "$LOG" 2>/dev/null || true
+		_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
+		log "CONTROLS UI VOLUME $_cvol"
+		log "PHYSICAL controls UNKNOWN host-test"
+	else
+		log "COMMAND controls devmem PA PE PF"
+		echo "REGISTER PA_DAT=$(devmem 0x01C20810 32)" >> "$LOG"
+		echo "REGISTER PE_DAT=$(devmem 0x01C208A0 32)" >> "$LOG"
+		echo "REGISTER PF_DAT=$(devmem 0x01C208C4 32)" >> "$LOG"
+		ls /dev/input >> "$LOG" 2>/dev/null || true
+		_watch=$(helper_path zcd-input-watch)
+		if [ -z "$_watch" ]; then
+			log "zcd-input-watch missing"
+			record_pair controls FAIL UNKNOWN OBSERVE "input-watch missing"
+			log "STEP OK controls"
+			return 1
+		fi
+		if [ -z "$_controls_func" ] || ! apply_controls_vol 20; then
+			record_pair controls FAIL UNKNOWN FUNCTIONAL "initial volume setup failed"
+			log "STEP FAIL controls"
+			return 1
+		fi
+		"$_watch" --seconds 32 --vol-start 20 --vol-max 30 --vol-file "$LOGROOT/audio.vol" \
+			--invert-knob --mute-file "$LOGROOT/audio.mute" \
+			>> "$LOGROOT/controls-watch.log" 2>&1 &
+		_wpid=$!
+		_fb=$(fb_helper)
+		_lastvol=20
+		_lastmute=0
+		while kill -0 "$_wpid" 2>/dev/null; do
+			_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
+			_mute=$(cat "$LOGROOT/audio.mute" 2>/dev/null || echo 0)
+			if [ "$_cvol" != "$_lastvol" ] || [ "$_mute" != "$_lastmute" ]; then
+				if ! apply_controls_vol "$_cvol"; then
+					_controls_diag=FAIL
+					kill "$_wpid" 2>/dev/null || true
+					break
+				fi
+				_lastvol=$_cvol
+				_lastmute=$_mute
+			fi
+			if fb_ready; then
+				if [ "$_mute" = 1 ] || [ "$_cvol" = 0 ]; then
+					fb_draw --volume-live "MUTED" "$_cvol" || true
+				else
+					fb_draw --volume-live "UNMUTED" "$_cvol" || true
+				fi
+			else
+				screen "CONTROLS VOLUME
+UI VOLUME $_cvol
+STATUS $_mute
+START 20 UNMUTED"
+			fi
+			_touch=$(helper_path zcd-touch-choice)
+			if [ -n "$_touch" ] && [ -n "$_fb" ]; then
+				_xy=$("$_touch" --xy --wait-ms 400 2>>"$ERRDST" || true)
+				if [ -n "$_xy" ]; then
+					set -- $_xy
+					_hit=$("$_fb" --hit-volume-live "$1" "$2" 2>>"$ERRDST" || true)
+					if [ "$_hit" = mute ]; then
+						log "CONTROLS touch MUTE"
+						echo 1 > "$LOGROOT/audio.mute"
+					elif [ "$_hit" = unmute ]; then
+						log "CONTROLS touch UNMUTE"
+						echo 0 > "$LOGROOT/audio.mute"
+					elif [ "$_hit" = stop ] || [ "$_hit" = home ]; then
+						log "STOP controls during run"
+						kill "$_wpid" 2>/dev/null || true
+						break
+					fi
+				fi
+			else
+				sleep 1
+			fi
+		done
+		wait "$_wpid" 2>/dev/null || true
+		ZCD_LOGROOT="$LOGROOT" /bin/sh "$_controls_func" stop >> "$LOG" 2>&1 || _controls_diag=FAIL
+		if [ "$_controls_diag" = FAIL ]; then
+			record_pair controls FAIL UNKNOWN FUNCTIONAL "volume update or shutdown failed"
+			log "STEP FAIL controls"
+			return 1
+		fi
+		cat "$LOGROOT/controls-watch.log" >> "$LOG" 2>/dev/null || true
+		_cvol=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
+		log "CONTROLS UI VOLUME $_cvol"
+		_knob_cw=0
+		_knob_ccw=0
+		_touch_n=0
+		_panel_n=0
+		if grep -q 'dir=cw' "$LOGROOT/controls-watch.log" 2>/dev/null; then
+			_knob_cw=1
+			log "CONTROLS knob clockwise seen"
+		else
+			log "CONTROLS knob clockwise not seen"
+		fi
+		if grep -q 'dir=ccw' "$LOGROOT/controls-watch.log" 2>/dev/null; then
+			_knob_ccw=1
+			log "CONTROLS knob counterclockwise seen"
+		else
+			log "CONTROLS knob counterclockwise not seen"
+		fi
+		if grep -q '^TOUCH ' "$LOGROOT/controls-watch.log" 2>/dev/null; then
+			_touch_n=1
+			log "CONTROLS touchscreen events recorded separately"
+		else
+			log "CONTROLS no touchscreen event in this watch"
+		fi
+		if grep -q '^PANEL ' "$LOGROOT/controls-watch.log" 2>/dev/null; then
+			_panel_n=1
+			log "CONTROLS panel-key events recorded; mapping still under investigation"
+		else
+			log "CONTROLS no panel-key event; A3 KEY function unverified"
+		fi
+		if [ "$_knob_cw" = 1 ] && [ "$_knob_ccw" = 1 ]; then
+			_controls_hw=PASS
+			log "PHYSICAL knob PASS both directions"
+		elif [ "$_knob_cw" = 1 ] || [ "$_knob_ccw" = 1 ]; then
+			_controls_hw=UNKNOWN
+			log "PHYSICAL knob UNKNOWN one direction only"
+		else
+			_controls_hw=UNKNOWN
+			log "PHYSICAL knob UNKNOWN no knob event"
+		fi
+		if [ "$_panel_n" = 1 ]; then
+			log "PHYSICAL panel UNKNOWN mapping unverified"
+		else
+			log "PHYSICAL panel UNKNOWN no panel-key event"
+		fi
+		if [ "$_touch_n" = 1 ]; then
+			log "PHYSICAL touch events seen during controls; touchscreen result stays on TOUCH"
+		fi
+		log "PHYSICAL controls not marked working from a single event class"
+	fi
+	record_pair controls PASS "$_controls_hw" FUNCTIONAL "knob invert; clockwise increases; unmuted default 20; touch mute"
+	log "STEP OK controls"
+}
+
+run_touch() {
+	log "MENU TOUCH START"
+	screen "TOUCHSCREEN
+Touch the glass
+Coordinates stay on screen
+STOP ends watch"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		log "touch host-test raw_x=2048 raw_y=1024 x=400 y=120"
+		screen "TOUCHSCREEN
+raw_x=2048 raw_y=1024
+x=400 y=120"
+	elif [ -e /dev/input/event1 ]; then
+		_touch=$(helper_path zcd-touch-choice)
+		if [ -n "$_touch" ]; then
+			_coords=$("$_touch" --coords --rows 11 2>>"$ERRDST" || true)
+			log "touch sample $_coords"
+			screen "TOUCHSCREEN
+$_coords
+Touch recorded"
+		else
+			log "touch helper missing"
+		fi
+	else
+		log "touch device event1 missing"
+	fi
+	_touch_hw=UNKNOWN
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ] || echo "${_coords:-}" | grep -q 'x='; then
+		_touch_hw=PASS
+	elif [ ! -e /dev/input/event1 ]; then
+		_touch_hw=FAIL
+	fi
+	record_pair touch PASS "$_touch_hw" OBSERVE "event1 coordinates from driver axis ranges"
+	log "STEP OK touch"
+}
+
+ask_seen() {
+	_seen_step=$1
+	_fb=$(fb_helper)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		log "CAMERA NOT SEEN $_seen_step host-test"
+		echo notseen
+		return 0
+	fi
+	if fb_ready; then
+		fb_draw --seen "$_seen_step" || true
+	else
+		screen "DID YOU SEE THE PICTURE?
+$_seen_step
+1 SEEN
+2 NOT SEEN
+3 REPEAT
+4 SKIP"
+	fi
+	while true; do
+		_xy=$(read_touch_xy)
+		if [ -z "$_xy" ]; then
+			if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+				log "DISPATCH SCRIPT EMPTY during seen"
+				echo notseen
+				return 0
+			fi
+			continue
+		fi
+		set -- $_xy
+		if [ -n "$_fb" ]; then
+			_hit=$("$_fb" --hit-seen "$1" "$2" 2>>"$ERRDST" || true)
+		else
+			_hit=
+		fi
+		if [ "$_hit" = seen ] || [ "$_hit" = notseen ] || [ "$_hit" = repeat ] || [ "$_hit" = skip ]; then
+			log "tap seen x=$1 y=$2 hit=$_hit step=$_seen_step"
+			echo "$_hit"
+			return 0
+		fi
+		log "tap seen x=$1 y=$2 missed button"
+	done
+}
+
+run_camera() {
+	log "MENU CAMERA START"
+	screen "REVERSE CAMERA
+Independent PE11 watch
+Factory TVD channel 1
+Preview on screen
+SEEN NOT SEEN REPEAT SKIP"
+	_camera_hw=UNKNOWN
+	_camera_diag=PASS
+	_preview=$(helper_path zcd-camera-preview.sh)
+	_reverse=$(helper_path zcd-reverse-watch.sh)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		log "REVERSE host-test PE11 unread"
+		if [ -n "$_reverse" ]; then
+			ZCD_HOST_TEST=1 /bin/sh "$_reverse" >> "$LOG" 2>&1 || true
+		fi
+	else
+		if [ -z "$_reverse" ]; then
+			log "zcd-reverse-watch missing"
+			_camera_diag=FAIL
+		else
+			/bin/sh "$_reverse" >> "$LOG" 2>&1 || {
+				log "reverse watch failed"
+				_camera_diag=FAIL
+			}
+		fi
+	fi
+	while true; do
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			log "CAMERA host-test preview"
+			if [ -n "$_preview" ]; then
+				ZCD_HOST_TEST=1 /bin/sh "$_preview" >> "$LOG" 2>&1 || {
+					log "camera preview host-test failed"
+					_camera_diag=FAIL
+				}
+			fi
+		else
+			if [ -z "$_preview" ]; then
+				log "zcd-camera-preview missing"
+				record_pair camera FAIL UNKNOWN OBSERVE "preview helper missing"
+				log "STEP FAIL camera"
+				return 1
+			fi
+			/bin/sh "$_preview" >> "$LOG" 2>&1
+			_preview_rc=$?
+			if [ "$_preview_rc" != 0 ]; then
+				log "camera preview failed rc=$_preview_rc"
+				_camera_diag=FAIL
+			fi
+		fi
+		if [ "${ZCD_CAMERA_SKIP_ASK:-0}" = 1 ]; then
+			_ans=skip
+			log "CAMERA SKIP preview runall"
+		elif [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+			_ans=notseen
+			log "CAMERA NOT SEEN host-test"
+		else
+			_ans=$(ask_seen "CAMERA PREVIEW")
+		fi
+		if [ "$_ans" = repeat ]; then
+			log "CAMERA REPEAT preview"
+			continue
+		fi
+		if [ "$_ans" = seen ]; then
+			log "CAMERA SEEN preview"
+			log "PHYSICAL camera PASS seen"
+			_camera_hw=PASS
+		elif [ "$_ans" = skip ]; then
+			log "CAMERA SKIP preview"
+			log "PHYSICAL camera UNKNOWN skip"
+			_camera_hw=UNKNOWN
+		else
+			log "CAMERA NOT SEEN preview"
+			log "PHYSICAL camera FAIL not-seen"
+			_camera_hw=FAIL
+		fi
+		break
+	done
+	record_pair camera "$_camera_diag" "$_camera_hw" PREVIEW "TVD input 1 preview; SKIP is not a failed path"
+	if [ "$_camera_diag" = FAIL ]; then
+		log "STEP FAIL camera"
+	else
+		log "STEP OK camera"
+	fi
+}
+
+run_usb() {
+	log "MENU USB START"
+	screen "USB
+Observe devices
+No AOAP switch"
+	_usb=$(helper_path usb-observe)
+	if [ -n "$_usb" ]; then
+		/bin/sh "$_usb" >> "$LOG" 2>&1 || log "usb-observe failed"
+	else
+		ls /sys/bus/usb/devices >> "$LOG" 2>/dev/null || true
+	fi
+	record_pair usb PASS UNKNOWN OBSERVE "USB device observe"
+	log "STEP OK usb"
+}
+
+run_sd() {
+	log "MENU SD START"
+	screen "SD SPEED AND INTEGRITY
+Read-only p2 sample
+12 MHz DTB is the configured limit"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		log "mmc host-test"
+		log "mmc integrity repeated reads match"
+	else
+		if [ -r /proc/device-tree/soc/mmc@1c0f000/max-frequency ]; then
+			od -An -tx4 /proc/device-tree/soc/mmc@1c0f000/max-frequency >> "$LOG"
+		fi
+		dd if=/dev/mmcblk0p2 of=/dev/null bs=65536 count=16 iflag=direct >> "$LOG" 2>&1 || log "mmc read failed"
+		_sum1=$(dd if=/dev/mmcblk0p2 bs=65536 count=16 iflag=direct 2>/dev/null | cksum | awk '{print $1}')
+		_sum2=$(dd if=/dev/mmcblk0p2 bs=65536 count=16 iflag=direct 2>/dev/null | cksum | awk '{print $1}')
+		log "mmc integrity read1=$_sum1 read2=$_sum2"
+		if [ -n "$_sum1" ] && [ "$_sum1" = "$_sum2" ]; then
+			log "mmc integrity repeated reads match"
+		else
+			log "mmc integrity FAIL repeated reads differ"
+		fi
+		dmesg | grep -i mmc0 >> "$LOG" 2>/dev/null || true
+	fi
+	_sd_hw=UNKNOWN
+	if grep -q 'mmc integrity repeated reads match' "$LOG"; then
+		_sd_hw=PASS
+	elif grep -q 'mmc integrity FAIL' "$LOG"; then
+		_sd_hw=FAIL
+	fi
+	record_pair sd PASS "$_sd_hw" OBSERVE "read-only throughput and integrity; 12 MHz configured limit"
+	log "STEP OK sd"
+}
+
+show_menu() {
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		screen "ZCD7106 MENU $REV
+FM AUDIO BLUETOOTH MCU
+CONTROLS TOUCH CAMERA USB
+SD RUN ALL FINISH"
+		return 0
+	fi
+	if fb_ready; then
+		fb_draw --menu && return 0
+	fi
+	screen "ZCD7106 MENU $REV
+1 FM
+2 AUDIO
+3 BLUETOOTH
+4 MCU/UART
+5 CONTROLS
+6 TOUCH
+7 CAMERA
+8 USB
+9 SD
+10 RUN ALL
+
+12 FINISH"
+}
+
+show_actions() {
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		screen "$1
+1 START
+2 STOP
+3 REPEAT
+4 BACK
+5 HOME"
+		return 0
+	fi
+	if fb_ready; then
+		fb_draw --actions "$1" && return 0
+	fi
+	screen "$1
+1 START
+2 STOP
+3 REPEAT
+4 BACK
+5 HOME"
+}
+
+run_named() {
+	case "$1" in
+	fm) run_fm ;;
+	audio) run_audio ;;
+	bt|bluetooth) run_bt ;;
+	mcu) run_mcu ;;
+	controls) run_controls ;;
+	touch) run_touch ;;
+	camera) run_camera ;;
+	usb) run_usb ;;
+	sd) run_sd ;;
+	esac
+}
+
+run_test_screen() {
+	_menu_name=$1
+	_title=$2
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		show_actions "$_title"
+		for _menu_act in ${ZCD_MENU_ACTIONS:-start back}; do
+			case "$_menu_act" in
+			start|1) run_named "$_menu_name"; present_result "$_menu_name" "$_title" ;;
+			stop|2) log "STOP $_menu_name" ;;
+			repeat|3) run_named "$_menu_name"; present_result "$_menu_name" "$_title" ;;
+			back|home|4|5) log "HOME $_menu_name"; return 0 ;;
+			esac
+		done
+		return 0
+	fi
+	while true; do
+		show_actions "$_title"
+		_choice=$(read_menu_choice actions)
+		case "$_choice" in
+		1|start|3|repeat)
+			run_named_live "$_menu_name" "$_title"
+			present_result "$_menu_name" "$_title"
+			;;
+		2|stop) log "STOP $_menu_name" ;;
+		4|back) log "BACK $_menu_name"; return 0 ;;
+		5|home|"") log "HOME $_menu_name"; return 0 ;;
+		esac
+	done
+}
+
+run_choice() {
+	case "$1" in
+	1|fm) run_test_screen fm "FM RADIO" ;;
+	2|audio) run_test_screen audio "AUDIO AND VOLUME" ;;
+	3|bt) run_test_screen bt "BLUETOOTH" ;;
+	4|mcu|uart) run_test_screen mcu "MCU AND UART" ;;
+	5|controls) run_test_screen controls "PHYSICAL CONTROLS" ;;
+	6|touch) run_test_screen touch "TOUCHSCREEN" ;;
+	7|camera) run_test_screen camera "REVERSE CAMERA" ;;
+	8|usb) run_test_screen usb "USB" ;;
+	9|sd) run_test_screen sd "SD SPEED" ;;
+	10|all|runall) run_all ;;
+	11) log "ignored spacer row" ;;
+	12|finish)
+		if confirm_finish; then
+			return 1
+		fi
+		;;
+	*) log "ignored choice $1" ;;
+	esac
+	return 0
+}
+
+confirm_finish() {
+	log "FINISH requested; confirmation required"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		if [ "${ZCD_FINISH_CONFIRM:-0}" = 1 ]; then
+			log "FINISH confirmed"
+			return 0
+		fi
+		log "FINISH cancelled"
+		return 1
+	fi
+	_fb=$(fb_helper)
+	if fb_ready; then
+		fb_draw --confirm || true
+	else
+		screen "CONFIRM FINISH
+1 CONFIRM SHUTDOWN
+2 CANCEL
+A single tap does not shut down"
+	fi
+	_choice=$(read_menu_choice confirm)
+	if [ "$_choice" = 1 ] || [ "$_choice" = confirm ]; then
+		log "FINISH confirmed"
+		return 0
+	fi
+	log "FINISH cancelled"
+	return 1
+}
+
+run_all() {
+	log "RUN ALL independent tests"
+	screen "RUN ALL
+Independent observe and listen tests
+FM write and guided Bluetooth stay on their screens"
+	ZCD_AUDIO_SKIP_LISTEN=1 run_audio
+	run_mcu
+	run_controls
+	run_touch
+	ZCD_CAMERA_SKIP_ASK=1 run_camera
+	run_usb
+	run_sd
+	log "RUN ALL skipped FM tuner writes"
+	log "RUN ALL skipped guided Bluetooth phone session"
+	log "RUN ALL skipped interactive audio listen"
+	record_pair runall PASS UNKNOWN OBSERVE "independent tests only; FM, guided Bluetooth, and audio listen skipped"
+	log "STEP OK runall"
+	present_result runall "RUN ALL"
+}
+
+finish_menu() {
+	log "MENU FINISH"
+	stop_mcu_service
+	_fb=$(fb_helper)
+	if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ] && fb_ready; then
+		fb_draw --text "FINISH
+SAVING RESULTS
+WAIT FOR SAFE TO REMOVE" || true
+	fi
+	sync
+	mkdir -p /tmp/zcd-menu-results 2>/dev/null || true
+	cp -R "$LOGROOT/." /tmp/zcd-menu-results/ 2>/dev/null || true
+	if ! save_results_to_sd; then
+		screen "POWER OFF THE RADIO
+DO NOT REMOVE THE SD CARD"
+		log "SAFE TO REMOVE withheld; SD save failed"
+	fi
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		log "SAFE TO REMOVE only after RAM detach"
+		return 0
+	fi
+	if [ "${ZCD_RAM_ROOT:-0}" = 1 ]; then
+		sync
+		log "RAM pid 1 will detach SD storage"
+		return 0
+	fi
+	_finish=$(helper_path zcd-ram-finish.bin)
+	if [ -z "$_finish" ]; then
+		_finish=$(helper_path zcd-ram-finish)
+	fi
+	if [ -z "$_finish" ]; then
+		screen "POWER OFF THE RADIO
+DO NOT REMOVE THE SD CARD"
+		return 0
+	fi
+	mkdir -p /ram/finish
+	if ! mount -t tmpfs -o size=16M,mode=0755 tmpfs /ram/finish; then
+		screen "POWER OFF THE RADIO
+DO NOT REMOVE THE SD CARD"
+		return 0
+	fi
+	cp "$_finish" /ram/finish/zcd-ram-finish
+	chmod 755 /ram/finish/zcd-ram-finish
+	cp -R "$LOGROOT" /ram/finish/results 2>/dev/null || true
+	sync
+	exec /ram/finish/zcd-ram-finish
+}
+
+read_raw_touch() {
+	_touch=$(helper_path zcd-touch-choice)
+	if [ -n "$_touch" ]; then
+		"$_touch" --raw 2>>"$ERRDST" || true
+	fi
+}
+
+next_dispatch_xy() {
+	if [ -z "${ZCD_TOUCH_XY:-}" ] || [ ! -f "$ZCD_TOUCH_XY" ]; then
+		return 1
+	fi
+	_line=$(sed -n '1p' "$ZCD_TOUCH_XY")
+	[ -z "$_line" ] && return 1
+	sed -n '2,$p' "$ZCD_TOUCH_XY" > "$ZCD_TOUCH_XY.next"
+	mv "$ZCD_TOUCH_XY.next" "$ZCD_TOUCH_XY"
+	echo "$_line"
+}
+
+calibrate_touch() {
+	log "TOUCH CALIBRATION START"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		_touch=$(helper_path zcd-touch-choice)
+		if [ -n "$_touch" ]; then
+			_cal=$("$_touch" --calibrate 200 200 3800 200 200 3800 3800 3800)
+			log "touch calibration $_cal"
+		fi
+		log "calibration result pause CONTINUE"
+		log "STEP OK touchcal"
+		return 0
+	fi
+	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		_touch=$(helper_path zcd-touch-choice)
+		if [ -n "$_touch" ]; then
+			_cal=$("$_touch" --calibrate 200 200 3800 200 200 3800 3800 3800)
+			log "touch calibration $_cal"
+		fi
+		_fb=$(fb_helper)
+		if [ -n "$_fb" ]; then
+			fb_draw --cal-result "raw_x=2048 raw_y=1024 x=400 y=120 row=4" "$_cal" || true
+		fi
+		wait_continue
+		save_result touchcal OBSERVE "four-corner calibration and center check"
+		log "STEP OK touchcal"
+		return 0
+	fi
+	_tl=
+	_tr=
+	_bl=
+	_br=
+	for _corner in "TOP LEFT" "TOP RIGHT" "BOTTOM LEFT" "BOTTOM RIGHT"; do
+		_fb=$(fb_helper)
+		if fb_ready; then
+			fb_draw --cal-corner "$_corner" || true
+		else
+			screen "TOUCH CALIBRATION
+Tap the $_corner corner
+Then release"
+		fi
+		_sample=$(read_raw_touch)
+		log "corner $_corner $_sample"
+		case "$_corner" in
+		"TOP LEFT") _tl=$_sample ;;
+		"TOP RIGHT") _tr=$_sample ;;
+		"BOTTOM LEFT") _bl=$_sample ;;
+		"BOTTOM RIGHT") _br=$_sample ;;
+		esac
+	done
+	_tlx=$(echo "$_tl" | sed -n 's/.*raw_x=\([0-9]*\).*/\1/p')
+	_tly=$(echo "$_tl" | sed -n 's/.*raw_y=\([0-9]*\).*/\1/p')
+	_trx=$(echo "$_tr" | sed -n 's/.*raw_x=\([0-9]*\).*/\1/p')
+	_try=$(echo "$_tr" | sed -n 's/.*raw_y=\([0-9]*\).*/\1/p')
+	_blx=$(echo "$_bl" | sed -n 's/.*raw_x=\([0-9]*\).*/\1/p')
+	_bly=$(echo "$_bl" | sed -n 's/.*raw_y=\([0-9]*\).*/\1/p')
+	_brx=$(echo "$_br" | sed -n 's/.*raw_x=\([0-9]*\).*/\1/p')
+	_bry=$(echo "$_br" | sed -n 's/.*raw_y=\([0-9]*\).*/\1/p')
+	_touch=$(helper_path zcd-touch-choice)
+	if [ -n "$_touch" ] && [ -n "$_tlx" ] && [ -n "$_brx" ]; then
+		_cal=$("$_touch" --calibrate "$_tlx" "$_tly" "$_trx" "$_try" "$_blx" "$_bly" "$_brx" "$_bry")
+		log "touch calibration $_cal"
+		cp /etc/zcd-touch.cal "$LOGROOT/zcd-touch.cal" 2>/dev/null || true
+	else
+		log "touch calibration incomplete"
+	fi
+	_fb=$(fb_helper)
+	if fb_ready; then
+		fb_draw --cal-center || true
+	else
+		screen "TOUCH CALIBRATION
+Tap the CENTER
+Coordinates will show"
+	fi
+	_coords=$("$_touch" --coords --rows 12 2>>"$ERRDST" || true)
+	log "center $_coords"
+	if fb_ready; then
+		fb_draw --cal-result "$_coords" "$_cal" || true
+		wait_continue
+	else
+		screen "TOUCH CALIBRATION
+$_coords
+$_cal
+Tap CONTINUE when ready"
+		read_touch_choice 12 >/dev/null || true
+	fi
+	save_result touchcal OBSERVE "four-corner calibration and center check"
+	log "STEP OK touchcal"
+}
+
+read_touch_choice() {
+	_rows=${1:-12}
+	_touch=$(helper_path zcd-touch-choice)
+	if [ -n "$_touch" ]; then
+		"$_touch" --rows "$_rows" 2>>"$ERRDST" || true
+	fi
+}
+
+read_touch_xy() {
+	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		next_dispatch_xy
+		return 0
+	fi
+	_touch=$(helper_path zcd-touch-choice)
+	if [ -n "$_touch" ]; then
+		"$_touch" --xy 2>>"$ERRDST" || true
+	fi
+}
+
+wait_continue() {
+	_fb=$(fb_helper)
+	while true; do
+		_xy=$(read_touch_xy)
+		[ -z "$_xy" ] && continue
+		set -- $_xy
+		_hit=$("$_fb" --hit-continue "$1" "$2" 2>>"$ERRDST" || true)
+		if [ "$_hit" = continue ]; then
+			log "CONTINUE after calibration result"
+			return 0
+		fi
+	done
+}
+
+read_menu_choice() {
+	_kind=$1
+	_fb=$(fb_helper)
+	if fb_ready; then
+		while true; do
+			_xy=$(read_touch_xy)
+			if [ -z "$_xy" ]; then
+				if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+					log "DISPATCH SCRIPT EMPTY"
+					return 1
+				fi
+				continue
+			fi
+			set -- $_xy
+			case "$_kind" in
+			menu) _hit=$("$_fb" --hit-menu "$1" "$2" 2>>"$ERRDST" || true) ;;
+			actions) _hit=$("$_fb" --hit-actions "$1" "$2" 2>>"$ERRDST" || true) ;;
+			confirm) _hit=$("$_fb" --hit-confirm "$1" "$2" 2>>"$ERRDST" || true) ;;
+			heard) _hit=$("$_fb" --hit-heard "$1" "$2" 2>>"$ERRDST" || true) ;;
+			result) _hit=$("$_fb" --hit-result "$1" "$2" 2>>"$ERRDST" || true) ;;
+			*) _hit= ;;
+			esac
+			if [ -n "$_hit" ]; then
+				log "tap $_kind x=$1 y=$2 hit=$_hit"
+				echo "$_hit"
+				return 0
+			fi
+			log "tap $_kind x=$1 y=$2 missed button"
+		done
+	fi
+	case "$_kind" in
+	menu) read_touch_choice 12 ;;
+	actions) read_touch_choice 6 ;;
+	confirm) read_touch_choice 2 ;;
+	esac
+}
+
+if [ "$LOG_FAIL" = 1 ]; then
+	note_log_fail
+fi
+
+if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+	calibrate_touch
+	start_mcu_service || true
+	show_menu
+	for _choice in ${ZCD_MENU_SCRIPT:-1 2 3 4 5 6 7 8 9 10 12}; do
+		run_choice "$_choice" || break
+	done
+	finish_menu
+	exit 0
+fi
+
+calibrate_touch
+start_mcu_service || true
+while true; do
+	show_menu
+	_choice=$(read_menu_choice menu)
+	if [ -z "$_choice" ]; then
+		if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			break
+		fi
+		continue
+	fi
+	run_choice "$_choice" || break
+done
+finish_menu

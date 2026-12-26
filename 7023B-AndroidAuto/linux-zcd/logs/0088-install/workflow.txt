@@ -1,0 +1,3 @@
+data mounted
+umount data ok
+SAFE TO REMOVE SD CARD

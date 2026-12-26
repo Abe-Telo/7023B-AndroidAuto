@@ -1,0 +1,28 @@
+zcd7106: use the verified 4 MHz 1-bit SD clock in production
+
+0085 verified the 4 MHz / 1-bit device tree on the live OSTree boot
+path. Uncached partition-2 reads were 468114 bytes/s. Repeated reads
+matched. Production source now uses that verified limit. The 12 MHz
+experiment stays on the diagnostic card until a radio boot validates it.
+
+--- a/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
++++ b/arch/arm/boot/dts/allwinner/suniv-f1c200s-lctech-pi.dts
+@@ -68,12 +68,12 @@
+ 
+ &mmc0 {
+ 	broken-cd;
+-	/* Init reads that create mmcblk0 run at 400 kHz and 1-bit.
+-	 * The partition scan is the first sector read after Linux raises
+-	 * the clock and switches to 4-bit. Keep that scan in the mode
+-	 * those init reads already used.
+-	 */
++	/* 0085 verified 4 MHz and 1-bit. Keep 1-bit. Do not restore
++	 * 4-bit or 25 MHz. 12 MHz stays on the diagnostic track until
++	 * a radio boot validates storage integrity and throughput.
++	 */
+ 	bus-width = <1>;
+-	max-frequency = <400000>;
++	max-frequency = <4000000>;
+ 	disable-wp;
+ 	vmmc-supply = <&reg_vcc3v3>;
+ 	status = "okay";

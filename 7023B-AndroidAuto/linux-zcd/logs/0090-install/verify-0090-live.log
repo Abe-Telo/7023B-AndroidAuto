@@ -1,0 +1,21 @@
+c6eb4076c3a36e23294da516ed77be4d550021a4d055383d20e3dea8d37598b4  /src/output/card-read/p2-0090-live.ext4
+e2fsck 1.47.0 (5-Feb-2023)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+buildroot: 2019/32768 files (0.1% non-contiguous), 29340/131072 blocks
+==== uEnv ====
+kernel_image=/boot/ostree/buildroot-d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/vmlinuz-6.18.42
+fdt_file=/boot/ostree/buildroot-d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/devicetree-6.18.42
+bootargs=init=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0/usr/lib/ostree/ostree-prepare-root ostree=/ostree/boot.1/buildroot/d1b987930cd77c8c65c27b6f210989ae1a66c23eb20f3f4c7e1e972c4a42f5cf/0
+ZCD7106-20261223-0090
+LIVE_OSTREE_DTB 5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC
+LIVE_INITRAMFS 7A7A3DCFE820722E06632CCAF5AC6FFFFC51DF0256F777DA3DB667B1F31FC6AC
+LIVE_KERNEL 99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508
+live 12 MHz max-frequency bytes 00 b7 1b 00
+live initramfs contains pid 1, menu, result status, and safe removal
+dumpe2fs 1.47.0 (5-Feb-2023)
+Filesystem state:         clean
+VERIFY_0090_LIVE_OK

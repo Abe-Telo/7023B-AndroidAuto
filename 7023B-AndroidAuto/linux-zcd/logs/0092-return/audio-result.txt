@@ -1,0 +1,4 @@
+test audio
+status OBSERVE
+revision ZCD7106-20261224-0092
+diagnostic PASS hardware UNKNOWN RUN ALL skipped interactive listen; cabin UNKNOWN

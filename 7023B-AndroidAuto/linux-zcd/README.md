@@ -2,6 +2,10 @@
 
 This folder is the Linux/Buildroot work for the 7023B radio, board `ZCD7106-6925C-V2.0`, Allwinner F1C100s/F1C200s.
 
+Current handover documents are in `../handover/`. The latest completed physical test is the 0095 return in `logs/0095-return/ANALYSIS.md`. Camera hardware PASS. Knob direction is reversed. Cabin sound FAIL stands. UART2 at 460800 captured 33 factory clock frames. Repaired 0096 is prepared offline and is not installed. 0086 remains the verified hardware baseline. 0081R1 remains the known-working diagnostic fallback.
+
+Earlier returns stay in `logs/0081-ext/`, `logs/0081r1/`, `logs/0082/`, `logs/0083/`, `logs/0084-return/`, `logs/0085-return/`, `logs/0086-return/`, `logs/0087-return/` through `logs/0093-return/`, and `logs/0095-return/`.
+
 The earlier SRAM, DRAM, SPI, and glass notes stay in the parent folder. The SPI backup stays `../backups/spi-original.bin`. Do not write that chip from these images.
 
 ## Current images

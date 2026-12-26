@@ -1,0 +1,1896 @@
+TOUCH CALIBRATION START
+corner TOP LEFT raw_x=3597 raw_y=991
+corner TOP RIGHT raw_x=458 raw_y=969
+corner BOTTOM LEFT raw_x=3811 raw_y=2960
+corner BOTTOM RIGHT raw_x=413 raw_y=3373
+touch calibration swap=0 invert_x=1 invert_y=0
+center raw_x=2025 raw_y=1837 x=404 y=215 row=6
+CONTINUE after calibration result
+RESULT touchcal OBSERVE
+STEP OK touchcal
+tap menu x=693 y=383 missed button
+tap menu x=284 y=102 hit=audio
+tap actions x=166 y=148 hit=start
+MENU AUDIO START
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+AUDIO STEP factory-startup UI ceiling 30
+AUDIO STEP factory-startup recovered AuxDevice.drv 0xf20
+FACTORY I2C slave 0x44 write 0x88 one command byte
+FACTORY init order src src 0x80 0xC0 0xA0 0xE0 0x67 0x77 vol 0x67 0x77
+FACTORY desktop source ioctl 1 then delay 10 ticks
+FACTORY desktop volume ioctl 9
+FACTORY MCU 0x83 mute and 0x84 unmute remain unsent
+COMPARE Linux 0092 codec-tone left SRC=codec so AuxDevice stayed muted
+REGISTER before-factory DAC_DPC=0x00000000 OM_DACA=0x00000000 ADC_MIXER=0x03034004
+restore mute start
+FACTORY mute AuxDevice 0x3F 0x9F 0xBF 0xDF 0xFF
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+REGISTER after-mute DAC_DPC=0x00000000 OM_DACA=0x00000000 ADC_MIXER=0x03034004
+restore mute done
+COMMAND tinymix -D 0 set Headphone Source Playback Route DAC
+COMMAND tinymix result rc=0 Headphone Source Playback Route DAC
+COMMAND tinymix -D 0 set Headphone Playback Switch 1 1
+COMMAND tinymix result rc=0 Headphone Playback Switch 1 1
+factory analog method=1 OM_DACA=0xCC068614
+FACTORY init.axf opens b:\AUDIO\CTRL then ioctl 0x2D CLOSE_DEV arg 1 on shutdown paths
+FACTORY audio.drv paNotMuteBit is the SoC codec, not a cabin GPIO
+REGISTER before-codec-analog DAC_DPC=0x00000000 OM_DACA=0x0C000000 ADC_MIXER=0x03034004
+0xCC068614
+REGISTER readback OM_DACA=0xCC068614 expected=0xCC068614
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 0
+VOLUME start muted then ramp to 30
+VOLUME UI 0 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 0
+COMMAND tinymix result rc=0 Headphone Playback Volume 0
+COMMAND tinymix -D 0 set DAC Playback Volume 0
+COMMAND tinymix result rc=0 DAC Playback Volume 0
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 0
+VOLUME UI 5 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 5
+COMMAND tinymix result rc=0 Headphone Playback Volume 5
+COMMAND tinymix -D 0 set DAC Playback Volume 5
+COMMAND tinymix result rc=0 DAC Playback Volume 5
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 5
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x31
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x31
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 5
+VOLUME UI 10 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 10
+COMMAND tinymix result rc=0 Headphone Playback Volume 10
+COMMAND tinymix -D 0 set DAC Playback Volume 10
+COMMAND tinymix result rc=0 DAC Playback Volume 10
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 10
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x27
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x27
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 10
+VOLUME UI 15 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 15
+COMMAND tinymix result rc=0 Headphone Playback Volume 15
+COMMAND tinymix -D 0 set DAC Playback Volume 15
+COMMAND tinymix result rc=0 DAC Playback Volume 15
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 15
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x1d
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x1d
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 15
+VOLUME UI 20 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 20
+COMMAND tinymix result rc=0 Headphone Playback Volume 20
+COMMAND tinymix -D 0 set DAC Playback Volume 20
+COMMAND tinymix result rc=0 DAC Playback Volume 20
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 20
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x13
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x13
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 20
+VOLUME UI 25 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 25
+COMMAND tinymix result rc=0 Headphone Playback Volume 25
+COMMAND tinymix -D 0 set DAC Playback Volume 25
+COMMAND tinymix result rc=0 DAC Playback Volume 25
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 25
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x0e
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x0e
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 25
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 30
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 30
+playback tone file=/usr/share/sounds/zcd-tone-low.wav repeats=2
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 30
+playing '/usr/share/sounds/zcd-tone-low.wav': 2 ch, 48000 hz, 16 bit
+COMMAND playback result rc=0 pass=1
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 30
+playing '/usr/share/sounds/zcd-tone-low.wav': 2 ch, 48000 hz, 16 bit
+COMMAND playback result rc=0 pass=2
+REGISTER after-factory DAC_DPC=0x80021000 OM_DACA=0xCCE6861E ADC_MIXER=0x03034004
+restore mute start
+FACTORY mute AuxDevice 0x3F 0x9F 0xBF 0xDF 0xFF
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+REGISTER after-mute DAC_DPC=0x80021000 OM_DACA=0xC0E68600 ADC_MIXER=0x03034004
+restore mute done
+AUDIO STEP factory-startup done
+restore mute start
+FACTORY mute AuxDevice 0x3F 0x9F 0xBF 0xDF 0xFF
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+REGISTER after-mute DAC_DPC=0x80021000 OM_DACA=0xC0E68600 ADC_MIXER=0x03034004
+restore mute done
+tap heard x=629 y=211 hit=notheard step=FACTORY STARTUP
+AUDIO NOT HEARD factory-startup
+PHYSICAL factory-startup FAIL not-heard
+cabin sound recorded from HEARD NOT HEARD REPEAT SKIP
+COMMAND REGISTER PHYSICAL are recorded separately
+RESULT audio LISTEN
+DIAG audio PASS
+HARDWARE audio FAIL
+STEP OK audio
+tap result x=658 y=384 hit=home
+HOME audio
+tap actions x=428 y=324 hit=home
+HOME audio
+tap menu x=104 y=258 hit=controls
+tap actions x=171 y=166 hit=start
+MENU CONTROLS START
+COMMAND controls AuxDevice plan-mute 0x3F 0x9F 0xBF 0xDF 0xFF
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND controls devmem PA PE PF
+REGISTER PA_DAT=0x00000000
+REGISTER PE_DAT=0x00001000
+REGISTER PF_DAT=0x00000030
+event0
+event1
+event2
+event3
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+COMMAND controls AuxDevice plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+CONTROLS UI VOLUME 0
+input-watch devices=4 seconds=2
+KEY event1 code=330 value=1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=14
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=19
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=12
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=16
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+input-watch events=8
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=9
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+input-watch events=9
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=23
+input-watch devices=4 seconds=2
+KEY event1 code=330 value=0
+KEY event1 code=330 value=1
+KEY event1 code=330 value=0
+input-watch events=3
+input-watch devices=4 seconds=2
+KEY event1 code=330 value=0
+KEY event1 code=330 value=1
+KEY event1 code=330 value=0
+KEY event1 code=330 value=1
+KEY event1 code=330 value=0
+KEY event1 code=330 value=1
+KEY event1 code=330 value=0
+input-watch events=7
+input-watch devices=4 seconds=2
+KEY event1 code=330 value=1
+KEY event1 code=330 value=0
+KEY event1 code=330 value=1
+KEY event1 code=330 value=0
+KEY event1 code=330 value=1
+input-watch events=5
+input-watch devices=4 seconds=2
+KEY event1 code=330 value=0
+KEY event1 code=330 value=1
+KEY event1 code=330 value=0
+KEY event1 code=330 value=1
+KEY event1 code=330 value=0
+input-watch events=5
+PHYSICAL controls PASS knob or key event seen
+COMMAND controls AuxDevice plan-mute 0x3F 0x9F 0xBF 0xDF 0xFF
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+RESULT controls OBSERVE
+DIAG controls PASS
+HARDWARE controls PASS
+STEP OK controls
+tap result x=535 y=382 hit=home
+HOME controls
+tap actions x=73 y=353 hit=back
+BACK controls
+tap menu x=333 y=251 hit=touch
+tap actions x=149 y=161 hit=start
+MENU TOUCH START
+touch sample raw_x=3844 raw_y=498 x=49 y=58 row=2
+RESULT touch OBSERVE
+DIAG touch PASS
+HARDWARE touch PASS
+STEP OK touch
+tap result x=753 y=179 missed button
+tap result x=630 y=396 hit=home
+HOME touch
+tap actions x=131 y=314 hit=back
+BACK touch
+tap menu x=499 y=136 hit=bt
+tap actions x=146 y=167 hit=start
+MENU BLUETOOTH START
+no bluetooth class
+zcd-uart-map read-only
+alias serial0=/soc/serial@1c25400
+alias serial1=/soc/serial@1c25000
+alias serial2=/soc/serial@1c25800
+map ttyS0 UART1 MMIO 0x01C25400 status disabled on this radio
+map ttyS1 UART0 MMIO 0x01C25000 PE0/PE1 irq 1
+map ttyS2 UART2 MMIO 0x01C25800 PE7/PE8 irq 3
+clock UART0 CLK_BUS_UART0 id=38 parent=apb gate=0x068 bit20
+clock UART1 CLK_BUS_UART1 id=39 parent=apb gate=0x068 bit21
+clock UART2 CLK_BUS_UART2 id=40 parent=apb gate=0x068 bit22
+kernel base_baud 6250000 implies uartclk 100000000
+expected 115200 divisor 54 from uartclk/(16*baud)
+live DLL/DLH unread: reading them would require a DLAB write
+gpio PE_CFG0=0x37707755 PE_CFG1=0x00047663 source=live-or-saved
+pinmux PE0 mux=5 expect=5 UART0 MATCH
+pinmux PE1 mux=5 expect=5 UART0 MATCH
+pinmux PE7 mux=3 expect=3 UART2 MATCH
+pinmux PE8 mux=3 expect=3 UART2 MATCH
+dmesg UART0 ttyS1 MMIO 0x01C25000
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+dmesg UART2 ttyS2 MMIO 0x01C25800
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+ttyS0 UART1 not registered
+serial_stats 0: uart:unknown port:00000000 irq:0
+serial_stats 1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+serial_stats 2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:0 CTS
+serial_stats 3: uart:unknown port:00000000 irq:0
+serial_stats 4: uart:unknown port:00000000 irq:0
+serial_stats 5: uart:unknown port:00000000 irq:0
+serial_stats 6: uart:unknown port:00000000 irq:0
+serial_stats 7: uart:unknown port:00000000 irq:0
+listen-only: no UART bytes transmitted
+BT WINDOW search
+serial_before search
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:0 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+icount before rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+116.193 search-ttyS2 bytes=0
+116.394 search-ttyS2 bytes=4
+116.695 search-ttyS2 bytes=4
+116.997 search-ttyS2 bytes=4
+117.298 search-ttyS2 bytes=4
+117.599 search-ttyS2 bytes=4
+117.900 search-ttyS2 bytes=4
+118.201 search-ttyS2 bytes=4
+118.502 search-ttyS2 bytes=4
+118.805 search-ttyS2 bytes=4
+119.106 search-ttyS2 bytes=4
+119.407 search-ttyS2 bytes=4
+119.708 search-ttyS2 bytes=4
+120.009 search-ttyS2 bytes=4
+120.311 search-ttyS2 bytes=4
+120.612 search-ttyS2 bytes=4
+120.913 search-ttyS2 bytes=4
+121.214 search-ttyS2 bytes=4
+121.515 search-ttyS2 bytes=4
+121.816 search-ttyS2 bytes=4
+122.117 search-ttyS2 bytes=4
+122.420 search-ttyS2 bytes=4
+122.721 search-ttyS2 bytes=4
+123.022 search-ttyS2 bytes=4
+123.323 search-ttyS2 bytes=4
+123.624 search-ttyS2 bytes=4
+123.926 search-ttyS2 bytes=4
+124.227 search-ttyS2 bytes=4
+124.528 search-ttyS2 bytes=4
+124.829 search-ttyS2 bytes=4
+125.130 search-ttyS2 bytes=4
+125.431 search-ttyS2 bytes=4
+125.732 search-ttyS2 bytes=4
+126.033 search-ttyS2 bytes=4
+126.334 search-ttyS2 bytes=4
+126.635 search-ttyS2 bytes=4
+126.936 search-ttyS2 bytes=4
+127.237 search-ttyS2 bytes=4
+127.538 search-ttyS2 bytes=4
+127.839 search-ttyS2 bytes=4
+128.140 search-ttyS2 bytes=4
+128.450 search-ttyS2 bytes=4
+128.751 search-ttyS2 bytes=4
+129.053 search-ttyS2 bytes=4
+129.354 search-ttyS2 bytes=4
+129.654 search-ttyS2 bytes=4
+129.955 search-ttyS2 bytes=4
+130.256 search-ttyS2 bytes=4
+130.558 search-ttyS2 bytes=4
+130.858 search-ttyS2 bytes=4
+131.159 search-ttyS2 bytes=4
+131.470 search-ttyS2 bytes=4
+131.771 search-ttyS2 bytes=4
+132.072 search-ttyS2 bytes=4
+132.373 search-ttyS2 bytes=4
+132.674 search-ttyS2 bytes=4
+132.975 search-ttyS2 bytes=4
+133.276 search-ttyS2 bytes=4
+133.577 search-ttyS2 bytes=4
+133.878 search-ttyS2 bytes=4
+134.179 search-ttyS2 bytes=4
+134.480 search-ttyS2 bytes=4
+134.781 search-ttyS2 bytes=4
+135.082 search-ttyS2 bytes=4
+135.383 search-ttyS2 bytes=4
+135.483 search-ttyS2 bytes=2
+135.584 search-ttyS2 bytes=3
+135.687 search-ttyS2 bytes=4
+135.787 search-ttyS2 bytes=2
+135.888 search-ttyS2 bytes=3
+135.988 search-ttyS2 bytes=4
+136.088 search-ttyS2 bytes=2
+136.189 search-ttyS2 bytes=3
+icount after rx=283 tx=0 frame=153 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS2
+bytes 279
+55AA 0
+AA55 0
+E366 0
+E324 43
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+icount before rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+116.205 search-ttyS1 bytes=0
+116.205 search-ttyS1 bytes=2
+icount after rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+source /dev/ttyS1
+bytes 2
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after search
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:283 fe:153 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+BT WINDOW connect
+serial_before connect
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:283 fe:153 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+icount before rx=283 tx=0 frame=153 overrun=0 parity=0 brk=0 buf_overrun=0
+136.504 connect-ttyS2 bytes=0
+136.604 connect-ttyS2 bytes=2
+136.705 connect-ttyS2 bytes=3
+136.805 connect-ttyS2 bytes=4
+136.906 connect-ttyS2 bytes=2
+137.006 connect-ttyS2 bytes=3
+137.106 connect-ttyS2 bytes=4
+137.207 connect-ttyS2 bytes=2
+137.307 connect-ttyS2 bytes=3
+137.408 connect-ttyS2 bytes=4
+137.508 connect-ttyS2 bytes=2
+137.609 connect-ttyS2 bytes=3
+137.709 connect-ttyS2 bytes=5
+137.809 connect-ttyS2 bytes=2
+137.915 connect-ttyS2 bytes=3
+138.015 connect-ttyS2 bytes=4
+138.116 connect-ttyS2 bytes=2
+138.216 connect-ttyS2 bytes=3
+138.316 connect-ttyS2 bytes=4
+138.417 connect-ttyS2 bytes=19
+138.517 connect-ttyS2 bytes=3
+138.618 connect-ttyS2 bytes=4
+138.718 connect-ttyS2 bytes=2
+138.818 connect-ttyS2 bytes=3
+138.919 connect-ttyS2 bytes=4
+139.019 connect-ttyS2 bytes=2
+139.120 connect-ttyS2 bytes=3
+139.220 connect-ttyS2 bytes=4
+139.321 connect-ttyS2 bytes=2
+139.421 connect-ttyS2 bytes=5
+139.524 connect-ttyS2 bytes=4
+139.624 connect-ttyS2 bytes=2
+139.725 connect-ttyS2 bytes=3
+139.825 connect-ttyS2 bytes=4
+139.925 connect-ttyS2 bytes=2
+140.026 connect-ttyS2 bytes=11
+140.126 connect-ttyS2 bytes=10
+140.227 connect-ttyS2 bytes=2
+140.327 connect-ttyS2 bytes=3
+140.427 connect-ttyS2 bytes=4
+140.528 connect-ttyS2 bytes=2
+140.628 connect-ttyS2 bytes=3
+140.729 connect-ttyS2 bytes=4
+140.829 connect-ttyS2 bytes=2
+140.929 connect-ttyS2 bytes=3
+141.030 connect-ttyS2 bytes=4
+141.130 connect-ttyS2 bytes=2
+141.231 connect-ttyS2 bytes=3
+141.331 connect-ttyS2 bytes=4
+141.432 connect-ttyS2 bytes=2
+141.532 connect-ttyS2 bytes=3
+141.633 connect-ttyS2 bytes=10
+141.733 connect-ttyS2 bytes=2
+141.833 connect-ttyS2 bytes=7
+141.934 connect-ttyS2 bytes=4
+142.034 connect-ttyS2 bytes=2
+142.135 connect-ttyS2 bytes=3
+142.235 connect-ttyS2 bytes=8
+142.335 connect-ttyS2 bytes=2
+142.436 connect-ttyS2 bytes=3
+142.536 connect-ttyS2 bytes=4
+142.637 connect-ttyS2 bytes=2
+142.737 connect-ttyS2 bytes=7
+142.840 connect-ttyS2 bytes=4
+142.940 connect-ttyS2 bytes=2
+143.041 connect-ttyS2 bytes=3
+143.141 connect-ttyS2 bytes=4
+143.242 connect-ttyS2 bytes=3
+143.342 connect-ttyS2 bytes=7
+143.442 connect-ttyS2 bytes=4
+143.543 connect-ttyS2 bytes=2
+143.643 connect-ttyS2 bytes=3
+143.744 connect-ttyS2 bytes=8
+143.844 connect-ttyS2 bytes=2
+143.944 connect-ttyS2 bytes=3
+144.045 connect-ttyS2 bytes=4
+144.145 connect-ttyS2 bytes=2
+144.246 connect-ttyS2 bytes=3
+144.346 connect-ttyS2 bytes=8
+144.447 connect-ttyS2 bytes=2
+144.548 connect-ttyS2 bytes=3
+144.648 connect-ttyS2 bytes=4
+144.749 connect-ttyS2 bytes=2
+144.849 connect-ttyS2 bytes=7
+144.949 connect-ttyS2 bytes=4
+145.050 connect-ttyS2 bytes=2
+145.150 connect-ttyS2 bytes=3
+145.251 connect-ttyS2 bytes=4
+145.351 connect-ttyS2 bytes=7
+145.452 connect-ttyS2 bytes=3
+145.552 connect-ttyS2 bytes=4
+145.652 connect-ttyS2 bytes=2
+145.753 connect-ttyS2 bytes=7
+145.853 connect-ttyS2 bytes=4
+145.954 connect-ttyS2 bytes=2
+146.055 connect-ttyS2 bytes=3
+146.155 connect-ttyS2 bytes=4
+146.255 connect-ttyS2 bytes=2
+146.356 connect-ttyS2 bytes=7
+146.456 connect-ttyS2 bytes=4
+146.557 connect-ttyS2 bytes=2
+146.657 connect-ttyS2 bytes=3
+146.757 connect-ttyS2 bytes=4
+146.858 connect-ttyS2 bytes=6
+146.958 connect-ttyS2 bytes=3
+147.059 connect-ttyS2 bytes=5
+147.159 connect-ttyS2 bytes=2
+147.259 connect-ttyS2 bytes=4
+147.360 connect-ttyS2 bytes=8
+147.461 connect-ttyS2 bytes=2
+147.561 connect-ttyS2 bytes=3
+147.662 connect-ttyS2 bytes=4
+147.762 connect-ttyS2 bytes=2
+147.863 connect-ttyS2 bytes=8
+147.963 connect-ttyS2 bytes=4
+148.164 connect-ttyS2 bytes=3
+148.264 connect-ttyS2 bytes=8
+148.465 connect-ttyS2 bytes=3
+148.566 connect-ttyS2 bytes=4
+148.766 connect-ttyS2 bytes=4
+148.867 connect-ttyS2 bytes=8
+149.067 connect-ttyS2 bytes=3
+149.168 connect-ttyS2 bytes=4
+149.269 connect-ttyS2 bytes=4
+149.369 connect-ttyS2 bytes=3
+149.470 connect-ttyS2 bytes=4
+149.670 connect-ttyS2 bytes=3
+149.771 connect-ttyS2 bytes=4
+149.871 connect-ttyS2 bytes=4
+149.972 connect-ttyS2 bytes=3
+150.072 connect-ttyS2 bytes=4
+150.273 connect-ttyS2 bytes=3
+150.373 connect-ttyS2 bytes=8
+150.574 connect-ttyS2 bytesicount before rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+136.498 connect-ttyS1 bytes=0
+icount after rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+=3
+150.675 connect-ttyS2 bytes=4
+150.777 connect-ttyS2 bytes=4
+150.878 connect-ttyS2 bytes=3
+150.978 connect-ttyS2 bytes=4
+151.179 connect-ttyS2 bytes=3
+151.279 connect-ttyS2 bytes=8
+151.485 connect-ttyS2 bytes=3
+151.585 connect-ttyS2 bytes=5
+151.786 connect-ttyS2 bytes=3
+151.886 connect-ttyS2 bytes=8
+152.087 connect-ttyS2 bytes=3
+152.187 connect-ttyS2 bytes=4
+152.288 connect-ttyS2 bytes=2
+152.390 connect-ttyS2 bytes=7
+152.491 connect-ttyS2 bytes=4
+152.591 connect-ttyS2 bytes=2
+152.692 connect-ttyS2 bytes=3
+152.792 connect-ttyS2 bytes=4
+152.892 connect-ttyS2 bytes=2
+152.993 connect-ttyS2 bytes=3
+153.094 connect-ttyS2 bytes=4
+153.195 connect-ttyS2 bytes=5
+153.295 connect-ttyS2 bytes=4
+153.395 connect-ttyS2 bytes=2
+153.496 connect-ttyS2 bytes=3
+153.596 connect-ttyS2 bytes=4
+153.697 connect-ttyS2 bytes=2
+153.797 connect-ttyS2 bytes=3
+153.897 connect-ttyS2 bytes=4
+153.998 connect-ttyS2 bytes=2
+154.098 connect-ttyS2 bytes=3
+154.199 connect-ttyS2 bytes=4
+154.299 connect-ttyS2 bytes=2
+154.400 connect-ttyS2 bytes=3
+154.500 connect-ttyS2 bytes=4
+154.604 connect-ttyS2 bytes=2
+154.704 connect-ttyS2 bytes=3
+154.804 connect-ttyS2 bytes=4
+154.905 connect-ttyS2 bytes=2
+155.005 connect-ttyS2 bytes=3
+155.106 connect-ttyS2 bytes=4
+155.206 connect-ttyS2 bytes=2
+155.306 connect-ttyS2 bytes=3
+155.407 connect-ttyS2 bytes=4
+155.507 connect-ttyS2 bytes=2
+155.608 connect-ttyS2 bytes=3
+155.708 connect-ttyS2 bytes=4
+155.808 connect-ttyS2 bytes=2
+155.909 connect-ttyS2 bytes=3
+156.009 connect-ttyS2 bytes=4
+156.110 connect-ttyS2 bytes=2
+156.219 connect-ttyS2 bytes=3
+156.319 connect-ttyS2 bytes=4
+156.420 connect-ttyS2 bytes=2
+156.520 connect-ttyS2 bytes=3
+icount after rx=993 tx=0 frame=566 overrun=0 parity=0 brk=1 buf_overrun=0
+source /dev/ttyS2
+bytes 706
+55AA 0
+AA55 0
+E366 0
+E324 47
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after connect
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:993 fe:566 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+BT WINDOW play
+serial_before play
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:993 fe:566 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+icount before rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+156.860 play-ttyS1 bytes=0
+icount after rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+icount before rx=993 tx=0 frame=566 overrun=0 parity=0 brk=1 buf_overrun=0
+156.872 play-ttyS2 bytes=0
+156.973 play-ttyS2 bytes=4
+157.074 play-ttyS2 bytes=2
+157.274 play-ttyS2 bytes=4
+157.375 play-ttyS2 bytes=2
+157.575 play-ttyS2 bytes=4
+157.676 play-ttyS2 bytes=2
+157.878 play-ttyS2 bytes=4
+157.979 play-ttyS2 bytes=2
+158.179 play-ttyS2 bytes=4
+158.381 play-ttyS2 bytes=3
+158.481 play-ttyS2 bytes=4
+158.682 play-ttyS2 bytes=3
+158.782 play-ttyS2 bytes=4
+158.983 play-ttyS2 bytes=3
+159.083 play-ttyS2 bytes=4
+159.284 play-ttyS2 bytes=3
+159.385 play-ttyS2 bytes=4
+159.585 play-ttyS2 bytes=3
+159.686 play-ttyS2 bytes=4
+159.887 play-ttyS2 bytes=3
+159.987 play-ttyS2 bytes=4
+160.190 play-ttyS2 bytes=3
+160.291 play-ttyS2 bytes=4
+160.491 play-ttyS2 bytes=3
+160.592 play-ttyS2 bytes=4
+160.792 play-ttyS2 bytes=3
+160.893 play-ttyS2 bytes=4
+161.094 play-ttyS2 bytes=3
+161.194 play-ttyS2 bytes=4
+161.295 play-ttyS2 bytes=2
+161.395 play-ttyS2 bytes=5
+161.596 play-ttyS2 bytes=3
+161.697 play-ttyS2 bytes=4
+161.897 play-ttyS2 bytes=3
+161.998 play-ttyS2 bytes=4
+162.199 play-ttyS2 bytes=3
+162.299 play-ttyS2 bytes=4
+162.500 play-ttyS2 bytes=3
+162.600 play-ttyS2 bytes=4
+162.903 play-ttyS2 bytes=4
+163.204 play-ttyS2 bytes=4
+163.505 play-ttyS2 bytes=4
+163.806 play-ttyS2 bytes=4
+164.107 play-ttyS2 bytes=4
+164.408 play-ttyS2 bytes=4
+164.709 play-ttyS2 bytes=4
+165.012 play-ttyS2 bytes=4
+165.313 play-ttyS2 bytes=4
+165.614 play-ttyS2 bytes=4
+165.916 play-ttyS2 bytes=4
+166.217 play-ttyS2 bytes=4
+166.518 play-ttyS2 bytes=4
+166.819 play-ttyS2 bytes=4
+167.130 play-ttyS2 bytes=4
+167.431 play-ttyS2 bytes=4
+167.732 play-ttyS2 bytes=4
+168.036 play-ttyS2 bytes=4
+168.337 play-ttyS2 bytes=4
+168.638 play-ttyS2 bytes=4
+168.939 play-ttyS2 bytes=4
+169.240 play-ttyS2 bytes=4
+169.541 play-ttyS2 bytes=4
+169.843 play-ttyS2 bytes=4
+170.144 play-ttyS2 bytes=4
+170.445 play-ttyS2 bytes=4
+170.746 play-ttyS2 bytes=4
+171.047 play-ttyS2 bytes=4
+171.351 play-ttyS2 bytes=4
+171.652 play-ttyS2 bytes=4
+icount after rx=1250 tx=0 frame=737 overrun=0 parity=0 brk=1 buf_overrun=0
+source /dev/ttyS2
+bytes 253
+55AA 0
+AA55 0
+E366 0
+E324 35
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after play
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1250 fe:737 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+BT WINDOW pause
+serial_before pause
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1250 fe:737 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+icount before rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+172.095 pause-ttyS1 bytes=0
+icount after rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+icount before rx=1250 tx=0 frame=737 overrun=0 parity=0 brk=1 buf_overrun=0
+172.101 pause-ttyS2 bytes=0
+172.202 pause-ttyS2 bytes=4
+172.510 pause-ttyS2 bytes=4
+172.811 pause-ttyS2 bytes=4
+173.112 pause-ttyS2 bytes=4
+173.414 pause-ttyS2 bytes=4
+173.715 pause-ttyS2 bytes=4
+174.016 pause-ttyS2 bytes=4
+174.317 pause-ttyS2 bytes=4
+174.618 pause-ttyS2 bytes=4
+174.919 pause-ttyS2 bytes=4
+175.221 pause-ttyS2 bytes=4
+175.529 pause-ttyS2 bytes=4
+175.830 pause-ttyS2 bytes=4
+176.131 pause-ttyS2 bytes=4
+176.432 pause-ttyS2 bytes=4
+176.733 pause-ttyS2 bytes=4
+177.034 pause-ttyS2 bytes=4
+177.337 pause-ttyS2 bytes=4
+177.638 pause-ttyS2 bytes=4
+177.939 pause-ttyS2 bytes=4
+178.250 pause-ttyS2 bytes=4
+178.551 pause-ttyS2 bytes=4
+178.852 pause-ttyS2 bytes=4
+179.153 pause-ttyS2 bytes=4
+179.455 pause-ttyS2 bytes=4
+179.755 pause-ttyS2 bytes=4
+180.056 pause-ttyS2 bytes=4
+180.358 pause-ttyS2 bytes=4
+180.659 pause-ttyS2 bytes=4
+180.962 pause-ttyS2 bytes=4
+181.263 pause-ttyS2 bytes=4
+181.564 pause-ttyS2 bytes=4
+181.865 pause-ttyS2 bytes=4
+182.167 pause-ttyS2 bytes=4
+182.468 pause-ttyS2 bytes=4
+182.769 pause-ttyS2 bytes=4
+183.080 pause-ttyS2 bytes=4
+183.381 pause-ttyS2 bytes=4
+183.682 pause-ttyS2 bytes=4
+183.983 pause-ttyS2 bytes=4
+184.284 pause-ttyS2 bytes=4
+184.585 pause-ttyS2 bytes=4
+184.886 pause-ttyS2 bytes=4
+185.188 pause-ttyS2 bytes=4
+185.489 pause-ttyS2 bytes=4
+185.790 pause-ttyS2 bytes=4
+186.091 pause-ttyS2 bytes=4
+186.392 pause-ttyS2 bytes=4
+186.693 pause-ttyS2 bytes=4
+186.995 pause-ttyS2 bytes=3
+icount after rx=1452 tx=0 frame=861 overrun=0 parity=0 brk=1 buf_overrun=0
+source /dev/ttyS2
+bytes 199
+55AA 0
+AA55 0
+E366 0
+E324 32
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after pause
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1452 fe:861 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+BT WINDOW disconnect
+serial_before disconnect
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1452 fe:861 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+icount before rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+187.393 disconnect-ttyS1 bytes=0
+icount after rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+source /dev/ttyS1
+bytes 0
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+icount before rx=1452 tx=0 frame=861 overrun=0 parity=0 brk=1 buf_overrun=0
+187.394 disconnect-ttyS2 bytes=0
+187.596 disconnect-ttyS2 bytes=4
+187.796 disconnect-ttyS2 bytes=4
+188.101 disconnect-ttyS2 bytes=4
+188.402 disconnect-ttyS2 bytes=4
+188.703 disconnect-ttyS2 bytes=4
+189.004 disconnect-ttyS2 bytes=4
+189.305 disconnect-ttyS2 bytes=4
+189.607 disconnect-ttyS2 bytes=4
+189.908 disconnect-ttyS2 bytes=4
+190.209 disconnect-ttyS2 bytes=4
+190.510 disconnect-ttyS2 bytes=4
+190.812 disconnect-ttyS2 bytes=4
+191.113 disconnect-ttyS2 bytes=4
+191.414 disconnect-ttyS2 bytes=4
+191.715 disconnect-ttyS2 bytes=5
+192.016 disconnect-ttyS2 bytes=4
+192.317 disconnect-ttyS2 bytes=4
+192.618 disconnect-ttyS2 bytes=4
+192.921 disconnect-ttyS2 bytes=4
+193.222 disconnect-ttyS2 bytes=4
+193.523 disconnect-ttyS2 bytes=4
+193.824 disconnect-ttyS2 bytes=4
+194.125 disconnect-ttyS2 bytes=4
+194.430 disconnect-ttyS2 bytes=4
+194.731 disconnect-ttyS2 bytes=4
+195.032 disconnect-ttyS2 bytes=4
+195.333 disconnect-ttyS2 bytes=4
+195.634 disconnect-ttyS2 bytes=4
+195.935 disconnect-ttyS2 bytes=4
+196.236 disconnect-ttyS2 bytes=4
+196.538 disconnect-ttyS2 bytes=4
+196.839 disconnect-ttyS2 bytes=4
+197.140 disconnect-ttyS2 bytes=4
+197.441 disconnect-ttyS2 bytes=4
+197.742 disconnect-ttyS2 bytes=5
+198.043 disconnect-ttyS2 bytes=4
+198.344 disconnect-ttyS2 bytes=4
+198.645 disconnect-ttyS2 bytes=4
+198.946 disconnect-ttyS2 bytes=4
+199.247 disconnect-ttyS2 bytes=4
+199.548 disconnect-ttyS2 bytes=4
+199.854 disconnect-ttyS2 bytes=4
+200.155 disconnect-ttyS2 bytes=4
+200.456 disconnect-ttyS2 bytes=4
+200.759 disconnect-ttyS2 bytes=4
+201.061 disconnect-ttyS2 bytes=4
+201.364 disconnect-ttyS2 bytes=4
+201.665 disconnect-ttyS2 bytes=4
+201.967 disconnect-ttyS2 bytes=4
+202.268 disconnect-ttyS2 bytes=4
+icount after rx=1654 tx=0 frame=964 overrun=0 parity=0 brk=1 buf_overrun=0
+source /dev/ttyS2
+bytes 202
+55AA 0
+AA55 0
+E366 0
+E324 36
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+serial_after disconnect
+serinfo:1.0 driver revision:
+0: uart:unknown port:00000000 irq:0
+1: uart:16550A mmio:0x01C25000 irq:118 tx:4 rx:2 brk:2
+2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:1654 fe:964 brk:1 CTS
+3: uart:unknown port:00000000 irq:0
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+file /ram/ZCD7106-20261225-0093/bt-connect-ttyS2.bin
+bytes 706
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+e324 count 47
+file /ram/ZCD7106-20261225-0093/bt-disconnect-ttyS2.bin
+bytes 202
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+e324 count 36
+file /ram/ZCD7106-20261225-0093/bt-pause-ttyS2.bin
+bytes 199
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+e324 count 32
+file /ram/ZCD7106-20261225-0093/bt-play-ttyS2.bin
+bytes 253
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+e324 count 35
+file /ram/ZCD7106-20261225-0093/bt-search-ttyS2.bin
+bytes 279
+55AA candidates 0 checksum_ok 0
+AA55 count 0
+e366 count 0
+e324 count 43
+FACTORY Bluetooth audio uses AuxDevice source 0x50 after CAR-KIT play
+FACTORY Bluetooth volume UART command remains unrecovered
+Bluetooth discovery transmit is UNSUPPORTED
+no Bluetooth UART bytes transmitted
+RESULT bluetooth LISTEN
+DIAG bluetooth PASS
+HARDWARE bluetooth UNKNOWN
+STEP OK bt
+tap result x=542 y=410 hit=home
+HOME bt
+tap actions x=149 y=362 hit=back
+BACK bt
+tap menu x=486 y=253 hit=camera
+tap actions x=127 y=116 hit=start
+MENU CAMERA START
+CAMERA preview start factory cvbs channel 1
+COMMAND insmod v4l2-jpeg.ko
+COMMAND insmod sunxi-cedrus.ko
+COMMAND insmod sun4i_tvd.ko
+/usr/diag/zcd-camera-preview.sh: line 60: basename: not found
+VIDEO node  name=sun4i-frontend-m2m
+/usr/diag/zcd-camera-preview.sh: line 60: basename: not found
+VIDEO node  name=cedrus
+/usr/diag/zcd-camera-preview.sh: line 60: basename: not found
+VIDEO node  name=cedrus-jpeg-enc
+/usr/diag/zcd-camera-preview.sh: line 60: basename: not found
+VIDEO node  name=sun4i-tvd
+/usr/diag/zcd-camera-preview.sh: line 63: basename: not found
+/usr/diag/zcd-camera-preview.sh: line 71: basename: not found
+CAMERA chosen /dev/ name=
+COMMAND camera refused non-TVD node /dev/ name=
+camera preview failed
+tap seen x=323 y=414 hit=repeat step=CAMERA PREVIEW
+CAMERA REPEAT preview
+CAMERA preview start factory cvbs channel 1
+COMMAND insmod v4l2-jpeg.ko
+v4l2-jpeg already loaded or failed
+COMMAND insmod sunxi-cedrus.ko
+cedrus already loaded or failed
+COMMAND insmod sun4i_tvd.ko
+COMMAND insmod sun4i_tvd failed
+camera preview failed
+tap seen x=367 y=416 hit=repeat step=CAMERA PREVIEW
+CAMERA REPEAT preview
+CAMERA preview start factory cvbs channel 1
+COMMAND insmod v4l2-jpeg.ko
+v4l2-jpeg already loaded or failed
+COMMAND insmod sunxi-cedrus.ko
+cedrus already loaded or failed
+COMMAND insmod sun4i_tvd.ko
+COMMAND insmod sun4i_tvd failed
+camera preview failed
+tap seen x=250 y=391 hit=repeat step=CAMERA PREVIEW
+CAMERA REPEAT preview
+CAMERA preview start factory cvbs channel 1
+COMMAND insmod v4l2-jpeg.ko
+v4l2-jpeg already loaded or failed
+COMMAND insmod sunxi-cedrus.ko
+cedrus already loaded or failed
+COMMAND insmod sun4i_tvd.ko
+COMMAND insmod sun4i_tvd failed
+camera preview failed
+tap seen x=513 y=416 hit=skip step=CAMERA PREVIEW
+CAMERA SKIP preview
+PHYSICAL camera UNKNOWN skip
+RESULT camera PREVIEW
+DIAG camera PASS
+HARDWARE camera UNKNOWN
+STEP OK camera
+tap result x=598 y=162 missed button
+tap result x=177 y=417 hit=repeat
+REPEAT camera
+MENU CAMERA START
+CAMERA preview start factory cvbs channel 1
+COMMAND insmod v4l2-jpeg.ko
+v4l2-jpeg already loaded or failed
+COMMAND insmod sunxi-cedrus.ko
+cedrus already loaded or failed
+COMMAND insmod sun4i_tvd.ko
+COMMAND insmod sun4i_tvd failed
+camera preview failed
+tap seen x=460 y=374 hit=skip step=CAMERA PREVIEW
+CAMERA SKIP preview
+PHYSICAL camera UNKNOWN skip
+RESULT camera PREVIEW
+DIAG camera PASS
+HARDWARE camera UNKNOWN
+STEP OK camera
+tap result x=575 y=392 hit=home
+HOME camera
+tap actions x=146 y=327 hit=back
+BACK camera
+tap menu x=478 y=395 hit=finish
+FINISH requested; confirmation required
+tap confirm x=172 y=255 hit=confirm
+FINISH confirmed
+MENU FINISH
+SD SAVE OK
+RAM pid 1 will detach SD storage

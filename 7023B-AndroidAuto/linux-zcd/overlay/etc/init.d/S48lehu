@@ -12,6 +12,19 @@ start)
 	# USB reconnect messages are info-level. Keep them off the glass so
 	# the head unit can own the screen.
 	echo 3 > /proc/sys/kernel/printk 2>/dev/null || true
+	# Production track: record USB ids at LEHU start. This does not send
+	# AOAP control requests and does not run on diagnostic images.
+	(
+		echo "$(cut -d. -f1 /proc/uptime)s: usb before lehu" >> /var/log/lehu.log
+		if [ -x /usr/bin/usb-observe ]; then
+			/usr/bin/usb-observe >> /var/log/lehu.log 2>&1 || true
+		else
+			for _d in /sys/bus/usb/devices/*; do
+				[ -f "$_d/idVendor" ] || continue
+				echo "usb vid=$(cat $_d/idVendor 2>/dev/null) pid=$(cat $_d/idProduct 2>/dev/null)" >> /var/log/lehu.log
+			done
+		fi
+	)
 	(
 		ulimit -r 50
 		echo "$(cut -d. -f1 /proc/uptime)s: starting lehu" >> /var/log/lehu.log
@@ -22,6 +35,15 @@ start)
 		cd /home/f1c || exit 0
 		start-stop-daemon -S -b -c f1c -x /usr/bin/lehu >> /var/log/lehu.log 2>&1
 		echo "$(cut -d. -f1 /proc/uptime)s: lehu start rc=$?" >> /var/log/lehu.log
+	) &
+	# Second listen-only USB sample after LEHU starts. Does not delay LEHU
+	# and does not send AOAP control requests.
+	(
+		sleep 8
+		echo "$(cut -d. -f1 /proc/uptime)s: usb after lehu" >> /var/log/lehu.log
+		if [ -x /usr/bin/usb-observe ]; then
+			/usr/bin/usb-observe >> /var/log/lehu.log 2>&1 || true
+		fi
 	) &
 	;;
 stop)

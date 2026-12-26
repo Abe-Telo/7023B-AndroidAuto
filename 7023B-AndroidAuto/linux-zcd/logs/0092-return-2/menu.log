@@ -1,0 +1,2435 @@
+TOUCH CALIBRATION START
+corner TOP LEFT raw_x=3656 raw_y=954
+corner TOP RIGHT raw_x=450 raw_y=1170
+corner BOTTOM LEFT raw_x=3573 raw_y=3343
+corner BOTTOM RIGHT raw_x=276 raw_y=3508
+touch calibration swap=0 invert_x=1 invert_y=0
+center raw_x=2062 raw_y=2014 x=397 y=236 row=6
+CONTINUE after calibration result
+RESULT touchcal OBSERVE
+STEP OK touchcal
+tap menu x=311 y=124 hit=audio
+tap actions x=159 y=167 hit=start
+MENU AUDIO START
+Number of controls: 25
+ctl	type	num	name                                    value
+0	INT	1	DAC Playback Volume                     63 (range 0->63)
+1	INT	1	Headphone Playback Volume               0 (range 0->63)
+2	BOOL	2	Headphone Playback Switch               Off, Off
+3	INT	1	Line In Playback Volume                 0 (range 0->7)
+4	INT	1	FM In Playback Volume                   0 (range 0->7)
+5	INT	1	Mic In Playback Volume                  3 (range 0->7)
+6	INT	1	Mic Boost Volume                        4 (range 0->7)
+7	INT	1	ADC Capture Volume                      3 (range 0->7)
+8	BOOL	1	ADC Mixer Right Out Capture Switch      Off
+9	BOOL	1	ADC Mixer Left Out Capture Switch       Off
+10	BOOL	1	ADC Mixer Line In Capture Switch        Off
+11	BOOL	1	ADC Mixer Right FM In Capture Switch    Off
+12	BOOL	1	ADC Mixer Left FM In Capture Switch     Off
+13	BOOL	1	ADC Mixer Mic Capture Switch            Off
+14	BOOL	1	Left Mixer Right DAC Playback Switch    Off
+15	BOOL	1	Left Mixer Left DAC Playback Switch     Off
+16	BOOL	1	Left Mixer FM In Playback Switch        Off
+17	BOOL	1	Left Mixer Line In Playback Switch      Off
+18	BOOL	1	Left Mixer Mic In Playback Switch       Off
+19	BOOL	1	Right Mixer Left DAC Playback Switch    Off
+20	BOOL	1	Right Mixer Right DAC Playback Switch   Off
+21	BOOL	1	Right Mixer FM In Playback Switch       Off
+22	BOOL	1	Right Mixer Line In Playback Switch     Off
+23	BOOL	1	Right Mixer Mic In Playback Switch      Off
+24	ENUM	2	Headphone Source Playback Route         > DAC, Mixer, , > DAC, Mixer, 
+AUDIO STEP codec-tone UI ceiling 30
+/usr/diag/zcd-audio-listen.sh: line 19: touch: not found
+AUDIO STEP codec-tone source DAC UI ceiling 30
+REGISTER before-codec DAC_DPC=0x00000000 OM_DACA=0x00000000 ADC_MIXER=0x03034004
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00000000 OM_DACA=0x00000000 ADC_MIXER=0x03034004
+restore mute done
+COMMAND tinymix -D 0 set Headphone Source Playback Route DAC
+COMMAND tinymix result rc=0 Headphone Source Playback Route DAC
+COMMAND tinymix -D 0 set Headphone Playback Switch 1 1
+COMMAND tinymix result rc=0 Headphone Playback Switch 1 1
+factory analog method=1 OM_DACA=0xCC068614
+REGISTER before-codec-analog DAC_DPC=0x00000000 OM_DACA=0x0C000000 ADC_MIXER=0x03034004
+0xCC068614
+REGISTER readback OM_DACA=0xCC068614 expected=0xCC068614
+VOLUME start muted then ramp to 30
+VOLUME UI 0 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 0
+COMMAND tinymix result rc=0 Headphone Playback Volume 0
+COMMAND tinymix -D 0 set DAC Playback Volume 0
+COMMAND tinymix result rc=0 DAC Playback Volume 0
+VOLUME UI 5 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 5
+COMMAND tinymix result rc=0 Headphone Playback Volume 5
+COMMAND tinymix -D 0 set DAC Playback Volume 5
+COMMAND tinymix result rc=0 DAC Playback Volume 5
+VOLUME UI 10 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 10
+COMMAND tinymix result rc=0 Headphone Playback Volume 10
+COMMAND tinymix -D 0 set DAC Playback Volume 10
+COMMAND tinymix result rc=0 DAC Playback Volume 10
+VOLUME UI 15 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 15
+COMMAND tinymix result rc=0 Headphone Playback Volume 15
+COMMAND tinymix -D 0 set DAC Playback Volume 15
+COMMAND tinymix result rc=0 DAC Playback Volume 15
+VOLUME UI 20 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 20
+COMMAND tinymix result rc=0 Headphone Playback Volume 20
+COMMAND tinymix -D 0 set DAC Playback Volume 20
+COMMAND tinymix result rc=0 DAC Playback Volume 20
+VOLUME UI 25 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 25
+COMMAND tinymix result rc=0 Headphone Playback Volume 25
+COMMAND tinymix -D 0 set DAC Playback Volume 25
+COMMAND tinymix result rc=0 DAC Playback Volume 25
+VOLUME UI 30 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+VOLUME UI 30 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+playback tone file=/usr/share/sounds/zcd-tone-low.wav repeats=4
+VOLUME UI 30 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+playing '/usr/share/sounds/zcd-tone-low.wav': 2 ch, 48000 hz, 16 bit
+COMMAND playback result rc=0 pass=1
+VOLUME UI 30 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+playing '/usr/share/sounds/zcd-tone-low.wav': 2 ch, 48000 hz, 16 bit
+COMMAND playback result rc=0 pass=2
+VOLUME UI 30 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+playing '/usr/share/sounds/zcd-tone-low.wav': 2 ch, 48000 hz, 16 bit
+COMMAND playback result rc=0 pass=3
+VOLUME UI 30 ceiling 30 source codec
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+playing '/usr/share/sounds/zcd-tone-low.wav': 2 ch, 48000 hz, 16 bit
+COMMAND playback result rc=0 pass=4
+REGISTER after-codec DAC_DPC=0x80021000 OM_DACA=0xCCE6861E ADC_MIXER=0x03034004
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x80021000 OM_DACA=0xC0E68600 ADC_MIXER=0x03034004
+restore mute done
+AUDIO STEP codec-tone done
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x80021000 OM_DACA=0xC0E68600 ADC_MIXER=0x03034004
+restore mute done
+tap heard x=610 y=201 hit=notheard step=CODEC TONE
+AUDIO NOT HEARD codec-tone
+PHYSICAL codec-tone FAIL not-heard
+AUDIO STEP aux-tone UI ceiling 30
+/usr/diag/zcd-audio-listen.sh: line 19: touch: not found
+AUDIO STEP aux-tone source 0x49 UI ceiling 30
+REGISTER before-aux DAC_DPC=0x00021000 OM_DACA=0x00060600 ADC_MIXER=0x03034004
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0x00060600 ADC_MIXER=0x03034004
+restore mute done
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 0
+COMMAND tinymix -D 0 set Headphone Source Playback Route DAC
+COMMAND tinymix result rc=0 Headphone Source Playback Route DAC
+COMMAND tinymix -D 0 set Headphone Playback Switch 1 1
+COMMAND tinymix result rc=0 Headphone Playback Switch 1 1
+factory analog method=1 OM_DACA=0xCC068614
+REGISTER before-codec-analog DAC_DPC=0x00021000 OM_DACA=0x0C060600 ADC_MIXER=0x03034004
+0xCC068614
+REGISTER readback OM_DACA=0xCC068614 expected=0xCC068614
+VOLUME start muted then ramp to 30
+VOLUME UI 0 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 0
+COMMAND tinymix result rc=0 Headphone Playback Volume 0
+COMMAND tinymix -D 0 set DAC Playback Volume 0
+COMMAND tinymix result rc=0 DAC Playback Volume 0
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 0
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 0
+VOLUME UI 5 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 5
+COMMAND tinymix result rc=0 Headphone Playback Volume 5
+COMMAND tinymix -D 0 set DAC Playback Volume 5
+COMMAND tinymix result rc=0 DAC Playback Volume 5
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 5
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x31
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x31
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 5
+VOLUME UI 10 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 10
+COMMAND tinymix result rc=0 Headphone Playback Volume 10
+COMMAND tinymix -D 0 set DAC Playback Volume 10
+COMMAND tinymix result rc=0 DAC Playback Volume 10
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 10
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x27
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x27
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 10
+VOLUME UI 15 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 15
+COMMAND tinymix result rc=0 Headphone Playback Volume 15
+COMMAND tinymix -D 0 set DAC Playback Volume 15
+COMMAND tinymix result rc=0 DAC Playback Volume 15
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 15
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x1d
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x1d
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 15
+VOLUME UI 20 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 20
+COMMAND tinymix result rc=0 Headphone Playback Volume 20
+COMMAND tinymix -D 0 set DAC Playback Volume 20
+COMMAND tinymix result rc=0 DAC Playback Volume 20
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 20
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x13
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x13
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 20
+VOLUME UI 25 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 25
+COMMAND tinymix result rc=0 Headphone Playback Volume 25
+COMMAND tinymix -D 0 set DAC Playback Volume 25
+COMMAND tinymix result rc=0 DAC Playback Volume 25
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 25
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x0e
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x0e
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 25
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 30
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 30
+playback tone file=/usr/share/sounds/zcd-tone-low.wav repeats=4
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 30
+playing '/usr/share/sounds/zcd-tone-low.wav': 2 ch, 48000 hz, 16 bit
+COMMAND playback result rc=0 pass=1
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 30
+playing '/usr/share/sounds/zcd-tone-low.wav': 2 ch, 48000 hz, 16 bit
+COMMAND playback result rc=0 pass=2
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 30
+playing '/usr/share/sounds/zcd-tone-low.wav': 2 ch, 48000 hz, 16 bit
+COMMAND playback result rc=0 pass=3
+VOLUME UI 30 ceiling 30 source 0x49
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-vol --vol 30
+zcd-aux plan-vol slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x49
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x49
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-vol --vol 30
+playing '/usr/share/sounds/zcd-tone-low.wav': 2 ch, 48000 hz, 16 bit
+COMMAND playback result rc=0 pass=4
+REGISTER after-aux DAC_DPC=0x80021000 OM_DACA=0xCCE6861E ADC_MIXER=0x03034004
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x80021000 OM_DACA=0xC0E68600 ADC_MIXER=0x03034004
+restore mute done
+AUDIO STEP aux-tone done
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x80021000 OM_DACA=0xC0E68600 ADC_MIXER=0x03034004
+restore mute done
+tap heard x=582 y=351 hit=skip step=AUXDEVICE TONE
+AUDIO SKIP aux-tone
+PHYSICAL aux-tone UNKNOWN skip
+AUDIO STEP fm-listen UI ceiling 30
+/usr/diag/zcd-audio-listen.sh: line 19: touch: not found
+AUDIO STEP fm-listen WLTW 106.7 source 0x42 UI ceiling 30
+REGISTER before-fm DAC_DPC=0x00021000 OM_DACA=0x00060600 ADC_MIXER=0x03034004
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0x00060600 ADC_MIXER=0x03034004
+restore mute done
+COMMAND fm /usr/diag/zcd-fm.bin identify
+zcd-fm slave=0x10 mode=identify execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0x30
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm read slave=0x10 reg=0x14
+fm read 0x14=0xc7
+fm read slave=0x10 reg=0x15
+fm read 0x15=0x01
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x08
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x5c
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0x30 step=0x7a vol=0xc7 xtal=0x01,0x08,0x5c variant=2
+COMMAND fm result rc=0 identify
+COMMAND fm /usr/diag/zcd-fm.bin init
+zcd-fm slave=0x10 mode=init execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0x30
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm read slave=0x10 reg=0x14
+fm read 0x14=0xc7
+fm read slave=0x10 reg=0x15
+fm read 0x15=0x01
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x08
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x5c
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0x30 step=0x7a vol=0xc7 xtal=0x01,0x08,0x5c variant=2
+fm factory init start complete=0
+fm write slave=0x10 reg=0x00 val=0x81
+ack fm write 0x00=0x81
+fm delay arg=10 ticks=2
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm factory init cid1=0x42 variant=2
+fm read slave=0x10 reg=0x01
+fm read 0x01=0x80
+fm rmw reg=0x01 mask=0x80 val=0x00 cur=0x80 next=0x00
+fm write slave=0x10 reg=0x01 val=0x00
+ack fm write 0x01=0x00
+fm write slave=0x10 reg=0x15 val=0xdc
+ack fm write 0x15=0xdc
+fm write slave=0x10 reg=0x16 val=0x02
+ack fm write 0x16=0x02
+fm write slave=0x10 reg=0x17 val=0x54
+ack fm write 0x17=0x54
+fm delay arg=10 ticks=2
+fm write slave=0x10 reg=0x54 val=0x47
+ack fm write 0x54=0x47
+fm phase1 skips complete-factory write 0x19=0x40
+fm write slave=0x10 reg=0x2d val=0xd6
+ack fm write 0x2d=0xd6
+fm write slave=0x10 reg=0x43 val=0x10
+ack fm write 0x43=0x10
+fm phase1 skips complete-factory rmw 0x47 mask 0x0c val 0x08
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm read slave=0x10 reg=0x46
+fm read 0x46=0x00
+fm saved init 0x16=0x02 0x17=0x54 0x46=0x00
+fm read slave=0x10 reg=0x04
+fm read 0x04=0x89
+fm calibration status1=0x89 fsm=0
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm read slave=0x10 reg=0x01
+fm read 0x01=0x00
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm factory clock readback 0x01=0x00 0x15=0xdc 0x16=0x02 0x17=0x54 0x46=0x00
+fm factory init done xtal_div=732 pll_dlt=2688 ref=24MHz complete=0
+COMMAND fm result rc=0 init
+COMMAND fm /usr/diag/zcd-fm.bin tune --freq 10670
+zcd-fm slave=0x10 mode=tune execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0x30
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0x30 step=0x7a vol=0x47 xtal=0xdc,0x02,0x54 variant=2
+fm read slave=0x10 reg=0x46
+fm read 0x46=0x00
+fm write slave=0x10 reg=0x16 val=0x02
+ack fm write 0x16=0x02
+fm write slave=0x10 reg=0x17 val=0x54
+ack fm write 0x17=0x54
+fm phase1 skips complete-factory restore 0x46=0x00
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm rmw reg=0x00 mask=0x01 val=0x01 cur=0x21 next=0x21
+fm write slave=0x10 reg=0x00 val=0x21
+ack fm write 0x00=0x21
+fm write slave=0x10 reg=0x07 val=0xa6
+ack fm write 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7a
+fm write slave=0x10 reg=0x0a val=0x7b
+ack fm write 0x0a=0x7b
+fm tune station=WLTW freq_mhz=106.7 channel=934 complete=0
+COMMAND fm result rc=0 tune --freq 10670
+COMMAND fm /usr/diag/zcd-fm.bin rx --gain 3
+zcd-fm slave=0x10 mode=rx execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x21
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x21 ch=0xa6 step=0x7b vol=0x47 xtal=0xdc,0x02,0x54 variant=2
+fm write slave=0x10 reg=0x00 val=0x11
+ack fm write 0x00=0x11
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm rmw reg=0x14 mask=0x80 val=0x00 cur=0x47 next=0x47
+fm write slave=0x10 reg=0x14 val=0x47
+ack fm write 0x14=0x47
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x47
+fm rmw reg=0x14 mask=0x07 val=0x03 cur=0x47 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x38 val=0x00 cur=0x43 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm volume analog=3 digital=0
+fm rx SYSTEM1=0x11 analog=3
+COMMAND fm result rc=0 rx --gain 3
+COMMAND fm /usr/diag/zcd-fm.bin status
+zcd-fm slave=0x10 mode=status execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x03
+fm read 0x03=0x64
+fm read slave=0x10 reg=0x02
+fm read 0x02=0x14
+fm read slave=0x10 reg=0x04
+fm read 0x04=0xdc
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x11
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm status rssi=100 rssi_dbuv=57 snr=20 status1=0xdc fsm=5 receiving=1 stereo=1 agc_settled=1 agc_error=0 sys=0x11 ch=0xa6 step=0x7b
+fm reception established rssi=100 stereo=1
+COMMAND fm result rc=0 status
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin gain --gain 3
+zcd-fm slave=0x10 mode=gain execute=1 gain=3
+approved factory runtime operations only; seek helpers are not used; MCU 0x83/0x84 are not sent
+fm read slave=0x10 reg=0x05
+fm read 0x05=0x42
+fm read slave=0x10 reg=0x06
+fm read 0x06=0x84
+fm read slave=0x10 reg=0x00
+fm read 0x00=0x11
+fm read slave=0x10 reg=0x07
+fm read 0x07=0xa6
+fm read slave=0x10 reg=0x0a
+fm read 0x0a=0x7b
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm read slave=0x10 reg=0x15
+fm read 0x15=0xdc
+fm read slave=0x10 reg=0x16
+fm read 0x16=0x02
+fm read slave=0x10 reg=0x17
+fm read 0x17=0x54
+fm identify cid1=0x42 cid2=0x84 sys=0x11 ch=0xa6 step=0x7b vol=0x43 xtal=0xdc,0x02,0x54 variant=2
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x80 val=0x00 cur=0x43 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x07 val=0x03 cur=0x43 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm read slave=0x10 reg=0x14
+fm read 0x14=0x43
+fm rmw reg=0x14 mask=0x38 val=0x00 cur=0x43 next=0x43
+fm write slave=0x10 reg=0x14 val=0x43
+ack fm write 0x14=0x43
+fm volume analog=3 digital=0
+COMMAND fm result rc=0 gain --gain 3
+COMMAND tinymix -D 0 set Headphone Source Playback Route Mixer
+COMMAND tinymix result rc=0 Headphone Source Playback Route Mixer
+COMMAND tinymix -D 0 set Left Mixer FM In Playback Switch 1
+COMMAND tinymix result rc=0 Left Mixer FM In Playback Switch 1
+COMMAND tinymix -D 0 set Right Mixer FM In Playback Switch 1
+COMMAND tinymix result rc=0 Right Mixer FM In Playback Switch 1
+COMMAND tinymix -D 0 set FM In Playback Volume 4
+COMMAND tinymix result rc=0 FM In Playback Volume 4
+factory FM analog mixer path
+REGISTER before-fm-analog DAC_DPC=0x00021000 OM_DACA=0x01060600 ADC_MIXER=0x03034044
+factory FM analog target OM_DACA=0x3F048400
+0x3F048400
+REGISTER readback OM_DACA=0x3F048400 expected=0x3F048400
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 0
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 0
+COMMAND tinymix -D 0 set Headphone Playback Switch 1 1
+COMMAND tinymix result rc=0 Headphone Playback Switch 1 1
+factory FM analog mixer path
+REGISTER before-fm-analog DAC_DPC=0x00021000 OM_DACA=0x3F048400 ADC_MIXER=0x03034044
+factory FM analog target OM_DACA=0x3F048400
+0x3F048400
+REGISTER readback OM_DACA=0x3F048400 expected=0x3F048400
+VOLUME start muted then ramp to 30
+VOLUME UI 0 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 0
+COMMAND tinymix result rc=0 Headphone Playback Volume 0
+COMMAND tinymix -D 0 set DAC Playback Volume 0
+COMMAND tinymix result rc=0 DAC Playback Volume 0
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 0
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 0
+VOLUME UI 5 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 5
+COMMAND tinymix result rc=0 Headphone Playback Volume 5
+COMMAND tinymix -D 0 set DAC Playback Volume 5
+COMMAND tinymix result rc=0 DAC Playback Volume 5
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 5
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x31
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x31
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 5
+VOLUME UI 10 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 10
+COMMAND tinymix result rc=0 Headphone Playback Volume 10
+COMMAND tinymix -D 0 set DAC Playback Volume 10
+COMMAND tinymix result rc=0 DAC Playback Volume 10
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 10
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x27
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x27
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 10
+VOLUME UI 15 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 15
+COMMAND tinymix result rc=0 Headphone Playback Volume 15
+COMMAND tinymix -D 0 set DAC Playback Volume 15
+COMMAND tinymix result rc=0 DAC Playback Volume 15
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 15
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x1d
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x1d
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 15
+VOLUME UI 20 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 20
+COMMAND tinymix result rc=0 Headphone Playback Volume 20
+COMMAND tinymix -D 0 set DAC Playback Volume 20
+COMMAND tinymix result rc=0 DAC Playback Volume 20
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 20
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x13
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x13
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 20
+VOLUME UI 25 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 25
+COMMAND tinymix result rc=0 Headphone Playback Volume 25
+COMMAND tinymix -D 0 set DAC Playback Volume 25
+COMMAND tinymix result rc=0 DAC Playback Volume 25
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 25
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x0e
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x0e
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 25
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 30
+LISTEN window seconds=8 source=0x42
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 30
+VOLUME UI 30 ceiling 30 source 0x42
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-fm --vol 30
+zcd-aux plan-fm slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x42
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x42
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-fm --vol 30
+REGISTER after-fm DAC_DPC=0x00021000 OM_DACA=0x3F04841E ADC_MIXER=0x03034044
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0x33048400 ADC_MIXER=0x03034044
+restore mute done
+AUDIO STEP fm-listen done
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0x33048400 ADC_MIXER=0x03034044
+restore mute done
+tap heard x=575 y=234 hit=notheard step=FM 106.7
+AUDIO NOT HEARD fm-listen
+PHYSICAL fm-listen FAIL not-heard
+AUDIO STEP bt-listen UI ceiling 30
+tap ready x=239 y=247 hit=ready step=PLAY CAR-KIT AUDIO
+AUDIO READY bt-listen
+/usr/diag/zcd-audio-listen.sh: line 19: touch: not found
+AUDIO STEP bt-listen CAR-KIT source 0x50 UI ceiling 30
+REGISTER before-bt DAC_DPC=0x00021000 OM_DACA=0x33048400 ADC_MIXER=0x03034044
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0x33048400 ADC_MIXER=0x03034044
+restore mute done
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 0
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 0
+COMMAND tinymix -D 0 set Headphone Playback Switch 1 1
+COMMAND tinymix result rc=0 Headphone Playback Switch 1 1
+factory analog method=1 OM_DACA=0xCC068614
+REGISTER before-codec-analog DAC_DPC=0x00021000 OM_DACA=0x3F048400 ADC_MIXER=0x03034044
+0xCC068614
+REGISTER readback OM_DACA=0xCC068614 expected=0xCC068614
+VOLUME start muted then ramp to 30
+VOLUME UI 0 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 0
+COMMAND tinymix result rc=0 Headphone Playback Volume 0
+COMMAND tinymix -D 0 set DAC Playback Volume 0
+COMMAND tinymix result rc=0 DAC Playback Volume 0
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 0
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 0
+VOLUME UI 5 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 5
+COMMAND tinymix result rc=0 Headphone Playback Volume 5
+COMMAND tinymix -D 0 set DAC Playback Volume 5
+COMMAND tinymix result rc=0 DAC Playback Volume 5
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 5
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x31
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x31
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 5
+VOLUME UI 10 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 10
+COMMAND tinymix result rc=0 Headphone Playback Volume 10
+COMMAND tinymix -D 0 set DAC Playback Volume 10
+COMMAND tinymix result rc=0 DAC Playback Volume 10
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 10
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x27
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x27
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 10
+VOLUME UI 15 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 15
+COMMAND tinymix result rc=0 Headphone Playback Volume 15
+COMMAND tinymix -D 0 set DAC Playback Volume 15
+COMMAND tinymix result rc=0 DAC Playback Volume 15
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 15
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x1d
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x1d
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 15
+VOLUME UI 20 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 20
+COMMAND tinymix result rc=0 Headphone Playback Volume 20
+COMMAND tinymix -D 0 set DAC Playback Volume 20
+COMMAND tinymix result rc=0 DAC Playback Volume 20
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 20
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x13
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x13
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 20
+VOLUME UI 25 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 25
+COMMAND tinymix result rc=0 Headphone Playback Volume 25
+COMMAND tinymix -D 0 set DAC Playback Volume 25
+COMMAND tinymix result rc=0 DAC Playback Volume 25
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 25
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x0e
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x0e
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 25
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 30
+LISTEN window seconds=8 source=0x50
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 30
+VOLUME UI 30 ceiling 30 source 0x50
+COMMAND tinymix -D 0 set Headphone Playback Volume 30
+COMMAND tinymix result rc=0 Headphone Playback Volume 30
+COMMAND tinymix -D 0 set DAC Playback Volume 30
+COMMAND tinymix result rc=0 DAC Playback Volume 30
+COMMAND aux /usr/diag/zcd-aux.bin plan-bt --vol 30
+zcd-aux plan-bt slave=0x44 write=0x88 count=11
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x50
+  i2c 0x44 cmd 0x80
+  i2c 0x44 cmd 0xc0
+  i2c 0x44 cmd 0xa0
+  i2c 0x44 cmd 0xe0
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+  i2c 0x44 cmd 0x09
+  i2c 0x44 cmd 0x67
+  i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x50
+ack i2c 0x44 cmd 0x80
+ack i2c 0x44 cmd 0xc0
+ack i2c 0x44 cmd 0xa0
+ack i2c 0x44 cmd 0xe0
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+ack i2c 0x44 cmd 0x09
+ack i2c 0x44 cmd 0x67
+ack i2c 0x44 cmd 0x77
+COMMAND aux result rc=0 plan-bt --vol 30
+REGISTER after-bt DAC_DPC=0x00021000 OM_DACA=0xCC06861E ADC_MIXER=0x03034044
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0xC0068600 ADC_MIXER=0x03034044
+restore mute done
+AUDIO STEP bt-listen done
+restore mute start
+COMMAND aux /usr/diag/zcd-aux.bin plan-mute
+zcd-aux plan-mute slave=0x44 write=0x88 count=5
+  i2c 0x44 cmd 0x3f
+  i2c 0x44 cmd 0x9f
+  i2c 0x44 cmd 0xbf
+  i2c 0x44 cmd 0xdf
+  i2c 0x44 cmd 0xff
+ack i2c 0x44 cmd 0x3f
+ack i2c 0x44 cmd 0x9f
+ack i2c 0x44 cmd 0xbf
+ack i2c 0x44 cmd 0xdf
+ack i2c 0x44 cmd 0xff
+COMMAND aux result rc=0 plan-mute
+COMMAND fm /usr/diag/zcd-fm.bin standby
+COMMAND fm result rc=0 standby
+REGISTER after-mute DAC_DPC=0x00021000 OM_DACA=0xC0068600 ADC_MIXER=0x03034044
+restore mute done
+tap heard x=561 y=223 hit=notheard step=PLAY CAR-KIT AUDIO
+AUDIO NOT HEARD bt-listen
+PHYSICAL bt-listen FAIL not-heard
+AUDIO STEP line-listen UI ceiling 30
+tap ready x=598 y=306 hit=skip step=LINE IN CABLE
+AUDIO SKIP line-listen source-unavailable
+PHYSICAL line-listen UNKNOWN skip
+cabin sound recorded from HEARD NOT HEARD REPEAT SKIP
+COMMAND REGISTER PHYSICAL are recorded separately
+RESULT audio LISTEN
+DIAG audio PASS
+HARDWARE audio FAIL
+STEP OK audio
+tap result x=475 y=372 hit=home
+HOME audio
+tap actions x=192 y=364 hit=back
+BACK audio
+tap menu x=699 y=148 hit=mcu
+tap actions x=186 y=161 hit=start
+MENU MCU UART START
+zcd-uart-map read-only
+alias serial0=/soc/serial@1c25400
+alias serial1=/soc/serial@1c25000
+alias serial2=/soc/serial@1c25800
+map ttyS0 UART1 MMIO 0x01C25400 status disabled on this radio
+map ttyS1 UART0 MMIO 0x01C25000 PE0/PE1 irq 1
+map ttyS2 UART2 MMIO 0x01C25800 PE7/PE8 irq 3
+clock UART0 CLK_BUS_UART0 id=38 parent=apb gate=0x068 bit20
+clock UART1 CLK_BUS_UART1 id=39 parent=apb gate=0x068 bit21
+clock UART2 CLK_BUS_UART2 id=40 parent=apb gate=0x068 bit22
+kernel base_baud 6250000 implies uartclk 100000000
+expected 115200 divisor 54 from uartclk/(16*baud)
+live DLL/DLH unread: reading them would require a DLAB write
+gpio PE_CFG0=0x37707755 PE_CFG1=0x00047663 source=live-or-saved
+pinmux PE0 mux=5 expect=5 UART0 MATCH
+pinmux PE1 mux=5 expect=5 UART0 MATCH
+pinmux PE7 mux=3 expect=3 UART2 MATCH
+pinmux PE8 mux=3 expect=3 UART2 MATCH
+dmesg UART0 ttyS1 MMIO 0x01C25000
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+dmesg UART2 ttyS2 MMIO 0x01C25800
+dmesg base_baud 6250000 uartclk 100000000 parent APB
+ttyS0 UART1 not registered
+serial_stats 0: uart:unknown port:00000000 irq:0
+serial_stats 1: uart:16550A mmio:0x01C25000 irq:118 tx:0 rx:0
+serial_stats 2: uart:16550A mmio:0x01C25800 irq:119 tx:0 rx:0 CTS
+serial_stats 3: uart:unknown port:00000000 irq:0
+serial_stats 4: uart:unknown port:00000000 irq:0
+serial_stats 5: uart:unknown port:00000000 irq:0
+serial_stats 6: uart:unknown port:00000000 irq:0
+serial_stats 7: uart:unknown port:00000000 irq:0
+listen-only: no UART bytes transmitted
+icount before rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+159.505 mcu-ttyS1 bytes=0
+159.506 mcu-ttyS1 bytes=2
+icount after rx=2 tx=4 frame=0 overrun=0 parity=0 brk=2 buf_overrun=0
+source /dev/ttyS1
+bytes 2
+55AA 0
+AA55 0
+E366 0
+E324 0
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+icount before rx=0 tx=0 frame=0 overrun=0 parity=0 brk=0 buf_overrun=0
+162.527 mcu-ttyS2 bytes=0
+162.627 mcu-ttyS2 bytes=3
+162.728 mcu-ttyS2 bytes=4
+162.828 mcu-ttyS2 bytes=4
+162.929 mcu-ttyS2 bytes=3
+163.029 mcu-ttyS2 bytes=4
+163.230 mcu-ttyS2 bytes=4
+163.330 mcu-ttyS2 bytes=8
+163.531 mcu-ttyS2 bytes=3
+163.632 mcu-ttyS2 bytes=4
+163.833 mcu-ttyS2 bytes=3
+163.933 mcu-ttyS2 bytes=8
+164.133 mcu-ttyS2 bytes=3
+164.234 mcu-ttyS2 bytes=4
+164.334 mcu-ttyS2 bytes=4
+164.435 mcu-ttyS2 bytes=3
+164.535 mcu-ttyS2 bytes=4
+164.736 mcu-ttyS2 bytes=3
+164.836 mcu-ttyS2 bytes=8
+165.037 mcu-ttyS2 bytes=3
+165.137 mcu-ttyS2 bytes=4
+165.340 mcu-ttyS2 bytes=7
+165.440 mcu-ttyS2 bytes=4
+icount after rx=95 tx=0 frame=58 overrun=0 parity=0 brk=0 buf_overrun=0
+source /dev/ttyS2
+bytes 95
+55AA 0
+AA55 0
+E366 0
+E324 8
+factory_frames 0
+factory_checksum_ok 0
+listen-only: no bytes transmitted
+no MCU UART bytes transmitted
+RESULT mcu LISTEN
+DIAG mcu PASS
+HARDWARE mcu UNKNOWN
+STEP OK mcu
+tap result x=572 y=390 hit=home
+HOME mcu
+tap actions x=181 y=376 hit=back
+BACK mcu
+tap menu x=674 y=261 hit=usb
+tap actions x=168 y=123 hit=start
+MENU USB START
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+RESULT usb OBSERVE
+DIAG usb PASS
+HARDWARE usb UNKNOWN
+STEP OK usb
+tap result x=278 y=404 hit=repeat
+REPEAT usb
+MENU USB START
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+RESULT usb OBSERVE
+DIAG usb PASS
+HARDWARE usb UNKNOWN
+STEP OK usb
+tap result x=262 y=397 hit=repeat
+REPEAT usb
+MENU USB START
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+RESULT usb OBSERVE
+DIAG usb PASS
+HARDWARE usb UNKNOWN
+STEP OK usb
+tap result x=249 y=371 hit=repeat
+REPEAT usb
+MENU USB START
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+RESULT usb OBSERVE
+DIAG usb PASS
+HARDWARE usb UNKNOWN
+STEP OK usb
+tap result x=214 y=392 hit=repeat
+REPEAT usb
+MENU USB START
+usb observe:
+1-0:1.0
+usb1
+usb /sys/bus/usb/devices/usb1 vid=1d6b pid=0002 speed=480 manufacturer=Linux 6.18.42 musb-hcd product=MUSB HDRC host driver
+RESULT usb OBSERVE
+DIAG usb PASS
+HARDWARE usb UNKNOWN
+STEP OK usb
+tap result x=564 y=403 hit=home
+HOME usb
+tap actions x=161 y=371 hit=back
+BACK usb
+tap menu x=151 y=284 hit=controls
+tap actions x=170 y=198 hit=start
+MENU CONTROLS START
+COMMAND controls devmem PA PE PF
+REGISTER PA_DAT=0x00000000
+REGISTER PE_DAT=0x00001000
+REGISTER PF_DAT=0x00000030
+event0
+event1
+event2
+event3
+input-watch devices=4 seconds=2
+KEY event1 code=330 value=1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+input-watch events=5
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=10
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+input-watch events=4
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+input-watch events=9
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=2
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+input-watch events=4
+input-watch devices=4 seconds=2
+input-watch events=0
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=28
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=31
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=9
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+input-watch events=8
+input-watch devices=4 seconds=2
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=-1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+KNOB event2 REL_WHEEL value=1
+input-watch events=8
+PHYSICAL controls PASS knob or key event seen
+RESULT controls OBSERVE
+DIAG controls PASS
+HARDWARE controls PASS
+STEP OK controls
+tap result x=539 y=392 hit=home
+HOME controls
+tap actions x=151 y=365 hit=back
+BACK controls
+tap menu x=495 y=264 hit=camera
+tap actions x=148 y=168 hit=start
+MENU CAMERA START
+video0
+/dev/video0
+COMMAND camera observe rc=0
+REGISTER camera none
+PHYSICAL camera preview not implemented
+reverse camera capture is UNVERIFIED
+RESULT camera OBSERVE
+DIAG camera PASS
+HARDWARE camera UNKNOWN
+STEP OK camera
+tap result x=233 y=367 hit=repeat
+REPEAT camera
+MENU CAMERA START
+video0
+/dev/video0
+COMMAND camera observe rc=0
+REGISTER camera none
+PHYSICAL camera preview not implemented
+reverse camera capture is UNVERIFIED
+RESULT camera OBSERVE
+DIAG camera PASS
+HARDWARE camera UNKNOWN
+STEP OK camera
+tap result x=542 y=396 hit=home
+HOME camera
+tap actions x=157 y=331 hit=back
+BACK camera
+tap menu x=496 y=365 hit=finish
+FINISH requested; confirmation required
+tap confirm x=181 y=271 hit=confirm
+FINISH confirmed
+MENU FINISH
+SD SAVE OK
+RAM pid 1 will detach SD storage

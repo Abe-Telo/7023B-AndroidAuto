@@ -1,0 +1,22 @@
+MARK 181 phase Baseline idle capture
+MARK 188 phase done Baseline idle capture
+MARK 190 phase Observe USB devices
+MARK 198 phase done Observe USB devices
+MARK 212 phase Scan UART captures
+MARK 219 phase done Scan UART captures
+MARK 225 phase Scan MCU frames
+MARK 232 phase done Scan MCU frames
+MARK 251 phase Listen UART2 at several bauds
+MARK 259 phase done Listen UART2 at several bauds
+MARK 260 phase Read codec mixer
+MARK 267 phase done Read codec mixer
+MARK 270 phase Scan FM I2C bus
+MARK 277 phase done Scan FM I2C bus
+MARK 279 phase Read SD clock
+MARK 287 phase done Read SD clock
+MARK 288 phase Read memory
+MARK 295 phase done Read memory
+MARK 297 phase Observe Bluetooth
+MARK 305 phase done Observe Bluetooth
+MARK 311 phase Write diagnostic report
+MARK 319 phase done Write diagnostic report

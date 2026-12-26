@@ -1,0 +1,4 @@
+test audio
+status OBSERVE
+revision ZCD7106-20261223-0091
+diagnostic PASS hardware UNKNOWN mixer observe only; cabin UNKNOWN; volume UNVERIFIED

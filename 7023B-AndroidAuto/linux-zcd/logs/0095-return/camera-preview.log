@@ -1,0 +1,62 @@
+CAMERA preview start factory cvbs channel 1
+video0
+/dev/video0
+COMMAND insmod v4l2-jpeg.ko
+COMMAND insmod sunxi-cedrus.ko
+COMMAND insmod sun4i_tvd.ko
+video0
+video1
+video2
+video3
+/dev/video0
+/dev/video1
+/dev/video2
+/dev/video3
+VIDEO node video0 name=sun4i-frontend-m2m
+VIDEO node video1 name=cedrus
+VIDEO node video2 name=cedrus-jpeg-enc
+VIDEO node video3 name=sun4i-tvd
+CAMERA chosen /dev/video3 name=sun4i-tvd
+COMMAND /usr/diag/zcd-cam-preview --device /dev/video3 --input 1 --seconds 8
+cam-preview driver=sun4i_tvd card=Allwinner suniv TV decoder device=/dev/video3 input=1
+cam-preview input now 1
+cam-preview format 720x576 stride=720 fourcc=NV12
+cam-preview frames=52 elapsed_ms=8023 stride=720
+COMMAND cam-preview result rc=0 device=/dev/video3 input=1
+CAMERA preview start factory cvbs channel 1
+video0
+video1
+video2
+video3
+/dev/video0
+/dev/video1
+/dev/video2
+/dev/video3
+COMMAND insmod v4l2-jpeg.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/media/v4l2-core/v4l2-jpeg.ko': File exists
+COMMAND v4l2-jpeg already loaded or failed
+COMMAND insmod sunxi-cedrus.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko': File exists
+COMMAND sunxi-cedrus already loaded or failed
+COMMAND insmod sun4i_tvd.ko
+insmod: can't insert '/lib/modules/6.18.42/kernel/drivers/media/platform/sunxi/sun4i-tvd/sun4i_tvd.ko': File exists
+COMMAND insmod sun4i_tvd already loaded
+video0
+video1
+video2
+video3
+/dev/video0
+/dev/video1
+/dev/video2
+/dev/video3
+VIDEO node video0 name=sun4i-frontend-m2m
+VIDEO node video1 name=cedrus
+VIDEO node video2 name=cedrus-jpeg-enc
+VIDEO node video3 name=sun4i-tvd
+CAMERA chosen /dev/video3 name=sun4i-tvd
+COMMAND /usr/diag/zcd-cam-preview --device /dev/video3 --input 1 --seconds 8
+cam-preview driver=sun4i_tvd card=Allwinner suniv TV decoder device=/dev/video3 input=1
+cam-preview input now 1
+cam-preview format 720x576 stride=720 fourcc=NV12
+cam-preview frames=53 elapsed_ms=8099 stride=720
+COMMAND cam-preview result rc=0 device=/dev/video3 input=1
