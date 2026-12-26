@@ -224,6 +224,7 @@ fi
 make -C "$ROOT/tools/mcu" test test-replay
 make -C "$ROOT/tools/audio" test
 python3 "$ROOT/tools/diag/test_0096_menu.py"
+python3 "$ROOT/tools/diag/test_0096_playback.py"
 ZCD_HOST_TEST=1 ZCD_LOGROOT="$LISTEN" /bin/sh "$ROOT/tools/diag/zcd-audio-func.sh" host-test
 grep -q 'AUDIO FUNCTIONAL host-test unmuted vol=20' "$LISTEN/audio-commands.log"
 grep -q 'STATUS UNMUTED' "$LISTEN/audio-commands.log"

@@ -95,7 +95,7 @@ ask_heard() { echo heard; }
 fb_helper() { :; }
 fb_ready() { return 1; }
 helper_path() { if [ "$1" = zcd-audio-func.sh ]; then echo ./fake; fi; }
-echo 'echo "$1" >> calls; [ "$1" != play ]' > fake
+echo 'echo "$*" >> calls; [ "$1" != play ]' > fake
 if run_audio; then exit 1; fi
 cat calls
 """)

@@ -5,7 +5,9 @@
 # DAC Playback Volume is held at the conservative start value.
 # Headphone and AuxDevice follow the UI volume within the existing ceiling.
 # MCU 0x83/0x84 stay unsent. A5 stays undriven. PE2 is observe-only.
+# Playback snapshots wait for bounded ALSA PCM readiness.
 # Does not write SPI or MCU. Does not configure or drive PE2.
+# Does not increase DAC, headphone or AuxDevice gain.
 
 REV=${ZCD_AUDIO_REV:-ZCD7106-20261225-0096}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
@@ -17,6 +19,10 @@ VOLFILE=${ZCD_AUDIO_VOLFILE:-$LOGROOT/audio.vol}
 MUTEFILE=${ZCD_AUDIO_MUTEFILE:-$LOGROOT/audio.mute}
 INITFILE=${ZCD_AUDIO_INITFILE:-$LOGROOT/audio.auxinit}
 CMDLOG=$LOGROOT/audio-commands.log
+PCMFILE=$LOGROOT/audio.pcm
+PLAYERFILE=${ZCD_AUDIO_PLAYERFILE:-$LOGROOT/audio.player}
+ASOUND=${ZCD_ASOUND_ROOT:-/proc/asound}
+READY_MS=${ZCD_PLAY_READY_MS:-600}
 SRC=0x49
 DAC_HOLD=$VOL_START
 
@@ -26,6 +32,10 @@ mkdir -p "$LOGROOT"
 log() {
 	echo "$*" >> "$CMDLOG"
 	echo "$*" >> "$LOGROOT/menu.log"
+}
+
+stamp() {
+	date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date
 }
 
 find_bin() {
@@ -98,6 +108,110 @@ reg_read() {
 	"$_reg" read "$1"
 }
 
+# Short pause for bounded PCM polls. Never used as proof of playback.
+pcm_pause() {
+	if command -v usleep >/dev/null 2>&1; then
+		usleep 50000
+	elif sleep 0.05 2>/dev/null; then
+		:
+	else
+		sleep 1
+	fi
+}
+
+# tinyplay without -D/-d uses card 0 device 0. Prefer that playback node.
+pcm_status_path() {
+	if [ -n "${ZCD_PCM_STATUS:-}" ]; then
+		if [ -r "$ZCD_PCM_STATUS" ]; then
+			echo "$ZCD_PCM_STATUS"
+			return 0
+		fi
+		return 1
+	fi
+	if [ -r "$ASOUND/card0/pcm0p/sub0/status" ]; then
+		echo "$ASOUND/card0/pcm0p/sub0/status"
+		return 0
+	fi
+	for f in "$ASOUND"/card*/pcm*p/sub*/status; do
+		if [ -r "$f" ]; then
+			echo "$f"
+			return 0
+		fi
+	done
+	return 1
+}
+
+pcm_read_field() {
+	_file=$1
+	_key=$2
+	if [ ! -r "$_file" ]; then
+		return 1
+	fi
+	if grep -q '^closed' "$_file" 2>/dev/null; then
+		if [ "$_key" = state ]; then
+			echo closed
+			return 0
+		fi
+		return 1
+	fi
+	if [ "$_key" = state ]; then
+		_line=$(grep '^state:' "$_file" 2>/dev/null | head -n 1)
+		_val=${_line#state:}
+		_val=$(echo "$_val" | tr -d ' \t')
+		[ -n "$_val" ] || return 1
+		echo "$_val"
+		return 0
+	fi
+	if [ "$_key" = hw_ptr ]; then
+		_line=$(grep 'hw_ptr' "$_file" 2>/dev/null | head -n 1)
+		_val=${_line#*:}
+		_val=$(echo "$_val" | tr -d ' \t')
+		[ -n "$_val" ] || return 1
+		echo "$_val"
+		return 0
+	fi
+	return 1
+}
+
+player_status() {
+	_pid=${1:-}
+	if [ -z "$_pid" ] && [ -f "$PLAYERFILE" ]; then
+		_pid=$(cat "$PLAYERFILE" 2>/dev/null || true)
+	fi
+	if [ -z "$_pid" ]; then
+		echo "player=unknown pid="
+		return 0
+	fi
+	if kill -0 "$_pid" 2>/dev/null; then
+		echo "player=alive pid=$_pid"
+	else
+		echo "player=exited pid=$_pid"
+	fi
+}
+
+pcm_sample() {
+	_tag=$1
+	_path=$(pcm_status_path) || _path=
+	_player=$(player_status "${2:-}")
+	_ts=$(stamp)
+	if [ -z "$_path" ]; then
+		log "PCM $_tag time=$_ts status=UNAVAILABLE path=none $_player hw_ptr=unavailable limitation=pcm_status_unavailable"
+		echo "UNAVAILABLE" > "$PCMFILE"
+		return 0
+	fi
+	_state=$(pcm_read_field "$_path" state) || _state=UNREADABLE
+	_hw=$(pcm_read_field "$_path" hw_ptr) || _hw=unavailable
+	log "PCM $_tag time=$_ts path=$_path state=$_state hw_ptr=$_hw $_player"
+	_prev=$(cat "$PCMFILE" 2>/dev/null || true)
+	case "$_prev" in
+	ACTIVE*|STALLED*|TIMEOUT*|FAILED*|UNAVAILABLE*|UNCONFIRMED*|HOST*)
+		;;
+	*)
+		echo "$_state $_hw" > "$PCMFILE"
+		;;
+	esac
+}
+
 # Observe-only PE2 snapshot. Reads PE_CFG0, PE_PULL0 and PE_DAT.
 # Never writes those registers and never changes mux, pull or data.
 pe2_observe() {
@@ -117,12 +231,50 @@ pe2_observe() {
 
 snapshot_audio() {
 	_tag=$1
+	_ts=$(stamp)
+	log "SNAPSHOT $_tag time=$_ts"
+	log "AUX $_tag init=$(cat "$INITFILE" 2>/dev/null || echo missing) vol=$(cat "$VOLFILE" 2>/dev/null || echo missing) mute=$(cat "$MUTEFILE" 2>/dev/null || echo missing)"
+	pcm_sample "$_tag" "${ZCD_PLAYER_PID:-}"
 	log "REGISTER $_tag DAC_DPC=$(reg_read 0x01C23C00) OM_DACA=$(reg_read 0x01C23C20) ADC_MIXER=$(reg_read 0x01C23C24)"
 	log "MIXER $_tag Headphone Playback Volume=$(codec_get 'Headphone Playback Volume')"
 	log "MIXER $_tag DAC Playback Volume=$(codec_get 'DAC Playback Volume')"
 	log "MIXER $_tag Headphone Playback Switch=$(codec_get 'Headphone Playback Switch')"
 	pe2_observe "$_tag" || log "PE2 $_tag observe-only read failed; PE2 left unchanged"
-	log "RESULT $_tag software_playback=recorded codec_config=recorded electrical_output=UNMEASURED cabin_audibility=SEPARATE"
+	_play=$(cat "$PCMFILE" 2>/dev/null || echo UNCONFIRMED)
+	_class=UNCONFIRMED
+	case "$_play" in
+	ACTIVE*) _class=ACTIVE ;;
+	STALLED*) _class=STALLED ;;
+	TIMEOUT*) _class=TIMEOUT ;;
+	FAILED*|PLAYER_EXIT*) _class=FAILED ;;
+	UNAVAILABLE*) _class=UNAVAILABLE ;;
+	esac
+	if [ "$_tag" = during-sustained ]; then
+		_path=$(pcm_status_path) || _path=
+		_state=
+		_hw=
+		if [ -n "$_path" ]; then
+			_state=$(pcm_read_field "$_path" state) || _state=
+			_hw=$(pcm_read_field "$_path" hw_ptr) || _hw=
+		fi
+		_prevhw=$(echo "$_play" | awk '{print $2}')
+		if [ "$_state" = RUNNING ] && [ -n "$_hw" ] && [ -n "$_prevhw" ] && [ "$_hw" -gt "$_prevhw" ] 2>/dev/null; then
+			_class=ACTIVE
+			echo "ACTIVE $_hw" > "$PCMFILE"
+			log "PLAY SUSTAINED classification=ACTIVE hw_ptr=$_prevhw->$_hw"
+		elif [ -z "$_path" ]; then
+			_class=UNAVAILABLE
+			log "PLAY SUSTAINED classification=UNAVAILABLE limitation=pcm_status_unavailable confirmed_active=0"
+		else
+			_class=UNCONFIRMED
+			log "PLAY SUSTAINED classification=UNCONFIRMED state=${_state:-none} hw_ptr=${_hw:-unavailable} confirmed_active=0"
+		fi
+	elif [ "$_tag" = during-playback ]; then
+		:
+	else
+		_class=RECORDED
+	fi
+	log "RESULT $_tag software_playback=recorded pcm_playback=$_class codec_config=recorded electrical_output=UNMEASURED cabin_audibility=SEPARATE"
 }
 
 protective_mute() {
@@ -171,6 +323,80 @@ apply_codec_analog() {
 	[ "$_rb" = 0xCC068614 ]
 }
 
+# Bounded readiness. Confirmed active playback requires a live player,
+# PCM RUNNING, and an advancing hardware pointer. Process existence or a
+# delay alone never classifies playback as active.
+wait_playback_ready() {
+	_pid=${1:-${ZCD_PLAYER_PID:-}}
+	_limit_ms=$READY_MS
+	_elapsed=0
+	_step=50
+	_first_hw=
+	_saw_running=0
+	_status_missing=0
+	log "PLAY READY wait pid=${_pid:-none} bound_ms=$_limit_ms tinyplay_default=card0_device0"
+	if [ -n "$_pid" ]; then
+		echo "$_pid" > "$PLAYERFILE"
+	fi
+	while [ "$_elapsed" -le "$_limit_ms" ]; do
+		_ts=$(stamp)
+		if [ -n "$_pid" ] && ! kill -0 "$_pid" 2>/dev/null; then
+			log "PLAY READY $_ts player=exited pid=$_pid classification=FAILED"
+			echo "FAILED player_exited" > "$PCMFILE"
+			return 1
+		fi
+		_path=$(pcm_status_path) || _path=
+		if [ -z "$_path" ]; then
+			_status_missing=1
+			log "PCM wait time=$_ts status=UNAVAILABLE limitation=pcm_status_unavailable player=$(player_status "$_pid")"
+			pcm_pause
+			_elapsed=$((_elapsed + _step))
+			continue
+		fi
+		_state=$(pcm_read_field "$_path" state) || _state=UNREADABLE
+		_hw=$(pcm_read_field "$_path" hw_ptr) || _hw=
+		log "PCM wait time=$_ts path=$_path state=$_state hw_ptr=${_hw:-unavailable} $(player_status "$_pid")"
+		if [ "$_state" = RUNNING ]; then
+			_saw_running=1
+			if [ -z "$_hw" ]; then
+				log "PLAY READY $_ts limitation=hw_ptr_unavailable classification=UNCONFIRMED"
+			elif [ -z "$_first_hw" ]; then
+				_first_hw=$_hw
+			elif [ "$_hw" -gt "$_first_hw" ] 2>/dev/null; then
+				if [ -n "$_pid" ] && ! kill -0 "$_pid" 2>/dev/null; then
+					log "PLAY READY $_ts player=exited pid=$_pid classification=FAILED"
+					echo "FAILED player_exited" > "$PCMFILE"
+					return 1
+				fi
+				log "PLAY READY $_ts classification=ACTIVE state=RUNNING hw_ptr=$_first_hw->$_hw"
+				echo "ACTIVE $_hw" > "$PCMFILE"
+				return 0
+			fi
+		fi
+		pcm_pause
+		_elapsed=$((_elapsed + _step))
+	done
+	_ts=$(stamp)
+	if [ "$_status_missing" = 1 ]; then
+		log "PLAY READY $_ts classification=UNAVAILABLE limitation=pcm_status_unavailable confirmed_active=0"
+		echo "UNAVAILABLE pcm_status" > "$PCMFILE"
+		return 1
+	fi
+	if [ "$_saw_running" = 1 ] && [ -z "$_first_hw" ]; then
+		log "PLAY READY $_ts classification=UNCONFIRMED limitation=hw_ptr_unavailable confirmed_active=0"
+		echo "UNCONFIRMED hw_ptr" > "$PCMFILE"
+		return 1
+	fi
+	if [ "$_saw_running" = 1 ]; then
+		log "PLAY READY $_ts classification=STALLED hw_ptr=${_first_hw:-unavailable} confirmed_active=0"
+		echo "STALLED ${_first_hw:-unavailable}" > "$PCMFILE"
+		return 1
+	fi
+	log "PLAY READY $_ts classification=TIMEOUT confirmed_active=0"
+	echo "TIMEOUT" > "$PCMFILE"
+	return 1
+}
+
 start_playback() {
 	log "AUDIO FUNCTIONAL unmuted playback start vol=$VOL_START"
 	log "FACTORY MCU 0x83 mute and 0x84 unmute remain unsent"
@@ -191,6 +417,7 @@ start_playback() {
 	snapshot_audio before-playback
 	if [ "$HOST" = 1 ]; then
 		log "COMMAND host-test tinyplay $TONE"
+		echo "HOST" > "$PCMFILE"
 		snapshot_audio during-playback
 		log "AUDIO FUNCTIONAL host-test unmuted vol=$VOL_START"
 		return 0
@@ -208,6 +435,9 @@ prepare) start_playback || { protective_mute failure; exit 1; } ;;
 play)
 	[ "$HOST" != 1 ] || exit 0
 	exec tinyplay "$TONE" >> "$CMDLOG" 2>&1
+	;;
+wait-ready)
+	wait_playback_ready "${2:-}"
 	;;
 apply) apply_live_volume || { protective_mute failure; exit 1; } ;;
 mute|unmute)
@@ -228,7 +458,7 @@ host-test)
 	stop_playback
 	;;
 *)
-	echo "usage: zcd-audio-func.sh prepare|play|apply|mute|unmute|snapshot|stop|host-test" >&2
+	echo "usage: zcd-audio-func.sh prepare|play|wait-ready|apply|mute|unmute|snapshot|stop|host-test" >&2
 	exit 2
 	;;
 esac

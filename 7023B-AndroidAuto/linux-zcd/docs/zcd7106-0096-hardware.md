@@ -34,12 +34,12 @@ Prepared offline 2026-12-25 after Abe's 4:09 PM ET 0095 observations. Repaired a
 
 ## Offline hashes
 
-- Initramfs `8653B787EB4921BBA141D8D83C33117444B470FB52687333C8A5EF8E3F254EA6` (4664106 bytes)
-- Boot script `251336E78AAAFC493021C26096710AD2DF8388556D8D226535F721276B5F4B4B` (19434 bytes)
+- Initramfs `7428360F711A6BCBFA94A4CE54942A1C700DA76E5477323C62DF659666A1621C` (4665699 bytes)
+- Boot script `2E6BC29A9B754041C0C4E5146A4A55FE036C223B81B28DEB3FDC4EE3EECFA5BE` (19434 bytes)
 - Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`
 - Predeploy `PREDEPLOY_0096_OK`
 
-The original 0096 hashes are superseded.
+Superseded hashes include initramfs `8653B787EB4921BBA141D8D83C33117444B470FB52687333C8A5EF8E3F254EA6` (4664106 bytes) and boot script `251336E78AAAFC493021C26096710AD2DF8388556D8D226535F721276B5F4B4B`. Interim snapshot-timing hashes initramfs `8F0E2BA0BE6199182DAFEF576D842BCDE21893B29806240639C5D40B2BE09DAE` (4665509 bytes) and boot script `73A341236DEFF43B8D946A2E1A5ADB59929DDD9524A729BC0DA5114702A4DC8A` (19434 bytes) are also superseded.
 
 ## Gain separation
 
@@ -59,3 +59,8 @@ The original 0096 hashes are superseded.
 - Steady-state factory DAC and headphone settings remain unresolved. Gain was not raised.
 
 SPI and MCU were not written. The card was not written.
+
+## Snapshot timing repair
+
+The previous during-playback snapshot raced asynchronous tinyplay startup. The menu now starts the player, waits up to 600 ms for a live player, ALSA `RUNNING` state and an advancing hardware pointer, then records the during-playback snapshot. A later during-sustained snapshot is taken if the player is still alive. If PCM status or hardware position is unavailable, the log records that limitation. Process existence or a delay alone is not treated as confirmed playback. PE2 reads remain observe-only.
+
