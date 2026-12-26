@@ -41,7 +41,7 @@ Linux `zcd-aux` writes those recovered bytes only with `--execute` and `ZCD_AUX_
 ### Amplifier enable, power, standby, mute, routing
 
 - Factory `sys_config` has no PA GPIO. `mute_para` count is 0.
-- No recovered SoC GPIO enables the external amplifier.
+- Factory software drives PE2 high at startup and low at standby or shutdown. That GPIO use is verified. PE2 is not identified as the external amplifier enable.
 - Cabin routing recovered so far is AuxDevice source, speaker, tone, and volume bytes.
 - Desktop mute helper `0xD8FC`: if the caller argument is 0, send MCU host `0x83`; otherwise delay 10 ticks, check mute flags, and send host `0x84`. Callers at `0x13c4` and `0x13fc`.
 - Computed frames, not sent: `55 AA 01 83 00 7C` and `55 AA 01 84 00 7B`.

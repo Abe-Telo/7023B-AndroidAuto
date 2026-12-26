@@ -85,6 +85,10 @@ That cadence is the arrival of the captured stream. It is not only the poll time
 | mute `0x83` | `55 AA 01 83 00 7C` | desktop `0xD8FC` when volume is 0, then `0xD00C` ioctl 2 | FACTORY-CODE, unsent |
 | unmute `0x84` | `55 AA 01 84 00 7B` | desktop `0xD8FC` when volume is nonzero, then `0xD00C` ioctl 2 | FACTORY-CODE, unsent |
 | startup ack `0x0F` | `55 AA 01 0F 00 F0` | `uart_com` `0x12` handler retry | FACTORY-CODE, unsent |
+| host `0x82` | payload 0 | init startup after PE2 high, slot `0x620` | FACTORY-CODE, unsent |
+| host `0x98` | payload 0 | init shutdown after `0x9A`, slot `0x620` | FACTORY-CODE, unsent |
+| host `0x99` | payload 0 | app_root restore before PE2 high, unless source `0x43` | FACTORY-CODE, unsent |
+| host `0x9A` | payload 0 | standby and shutdown after PE2 low | FACTORY-CODE, unsent |
 | Bluetooth name `0x95` | `55 AA 07 95 43 41 52 2D 4B 49 54 79` | send `CAR-KIT` | FACTORY-CODE, unsent |
 | keypad `0x8C` | one character | FACTORY-CODE | unsent |
 | source-become-3 `0x94` | host reply | FACTORY-CODE | unsent |
@@ -115,4 +119,10 @@ app_root 0x1249C uses source from 0x14 and consults mode for source 4. State 0xC
 
 Codex commit `1c5a36f` was reviewed against extracted factory firmware, the Linux suniv codec driver, diagnostic scripts, and saved hardware logs. Factory digital DAC, analog headphone, and AuxDevice volume are separate stages. Desktop slot `0x604` uses AuxDevice ioctl 5 for volume. Ioctl 9 modifies source. Desktop `0xD8FC` stores a Boolean audio request, then selects `0x83` or `0x84`. Cached enable does not prove physical unmute. 0096 now holds DAC Playback Volume at 20, lets headphone and AuxDevice follow the UI volume, records codec and mixer snapshots, and leaves MCU transmit gated. Hardware gain values were not raised. Steady-state factory DAC and headphone settings remain unresolved. Cabin audio remains FAIL. The card was not written.
 
-Repaired offline 0096 hashes: initramfs `5CDC0E3447ED671A39DEE1B44823D87448FBD7F19C06B20A6256516C32DE6535` (4664408 bytes), boot script `BDCBA7694F6C5EA0DBC12E23A3A5D79986B587E261B4C366482706D2640248C4` (19434 bytes). `PREDEPLOY_0096_OK`. Do not write the card until Abe approves that write.
+Repaired offline 0096 hashes: initramfs `8653B787EB4921BBA141D8D83C33117444B470FB52687333C8A5EF8E3F254EA6` (4664106 bytes), boot script `251336E78AAAFC493021C26096710AD2DF8388556D8D226535F721276B5F4B4B` (19434 bytes). `PREDEPLOY_0096_OK`. Do not write the card until Abe approves that write.
+
+## 2026-12-26 independent Codex 47c3244 PE2 review
+
+Codex commit `47c3244` was reviewed against the extracted factory firmware and the saved 0093 and 0095 logs. Factory init drives PE2 high at startup and low at shutdown. `app_root` drives PE2 low on standby and high on conditional restore. Host requests `0x82`, `0x98`, `0x99` and `0x9A` sit beside those transitions and stay separate from mute `0x83`/`0x84`. Source `0x43` skips the restore request and the high transition. Saved `PE_CFG0` values give PE2 mux 7. No evidence identifies PE2 as amplifier enable, board power, display control, or harness A5. Those roles remain hypotheses. 0096 now logs `PE_CFG0`, `PE_PULL0` and `PE_DAT` before and during audio tests without writing those registers. PE2 stays undriven. MCU commands stay unsent. The card was not written.
+
+Prepared offline 0096 hashes: initramfs `8653B787EB4921BBA141D8D83C33117444B470FB52687333C8A5EF8E3F254EA6` (4664106 bytes), boot script `251336E78AAAFC493021C26096710AD2DF8388556D8D226535F721276B5F4B4B` (19434 bytes). Boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E` is unchanged. `PREDEPLOY_0096_OK`. Do not write the card until Abe approves that write. See `linux-zcd/docs/FACTORY_PE2.md`.
