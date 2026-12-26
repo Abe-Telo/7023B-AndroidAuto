@@ -106,3 +106,13 @@ Do not send guessed commands.
 ## 2026-12-26 repaired 0096 integration
 
 The repaired service keeps SIGTERM shutdown, drains remaining UART bytes, and rejects truncated replay leftovers. The 0095 capture still has 33 valid clock reports. Bluetooth `0x14`/`0x15`/`0x19` decoding is implemented offline. No live Bluetooth transaction or mute command has been validated.
+
+## 2026-12-26 offline audio and MCU findings
+
+app_root 0x1249C uses source from 0x14 and consults mode for source 4. State 0xC9F50 controls alternate volume selection and the Boolean audio request at 0xB864. Mode 2 can depend on prior state and ioctl 10. See the state table in the 1c5a36f audit. No 0x14 observed in the final 0095 window. Stay listen-only.
+
+## 2026-12-26 independent Codex 1c5a36f review
+
+Codex commit `1c5a36f` was reviewed against extracted factory firmware, the Linux suniv codec driver, diagnostic scripts, and saved hardware logs. Factory digital DAC, analog headphone, and AuxDevice volume are separate stages. Desktop slot `0x604` uses AuxDevice ioctl 5 for volume. Ioctl 9 modifies source. Desktop `0xD8FC` stores a Boolean audio request, then selects `0x83` or `0x84`. Cached enable does not prove physical unmute. 0096 now holds DAC Playback Volume at 20, lets headphone and AuxDevice follow the UI volume, records codec and mixer snapshots, and leaves MCU transmit gated. Hardware gain values were not raised. Steady-state factory DAC and headphone settings remain unresolved. Cabin audio remains FAIL. The card was not written.
+
+Repaired offline 0096 hashes: initramfs `5CDC0E3447ED671A39DEE1B44823D87448FBD7F19C06B20A6256516C32DE6535` (4664408 bytes), boot script `BDCBA7694F6C5EA0DBC12E23A3A5D79986B587E261B4C366482706D2640248C4` (19434 bytes). `PREDEPLOY_0096_OK`. Do not write the card until Abe approves that write.

@@ -81,3 +81,9 @@ A public comment says a V2.0 firmware image was flashed onto a V2.2 board and th
 - TM2313: https://datasheet.lcsc.com/datasheet/pdf/54bc27dec72c3ad92c92d798103fc7ab.pdf?productCode=C5250710
 - LEHU: https://github.com/mbt28/lehu
 - F1C100s notes: https://github.com/nminaylov/F1C100s_info
+
+## 2026-12-26 independent Codex 1c5a36f review
+
+Codex commit `1c5a36f` was reviewed against extracted factory firmware, the Linux suniv codec driver, diagnostic scripts, and saved hardware logs. Factory digital DAC, analog headphone, and AuxDevice volume are separate stages. Desktop slot `0x604` uses AuxDevice ioctl 5 for volume. Ioctl 9 modifies source. Desktop `0xD8FC` stores a Boolean audio request, then selects `0x83` or `0x84`. Cached enable does not prove physical unmute. 0096 now holds DAC Playback Volume at 20, lets headphone and AuxDevice follow the UI volume, records codec and mixer snapshots, and leaves MCU transmit gated. Hardware gain values were not raised. Steady-state factory DAC and headphone settings remain unresolved. Cabin audio remains FAIL. The card was not written.
+
+Repaired offline 0096 hashes: initramfs `5CDC0E3447ED671A39DEE1B44823D87448FBD7F19C06B20A6256516C32DE6535` (4664408 bytes), boot script `BDCBA7694F6C5EA0DBC12E23A3A5D79986B587E261B4C366482706D2640248C4` (19434 bytes). `PREDEPLOY_0096_OK`. Do not write the card until Abe approves that write.

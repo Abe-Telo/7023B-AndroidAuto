@@ -217,7 +217,7 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-Repaired 0096 is prepared offline. Initramfs `CCE677665EC653D8CD1CFA1B38AEA53F086345A35802CE28435A6C5F69F9512D`. Boot script `1D115B6765E9F6678C987D6C2901728BF19CD6980EB2A63FE1F44CF7ED21E546`. The card still holds 0095 and is in the PC reader. Camera hardware PASS. Knob direction reversed on 0095. Cabin sound FAIL stands. UART2 at 460800 is the verified MCU receive path. `0x12` is a clock report. Recovered unsent frames: `0x0F` `55 AA 01 0F 00 F0`, `0x83` `55 AA 01 83 00 7C`, `0x84` `55 AA 01 84 00 7B`. Do not write the card until Abe approves that write. Do not write SPI or MCU. Do not transmit. Do not drive A5. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics. Diagnostic source stays on `cursor/linux-diag-images-da59`. See `UART_INVESTIGATION.md`, `AUDIO_ARCHITECTURE.md`, `NEXT_HARDWARE_TEST.md`, and `zcd7106-0096-hardware.md`.
+Repaired 0096 is prepared offline. Initramfs `5CDC0E3447ED671A39DEE1B44823D87448FBD7F19C06B20A6256516C32DE6535`. Boot script `BDCBA7694F6C5EA0DBC12E23A3A5D79986B587E261B4C366482706D2640248C4`. The card still holds 0095 and is in the PC reader. Camera hardware PASS. Knob direction reversed on 0095. Cabin sound FAIL stands. UART2 at 460800 is the verified MCU receive path. `0x12` is a clock report. Recovered unsent frames: `0x0F` `55 AA 01 0F 00 F0`, `0x83` `55 AA 01 83 00 7C`, `0x84` `55 AA 01 84 00 7B`. Do not write the card until Abe approves that write. Do not write SPI or MCU. Do not transmit. Do not drive A5. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics. Diagnostic source stays on `cursor/linux-diag-images-da59`. See `UART_INVESTIGATION.md`, `AUDIO_ARCHITECTURE.md`, `NEXT_HARDWARE_TEST.md`, and `zcd7106-0096-hardware.md`.
 
 ## 2026-12-25 independent MCU replay
 
@@ -229,4 +229,14 @@ Local branch codex/mcu-rx-analysis contains b4dd0db then 302fdc8 on 9dd59b0. Int
 
 ## 2026-12-26 repaired 0096 integration
 
-Integrated `b4dd0db` and `302fdc8` into `cursor/linux-diag-images-da59`, then corrected remaining shutdown, truncated-replay, capture-path, and audio-timeout issues. Synced the build workspace and rebuilt 0096. Fresh hashes: initramfs `CCE677665EC653D8CD1CFA1B38AEA53F086345A35802CE28435A6C5F69F9512D` (4663507 bytes), boot script `1D115B6765E9F6678C987D6C2901728BF19CD6980EB2A63FE1F44CF7ED21E546` (19434 bytes). `PREDEPLOY_0096_OK`. 23 C checks, six replay tests, and three menu tests passed. Cabin audio, Bluetooth transactions, and MCU `0x83`/`0x84`/`0x0F` remain unverified on hardware. Card not written.
+Integrated `b4dd0db` and `302fdc8` into `cursor/linux-diag-images-da59`, then corrected remaining shutdown, truncated-replay, capture-path, and audio-timeout issues. Synced the build workspace and rebuilt 0096. Fresh hashes: initramfs `5CDC0E3447ED671A39DEE1B44823D87448FBD7F19C06B20A6256516C32DE6535` (4664408 bytes), boot script `BDCBA7694F6C5EA0DBC12E23A3A5D79986B587E261B4C366482706D2640248C4` (19434 bytes). `PREDEPLOY_0096_OK`. 23 C checks, six replay tests, and three menu tests passed. Cabin audio, Bluetooth transactions, and MCU `0x83`/`0x84`/`0x0F` remain unverified on hardware. Card not written.
+
+## 2026-12-26 offline audio and MCU findings
+
+Codex commit 1c5a36f on codex/mcu-rx-analysis adds the offline audit and tests in tools/audio and docs/zcd7106-audio-gate-audit.md. This work came after 302fdc8. Review before interpreting 0096 AUDIO. Trace remaining factory gain clients offline. Do not increase volume or transmit.
+
+## 2026-12-26 independent Codex 1c5a36f review
+
+Codex commit `1c5a36f` was reviewed against extracted factory firmware, the Linux suniv codec driver, diagnostic scripts, and saved hardware logs. Factory digital DAC, analog headphone, and AuxDevice volume are separate stages. Desktop slot `0x604` uses AuxDevice ioctl 5 for volume. Ioctl 9 modifies source. Desktop `0xD8FC` stores a Boolean audio request, then selects `0x83` or `0x84`. Cached enable does not prove physical unmute. 0096 now holds DAC Playback Volume at 20, lets headphone and AuxDevice follow the UI volume, records codec and mixer snapshots, and leaves MCU transmit gated. Hardware gain values were not raised. Steady-state factory DAC and headphone settings remain unresolved. Cabin audio remains FAIL. The card was not written.
+
+Repaired offline 0096 hashes: initramfs `5CDC0E3447ED671A39DEE1B44823D87448FBD7F19C06B20A6256516C32DE6535` (4664408 bytes), boot script `BDCBA7694F6C5EA0DBC12E23A3A5D79986B587E261B4C366482706D2640248C4` (19434 bytes). `PREDEPLOY_0096_OK`. Do not write the card until Abe approves that write.

@@ -34,7 +34,7 @@ Sources: `AuxDevice.drv`, `audio.drv`, `init.axf`, `desktop.mod`, `app_root.axf`
 - Speaker helpers clamp above `0x20` to `0x1f`, then OR `0x80` / `0xC0` / `0xA0` / `0xE0`.
 - Mute bytes: `0x3F 0x9F 0xBF 0xDF 0xFF`.
 - Desktop source setter `0x8330` accepts `0x41`, `0x42`, `0x43`, `0x49`, and `0x50`. Any other value becomes `0x49`. ioctl 1, then delay 10 ticks.
-- Desktop volume helper `0x83AC` uses ioctl 9. Source switch `0x8408` uses ioctl 4.
+- Desktop volume helper `0x84A0` uses ioctl 5. Helper `0x83AC` uses ioctl 9 as a source modifier. Source switch `0x8408` uses ioctl 4.
 
 Linux `zcd-aux` writes those recovered bytes only with `--execute` and `ZCD_AUX_EXECUTE=1`. Each byte is one I2C write, then 1 ms.
 

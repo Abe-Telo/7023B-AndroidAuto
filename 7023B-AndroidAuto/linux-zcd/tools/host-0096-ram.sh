@@ -130,6 +130,8 @@ make -C "$ROOT/tools/diag" all
 make -C "$ROOT/tools/mcu" all
 chmod 755 "$ROOT/tools/diag/zcd-camera-preview.sh" "$ROOT/tools/diag/zcd-reverse-watch.sh" "$ROOT/tools/diag/zcd-audio-func.sh" "$ROOT/tools/diag/zcd-menu.sh"
 "$ROOT/tools/audio/zcd-aux" plan-vol --vol 30 | grep -q 'cmd 0x09'
+"$ROOT/tools/audio/zcd-aux" plan-vol-only --vol 20 | grep -q 'cmd 0x13'
+test "$("$ROOT/tools/audio/zcd-aux" plan-vol-only --vol 20 | grep -c 'cmd 0x')" = 1
 "$ROOT/tools/audio/zcd-aux" plan-fm --vol 30 | grep -q 'cmd 0x42'
 "$ROOT/tools/audio/zcd-aux" plan-aux --vol 30 | grep -q 'cmd 0x41'
 "$ROOT/tools/audio/zcd-aux" plan-bt --vol 30 | grep -q 'cmd 0x50'
@@ -220,12 +222,23 @@ if "$ROOT/tools/mcu/zcd-mcu-svc" --tx-cmd 0x83 --dir "$MCUDIR"; then
 	exit 1
 fi
 make -C "$ROOT/tools/mcu" test test-replay
+make -C "$ROOT/tools/audio" test
 python3 "$ROOT/tools/diag/test_0096_menu.py"
 ZCD_HOST_TEST=1 ZCD_LOGROOT="$LISTEN" /bin/sh "$ROOT/tools/diag/zcd-audio-func.sh" host-test
 grep -q 'AUDIO FUNCTIONAL host-test unmuted vol=20' "$LISTEN/audio-commands.log"
 grep -q 'STATUS UNMUTED' "$LISTEN/audio-commands.log"
 grep -q 'Headphone Playback Volume 21' "$LISTEN/audio-commands.log"
-grep -q 'plan-vol --vol 21' "$LISTEN/audio-commands.log"
+grep -q 'plan-vol --vol 20' "$LISTEN/audio-commands.log"
+grep -q 'plan-vol-only --vol 21' "$LISTEN/audio-commands.log"
+grep -q 'DAC Playback Volume 20' "$LISTEN/audio-commands.log"
+if grep -q 'DAC Playback Volume 21' "$LISTEN/audio-commands.log"; then
+	echo "FAIL live UI volume still drives DAC Playback Volume"
+	exit 1
+fi
+grep -q 'REGISTER before-playback' "$LISTEN/audio-commands.log"
+grep -q 'REGISTER during-playback' "$LISTEN/audio-commands.log"
+grep -q 'REGISTER after-shutdown' "$LISTEN/audio-commands.log"
+grep -q 'electrical_output=UNMEASURED' "$LISTEN/audio-commands.log"
 echo "PASS audio_listen_host"
 
 WORK=${TMPDIR:-/tmp}/zcd-menu-host-0096-ram

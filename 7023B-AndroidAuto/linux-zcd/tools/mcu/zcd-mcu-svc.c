@@ -25,7 +25,30 @@ static int g_good;
 static int g_clock;
 static int g_keys;
 static int g_routes;
-static int g_source = -1, g_mode = -1;
+static int g_source = -1, g_mode = -1, g_app_state = -1;
+
+/* One app_root 0x1249C evaluation. -2 means unresolved, not a named mode. */
+static int map_app_state(int source, int mode, int previous)
+{
+	if (source <= 2)
+		return 0;
+	if (source == 3)
+		return 2;
+	if (source == 5)
+		return 3;
+	if (source != 4)
+		return previous;
+	if (mode == 3 || mode == 6)
+		return 5;
+	if (mode == 4)
+		return 6;
+	if (mode == 2) {
+		if (previous > 4)
+			return previous;
+		return -2;
+	}
+	return 2;
+}
 static volatile sig_atomic_t g_stop;
 
 static void on_stop(int sig)
@@ -128,7 +151,13 @@ static void dispatch_frame(const struct zcd_mcu_frame *frame)
 			mode != g_mode ? "mode" : "repeat";
 
 		g_routes++;
-		logmsg("MCU SOURCE source=%d mode=%d change=%s", source, mode, change);
+		g_app_state = map_app_state(source, mode, g_app_state);
+		if (g_app_state == -2)
+			logmsg("MCU SOURCE source=%d mode=%d change=%s app_state=unresolved",
+			       source, mode, change);
+		else
+			logmsg("MCU SOURCE source=%d mode=%d change=%s app_state=%d",
+			       source, mode, change, g_app_state);
 		g_source = source;
 		g_mode = mode;
 	} else if (frame->command == 0x15 || frame->command == 0x19) {

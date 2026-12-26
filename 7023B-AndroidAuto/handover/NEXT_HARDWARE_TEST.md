@@ -11,8 +11,8 @@ Status: repaired 0096 is prepared offline and is not on the card. The card still
 
 ## Offline repaired 0096 hashes
 
-- Initramfs `CCE677665EC653D8CD1CFA1B38AEA53F086345A35802CE28435A6C5F69F9512D` (4663507 bytes)
-- Boot script `1D115B6765E9F6678C987D6C2901728BF19CD6980EB2A63FE1F44CF7ED21E546` (19434 bytes)
+- Initramfs `5CDC0E3447ED671A39DEE1B44823D87448FBD7F19C06B20A6256516C32DE6535` (4664408 bytes)
+- Boot script `BDCBA7694F6C5EA0DBC12E23A3A5D79986B587E261B4C366482706D2640248C4` (19434 bytes)
 - Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`
 - Predeploy `PREDEPLOY_0096_OK`
 - Kernel remains `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`
@@ -33,8 +33,8 @@ AUDIO plays unmuted at conservative volume 20. Volume and mute can change during
 | Command | Frame | Factory path | Expected effect | Status |
 |---|---|---|---|---|
 | host `0x0F` | `55 AA 01 0F 00 F0` | `uart_com` receive `0x12` handler `0xE2800658` may send this through `0xE2801564` | startup acknowledgment candidate | unsent |
-| mute `0x83` | `55 AA 01 83 00 7C` | `desktop.mod` `0xD8FC` when volume is 0, then `0xD00C` ioctl 2 | factory mute / zero volume | unsent |
-| unmute `0x84` | `55 AA 01 84 00 7B` | `desktop.mod` `0xD8FC` when volume is nonzero, then `0xD00C` ioctl 2 | factory unmute / nonzero volume | unsent |
+| mute `0x83` | `55 AA 01 83 00 7C` | `desktop.mod` `0xD8FC` when the Boolean request is 0, selected volume is 0, or inhibit is active, then `0xD00C` ioctl 2 | factory mute candidate | unsent |
+| unmute `0x84` | `55 AA 01 84 00 7B` | `desktop.mod` `0xD8FC` when request is 1 and mute conditions are clear, then `0xD00C` ioctl 2 | factory unmute candidate | unsent |
 
 Receive `0x12` is a periodic clock report, not a static version report. Live 0095 payloads ran `07 E4 01 04 00 00 32 32` through `32 3B`, then `33 00`. That is 2020-01-04 00:50:50 through 00:50:59, then 00:51:00.
 
@@ -43,8 +43,8 @@ The MCU kept sending `0x12` on 0095 with no host transmit. Clock reports do not 
 ## Proposed functional tests, not yet approved
 
 1. After Abe approves the 0096 write: boot 0096, confirm UART2 460800 clock frames in `mcu-svc.log`.
-2. CONTROLS: clockwise increases volume, counterclockwise decreases volume, touch MUTE and UNMUTE, volume starts 20 unmuted. Apply changes to AuxDevice and codec HPVOL.
-3. AUDIO: unmuted tone at volume 20. Adjust volume and mute during playback. Ask HEARD / NOT HEARD.
+2. CONTROLS: clockwise increases volume, counterclockwise decreases volume, touch MUTE and UNMUTE, volume starts 20 unmuted. Apply changes to AuxDevice and headphone volume. DAC Playback Volume stays held at 20.
+3. AUDIO: unmuted one-second tone at volume 20. Adjust volume and mute during playback. Ask HEARD / NOT HEARD. Record codec snapshots. Do not treat a one-second tone as a long interaction window.
 4. CAMERA: keep the 0095 preview. Reverse-trigger remains separate.
 5. BLUETOOTH: guided listen while the MCU service owns UART2 at 460800.
 6. Only after a later named approval: send one `0x84` unmute frame, listen for MCU reaction and cabin change, then send `0x83` to restore mute. Recovery is power-off and factory reboot. Do not enter firmware-update mode.
@@ -70,3 +70,13 @@ The MCU kept sending `0x12` on 0095 with no host transmit. Clock reports do not 
 ## 2026-12-25 independent 0096 review
 
 The Codex repairs are integrated and the repaired package is rebuilt. Use CONTROLS for sustained interaction because the audio sample lasts one second. Cabin audio, Bluetooth integration, and MCU command verification remain open. No card write or hardware commands are authorized until Abe approves.
+
+## 2026-12-26 offline audio and MCU findings
+
+Interpretation note for repaired 0096. A NOT HEARD report cannot isolate amplifier mute or MCU behavior. The one-second test is predicted to have 21.60 dB more codec attenuation than 0093 before external attenuation. Preserve limits and avoid repeat tone tests. See the 1c5a36f offline audit.
+
+## 2026-12-26 independent Codex 1c5a36f review
+
+Codex commit `1c5a36f` was reviewed against extracted factory firmware, the Linux suniv codec driver, diagnostic scripts, and saved hardware logs. Factory digital DAC, analog headphone, and AuxDevice volume are separate stages. Desktop slot `0x604` uses AuxDevice ioctl 5 for volume. Ioctl 9 modifies source. Desktop `0xD8FC` stores a Boolean audio request, then selects `0x83` or `0x84`. Cached enable does not prove physical unmute. 0096 now holds DAC Playback Volume at 20, lets headphone and AuxDevice follow the UI volume, records codec and mixer snapshots, and leaves MCU transmit gated. Hardware gain values were not raised. Steady-state factory DAC and headphone settings remain unresolved. Cabin audio remains FAIL. The card was not written.
+
+Repaired offline 0096 hashes: initramfs `5CDC0E3447ED671A39DEE1B44823D87448FBD7F19C06B20A6256516C32DE6535` (4664408 bytes), boot script `BDCBA7694F6C5EA0DBC12E23A3A5D79986B587E261B4C366482706D2640248C4` (19434 bytes). `PREDEPLOY_0096_OK`. Do not write the card until Abe approves that write.

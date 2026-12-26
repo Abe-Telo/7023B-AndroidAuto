@@ -14,7 +14,7 @@ Prepared offline 2026-12-25 after Abe's 4:09 PM ET 0095 observations. Repaired a
 
 - Knob invert: clockwise increases volume, counterclockwise decreases volume.
 - Default operational state is unmuted at volume 20.
-- Volume changes apply AuxDevice `plan-vol` and codec HPVOL.
+- Volume changes apply headphone volume and AuxDevice volume. DAC Playback Volume stays held at 20.
 - Touch MUTE/UNMUTE while knob-push detection remains unresolved.
 - Protective mute remains during audio init, source switching, and shutdown.
 - Persistent MCU service on UART2 at 460800, with frame validation, receive dispatch, logging, and gated transmit.
@@ -34,12 +34,20 @@ Prepared offline 2026-12-25 after Abe's 4:09 PM ET 0095 observations. Repaired a
 
 ## Offline hashes
 
-- Initramfs `CCE677665EC653D8CD1CFA1B38AEA53F086345A35802CE28435A6C5F69F9512D` (4663507 bytes)
-- Boot script `1D115B6765E9F6678C987D6C2901728BF19CD6980EB2A63FE1F44CF7ED21E546` (19434 bytes)
+- Initramfs `5CDC0E3447ED671A39DEE1B44823D87448FBD7F19C06B20A6256516C32DE6535` (4664408 bytes)
+- Boot script `BDCBA7694F6C5EA0DBC12E23A3A5D79986B587E261B4C366482706D2640248C4` (19434 bytes)
 - Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`
 - Predeploy `PREDEPLOY_0096_OK`
 
 The original 0096 hashes are superseded.
+
+## Gain separation
+
+- DAC Playback Volume is held at 20. UI volume does not drive it.
+- Headphone Playback Volume and AuxDevice volume follow the UI volume within the existing ceiling of 30.
+- Live AuxDevice changes after init write the factory ioctl 5 volume byte only.
+- Codec register and mixer snapshots are recorded before playback, during playback, and after shutdown.
+- Software playback success, codec configuration, electrical output, and cabin audibility stay separate. Electrical output is unmeasured.
 
 ## Remaining problems
 
@@ -47,5 +55,6 @@ The original 0096 hashes are superseded.
 - Bluetooth integration is unverified. Clock-only UART activity proves receipt only.
 - MCU `0x83`/`0x84`/`0x0F` are recovered and unsent. Hardware effect is unverified.
 - A5 remains undriven. A3 KEY remains unverified.
+- Steady-state factory DAC and headphone settings remain unresolved. Gain was not raised.
 
 SPI and MCU were not written. The card was not written.

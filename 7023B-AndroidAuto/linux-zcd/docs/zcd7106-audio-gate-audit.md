@@ -58,6 +58,10 @@ Run from linux-zcd with Python 3 and read-only paths to the local extracted firm
 
 The audit checks four local binary hashes, verifies the export table and compares 136 synthetic combinations against a narrow interpreter of the factory gate instructions. All helper calls are intercepted. No device access, firmware execution, serial operations, file writes or raw firmware output are required. The interpreter assumes stable selector state and models only the decision before the send helper. Case counts are test coverage, never estimates of real-world behavior.
 
+## Independent verification notes
+
+The decoded `AuxDevice.drv.sec0.dec` does not contain the volume table. The packed table is in `AuxDevice.drv` at file offset `0xB30` and matches UI 20 → `0x13` and UI 30 → `0x09`. The 0074 during-tone dump has `DAC_DPC=0x00000000`. The later after-tone dump has `DAC_DPC=0x80000000` and `OM_DACA=0xCCE0803A`. The −5 dB model applies to that later powered snapshot, with a different WAV and routing. The 0093 `REGISTER after-factory` snapshot is after playback. Mixer values were 30 before each play. Steady-state factory DAC and headphone settings after later volume changes remain unresolved.
+
 ## Separate digital control and ordinary playback control
 
 Desktop 0xD624 opens the AUDIO PLAY path named at 0xD834 and calls ioctl 0x19 at 0xD670–D680 with r2 set to the requested value and r3 zero. In audio.drv at 0x2028–2C these become r4 and r0. The 0x2088 case branches to 0x2344. Values 31 and above return cached state on this path. Lower values with r3 unequal to 2 select 1 at 0x23B4 and call 0x11C4. The interface callback at +0x60 takes that selector into the volume logic described above. The distinct ioctl 0x3C case at 0x20A8–B8 supplies selector 0xFF. The two immediate r1=60 sites found in desktop at 0x12FA0 and 0x1301C are arithmetic. This search cannot rule out computed ioctl calls or clients in other modules.
