@@ -77,10 +77,10 @@ These 0093 defects are recorded. 0095 booted after Abe approved the final correc
 
 ## GitHub
 
-- `main` holds the earlier bring-up notes, SPI recovery, and the SPI backup already published there.
-- `cursor/linux-diag-images-da59` holds the later diagnostic sources, logs, and handover documents.
-- Publish documentation to `main` without merging untested diagnostic code.
-- Do not force-push. Preserve the development branch and its history.
+- `main` now holds the diagnostic sources, 0095 findings, Codex repairs, and current handover documents.
+- `cursor/linux-diag-images-da59` remains the diagnostic development branch.
+- `cursor/docs-0095-main` remains the documentation branch.
+- Do not force-push. Preserve history and other contributors' work.
 
 ## 2026-12-25 independent 0096 review
 
