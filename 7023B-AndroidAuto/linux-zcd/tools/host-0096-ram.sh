@@ -219,6 +219,8 @@ if "$ROOT/tools/mcu/zcd-mcu-svc" --tx-cmd 0x83 --dir "$MCUDIR"; then
 	echo "FAIL MCU service transmitted without the gate"
 	exit 1
 fi
+make -C "$ROOT/tools/mcu" test test-replay
+python3 "$ROOT/tools/diag/test_0096_menu.py"
 ZCD_HOST_TEST=1 ZCD_LOGROOT="$LISTEN" /bin/sh "$ROOT/tools/diag/zcd-audio-func.sh" host-test
 grep -q 'AUDIO FUNCTIONAL host-test unmuted vol=20' "$LISTEN/audio-commands.log"
 grep -q 'STATUS UNMUTED' "$LISTEN/audio-commands.log"

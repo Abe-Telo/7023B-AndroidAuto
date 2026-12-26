@@ -706,10 +706,10 @@ A5 not driven"
 	_lastmute=0
 	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play >> "$LOG" 2>&1 &
 	_player=$!
-	_ticks=0
+	_play_start=$(date +%s)
 	while kill -0 "$_player" 2>/dev/null; do
-		_ticks=$((_ticks + 1))
-		if [ "$_ticks" -gt 12 ]; then
+		_now=$(date +%s)
+		if [ $((_now - _play_start)) -gt 10 ]; then
 			log "audio player timeout"
 			_audio_diag=FAIL
 			break
@@ -737,9 +737,13 @@ A5 not driven"
 				if [ "$_hit" = mute ]; then
 					log "AUDIO touch MUTE"
 					echo 1 > "$LOGROOT/audio.mute"
+					ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" apply >> "$LOG" 2>&1 || { _audio_diag=FAIL; break; }
+					_lastmute=1
 				elif [ "$_hit" = unmute ]; then
 					log "AUDIO touch UNMUTE"
 					echo 0 > "$LOGROOT/audio.mute"
+					ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" apply >> "$LOG" 2>&1 || { _audio_diag=FAIL; break; }
+					_lastmute=0
 				elif [ "$_hit" = stop ] || [ "$_hit" = home ]; then
 					log "STOP audio during run"
 					_audio_diag=STOP

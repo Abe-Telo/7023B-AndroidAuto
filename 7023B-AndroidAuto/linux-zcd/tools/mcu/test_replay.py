@@ -9,7 +9,20 @@ import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
-CAPTURE = HERE / "../../logs/0095-return/mcu-ttyS2-460800.bin"
+
+
+def find_capture():
+    candidates = (
+        HERE / "../../logs/0095-return/mcu-ttyS2-460800.bin",
+        HERE / "../../output/card-read/extract-0095-return/ZCD7106-20261225-0095/mcu-ttyS2-460800.bin",
+    )
+    for path in candidates:
+        if path.is_file():
+            return path
+    raise FileNotFoundError("0095 UART2 460800 capture is missing")
+
+
+CAPTURE = find_capture()
 
 
 def report(command, *payload):

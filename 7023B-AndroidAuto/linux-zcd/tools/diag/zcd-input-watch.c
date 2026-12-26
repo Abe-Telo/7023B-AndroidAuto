@@ -63,7 +63,7 @@ static void write_state(const char *path, int value)
 	if (!fp)
 		return;
 	int written = fprintf(fp, "%d\n", value);
-	if (fclose(fp) || written < 0 || rename(tmp, path))
+	if (fflush(fp) || fclose(fp) || written < 0 || rename(tmp, path))
 		unlink(tmp);
 }
 

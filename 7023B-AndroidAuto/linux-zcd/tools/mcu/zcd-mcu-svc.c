@@ -9,6 +9,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -25,6 +26,13 @@ static int g_clock;
 static int g_keys;
 static int g_routes;
 static int g_source = -1, g_mode = -1;
+static volatile sig_atomic_t g_stop;
+
+static void on_stop(int sig)
+{
+	(void)sig;
+	g_stop = 1;
+}
 
 static void logmsg(const char *fmt, ...)
 {
@@ -181,9 +189,11 @@ static int parse_file(const char *path)
 		return 1;
 	}
 	fclose(fp);
+	if (used > 0)
+		logmsg("MCU FILE leftover bytes=%zu", used);
 	logmsg("MCU FILE %s frames=%d checksum_ok=%d clock=%d keys=%d source_reports=%d",
 	       path, g_frames, g_good, g_clock, g_keys, g_routes);
-	return g_good > 0 ? 0 : 1;
+	return (g_good > 0 && used == 0) ? 0 : 1;
 }
 
 static int tx_allowed(int tx_enable)
@@ -298,8 +308,14 @@ int main(int argc, char **argv)
 	fd = open_uart(dev, baud, tx_allowed(tx_enable));
 	if (fd < 0) {
 		logmsg("MCU SERVICE open failed %s", dev);
+		if (g_log)
+			fclose(g_log);
+		if (g_raw)
+			fclose(g_raw);
 		return 1;
 	}
+	signal(SIGTERM, on_stop);
+	signal(SIGINT, on_stop);
 	if (tx_cmd >= 0) {
 		uint8_t payload0 = 0;
 
@@ -316,7 +332,7 @@ int main(int argc, char **argv)
 	}
 
 	start = time(NULL);
-	while (seconds <= 0 || (time(NULL) - start) < seconds) {
+	while (!g_stop && (seconds <= 0 || (time(NULL) - start) < seconds)) {
 		uint8_t tmp[128];
 		ssize_t n = read(fd, tmp, sizeof(tmp));
 
@@ -330,7 +346,12 @@ int main(int argc, char **argv)
 				return 1;
 			}
 			if (used + (size_t)n > sizeof(buf))
-				used = 0;
+				consume(buf, &used);
+			if (used + (size_t)n > sizeof(buf)) {
+				logmsg("MCU SERVICE receive buffer overflow");
+				close(fd);
+				return 1;
+			}
 			memcpy(buf + used, tmp, (size_t)n);
 			used += (size_t)n;
 			consume(buf, &used);
@@ -341,6 +362,26 @@ int main(int argc, char **argv)
 		} else {
 			usleep(20000);
 		}
+	}
+	for (;;) {
+		uint8_t tmp[128];
+		ssize_t n = read(fd, tmp, sizeof(tmp));
+
+		if (n <= 0)
+			break;
+		if (fwrite(tmp, 1, (size_t)n, g_raw) != (size_t)n ||
+		    fflush(g_raw) != 0) {
+			perror("MCU raw capture");
+			close(fd);
+			return 1;
+		}
+		if (used + (size_t)n > sizeof(buf))
+			consume(buf, &used);
+		if (used + (size_t)n > sizeof(buf))
+			break;
+		memcpy(buf + used, tmp, (size_t)n);
+		used += (size_t)n;
+		consume(buf, &used);
 	}
 	close(fd);
 	logmsg("MCU SERVICE stop frames=%d checksum_ok=%d clock=%d keys=%d",
