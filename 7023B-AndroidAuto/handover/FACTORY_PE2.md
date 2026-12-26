@@ -40,6 +40,8 @@ No extracted string names PE2, amplifier, antenna or A5. The harness label A5 is
 
 The FM path near `0x309A0` selects source `0x42` and calls slot `0x628` without the same PE2 sequence. Cabin silence on Linux boots is not explained by the PE2 register snapshot alone.
 
+Display GPIO separation is in `PE2_DISPLAY_EVIDENCE.md`. Factory `display.drv` direct calls use PE12 and PD pins. The recovered calls do not use PE2. That makes ordinary LCD backlight control less likely. It does not identify amplifier, A5 or shared-rail control.
+
 ## 0096 observe-only logging
 
 0096 should log `PE_CFG0`, `PE_PULL0` and `PE_DAT` before and during audio tests, and decode PE2 mux, pull and data bit. The reads must not write those registers. Passive logging can show whether a Linux boot left PE2 at mux 7. It cannot identify the load, measure voltage, or replace a continuity check.
@@ -48,7 +50,9 @@ Run:
 
 ```
 python3 -B tools/audio/audit_standby.py EXTRACTED_DIR SPI_BACKUP --log-0093 MENU_0093 --log-0095 MENU_0095
+python3 -B tools/audio/audit_display_gpio.py EXTRACTED_DIR SPI_BACKUP
 python3 -B tools/audio/test_standby.py
+python3 -B tools/audio/test_display_gpio.py
 ```
 
 The closed model checks instruction effects only. It cannot show which branches ran on a specific boot.

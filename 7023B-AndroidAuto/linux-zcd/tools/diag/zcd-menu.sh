@@ -706,9 +706,16 @@ A5 not driven"
 	_lastmute=0
 	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play >> "$LOG" 2>&1 &
 	_player=$!
-	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot during-playback >> "$LOG" 2>&1 || true
+	echo "$_player" > "$LOGROOT/audio.player"
+	ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" wait-ready "$_player" >> "$LOG" 2>&1 || true
+	ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot during-playback >> "$LOG" 2>&1 || true
 	_play_start=$(date +%s)
+	_sustained=0
 	while kill -0 "$_player" 2>/dev/null; do
+		if [ "$_sustained" = 0 ]; then
+			ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot during-sustained >> "$LOG" 2>&1 || true
+			_sustained=1
+		fi
 		_now=$(date +%s)
 		if [ $((_now - _play_start)) -gt 10 ]; then
 			log "audio player timeout"

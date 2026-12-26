@@ -27,7 +27,7 @@ cp "$ROOT/output/target/bin/busybox" "$STAGE/bin/busybox"
 chmod 755 "$STAGE/bin/busybox"
 ln -sf busybox "$STAGE/bin/sh"
 for app in mount umount sync mkdir cat ls grep dd od sleep echo cp date cut \
-	head awk cksum dmesg tee chmod rm mv wc tr sed uname devmem printf kill touch; do
+	head awk cksum dmesg tee chmod rm mv wc tr sed uname devmem printf kill touch usleep; do
 	ln -sf busybox "$STAGE/bin/$app"
 done
 for app in insmod lsmod rmmod modprobe; do
