@@ -35,7 +35,11 @@ int main(void)
 	expect(zcd_mcu_parse(vol0, sizeof(vol0), &frame), "parse_vol0");
 	expect(frame.command == 0x83 && frame.length == 1 && frame.payload[0] == 0,
 	       "parse_vol0_fields");
+	expect(strcmp(zcd_mcu_tx_name(0x82), "tx_82_host_request") == 0, "name_82");
 	expect(strcmp(zcd_mcu_tx_name(0x83), "tx_83_volume_zero") == 0, "name_83");
+	expect(strcmp(zcd_mcu_tx_name(0x98), "tx_98_host_request") == 0, "name_98");
+	expect(strcmp(zcd_mcu_tx_name(0x99), "tx_99_host_request") == 0, "name_99");
+	expect(strcmp(zcd_mcu_tx_name(0x9A), "tx_9a_host_request") == 0, "name_9a");
 	expect(strcmp(zcd_mcu_rx_name(0x13), "rx_13_key") == 0, "name_13");
 	expect(strcmp(zcd_mcu_rx_name(0x12), "rx_12_clock") == 0, "name_12");
 	expect(strcmp(zcd_mcu_tx_name(0x0F), "tx_0f_startup_ack") == 0, "name_0f");

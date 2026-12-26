@@ -124,6 +124,8 @@ const char *zcd_mcu_tx_name(uint8_t command)
 		return "tx_80";
 	case 0x81:
 		return "tx_81_no_send";
+	case 0x82:
+		return "tx_82_host_request";
 	case 0x83:
 		return "tx_83_volume_zero";
 	case 0x84:
@@ -158,6 +160,12 @@ const char *zcd_mcu_tx_name(uint8_t command)
 		return "tx_94_mode3";
 	case 0x95:
 		return "tx_95_bt";
+	case 0x98:
+		return "tx_98_host_request";
+	case 0x99:
+		return "tx_99_host_request";
+	case 0x9A:
+		return "tx_9a_host_request";
 	case 0x9B:
 		return "tx_9b";
 	case 0x9D:

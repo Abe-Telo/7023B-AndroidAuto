@@ -4,7 +4,8 @@
 # Digital DAC, analog headphone and AuxDevice volume stay separate.
 # DAC Playback Volume is held at the conservative start value.
 # Headphone and AuxDevice follow the UI volume within the existing ceiling.
-# MCU 0x83/0x84 stay unsent. A5 stays undriven. Does not write SPI or MCU.
+# MCU 0x83/0x84 stay unsent. A5 stays undriven. PE2 is observe-only.
+# Does not write SPI or MCU. Does not configure or drive PE2.
 
 REV=${ZCD_AUDIO_REV:-ZCD7106-20261225-0096}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
@@ -97,12 +98,30 @@ reg_read() {
 	"$_reg" read "$1"
 }
 
+# Observe-only PE2 snapshot. Reads PE_CFG0, PE_PULL0 and PE_DAT.
+# Never writes those registers and never changes mux, pull or data.
+pe2_observe() {
+	_tag=$1
+	if [ "$HOST" = 1 ]; then
+		log "PE2 $_tag observe-only host-test PE_CFG0=host PE_PULL0=host PE_DAT=host mux=unread pull=unread data=unread registers_written=0"
+		return 0
+	fi
+	_cfg=$(devmem 0x01C20890 32) || return 1
+	_pull=$(devmem 0x01C208AC 32) || return 1
+	_dat=$(devmem 0x01C208A0 32) || return 1
+	_mux=$(( (_cfg >> 8) & 7 ))
+	_pv=$(( (_pull >> 4) & 3 ))
+	_bit=$(( (_dat >> 2) & 1 ))
+	log "PE2 $_tag observe-only PE_CFG0=$_cfg PE_PULL0=$_pull PE_DAT=$_dat mux=$_mux pull=$_pv data=$_bit registers_written=0"
+}
+
 snapshot_audio() {
 	_tag=$1
 	log "REGISTER $_tag DAC_DPC=$(reg_read 0x01C23C00) OM_DACA=$(reg_read 0x01C23C20) ADC_MIXER=$(reg_read 0x01C23C24)"
 	log "MIXER $_tag Headphone Playback Volume=$(codec_get 'Headphone Playback Volume')"
 	log "MIXER $_tag DAC Playback Volume=$(codec_get 'DAC Playback Volume')"
 	log "MIXER $_tag Headphone Playback Switch=$(codec_get 'Headphone Playback Switch')"
+	pe2_observe "$_tag" || log "PE2 $_tag observe-only read failed; PE2 left unchanged"
 	log "RESULT $_tag software_playback=recorded codec_config=recorded electrical_output=UNMEASURED cabin_audibility=SEPARATE"
 }
 
@@ -156,6 +175,7 @@ start_playback() {
 	log "AUDIO FUNCTIONAL unmuted playback start vol=$VOL_START"
 	log "FACTORY MCU 0x83 mute and 0x84 unmute remain unsent"
 	log "A5 not driven"
+	log "PE2 observe-only; mux, pull and data are not written"
 	log "GAIN stages separate: DAC hold, headphone UI, AuxDevice UI"
 	log "TONE one second; live controls exist only during that playback"
 	[ "$HOST" = 1 ] || [ -f "$TONE" ] || return 1

@@ -736,4 +736,19 @@ Offline audit 1c5a36f. No radio build, boot magic, SD operation, serial traffic 
 
 Codex commit `1c5a36f` was reviewed against extracted factory firmware, the Linux suniv codec driver, diagnostic scripts, and saved hardware logs. Factory digital DAC, analog headphone, and AuxDevice volume are separate stages. Desktop slot `0x604` uses AuxDevice ioctl 5 for volume. Ioctl 9 modifies source. Desktop `0xD8FC` stores a Boolean audio request, then selects `0x83` or `0x84`. Cached enable does not prove physical unmute. 0096 now holds DAC Playback Volume at 20, lets headphone and AuxDevice follow the UI volume, records codec and mixer snapshots, and leaves MCU transmit gated. Hardware gain values were not raised. Steady-state factory DAC and headphone settings remain unresolved. Cabin audio remains FAIL. The card was not written.
 
-Repaired offline 0096 hashes: initramfs `5CDC0E3447ED671A39DEE1B44823D87448FBD7F19C06B20A6256516C32DE6535` (4664408 bytes), boot script `BDCBA7694F6C5EA0DBC12E23A3A5D79986B587E261B4C366482706D2640248C4` (19434 bytes). `PREDEPLOY_0096_OK`. Do not write the card until Abe approves that write.
+Repaired offline 0096 hashes: initramfs `8653B787EB4921BBA141D8D83C33117444B470FB52687333C8A5EF8E3F254EA6` (4664106 bytes), boot script `251336E78AAAFC493021C26096710AD2DF8388556D8D226535F721276B5F4B4B` (19434 bytes). `PREDEPLOY_0096_OK`. Do not write the card until Abe approves that write.
+
+## 2026-12-26 independent Codex 47c3244 PE2 review
+
+Codex commit `47c3244` was reviewed against the extracted factory firmware and the saved 0093 and 0095 logs. Factory init drives PE2 high at startup and low at shutdown. `app_root` drives PE2 low on standby and high on conditional restore. Host requests `0x82`, `0x98`, `0x99` and `0x9A` sit beside those transitions and stay separate from mute `0x83`/`0x84`. Source `0x43` skips the restore request and the high transition. Saved `PE_CFG0` values give PE2 mux 7. No evidence identifies PE2 as amplifier enable, board power, display control, or harness A5. Those roles remain hypotheses. 0096 now logs `PE_CFG0`, `PE_PULL0` and `PE_DAT` before and during audio tests without writing those registers. PE2 stays undriven. MCU commands stay unsent. The card was not written.
+
+Prepared offline 0096 hashes: initramfs `8653B787EB4921BBA141D8D83C33117444B470FB52687333C8A5EF8E3F254EA6` (4664106 bytes), boot script `251336E78AAAFC493021C26096710AD2DF8388556D8D226535F721276B5F4B4B` (19434 bytes). Boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E` is unchanged. `PREDEPLOY_0096_OK`. Do not write the card until Abe approves that write. See `linux-zcd/docs/FACTORY_PE2.md`.
+
+## ZCD7106-20261225-0096 PE2 review
+
+- Time: 2026-12-26 about 1:38 AM ET review, offline rebuild after validation.
+- Image: repaired 0096 remains off-card. The card still holds 0095.
+- Purpose: independently review Codex `47c3244`, verify the factory PE2 and standby findings, and add observe-only PE2 logging. No SD, SPI, or MCU write. No UART transmit. PE2 was not configured or driven.
+- Actual: init `0x4B0` calls `0x6AC` and drives PE2 high. `app_root` `0x93A58` calls `0x418B8` and drives PE2 low. `0x93CF0` calls `0x4196C` and drives PE2 high unless source is `0x43`. Init shutdown `0x9D1C`–`0x9D50` drives PE2 low. Host `0x99` and `0x9A` sit beside the standby transitions. `0x82` and `0x98` are separate host requests. Mute `0x83`/`0x84` stay separate. Saved 0093 and 0095 `PE_CFG0` give PE2 mux 7. Electrical role remains a hypothesis. `PREDEPLOY_0096_OK`. Initramfs `8653B787EB4921BBA141D8D83C33117444B470FB52687333C8A5EF8E3F254EA6` (4664106 bytes). Boot script `251336E78AAAFC493021C26096710AD2DF8388556D8D226535F721276B5F4B4B` (19434 bytes). Card not written. SPI hash unchanged.
+- Repeat: no. Do not write this 0096 until Abe approves that write. Do not send MCU commands. Do not drive PE2 or A5.
+- Evidence: `linux-zcd/docs/FACTORY_PE2.md`, `tools/audio/audit_standby.py`, `output/0096/`.

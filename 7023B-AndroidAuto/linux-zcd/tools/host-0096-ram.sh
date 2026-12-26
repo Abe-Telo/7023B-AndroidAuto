@@ -238,6 +238,9 @@ fi
 grep -q 'REGISTER before-playback' "$LISTEN/audio-commands.log"
 grep -q 'REGISTER during-playback' "$LISTEN/audio-commands.log"
 grep -q 'REGISTER after-shutdown' "$LISTEN/audio-commands.log"
+grep -q 'PE2 before-prepare observe-only' "$LISTEN/audio-commands.log"
+grep -q 'PE2 during-playback observe-only' "$LISTEN/audio-commands.log"
+grep -q 'registers_written=0' "$LISTEN/audio-commands.log"
 grep -q 'electrical_output=UNMEASURED' "$LISTEN/audio-commands.log"
 echo "PASS audio_listen_host"
 

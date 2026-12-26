@@ -30,6 +30,7 @@ aux_run() { echo "$*"; [ "$failed" != aux ]; }
 codec_set() { echo "$*"; [ "$failed" != codec ]; }
 codec_get() { echo host; }
 reg_read() { echo host; }
+pe2_observe() { echo "PE2 $1 observe-only"; }
 find_bin() { echo fake_register; }
 fake_register() { if [ "$failed" = readback ]; then echo 0; else echo 0xCC068614; fi; }
 if start_playback; then echo prepared; else echo failed; fi
@@ -53,6 +54,7 @@ aux_run() { echo "$*"; }
 codec_set() { echo "$*"; }
 codec_get() { echo host; }
 reg_read() { echo host; }
+pe2_observe() { echo "PE2 $1 observe-only"; }
 start_playback
 echo 21 > vol
 echo 0 > mute
@@ -102,6 +104,32 @@ cat calls
         self.assertIn("play", result)
         self.assertIn("snapshot", result)
         self.assertIn("stop", result)
+
+    def test_pe2_logging_is_observe_only(self):
+        self.assertIn("pe2_observe()", AUDIO)
+        self.assertIn("devmem 0x01C20890 32", AUDIO)
+        self.assertIn("devmem 0x01C208AC 32", AUDIO)
+        self.assertIn("devmem 0x01C208A0 32", AUDIO)
+        self.assertIn("registers_written=0", AUDIO)
+        self.assertNotIn("devmem 0x01C20890 32 ", AUDIO)
+        self.assertNotIn("devmem 0x01C208AC 32 ", AUDIO)
+        self.assertNotIn("devmem 0x01C208A0 32 ", AUDIO)
+        self.assertIn("PE2 observe-only", AUDIO)
+        functions = AUDIO[AUDIO.index("codec_get()"):AUDIO.index('case "${1:-}"')]
+        log = self.shell(functions + """
+HOST=1 VOL_START=20 DAC_HOLD=20 VOLFILE=vol MUTEFILE=mute INITFILE=init TONE=tone CMDLOG=cmd
+touch tone
+log() { echo "$*"; }
+aux_run() { echo "$*"; }
+codec_set() { echo "$*"; }
+codec_get() { echo host; }
+reg_read() { echo host; }
+start_playback
+""")
+        self.assertIn("PE2 before-prepare observe-only", log)
+        self.assertIn("PE2 before-playback observe-only", log)
+        self.assertIn("PE2 during-playback observe-only", log)
+        self.assertIn("registers_written=0", log)
 
 
 if __name__ == "__main__":

@@ -34,8 +34,8 @@ Prepared offline 2026-12-25 after Abe's 4:09 PM ET 0095 observations. Repaired a
 
 ## Offline hashes
 
-- Initramfs `5CDC0E3447ED671A39DEE1B44823D87448FBD7F19C06B20A6256516C32DE6535` (4664408 bytes)
-- Boot script `BDCBA7694F6C5EA0DBC12E23A3A5D79986B587E261B4C366482706D2640248C4` (19434 bytes)
+- Initramfs `8653B787EB4921BBA141D8D83C33117444B470FB52687333C8A5EF8E3F254EA6` (4664106 bytes)
+- Boot script `251336E78AAAFC493021C26096710AD2DF8388556D8D226535F721276B5F4B4B` (19434 bytes)
 - Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`
 - Predeploy `PREDEPLOY_0096_OK`
 
@@ -47,6 +47,7 @@ The original 0096 hashes are superseded.
 - Headphone Playback Volume and AuxDevice volume follow the UI volume within the existing ceiling of 30.
 - Live AuxDevice changes after init write the factory ioctl 5 volume byte only.
 - Codec register and mixer snapshots are recorded before playback, during playback, and after shutdown.
+- PE2 `PE_CFG0`, `PE_PULL0` and `PE_DAT` are logged observe-only before and during audio tests. Those registers are not written.
 - Software playback success, codec configuration, electrical output, and cabin audibility stay separate. Electrical output is unmeasured.
 
 ## Remaining problems
@@ -54,7 +55,7 @@ The original 0096 hashes are superseded.
 - Cabin audio remains FAIL. Repaired 0096 has not been booted.
 - Bluetooth integration is unverified. Clock-only UART activity proves receipt only.
 - MCU `0x83`/`0x84`/`0x0F` are recovered and unsent. Hardware effect is unverified.
-- A5 remains undriven. A3 KEY remains unverified.
+- A5 remains undriven. PE2 remains undriven. A3 KEY remains unverified.
 - Steady-state factory DAC and headphone settings remain unresolved. Gain was not raised.
 
 SPI and MCU were not written. The card was not written.
