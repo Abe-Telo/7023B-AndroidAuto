@@ -1,4 +1,68 @@
 #include "zcd_mcu_frame.h"
+#include <stdio.h>
+
+int zcd_mcu_format_status(const struct zcd_mcu_frame *frame, char *buf, size_t size)
+{
+	const uint8_t *p;
+	int n = 0;
+
+	if (!buf || !size)
+		return 0;
+	buf[0] = 0;
+	if (!frame)
+		return 0;
+	p = frame->payload;
+	if (frame->command == 0x1b) {
+		if (frame->length < 2)
+			return 0;
+		/* KEY_IC ioctl 19 returns a word. Display encoding is unresolved. */
+		n = snprintf(buf, size, "MCU VERSION mcu_ver_raw=0x%02x%02x", p[0], p[1]);
+	} else if (frame->command == 0x13) {
+		if (frame->length < 1)
+			return 0;
+		n = snprintf(buf, size, "MCU STATUS key_event=%u key_raw=0x%02x",
+			     (unsigned)(p[0] != 0), p[0]);
+		if (n < 0 || (size_t)n >= size) {
+			buf[0] = 0;
+			return 0;
+		}
+		if (frame->length >= 2) {
+			int m = snprintf(buf + n, size - (size_t)n, " flags=0x%02x", p[1]);
+
+			if (m < 0 || (size_t)(n + m) >= size) {
+				buf[0] = 0;
+				return 0;
+			}
+			n += m;
+		}
+		if (frame->length >= 5) {
+			int m = snprintf(buf + n, size - (size_t)n,
+					 " paired_key_map=0x%02x%02x", p[3], p[4]);
+
+			if (m < 0 || (size_t)(n + m) >= size) {
+				buf[0] = 0;
+				return 0;
+			}
+			n += m;
+		}
+	} else if (frame->command == 0x14) {
+		if (frame->length < 2)
+			return 0;
+		n = snprintf(buf, size, "MCU BT bt_state=%u call_state=%u", p[0], p[1]);
+	} else {
+		return 0;
+	}
+	if (n < 0 || (size_t)n >= size) {
+		buf[0] = 0;
+		return 0;
+	}
+	return 1;
+}
+
+int zcd_mcu_known_rx(uint8_t command)
+{
+	return command >= 0x0F && command <= 0x1F;
+}
 
 uint8_t zcd_mcu_checksum(const uint8_t *from_length, size_t n)
 {

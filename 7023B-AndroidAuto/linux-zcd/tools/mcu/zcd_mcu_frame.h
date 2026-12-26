@@ -30,6 +30,9 @@ int zcd_mcu_parse(const uint8_t *frame, size_t len, struct zcd_mcu_frame *out);
 size_t zcd_mcu_find(const uint8_t *data, size_t len, size_t start,
 		    struct zcd_mcu_frame *out, int *checksum_ok);
 const char *zcd_mcu_rx_name(uint8_t command);
+/* For checksum-validated input only. No device access or reply generation. */
+int zcd_mcu_format_status(const struct zcd_mcu_frame *frame, char *buf, size_t size);
+int zcd_mcu_known_rx(uint8_t command);
 const char *zcd_mcu_tx_name(uint8_t command);
 int zcd_mcu_is_aoap_id(uint16_t vid, uint16_t pid);
 size_t zcd_mcu_build(uint8_t command, const uint8_t *payload, uint8_t length,

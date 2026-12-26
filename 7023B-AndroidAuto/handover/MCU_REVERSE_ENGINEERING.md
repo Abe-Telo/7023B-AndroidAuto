@@ -18,7 +18,7 @@ Do not treat a UART capture, a version string on the Product Info screen, or a B
 |---|---|
 | MP5 SPI backup | Exists. SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498` |
 | Extracted MP5 apps and drivers | Exist under `wt-drm29-da59/7023B-AndroidAuto/firmware/extracted/` |
-| Unpacked `uart_com.drv` | `f1c200s-linux-zcd/output/mcu-re/uart_com/uart_com.drv`, 18408 bytes, ELF, version `V5.17` |
+| Archived UART_COM | `uart_com.rar` member, 18408-byte ELF, version `V5.17`. Direct MINFS driver is V7.33, decoded 18068 bytes. See `linux-zcd/docs/UART_COM_VARIANTS.md`. |
 | Disassembly | `f1c200s-linux-zcd/output/mcu-re/uart_com.elf.dis` |
 | Unpacked `key_ic.drv` | Coordinator store `internal/key_ic-unpack/key_ic.sec0.dec` and `key_ic.sec1.dec`. Packed source was `f1c200s-linux-zcd/output/mcu-re/ramdisk/drv/key_ic.drv`. |
 | MCU firmware dump | Does not exist |
@@ -72,20 +72,20 @@ Frame:
 - Frame ends after `length + 3` bytes following the header.
 - Checksum is the two's complement of the sum of bytes from `length` through the payload. Header `55 AA` is not in that sum.
 
-MCU-to-host commands handled by the driver: `0x0F` through `0x1F`. Jump table at `0xE28005CC`. Most still have no factory string name.
+Archived V5.17 MCU-to-host commands: `0x0F` through `0x1F`. Jump table at `0xE28005CC`. Direct V7.33 also has receive branches for `0x30`–`0x34`, `0x40`–`0x42` and `0x50`. Most still have no factory string name.
 
 | Receive | Handler | What the code does |
 |---|---|---|
 | `0x0F` | `0xE2800C38` | Keyed 6-byte check against stored state |
 | `0x10`, `0x11` | `0xE2800610`, `0xE2800634` | Copy 7 bytes and post an event |
-| `0x12` | `0xE2800658` | Store RTC clock bytes. Can send host `0x0F` |
+| `0x12` | V5.17 `0xE2800658`; V7.33 `0x1484` | Store RTC clock bytes. Can send host `0x0F`. V5.17 retry comparison 5; V7.33 comparison 20. |
 | `0x13` | `0xE28006E8` | Copy key byte and status bits. Post event type `0x1A`. Key `1` is remapped to `0x80` |
-| `0x14` | `0xE280082C` | Store source/mode. If stored source becomes 3, send host `0x94` |
+| `0x14` | V5.17 `0xE280082C`; V7.33 `0x1608` | V7.33 logs BT state and call state. The `0x94` branch requires previous BT state below 3 and new state at least 3. Legacy source/mode names are historical. |
 | `0x15` | `0xE280089C` | Copy up to 30 bytes into a status buffer |
 | `0x16`, `0x17` | `0xE280095C`, `0xE2800A14` | Copy a counted payload, then notify |
 | `0x18`, `0x1A` | `0xE2800CF0` | Ignore |
 | `0x19` | `0xE2800AD8` | Copy up to 30 payload bytes into a second 30-byte buffer |
-| `0x1B` | `0xE2800774` | Copy 7 bytes. Values 4 and `0x1F` set a flag |
+| `0x1B` | V5.17 `0xE2800774` | Copy 7 bytes. Values 4 and `0x1F` set a flag. Direct V7.33 forwards the first two payload bytes through KEY_IC ioctl 19 as the raw `mcu_ver` word. |
 | `0x1C` | `0xE2800B34` | Copy 12 bytes and notify |
 | `0x1D` | `0xE2800B68` | Copy 6 bytes. Ioctl 14 later returns 6 bytes |
 | `0x1E` | `0xE2800B9C` | Copy up to 20 bytes into a status buffer |
@@ -325,8 +325,22 @@ Current offline 0096 hashes: initramfs `7428360F711A6BCBFA94A4CE54942A1C700DA76E
 
 A wrapper return does not prove UART delivery. Cached source values do not prove electrical audio routing or physical amplifier state. MCU independent control of harness A5 remains unresolved because MCU firmware is not available.
 
-## Independent offline follow-up to 0096 timing work
+## 2026-12-26 independent Codex 1817df3, b5c0438, 9f27352 and 54c9cc3 review
 
-Codex branch codex/0096-aux-restore based on 9ff656a, in wt-codex-aux. Commit 1817df3 fixes stale AuxDevice state after mute or volume zero. The full four-channel mute left audio.auxinit=1 and master-only updates could not restore the speakers. Five mocked cases failed before. A temporary copy combining the fix with Cursor timing script (SHA-256 prefix FEFDBAD5) passed 19 diagnostic tests. Commit b5c0438 matches the factory balance/fade calculation across 961 positions. Only center matched before and the 0096 center plan stays identical. Nine audio unit tests and C protocol tests passed. Temporary ARM helper compiled. Neither finding explains first-play silence.
+Codex commits `1817df3`, `b5c0438`, `9f27352` and `54c9cc3` were reviewed against the immutable SPI backup, extracted factory firmware, saved captures and the current Linux 0096 sources. Codex stated that those commits applied cleanly against local main `73a7941`. The merge-base is `9ff656a`. Main later added the 0096 snapshot-timing repairs, so the Codex audio script was merged by hand onto that timing-repaired file.
 
-Correction from 9f27352. Direct MINFS uart_com.drv is V7.33. The earlier V5.17 ELF matches the separate uart_com.rar member by size and CRC. Prefer V7.33 for static research, runtime selection unconfirmed. The clock retry comparison is 20 in V7.33 versus 5 in V5.17. Receive 0x14 reports BT state and call state. Neither is amplifier confirmation. See wt-codex-aux/7023B-AndroidAuto/linux-zcd/docs/UART_COM_VARIANTS.md. No hardware test or image built by Codex. No card access, transmission, deployment or repeat request. PE2 and A5 wiring remains unresolved. No permission to drive either.
+Mute restoration: `plan-mute` writes master `0x3F` and speaker bytes `0x9F`/`0xBF`/`0xDF`/`0xFF`. The previous live path left `audio.auxinit` set, so unmute selected `plan-vol-only` and restored only the master byte. 0096 now invalidates that flag before protective mute and live mute. The first positive unmuted request uses the full factory plan. Later ordinary volume changes stay master-only. Software unmute remains separate from cabin sound. This can explain silence after mute or volume zero. It does not explain the original first-play cabin silence.
+
+Balance and fade: factory AuxDevice `0xD4C` combines the two settings and `0xBC8` doubles raw steps below 15, saturating at 31 from 15 upward. The old Linux helper mismatched 960 of 961 valid combinations. The repaired helper matches all 961. Centered 15/15 still writes `0x80`/`0xC0`/`0xA0`/`0xE0`. Physical speaker assignments remain unverified.
+
+UART: direct MINFS `uart_com.drv` is V7.33, packed 8468 bytes, decoded 18068 bytes, SHA-256 `95586AFB4AF026E52C415D940B086B3B096E873F3080E809EFDAC7F8708F787E`. Archived `uart_com.rar` holds V5.17, ELF 18408 bytes, CRC32 `1EF6E1EE`, SHA-256 `41130DFD8A4CB8B485D21608C72C8F3EC4175B392564C47366C11994988FA79B`. V7.33 is the primary static reference. Neither host driver is MCU V129.49 firmware. No MCU firmware backup exists.
+
+Startup: `shell.zgj` entry `0xABC` requests UART_COM with port 2 and 460800 before `startx`. The EPOS path reaches V7.33 plugin entry `0x1F2C`, selects `b:\BUS\UART2`, keeps a nonzero baud, and falls back to 115200 only when the baud argument is zero. This is static factory evidence. It agrees with the 0095 UART2 460800 observation. It does not measure the executed factory boot.
+
+MCU receive: V7.33 clock retry comparison is 20; archived V5.17 comparison is 5. Do not convert ticks to seconds. Do not send `0x0F`. Receive `0x13` stores `paired_key_map` from payload bytes 3 and 4. Receive `0x14` payload bytes are BT state and call state. The `0x94` branch requires previous BT state below 3 and new state at least 3. Receive `0x1B` reaches `app_root` `mcu_ver` through KEY_IC ioctl 19. Log the raw word. Extra receive branches `0x30`–`0x34`, `0x40`–`0x42` and `0x50` were inspected and not assigned amplifier meanings.
+
+Amplifier: desktop inhibit and app_root mute/enable paths do not drive PE2. Ioctl success is not UART delivery or a physical amplifier action. PE2, A5 and MCU amplifier ownership remain unresolved.
+
+Passive parser logs raw version, BT state, call state, key-event presence, flags, paired steering bitmap, unknown valid receive-command counts, frame length and timestamps. Invalid checksums do not update decoded state. An independent scan of 44 unique saved binary inputs found 33 valid `0x12` frames and no physical `0x13`, `0x14` or `0x1B` report. Codex reported 12 inputs from a narrower log set. New fields have synthetic validation only.
+
+Current offline 0096 hashes: initramfs `FB17D312B419444A02D81234B51C9FDFEE644C4F465CE6B410B6D9799B7CB5F0` (4723407 bytes), boot script `40BE3A3D9C6AE50D1DC58D33AED44D8C65CDB948C1127CDEEFA9701775A36886` (19434 bytes), init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`, boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. `PREDEPLOY_0096_OK`. Superseded snapshot-timing hashes: initramfs `7428360F711A6BCBFA94A4CE54942A1C700DA76E5477323C62DF659666A1621C` (4665699 bytes), boot script `2E6BC29A9B754041C0C4E5146A4A55FE036C223B81B28DEB3FDC4EE3EECFA5BE` (19434 bytes). Earlier hashes remain historical. Do not write the card until Abe approves that write. See `linux-zcd/docs/UART_COM_VARIANTS.md`.

@@ -15,11 +15,11 @@ FACTORY-CODE from `uart_com.drv`:
 - Setup starts the receive thread and does not send a `55 AA` handshake.
 - Userspace opens `b:\USER\UART_COM` with name and mode only.
 
-UNRESOLVED: the `startx` plugin caller.
+The factory `shell.zgj` caller of UART_COM is recovered. `startx` remains the later startup-script hook.
 
 0095 listen-only compare ran on the radio. UART2 `ttyS2` at 460800 captured 429 bytes and 33 factory `55 AA` frames, all checksum OK, command `0x12`, with 0 framing errors in that 10 second window. UART2 at 115200 still has 0 `55 AA`. UART0 `ttyS1` stayed silent at both bauds. Transmit stayed disabled. UART2 at 460800 is the verified receive configuration, including later Bluetooth and physical-control tests. The factory UART index for this path is UART2.
 
-Receive `0x12` payloads on 0095 ran `07 E4 01 04 00 00 32 32` through `32 3B`, then `33 00`. Handler `0xE2800658` stores year `payload[0]<<8|payload[1]`, month, day, then hour/minute/second from `payload[5..7]`. That sequence is 2020-01-04 00:50:50 through 00:51:00. It is a periodic clock report, not a static version report. The same handler can send host `0x0F` payload 0 through `0xE2801564` if helper `0xE2800544` allows it, elapsed time since the last send is greater than 100, and retry count is below 5. Frame `55 AA 01 0F 00 F0`. MCU receive `0x0F` handler `0xE2800C38` is a keyed 6-byte check. 0095 MCU kept sending `0x12` with no host transmit, so clock reports are not blocked on host ACK. Whether other MCU functions require the `0x0F` exchange remains unproven.
+Receive `0x12` payloads on 0095 ran `07 E4 01 04 00 00 32 32` through `32 3B`, then `33 00`. Archived V5.17 handler `0xE2800658` stores year `payload[0]<<8|payload[1]`, month, day, then hour/minute/second from `payload[5..7]`. That sequence is 2020-01-04 00:50:50 through 00:51:00. It is a periodic clock report, not a static version report. The same handler can send host `0x0F` payload 0 through `0xE2801564` if helper `0xE2800544` allows it, elapsed time since the last send is greater than 100, and retry count is below 5 in the archived V5.17 driver. Direct V7.33 compares against 20. Frame `55 AA 01 0F 00 F0`. MCU receive `0x0F` handler `0xE2800C38` is a keyed 6-byte check. 0095 MCU kept sending `0x12` with no host transmit, so clock reports are not blocked on host ACK. Whether other MCU functions require the `0x0F` exchange remains unproven.
 
 2026-12-25 offline scan of the SPI backup, extracted tree, and `uart_com.drv`:
 
@@ -27,9 +27,9 @@ Receive `0x12` payloads on 0095 ran `07 E4 01 04 00 00 32 32` through `32 3B`, t
 - FACTORY-CODE: `startup.esh` runs `update` then `startx`. SPI `startx` is at `0x53E9F`.
 - FACTORY-CODE: SPI names `uart_com.drv` at `0x4DE38` and `0x6A880`, `uart.drv` at `0x24794`, `0x25300`, and `0x8FB50`, and `key_ic.drv` at `0x4D88C`.
 - Userspace `app_root`, `init`, and `desktop.mod` open `b:\USER\UART_COM`. They do not name the plugin path.
-- No extracted caller named `\drv\uart_com.drv`. The plugin caller stays unrecovered.
+- Historical note: an earlier scan did not name the caller. Recovered `shell.zgj` now requests `\drv\uart_com.drv`.
 - FACTORY-CODE: `epos.img` startup names `\drv\sdmmc.drv`, `\drv\spinor.drv`, `\drv\nand.drv`, `\drv\twi.drv`, `\drv\power.drv`, `\drv\spi.drv`, `\drv\rtc.drv`, `\drv\monitor.drv`, and `\drv\display.drv`. `init` names the touch-panel and audio drivers. None of those tables names `uart_com.drv`.
-- FACTORY-CODE: the ramdisk `drv` directory contains `uart_com.drv`. `startx` is still the only install hook that can load it. The port index passed to `MIoctrl` stays unrecovered.
+- FACTORY-CODE: the ramdisk `drv` directory contains `uart_com.drv`. An earlier scan treated `startx` as the only remaining install hook. Recovered `shell.zgj` now names the UART_COM request. Historical note: the port index was unrecovered in that scan. Recovered shell startup now passes port 2 and 460800.
 
 ## Linux port map
 
@@ -127,12 +127,6 @@ Codex commit `47c3244` was reviewed against the extracted factory firmware and t
 
 Prepared offline 0096 hashes: initramfs `8653B787EB4921BBA141D8D83C33117444B470FB52687333C8A5EF8E3F254EA6` (4664106 bytes), boot script `251336E78AAAFC493021C26096710AD2DF8388556D8D226535F721276B5F4B4B` (19434 bytes). Boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E` is unchanged. `PREDEPLOY_0096_OK`. Do not write the card until Abe approves that write. See `linux-zcd/docs/FACTORY_PE2.md`.
 
-## Independent offline follow-up to 0096 timing work
-
-Codex branch codex/0096-aux-restore based on 9ff656a, in wt-codex-aux. Commit 1817df3 fixes stale AuxDevice state after mute or volume zero. The full four-channel mute left audio.auxinit=1 and master-only updates could not restore the speakers. Five mocked cases failed before. A temporary copy combining the fix with Cursor timing script (SHA-256 prefix FEFDBAD5) passed 19 diagnostic tests. Commit b5c0438 matches the factory balance/fade calculation across 961 positions. Only center matched before and the 0096 center plan stays identical. Nine audio unit tests and C protocol tests passed. Temporary ARM helper compiled. Neither finding explains first-play silence.
-
-Correction from 9f27352. Direct MINFS uart_com.drv is V7.33. The earlier V5.17 ELF matches the separate uart_com.rar member by size and CRC. Prefer V7.33 for static research, runtime selection unconfirmed. The clock retry comparison is 20 in V7.33 versus 5 in V5.17. Receive 0x14 reports BT state and call state. Neither is amplifier confirmation. See wt-codex-aux/7023B-AndroidAuto/linux-zcd/docs/UART_COM_VARIANTS.md. No hardware test or image built by Codex. No card access, transmission, deployment or repeat request. PE2 and A5 wiring remains unresolved. No permission to drive either.
-
 ## 2026-12-26 independent Codex 9579c6f review
 
 Codex commits `47c3244` and `9579c6f` were reviewed against the extracted factory firmware, SPI backup, Linux source and saved hardware logs. Factory `display.drv` direct GPIO calls use PE12 and PD1–PD11 / PD13–PD19. No recovered direct call uses PE2. Factory config names PA4 as `lcd_bl`, PE12 as `lcd_pwm`, PE4 as `led_b` and PE11 as reverse detection. PE2 remains a factory GPIO output in the startup, standby, restore and shutdown sequences. Calling it a power-state output overstates the evidence. Desktop slots `0x40`, `0x50` and `0x54` open `b:\DISP\DISPLAY`. PE2 transitions occur before the conditional LCD branches. Cached source `0x43` is software state, not electrical routing. Selected logs still show 12 `PE_CFG0` mux-7 records and 229 `PE_DAT` bit-2-clear records. Those records are not voltage measurements. PE2 load, amplifier enable and A5 ownership remain hypotheses. MCU control of A5 remains unresolved.
@@ -140,3 +134,23 @@ Codex commits `47c3244` and `9579c6f` were reviewed against the extracted factor
 The previous 0096 during-playback snapshot raced asynchronous player startup. The current offline package waits for a bounded ALSA PCM readiness check, requires `RUNNING` and an advancing hardware pointer before classifying playback as active, and takes a later sustained snapshot. Requested software state, actual PCM playback, electrical output and human-confirmed cabin sound stay separately classified. Gain was not raised. PE2 stays observe-only.
 
 Current offline 0096 hashes: initramfs `7428360F711A6BCBFA94A4CE54942A1C700DA76E5477323C62DF659666A1621C` (4665699 bytes), boot script `2E6BC29A9B754041C0C4E5146A4A55FE036C223B81B28DEB3FDC4EE3EECFA5BE` (19434 bytes), init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`, boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. `PREDEPLOY_0096_OK`. Superseded hashes: initramfs `8653B787EB4921BBA141D8D83C33117444B470FB52687333C8A5EF8E3F254EA6` (4664106 bytes), boot script `251336E78AAAFC493021C26096710AD2DF8388556D8D226535F721276B5F4B4B` (19434 bytes); interim initramfs `8F0E2BA0BE6199182DAFEF576D842BCDE21893B29806240639C5D40B2BE09DAE` (4665509 bytes), boot script `73A341236DEFF43B8D946A2E1A5ADB59929DDD9524A729BC0DA5114702A4DC8A` (19434 bytes). Do not write the card until Abe approves that write. See `linux-zcd/docs/FACTORY_PE2.md` and `linux-zcd/docs/PE2_DISPLAY_EVIDENCE.md`.
+
+## 2026-12-26 independent Codex 1817df3, b5c0438, 9f27352 and 54c9cc3 review
+
+Codex commits `1817df3`, `b5c0438`, `9f27352` and `54c9cc3` were reviewed against the immutable SPI backup, extracted factory firmware, saved captures and the current Linux 0096 sources. Codex stated that those commits applied cleanly against local main `73a7941`. The merge-base is `9ff656a`. Main later added the 0096 snapshot-timing repairs, so the Codex audio script was merged by hand onto that timing-repaired file.
+
+Mute restoration: `plan-mute` writes master `0x3F` and speaker bytes `0x9F`/`0xBF`/`0xDF`/`0xFF`. The previous live path left `audio.auxinit` set, so unmute selected `plan-vol-only` and restored only the master byte. 0096 now invalidates that flag before protective mute and live mute. The first positive unmuted request uses the full factory plan. Later ordinary volume changes stay master-only. Software unmute remains separate from cabin sound. This can explain silence after mute or volume zero. It does not explain the original first-play cabin silence.
+
+Balance and fade: factory AuxDevice `0xD4C` combines the two settings and `0xBC8` doubles raw steps below 15, saturating at 31 from 15 upward. The old Linux helper mismatched 960 of 961 valid combinations. The repaired helper matches all 961. Centered 15/15 still writes `0x80`/`0xC0`/`0xA0`/`0xE0`. Physical speaker assignments remain unverified.
+
+UART: direct MINFS `uart_com.drv` is V7.33, packed 8468 bytes, decoded 18068 bytes, SHA-256 `95586AFB4AF026E52C415D940B086B3B096E873F3080E809EFDAC7F8708F787E`. Archived `uart_com.rar` holds V5.17, ELF 18408 bytes, CRC32 `1EF6E1EE`, SHA-256 `41130DFD8A4CB8B485D21608C72C8F3EC4175B392564C47366C11994988FA79B`. V7.33 is the primary static reference. Neither host driver is MCU V129.49 firmware. No MCU firmware backup exists.
+
+Startup: `shell.zgj` entry `0xABC` requests UART_COM with port 2 and 460800 before `startx`. The EPOS path reaches V7.33 plugin entry `0x1F2C`, selects `b:\BUS\UART2`, keeps a nonzero baud, and falls back to 115200 only when the baud argument is zero. This is static factory evidence. It agrees with the 0095 UART2 460800 observation. It does not measure the executed factory boot.
+
+MCU receive: V7.33 clock retry comparison is 20; archived V5.17 comparison is 5. Do not convert ticks to seconds. Do not send `0x0F`. Receive `0x13` stores `paired_key_map` from payload bytes 3 and 4. Receive `0x14` payload bytes are BT state and call state. The `0x94` branch requires previous BT state below 3 and new state at least 3. Receive `0x1B` reaches `app_root` `mcu_ver` through KEY_IC ioctl 19. Log the raw word. Extra receive branches `0x30`–`0x34`, `0x40`–`0x42` and `0x50` were inspected and not assigned amplifier meanings.
+
+Amplifier: desktop inhibit and app_root mute/enable paths do not drive PE2. Ioctl success is not UART delivery or a physical amplifier action. PE2, A5 and MCU amplifier ownership remain unresolved.
+
+Passive parser logs raw version, BT state, call state, key-event presence, flags, paired steering bitmap, unknown valid receive-command counts, frame length and timestamps. Invalid checksums do not update decoded state. An independent scan of 44 unique saved binary inputs found 33 valid `0x12` frames and no physical `0x13`, `0x14` or `0x1B` report. Codex reported 12 inputs from a narrower log set. New fields have synthetic validation only.
+
+Current offline 0096 hashes: initramfs `FB17D312B419444A02D81234B51C9FDFEE644C4F465CE6B410B6D9799B7CB5F0` (4723407 bytes), boot script `40BE3A3D9C6AE50D1DC58D33AED44D8C65CDB948C1127CDEEFA9701775A36886` (19434 bytes), init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`, boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. `PREDEPLOY_0096_OK`. Superseded snapshot-timing hashes: initramfs `7428360F711A6BCBFA94A4CE54942A1C700DA76E5477323C62DF659666A1621C` (4665699 bytes), boot script `2E6BC29A9B754041C0C4E5146A4A55FE036C223B81B28DEB3FDC4EE3EECFA5BE` (19434 bytes). Earlier hashes remain historical. Do not write the card until Abe approves that write. See `linux-zcd/docs/UART_COM_VARIANTS.md`.
