@@ -1,5 +1,7 @@
 # HARDWARE_MAP.md
 
+**0096 install 2026-12-26** No pin, chip or voltage measurement changed. PE2 stays observe-only. A5 stays undriven.
+
 **0096 playback and gain review 2026-12-26** No new pin, chip or voltage measurement. PE2 stays observe-only. A5 stays undriven. Codec headphone volume 59 is a software register field, not an electrical measurement. The AuxDevice chip mark is still unread.
 
 Known and suspected hardware for this 7023B radio. Confirmed measurements are separated from hypotheses and from related-board notes.

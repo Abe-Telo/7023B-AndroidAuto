@@ -1,5 +1,7 @@
 # UART and MCU communication investigation
 
+**0096 install 2026-12-26** The card write was host-side only. UART stayed unused. Listen-only UART2 460800 remains in force for the pending radio boot.
+
 **0096 playback and gain review 2026-12-26** UART remains listen-only at UART2 460800. The rebuilt audio snapshot logs MCU receive byte and frame counts before, during and after playback. Those counts are receive evidence only. No UART bytes were transmitted.
 
 Checked 2026-12-25 against factory firmware, saved Linux captures, the 0093 return logs, the 0095 return logs, and Abe's 4:09 PM ET observations. UART2 `ttyS2` at 460800 is the verified MCU receive configuration. No UART bytes were transmitted. MCU `0x83`/`0x84`/`0x0F` stay unsent.

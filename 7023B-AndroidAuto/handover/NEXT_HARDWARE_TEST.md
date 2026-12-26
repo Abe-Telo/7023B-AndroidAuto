@@ -1,10 +1,10 @@
 # 0096 combined physical test
 
-**0096 playback and gain review 2026-12-26** Use the interactive AUDIO test. RUN ALL skips listening. The tone lasts one second. Leave the knob and mute alone during AUDIO. Mark HEARD or NOT HEARD after the tone. Use CONTROLS separately for knob and mute. Gain stays at volume 20. Do not treat PCM movement, a register value or an AuxDevice ACK as cabin sound.
+**0096 install 2026-12-26** The card holds verified 0096 and was safely ejected. Use the interactive AUDIO test. RUN ALL skips listening. The tone lasts one second. Leave the knob and mute alone during AUDIO. Mark HEARD or NOT HEARD after the tone. Gain stays at volume 20. The radio test has not been run.
 
-Offline hashes: initramfs `AE00B17917CA6AEFB5F681AC78F78D477E9142961B1AA73BA00B56512081B795` (4728997 bytes), boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B` (19434 bytes), boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. `PREDEPLOY_0096_OK`.
+Installed hashes: initramfs `AE00B17917CA6AEFB5F681AC78F78D477E9142961B1AA73BA00B56512081B795` (4728997 bytes), boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B` (19434 bytes), p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. Boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`.
 
-Status: repaired 0096 with timestamp freshness and passive V7.33 decoding is prepared offline and is not on the card. Factory `0x9B`, `0xA4` and `0xD0` stay unsent. The card still holds 0095. Do not write the card until Abe approves that write.
+Status: 0096 is installed. Factory `0x9B`, `0xA4` and `0xD0` stay unsent. Do not rewrite the card again until Abe returns it and a later write is approved.
 
 0095 physical observations from Abe at 4:09 PM ET:
 
@@ -55,15 +55,15 @@ The MCU kept sending `0x12` on 0095 with no host transmit. Clock reports do not 
 5. BLUETOOTH: guided listen while the MCU service owns UART2 at 460800.
 6. Only after a later named approval: send one `0x84` unmute frame, listen for MCU reaction and cabin change, then send `0x83` to restore mute. Recovery is power-off and factory reboot. Do not enter firmware-update mode.
 
-## Combined procedure after a later approved install
+## Combined procedure for this installed card
 
 1. Insert the SD card and power the unit. Wait for `ZCD7106-20261225-0096`. Complete touch calibration if asked.
-2. Open MCU. Leave the radio idle. Confirm UART2 460800 clock frames. Transmit stays gated.
-3. Open CONTROLS. Turn the knob clockwise, then counterclockwise. Use touch MUTE and UNMUTE. STOP ends the watch.
-4. Open AUDIO. Tap START. Listen for the one-second tone. Leave the knob and mute alone. After the tone, mark HEARD or NOT HEARD. Do not use RUN ALL for this hearing result.
-5. Open CAMERA only if a preview check is needed. The 0095 preview path is preserved.
-6. Open BLUETOOTH and follow the phone windows.
-7. Open FINISH. Wait for SAFE TO REMOVE SD CARD. Then hold the screen for two seconds to reboot the factory radio.
+2. Tap AUDIO. If the menu is text, type `2`.
+3. Tap START. If the menu is text, type `1`.
+4. Listen for the one-second tone. Leave the knob and mute alone.
+5. After the tone, tap HEARD or NOT HEARD.
+6. Tap FINISH, then confirm. Wait for SAFE TO REMOVE SD CARD. Hold the screen for two seconds to reboot the factory radio.
+7. Do not use RUN ALL for the hearing result. CONTROLS, CAMERA and BLUETOOTH are optional and separate.
 
 ## Safety
 

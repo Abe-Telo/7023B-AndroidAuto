@@ -1,5 +1,7 @@
 # MCU_REVERSE_ENGINEERING.md
 
+**0096 install 2026-12-26** No MCU command was transmitted during the card write. 0096 still listens on UART2 at 460800. `0x83`, `0x84`, `0x82`, `0x99`, `0x9B` and `0xA4` stay unsent.
+
 **0096 playback and gain review 2026-12-26** No new MCU command evidence. Headphone volume 59 is a codec register write in `audio.drv`, not an MCU command. 0096 still listens on UART2 at 460800 and does not transmit. `0x83`, `0x84`, `0x82`, `0x99`, `0x9B` and `0xA4` stay unsent.
 
 ## Direct V7.33 extended reports, independently verified 2026-12-26

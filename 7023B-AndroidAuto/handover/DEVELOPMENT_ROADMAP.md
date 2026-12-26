@@ -1,5 +1,7 @@
 # DEVELOPMENT_ROADMAP.md
 
+**0096 install 2026-12-26** The next physical step is the interactive AUDIO test on the installed 0096 card. Do not raise gain. Do not rewrite the card until Abe returns it and a later write is approved.
+
 **0096 playback and gain review 2026-12-26** Audio remains the first physical priority. The rebuilt 0096 diagnostic records fresh PCM interval evidence and keeps volume 20. Factory headphone 59 is a conditional startup write, not a proven steady playback level. Do not raise gain without a separate named authorization. MCU `0x83`/`0x84`/`0x82`/`0x99`/`0x9B`/`0xA4` stay unsent.
 
 Ultimate objective: a fast, reliable custom 7023B head-unit operating system with genuine Android Auto and the original hardware functions.

@@ -1,5 +1,7 @@
 # AI_ENGINEERING_HANDOFF.md
 
+**0096 install 2026-12-26** The verified 0096 diagnostic is on the card. p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. FAT boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B`. p3 unchanged `73051DB3FD608741C72AE43A6BD252EEFB371805C594AAE247488DE0CE53C36F`. The card was safely ejected. Use AUDIO, then START. Do not use RUN ALL for the hearing result. Gain stays at volume 20. The radio test has not been run.
+
 **0096 playback and gain review 2026-12-26** Independent disassembly confirmed the Codex HPVOL 59 sites. The setting is conditional and is not the later factory playback volume. Saved 0093 playback used headphone volume 30 and digital field 33, nominal codec model -71.28 dB, and Abe marked NOT HEARD. 0084 already used the same -92.88 dB requested fields as 0096 and was silent. Do not raise gain from the factory startup constants. The rebuilt 0096 package rejects stale ACTIVE. AUDIO is one second: tap AUDIO, tap START, leave controls alone, then mark HEARD or NOT HEARD. RUN ALL skips that hearing prompt. MCU transmit stays gated. PE2 stays observe-only.
 
 **Offline review 2026-12-26** Codex `63c3f9a` and `d0b62f9` were independently disassembled. `0xD0` is not classified as an amplifier command. `0x9B` and `0xA4` stay unsent. Do not deploy. Do not transmit.
