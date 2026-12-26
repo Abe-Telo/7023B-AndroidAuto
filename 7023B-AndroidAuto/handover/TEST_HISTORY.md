@@ -1,6 +1,6 @@
 # TEST_HISTORY.md
 
-**Offline review 2026-12-26** Previous packaged 0096 `FB17D312` missed timestamped MCU reports. The rebuilt package counted 33 of 33 clock reports from 429 saved 0095 bytes. Nested-frame fixtures produced two outer frames. No new hardware result. Do not repeat 0095.
+**Offline review 2026-12-26** Independent D0/9B/A4 audit passed, including three negative checks. 0096 hashes are unchanged. No hardware test and no requested repeat.
 
 Engineering test history for this 7023B radio. Times are America/New_York (ET). Logs stay at the paths named here. Do not repeat a finished test unless this file says the experiment may be repeated.
 
@@ -807,3 +807,10 @@ Current offline 0096 hashes: initramfs `3FBADF485C3CE326E2493A73B7494065D9D6E458
 - Evidence: `tools/diag/test_0096_menu.py`, `tools/mcu/test_replay.py`, `tools/audio/audit_v733_extended.py`, `output/0096/`.
 
 Same-day rebuild superseded initramfs `13FA1D9ABBA2FA27FA025F024F14462D07B751D4D65BEE098F06E45FDFBCB405` (4725445 bytes) and boot script `775B0AF7C62E84702B6BF5646698B74AB622C47346E88C73010F51270096417E` (19434 bytes). Those earlier hashes came from the first timestamp-repair package. The later rebuild kept the same repaired menu and MCU binaries.
+
+## 2026-12-26 independent Codex D0, 0x9B, 0xA4 and FM ioctl review
+
+- Purpose: independently review Codex `63c3f9a` and `d0b62f9`, verify factory `0xD0`/`0x50`, `0x9B`, `0xA4` and the AUDIO FM ioctl mismatch, and publish verified offline findings. No SD, SPI, or MCU write. No UART transmit. PE2 and A5 were not driven.
+- Actual: Codex audit `AUDIT_D0_CONSUMERS_OK`. Integrated audit `AUDIT_D0_CONSUMERS_OK` and `AUDIT_9B_A4_OK`. Three negative checks rejected an altered command, a dynamic argument and a broken call. Existing audio, standby, display, UART, startup and V7.33 audits passed. MCU frame checks 59, replay tests 7, menu tests 8, playback tests 11, aux-restore tests 10. 0095 capture still 33 clock reports and no RX `0x50`. 0096 hashes unchanged. Card not written. SPI hash unchanged.
+- Repeat: no. Do not write 0096 until Abe approves that write. Do not send `0x9B`, `0xA4`, `0xD0`, `0x83` or `0x84`. Do not drive PE2 or A5.
+- Evidence: `tools/audio/audit_d0_consumers.py`, `linux-zcd/docs/FACTORY_D0_9B_A4.md`.

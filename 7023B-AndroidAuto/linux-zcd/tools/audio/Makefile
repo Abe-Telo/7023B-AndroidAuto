@@ -23,10 +23,12 @@ test: test_zcd_aux_proto
 		/usr/bin/python3 -B audit_uart_variants.py /work/wt-drm29-da59/7023B-AndroidAuto/firmware/original/spi-original.bin /src/output/mcu-re/uart_com/uart_com.drv; \
 		/usr/bin/python3 -B audit_factory_startup.py /work/wt-drm29-da59/7023B-AndroidAuto/firmware/original/spi-original.bin /src/output/mcu-re/uart_com/uart_com.drv /work/wt-drm29-da59/7023B-AndroidAuto/firmware/extracted/apps/app_root.axf.sec0.dec; \
 		/usr/bin/python3 -B audit_v733_extended.py /work/wt-drm29-da59/7023B-AndroidAuto/firmware/original/spi-original.bin; \
+		/usr/bin/python3 -B audit_d0_consumers.py /work/wt-drm29-da59/7023B-AndroidAuto/firmware/original/spi-original.bin /work/wt-drm29-da59/7023B-AndroidAuto/firmware/extracted; \
 	elif [ -f /original/spi-original.bin ]; then \
 		/usr/bin/python3 -B audit_uart_variants.py /original/spi-original.bin /src/output/mcu-re/uart_com/uart_com.drv; \
 		/usr/bin/python3 -B audit_factory_startup.py /original/spi-original.bin /src/output/mcu-re/uart_com/uart_com.drv /extracted/apps/app_root.axf.sec0.dec; \
 		/usr/bin/python3 -B audit_v733_extended.py /original/spi-original.bin; \
+		/usr/bin/python3 -B audit_d0_consumers.py /original/spi-original.bin /extracted; \
 	else \
 		echo "SKIP firmware audits; SPI backup is not mounted"; \
 	fi

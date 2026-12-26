@@ -93,3 +93,7 @@ Passive decoding now covers V7.33 receive `0x30`–`0x34`, `0x40`–`0x42` and `
 Same-day rebuild superseded initramfs `3FBADF485C3CE326E2493A73B7494065D9D6E4585E1D08C053070A117CDF35BD` (4725478 bytes) and boot script `AD16746B63E622B51D3019D7258710E2D75D9807981E7C8BC1C3937F491A2ADA` (19434 bytes). Those earlier hashes came from the first timestamp-repair package. The later rebuild kept the same repaired menu and MCU binaries.
 
 Same-day rebuild superseded initramfs `13FA1D9ABBA2FA27FA025F024F14462D07B751D4D65BEE098F06E45FDFBCB405` (4725445 bytes) and boot script `775B0AF7C62E84702B6BF5646698B74AB622C47346E88C73010F51270096417E` (19434 bytes). Those earlier hashes came from the first timestamp-repair package. The later rebuild kept the same repaired menu and MCU binaries.
+
+## 2026-12-26 factory D0, 0x9B, 0xA4 and FM ioctl review
+
+Independent review found no new 0096 implementation defect. Factory `0x9B`, `0xA4` and `0xD0` stay unsent. 0096 hashes are unchanged. Do not write the card until Abe approves that write. See `FACTORY_D0_9B_A4.md`.

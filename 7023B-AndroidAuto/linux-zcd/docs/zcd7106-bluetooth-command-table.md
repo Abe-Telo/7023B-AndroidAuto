@@ -123,3 +123,7 @@ Host `0x83` and `0x84` remain unsent.
 - Numeric mode names
 
 Do not transmit any command from this table until Abe names the exact bytes and those bytes are technically verified.
+
+## 2026-12-26 V7.33 0x9B and 0xA4 note
+
+Direct V7.33 ioctl 2 compares `0x9B` at `0xFC` and uses builder `0x2640`, which copies two payload bytes. The recovered factory caller sends little-endian `0x010B`. `0xA4` has no special compare and uses generic builder `0x27EC` with payload 0. Both stay unsent. See `FACTORY_D0_9B_A4.md`.
