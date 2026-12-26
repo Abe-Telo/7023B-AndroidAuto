@@ -56,7 +56,7 @@ Special builders:
 |---|---|---|---|
 | `0x8D` | `0xE2801314` | up to 30 bytes from the caller pointer | VERIFIED as counted send |
 | `0x95` | `0xE28013B8` | string length from the caller pointer, max 20 | VERIFIED as counted send |
-| `0x81` | `0xE2801310` | ioctl 2 returns without a send | VERIFIED |
+| `0x81` | archived V5.17 `0xE2801310` | Archived V5.17 ioctl 2 returns without a send. Direct V7.33 dispatch reaches `0x2318`, reduces the value modulo 9, and calls the writer at `0x2394`. A writer call is not proof of delivery or hardware safety. Do not send `0x81`. | VERIFIED as driver-specific |
 
 ## Host commands
 
