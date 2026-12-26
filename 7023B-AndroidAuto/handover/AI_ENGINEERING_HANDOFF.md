@@ -116,7 +116,7 @@ Nothing is running on the radio. 0086 is the verified hardware baseline. The sec
 ## Outstanding technical problems
 
 1. No MCU firmware backup.
-2. Linux UART2 captures have no factory `55 AA` frames. `e3 66` and `e3 24` frames are not that protocol and are not button ids. 0093 UART2 recorded about 58 percent framing errors.
+2. UART2 at 460800 yielded 33 valid factory clock reports on 0095. Earlier 115200 captures with `e3 66` and `e3 24` do not establish button IDs. Bluetooth and audio state transitions remain unverified.
 3. Front buttons, second knob, reverse PE11, and steering-wheel movement did not appear on watched SoC pins.
 4. Cabin audio stayed silent on 0074, 0082, 0084, and 0085. 0086 established FM reception on WLTW 106.7 and ran both cabin listen windows. MCU `0x83`/`0x84` were not sent. Cabin sound is UNKNOWN until Abe reports what he heard. Do not classify 0086 cabin sound from the logs alone.
 5. Linux saw no HCI Bluetooth controller. CAR-KIT was still available during SD boot.
@@ -217,4 +217,16 @@ A nearby 7018B `ZCD7106-6925-V2.0` / `ZCD7106-C200S-MAIN-V2.2A` listing is an MP
 
 ## Resume point
 
-0096 is prepared offline. Initramfs `3C4B282A0836D4FFB62E02F2BCAACD07A87FE0D507BF17C86DFDE58466FFB6EB`. Boot script `CEED4392D95B5F21345FFE493BE747003DF655131978E3C99BA654AB855D75C9`. The card still holds 0095 and is in the PC reader. Camera hardware PASS. Knob direction reversed on 0095. Cabin sound FAIL stands. UART2 at 460800 is the verified MCU receive path. `0x12` is a clock report. Recovered unsent frames: `0x0F` `55 AA 01 0F 00 F0`, `0x83` `55 AA 01 83 00 7C`, `0x84` `55 AA 01 84 00 7B`. Do not write the card until Abe reviews those commands and the proposed tests. Do not write SPI or MCU. Do not transmit. Do not drive A5. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics. Diagnostic source stays on `cursor/linux-diag-images-da59`. See `UART_INVESTIGATION.md`, `AUDIO_ARCHITECTURE.md`, `NEXT_HARDWARE_TEST.md`, and `zcd7106-0096-hardware.md`.
+Repaired 0096 is prepared offline. Initramfs `CCE677665EC653D8CD1CFA1B38AEA53F086345A35802CE28435A6C5F69F9512D`. Boot script `1D115B6765E9F6678C987D6C2901728BF19CD6980EB2A63FE1F44CF7ED21E546`. The card still holds 0095 and is in the PC reader. Camera hardware PASS. Knob direction reversed on 0095. Cabin sound FAIL stands. UART2 at 460800 is the verified MCU receive path. `0x12` is a clock report. Recovered unsent frames: `0x0F` `55 AA 01 0F 00 F0`, `0x83` `55 AA 01 83 00 7C`, `0x84` `55 AA 01 84 00 7B`. Do not write the card until Abe approves that write. Do not write SPI or MCU. Do not transmit. Do not drive A5. Preserve original firmware, 0081R1 fallback files, 0086 dumps, and all existing diagnostics. Diagnostic source stays on `cursor/linux-diag-images-da59`. See `UART_INVESTIGATION.md`, `AUDIO_ARCHITECTURE.md`, `NEXT_HARDWARE_TEST.md`, and `zcd7106-0096-hardware.md`.
+
+## 2026-12-25 independent MCU replay
+
+wt-codex-mcu on codex/mcu-rx-analysis, commit b4dd0db based on Cursor 9dd59b0. From 7023B-AndroidAuto/linux-zcd/tools/mcu run make test test-replay under Linux. File replay now prints to stdout only. Use saved mcu-svc-rx.bin with --file and redirect stdout separately. Source/mode start at -1 (unknown). Correlate future 0x14 transitions with 0x15/0x19 reports before assigning Bluetooth or audio meanings. Keep TX off. No integration into the prepared image.
+
+## 2026-12-25 independent 0096 review
+
+Local branch codex/mcu-rx-analysis contains b4dd0db then 302fdc8 on 9dd59b0. Integrate both into the Linux tree and sync the actual build workspace before rebuilding. Run make -C tools/mcu test test-replay, python3 tools/diag/test_0096_menu.py and full predeployment. Reconcile the root handover with both Cursor branches. No new physical test or transmit authorization.
+
+## 2026-12-26 repaired 0096 integration
+
+Integrated `b4dd0db` and `302fdc8` into `cursor/linux-diag-images-da59`, then corrected remaining shutdown, truncated-replay, capture-path, and audio-timeout issues. Synced the build workspace and rebuilt 0096. Fresh hashes: initramfs `CCE677665EC653D8CD1CFA1B38AEA53F086345A35802CE28435A6C5F69F9512D` (4663507 bytes), boot script `1D115B6765E9F6678C987D6C2901728BF19CD6980EB2A63FE1F44CF7ED21E546` (19434 bytes). `PREDEPLOY_0096_OK`. 23 C checks, six replay tests, and three menu tests passed. Cabin audio, Bluetooth transactions, and MCU `0x83`/`0x84`/`0x0F` remain unverified on hardware. Card not written.

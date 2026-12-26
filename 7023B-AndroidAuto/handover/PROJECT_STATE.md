@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Current subsystem state, verified 2026-12-25 after Abe's 4:09 PM ET 0095 observations and the offline 0096 preparation. The card still holds 0095 and is in the PC reader. Camera hardware PASS. Volume knob works both directions, and the direction is reversed. Cabin sound FAIL stands. 0095 CONTROLS displayed MUTE. UART2 `ttyS2` at 460800 is the verified MCU receive path. 0096 is prepared offline and is not installed. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0095 diagnostic records remain on p3. 0086 remains the verified hardware baseline.
+Current subsystem state, verified 2026-12-26 after integrating the Codex 0096 repairs and rebuilding the diagnostic package offline. The card still holds 0095 and is in the PC reader. Camera hardware PASS. Volume knob works both directions, and the direction is reversed. Cabin sound FAIL stands. 0095 CONTROLS displayed MUTE. UART2 `ttyS2` at 460800 is the verified MCU receive path. Repaired 0096 is prepared offline and is not installed. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0095 diagnostic records remain on p3. 0086 remains the verified hardware baseline.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -18,7 +18,7 @@ A register write or a successful function return is not enough to mark a cabin o
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` at offset 8192 before and after the 0095 p2 write. |
 | MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0095 install. |
-| Prepared next revision | 0096 is prepared offline. Initramfs `3C4B282A0836D4FFB62E02F2BCAACD07A87FE0D507BF17C86DFDE58466FFB6EB`. Boot script `CEED4392D95B5F21345FFE493BE747003DF655131978E3C99BA654AB855D75C9`. `PREDEPLOY_0096_OK`. Do not write the card until recovered commands and proposed tests are reviewed and Abe approves that write. |
+| Prepared next revision | Repaired 0096 is prepared offline. Initramfs `CCE677665EC653D8CD1CFA1B38AEA53F086345A35802CE28435A6C5F69F9512D` (4663507 bytes). Boot script `1D115B6765E9F6678C987D6C2901728BF19CD6980EB2A63FE1F44CF7ED21E546` (19434 bytes). Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`. `PREDEPLOY_0096_OK`. Original 0096 hashes are superseded. Do not write the card until Abe approves that write. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -186,3 +186,11 @@ A register write or a successful function return is not enough to mark a cabin o
 - Build: none
 - Blocker: Front USB-A VBUS and host role.
 - Next: Keep using the SD card for logs. Do not invent a USB cable procedure.
+
+## 2026-12-25 independent MCU replay
+
+Independent host work on codex/mcu-rx-analysis at b4dd0db adds read-only file replay and source/mode tracking. The 0095 MCU capture contains clock reports only. No change to Cursor 0096, deployment, Bluetooth verification or cabin audio status.
+
+## 2026-12-25 independent 0096 review
+
+Cursor 9dd59b0 remains the prepared 0096 package. Codex 302fdc8 is a separate source repair, built only inside a disposable container. Do not treat the original hashes or predeploy result as covering these fixes. The last verified radio state remains 0095.

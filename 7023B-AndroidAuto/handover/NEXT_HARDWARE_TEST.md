@@ -1,6 +1,6 @@
 # 0096 combined physical test
 
-Status: 0096 is prepared offline and is not on the card. The card still holds 0095 and is in the PC reader. Do not write the card until Abe reviews the recovered commands and proposed tests and approves that write.
+Status: repaired 0096 is prepared offline and is not on the card. The card still holds 0095 and is in the PC reader. Do not write the card until Abe approves that write.
 
 0095 physical observations from Abe at 4:09 PM ET:
 
@@ -9,10 +9,10 @@ Status: 0096 is prepared offline and is not on the card. The card still holds 00
 - Cabin sound is still not working.
 - Volume diagnostic displayed MUTE.
 
-## Offline 0096 hashes
+## Offline repaired 0096 hashes
 
-- Initramfs `3C4B282A0836D4FFB62E02F2BCAACD07A87FE0D507BF17C86DFDE58466FFB6EB`
-- Boot script `CEED4392D95B5F21345FFE493BE747003DF655131978E3C99BA654AB855D75C9`
+- Initramfs `CCE677665EC653D8CD1CFA1B38AEA53F086345A35802CE28435A6C5F69F9512D` (4663507 bytes)
+- Boot script `1D115B6765E9F6678C987D6C2901728BF19CD6980EB2A63FE1F44CF7ED21E546` (19434 bytes)
 - Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`
 - Predeploy `PREDEPLOY_0096_OK`
 - Kernel remains `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`
@@ -66,3 +66,7 @@ The MCU kept sending `0x12` on 0095 with no host transmit. Clock reports do not 
 - Do not drive A5 or any unknown pin.
 - Do not enter firmware-update mode.
 - Preserve existing diagnostic records and firmware backups.
+
+## 2026-12-25 independent 0096 review
+
+The Codex repairs are integrated and the repaired package is rebuilt. Use CONTROLS for sustained interaction because the audio sample lasts one second. Cabin audio, Bluetooth integration, and MCU command verification remain open. No card write or hardware commands are authorized until Abe approves.
