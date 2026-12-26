@@ -63,7 +63,9 @@ static int classify(const uint8_t *data, size_t n, const char *label)
 		frames++;
 		if (checksum_ok)
 			good++;
-		off = found + 1;
+		/* Skip a validated frame. Nested 55 AA inside a payload is not a new frame.
+		 * Invalid candidates still advance one byte so recovery can continue. */
+		off = found + (checksum_ok ? frame.frame_len : 1);
 	}
 	printf("factory_frames %d\n", frames);
 	printf("factory_checksum_ok %d\n", good);

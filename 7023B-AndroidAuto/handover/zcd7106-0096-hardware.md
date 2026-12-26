@@ -34,12 +34,12 @@ Prepared offline 2026-12-25 after Abe's 4:09 PM ET 0095 observations. Repaired a
 
 ## Offline hashes
 
-- Initramfs `FB17D312B419444A02D81234B51C9FDFEE644C4F465CE6B410B6D9799B7CB5F0` (4723407 bytes)
-- Boot script `40BE3A3D9C6AE50D1DC58D33AED44D8C65CDB948C1127CDEEFA9701775A36886` (19434 bytes)
+- Initramfs `13FA1D9ABBA2FA27FA025F024F14462D07B751D4D65BEE098F06E45FDFBCB405` (4725445 bytes)
+- Boot script `775B0AF7C62E84702B6BF5646698B74AB622C47346E88C73010F51270096417E` (19434 bytes)
 - Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`
 - Predeploy `PREDEPLOY_0096_OK`
 
-Superseded hashes include initramfs `7428360F711A6BCBFA94A4CE54942A1C700DA76E5477323C62DF659666A1621C` (4665699 bytes) and boot script `2E6BC29A9B754041C0C4E5146A4A55FE036C223B81B28DEB3FDC4EE3EECFA5BE` (19434 bytes). Earlier 0096 hashes remain historical.
+Superseded hashes include initramfs `7428360F711A6BCBFA94A4CE54942A1C700DA76E5477323C62DF659666A1621C` (4665699 bytes) and boot script `2E6BC29A9B754041C0C4E5146A4A55FE036C223B81B28DEB3FDC4EE3EECFA5BE` (19434 bytes). Timestamp-bug hashes initramfs `FB17D312B419444A02D81234B51C9FDFEE644C4F465CE6B410B6D9799B7CB5F0` (4723407 bytes) and boot script `40BE3A3D9C6AE50D1DC58D33AED44D8C65CDB948C1127CDEEFA9701775A36886` (19434 bytes) are superseded. Earlier 0096 hashes remain historical.
 
 ## Gain separation
 
@@ -82,4 +82,10 @@ Amplifier: desktop inhibit and app_root mute/enable paths do not drive PE2. Ioct
 
 Passive parser logs raw version, BT state, call state, key-event presence, flags, paired steering bitmap, unknown valid receive-command counts, frame length and timestamps. Invalid checksums do not update decoded state. An independent scan of 44 unique saved binary inputs found 33 valid `0x12` frames and no physical `0x13`, `0x14` or `0x1B` report. Codex reported 12 inputs from a narrower log set. New fields have synthetic validation only.
 
-Current offline 0096 hashes: initramfs `FB17D312B419444A02D81234B51C9FDFEE644C4F465CE6B410B6D9799B7CB5F0` (4723407 bytes), boot script `40BE3A3D9C6AE50D1DC58D33AED44D8C65CDB948C1127CDEEFA9701775A36886` (19434 bytes), init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`, boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. `PREDEPLOY_0096_OK`. Superseded snapshot-timing hashes: initramfs `7428360F711A6BCBFA94A4CE54942A1C700DA76E5477323C62DF659666A1621C` (4665699 bytes), boot script `2E6BC29A9B754041C0C4E5146A4A55FE036C223B81B28DEB3FDC4EE3EECFA5BE` (19434 bytes). Earlier hashes remain historical. Do not write the card until Abe approves that write. See `linux-zcd/docs/UART_COM_VARIANTS.md`.
+Current offline 0096 hashes: initramfs `13FA1D9ABBA2FA27FA025F024F14462D07B751D4D65BEE098F06E45FDFBCB405` (4725445 bytes), boot script `775B0AF7C62E84702B6BF5646698B74AB622C47346E88C73010F51270096417E` (19434 bytes), init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`, boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. `PREDEPLOY_0096_OK`. Superseded timestamp-bug hashes: initramfs `FB17D312B419444A02D81234B51C9FDFEE644C4F465CE6B410B6D9799B7CB5F0` (4723407 bytes), boot script `40BE3A3D9C6AE50D1DC58D33AED44D8C65CDB948C1127CDEEFA9701775A36886` (19434 bytes). Earlier hashes remain historical. Do not write the card until Abe approves that write.
+
+## 2026-12-26 timestamp freshness and V7.33 receive review
+
+The previous packaged menu counted only `MCU RX cmd=` lines, while the MCU service logs `MCU RX time=... cmd=...`. Replay of the 429-byte 0095 capture produced 33 timestamped clock reports. The old matcher counted 0. The repaired menu counts timestamped, unknown-time and legacy valid reports, ignores bad checksums, and still requires a live service PID and increased raw-byte count.
+
+Passive decoding now covers V7.33 receive `0x30`–`0x34`, `0x40`–`0x42` and `0x50`. File records, the MCU service and the listen-only helper skip a whole checksum-valid frame. No new transmit path was added. Host `0x81`, `0xA9`, `0xAA`, `0xD0` and `0xD2` stay unsent. PE2 stays observe-only.

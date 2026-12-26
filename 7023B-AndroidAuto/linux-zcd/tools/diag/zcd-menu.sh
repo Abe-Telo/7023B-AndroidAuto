@@ -801,16 +801,27 @@ A5 not driven"
 	fi
 }
 
+rx_count() {
+	# Count checksum-valid dispatch lines only. Timestamped, unknown-time and
+	# legacy logs are accepted. Bad-checksum lines are not.
+	if [ ! -f "$LOGROOT/mcu-svc.log" ]; then
+		echo 0
+		return 0
+	fi
+	grep -Ec '^MCU RX (time=(unknown|[0-9-]+ [0-9:]+) )?cmd=0x[[:xdigit:]]{2}([[:space:]]|$)' \
+		"$LOGROOT/mcu-svc.log" || [ "$?" = 1 ]
+}
+
 rx_mark() {
 	_rx_pid=$(cat "$LOGROOT/mcu-svc.pid") || return 1
 	_rx_start=$(wc -c < "$LOGROOT/mcu-svc-rx.bin") || return 1
-	_rx_count=$(grep -c '^MCU RX cmd=' "$LOGROOT/mcu-svc.log") || _rx_count=0
+	_rx_count=$(rx_count) || return 1
 	log "UART2 $1 start_bytes=$_rx_start frames=$_rx_count"
 }
 
 rx_check() {
 	_rx_end=$(wc -c < "$LOGROOT/mcu-svc-rx.bin") || return 1
-	_rx_now=$(grep -c '^MCU RX cmd=' "$LOGROOT/mcu-svc.log") || _rx_now=0
+	_rx_now=$(rx_count) || return 1
 	log "UART2 $1 end_bytes=$_rx_end frames=$_rx_now"
 	if ! kill -0 "$_rx_pid" 2>/dev/null || [ "$_rx_end" -le "$_rx_start" ] ||
 	   [ "$_rx_now" -le "$_rx_count" ]; then

@@ -1,6 +1,11 @@
 #include "zcd_mcu_frame.h"
 #include <stdio.h>
 
+static unsigned be16(const uint8_t *p)
+{
+	return ((unsigned)p[0] << 8) | p[1];
+}
+
 int zcd_mcu_format_status(const struct zcd_mcu_frame *frame, char *buf, size_t size)
 {
 	const uint8_t *p;
@@ -49,6 +54,33 @@ int zcd_mcu_format_status(const struct zcd_mcu_frame *frame, char *buf, size_t s
 		if (frame->length < 2)
 			return 0;
 		n = snprintf(buf, size, "MCU BT bt_state=%u call_state=%u", p[0], p[1]);
+	} else if (frame->command >= 0x30 && frame->command <= 0x32) {
+		/* V7.33 copies from the count byte itself. Never read past the payload. */
+		unsigned count;
+
+		if (!frame->length)
+			return 0;
+		count = p[0] > 200 ? 200 : p[0];
+		n = snprintf(buf, size, "MCU DATA count=%u capped=%u short=%u",
+			     p[0], count, (unsigned)(count > frame->length));
+	} else if (frame->command == 0x33 || frame->command == 0x34) {
+		if (frame->length < 2)
+			return 0;
+		n = snprintf(buf, size, "MCU DATA word=0x%04x", be16(p));
+	} else if (frame->command == 0x40 || frame->command == 0x41) {
+		if (frame->length < 8)
+			return 0;
+		n = snprintf(buf, size, "MCU DATA %s=%u,%u,%u,%u",
+			     frame->command == 0x41 ? "kadc_max" : "words",
+			     be16(p), be16(p + 2), be16(p + 4), be16(p + 6));
+	} else if (frame->command == 0x42) {
+		if (frame->length < 1 + 30 * 3)
+			return 0;
+		n = snprintf(buf, size, "MCU DATA prefix=%u triples=30", p[0]);
+	} else if (frame->command == 0x50) {
+		if (frame->length < 3)
+			return 0;
+		n = snprintf(buf, size, "MCU DATA word=0x%04x bit0=%u", be16(p), p[2] & 1u);
 	} else {
 		return 0;
 	}
@@ -61,7 +93,9 @@ int zcd_mcu_format_status(const struct zcd_mcu_frame *frame, char *buf, size_t s
 
 int zcd_mcu_known_rx(uint8_t command)
 {
-	return command >= 0x0F && command <= 0x1F;
+	return (command >= 0x0F && command <= 0x1F) ||
+	       (command >= 0x30 && command <= 0x34) ||
+	       (command >= 0x40 && command <= 0x42) || command == 0x50;
 }
 
 uint8_t zcd_mcu_checksum(const uint8_t *from_length, size_t n)
@@ -174,6 +208,24 @@ const char *zcd_mcu_rx_name(uint8_t command)
 		return "rx_1e_copy20";
 	case 0x1F:
 		return "rx_1f_bt_mac";
+	case 0x30:
+		return "rx_30_counted";
+	case 0x31:
+		return "rx_31_counted";
+	case 0x32:
+		return "rx_32_counted";
+	case 0x33:
+		return "rx_33_word";
+	case 0x34:
+		return "rx_34_word";
+	case 0x40:
+		return "rx_40_words";
+	case 0x41:
+		return "rx_41_kadc_max";
+	case 0x42:
+		return "rx_42_triples";
+	case 0x50:
+		return "rx_50_word_flag";
 	default:
 		return "rx_unknown";
 	}
@@ -187,7 +239,7 @@ const char *zcd_mcu_tx_name(uint8_t command)
 	case 0x80:
 		return "tx_80";
 	case 0x81:
-		return "tx_81_no_send";
+		return "tx_81_v733";
 	case 0x82:
 		return "tx_82_host_request";
 	case 0x83:

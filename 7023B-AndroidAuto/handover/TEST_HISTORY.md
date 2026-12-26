@@ -1,5 +1,7 @@
 # TEST_HISTORY.md
 
+**Offline review 2026-12-26** Previous packaged 0096 `FB17D312` missed timestamped MCU reports. The rebuilt package counted 33 of 33 clock reports from 429 saved 0095 bytes. Nested-frame fixtures produced two outer frames. No new hardware result. Do not repeat 0095.
+
 Engineering test history for this 7023B radio. Times are America/New_York (ET). Logs stay at the paths named here. Do not repeat a finished test unless this file says the experiment may be repeated.
 
 A register write or a matching framebuffer checksum is not a glass, cabin, or wiring result. Abe's observation is the physical result when it was recorded.
@@ -788,7 +790,7 @@ Amplifier: desktop inhibit and app_root mute/enable paths do not drive PE2. Ioct
 
 Passive parser logs raw version, BT state, call state, key-event presence, flags, paired steering bitmap, unknown valid receive-command counts, frame length and timestamps. Invalid checksums do not update decoded state. An independent scan of 44 unique saved binary inputs found 33 valid `0x12` frames and no physical `0x13`, `0x14` or `0x1B` report. Codex reported 12 inputs from a narrower log set. New fields have synthetic validation only.
 
-Current offline 0096 hashes: initramfs `FB17D312B419444A02D81234B51C9FDFEE644C4F465CE6B410B6D9799B7CB5F0` (4723407 bytes), boot script `40BE3A3D9C6AE50D1DC58D33AED44D8C65CDB948C1127CDEEFA9701775A36886` (19434 bytes), init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`, boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. `PREDEPLOY_0096_OK`. Superseded snapshot-timing hashes: initramfs `7428360F711A6BCBFA94A4CE54942A1C700DA76E5477323C62DF659666A1621C` (4665699 bytes), boot script `2E6BC29A9B754041C0C4E5146A4A55FE036C223B81B28DEB3FDC4EE3EECFA5BE` (19434 bytes). Earlier hashes remain historical. Do not write the card until Abe approves that write. See `linux-zcd/docs/UART_COM_VARIANTS.md`.
+Current offline 0096 hashes: initramfs `13FA1D9ABBA2FA27FA025F024F14462D07B751D4D65BEE098F06E45FDFBCB405` (4725445 bytes), boot script `775B0AF7C62E84702B6BF5646698B74AB622C47346E88C73010F51270096417E` (19434 bytes), init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`, boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. `PREDEPLOY_0096_OK`. Superseded timestamp-bug hashes: initramfs `FB17D312B419444A02D81234B51C9FDFEE644C4F465CE6B410B6D9799B7CB5F0` (4723407 bytes), boot script `40BE3A3D9C6AE50D1DC58D33AED44D8C65CDB948C1127CDEEFA9701775A36886` (19434 bytes). Earlier hashes remain historical. Do not write the card until Abe approves that write.
 
 ## 2026-12-26 independent Codex aux restore, UART V7.33 and MCU status review
 
@@ -796,3 +798,10 @@ Current offline 0096 hashes: initramfs `FB17D312B419444A02D81234B51C9FDFEE644C4F
 - Actual: mute then unmute previously selected master-only restore. 0096 now invalidates AuxDevice init before mute and restores all speaker channels on the next positive unmuted request. Factory balance/fade matches 961 of 961 combinations. Direct UART_COM is V7.33. Shell startup requests UART2 at 460800. Passive parser logs raw version, BT state, call state and paired steering map. 10 aux-restore tests, 11 playback tests, 5 menu tests, 41 MCU parser checks, 6 replay tests, UART provenance audits and startup audits passed. `PREDEPLOY_0096_OK`. Initramfs `FB17D312B419444A02D81234B51C9FDFEE644C4F465CE6B410B6D9799B7CB5F0` (4723407 bytes). Boot script `40BE3A3D9C6AE50D1DC58D33AED44D8C65CDB948C1127CDEEFA9701775A36886` (19434 bytes). Boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. Card not written. SPI hash unchanged.
 - Repeat: no. Do not write this 0096 until Abe approves that write. Do not send MCU commands. Do not drive PE2 or A5.
 - Evidence: `linux-zcd/docs/UART_COM_VARIANTS.md`, `tools/diag/test_0096_aux_restore.py`, `tools/audio/audit_uart_variants.py`, `tools/audio/audit_factory_startup.py`, `output/0096/`.
+
+## 2026-12-26 independent Codex V7.33 status, timestamp freshness and parser review
+
+- Purpose: independently review Codex `b9c700e`, `7be7950` and `4eeadb7`, repair 0096 MCU freshness counting, integrate passive V7.33 decoding, rebuild 0096 offline, and publish verified sources. No SD, SPI, or MCU write. No UART transmit. PE2 and A5 were not driven.
+- Actual: previous packaged menu counted 0 of 33 timestamped 0095 clock reports. The repaired menu counted 33. Native frame checks 59, replay tests 7, menu tests 8, playback tests 11, aux-restore tests 10. Nested fixture produced two outer frames in the service, file parser and listen-only helper. Direct V7.33 handlers were independently disassembled. `AUDIT_V733_EXTENDED_OK`. `PREDEPLOY_0096_OK`. Initramfs `13FA1D9ABBA2FA27FA025F024F14462D07B751D4D65BEE098F06E45FDFBCB405` (4725445 bytes). Boot script `775B0AF7C62E84702B6BF5646698B74AB622C47346E88C73010F51270096417E` (19434 bytes). Boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. Card not written. SPI hash unchanged.
+- Repeat: no. Do not write this 0096 until Abe approves that write. Do not send MCU commands. Do not drive PE2 or A5.
+- Evidence: `tools/diag/test_0096_menu.py`, `tools/mcu/test_replay.py`, `tools/audio/audit_v733_extended.py`, `output/0096/`.
