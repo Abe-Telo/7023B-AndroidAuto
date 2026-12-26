@@ -76,7 +76,7 @@ PHYSICALLY VERIFIED from the 0093 stamps:
 
 That cadence is the arrival of the captured stream. It is not only the poll timer. A simple 8N1 resampler of the unsent mute frame `55 AA 01 83 00 7C` at 460800 sampled as 115200 did not produce `e3 24`. The same model at 230400, 57600, and the reverse rates also missed `e3 24`. Invert and XOR `0x55`/`0xAA` still do not recover a `55 AA` protocol. One accidental `55 AA` pair appeared after XOR `0x55` in the connect and play captures. That is not a recovered frame.
 
-`e3 24` and `e3 66` are not factory `55 AA` frames and are not button ids. The 58 percent framing-error rate remains a fact. The clean 4-byte cadence weakens the idea that a 460800 sender sampled at 115200 is the whole explanation. Baud mismatch stays a hypothesis. The listen-only 115200 versus 460800 compare is still the next physical check.
+`e3 24` and `e3 66` do not establish button IDs. The 0093 framing-error rate was about 58 percent. The 0095 comparison established clean reception at 460800. The exact origin of the older four-byte patterns remains unresolved. Do not repeat the comparison.
 
 ## Recovered host commands that stay unsent
 
@@ -94,3 +94,15 @@ Do not send guessed commands.
 ## Next listen-only work
 
 0096 keeps a persistent MCU service on UART2 at 460800. Transmit stays gated. Do not send `0x83`, `0x84`, or `0x0F` until Abe approves the documented test. Do not enter firmware-update mode.
+
+## 2026-12-25 independent MCU replay
+
+0095 mcu-ttyS2-460800.bin SHA-256 8E022B16B09794FC838EBA990BADD4D38EB47140AD69EAA505701904AE950D60 matches the extracted return. Split menu.log at the last zero-byte start marker (230.004 s) to exclude the stopped attempt. The .stamp file confirms 33 reads of 13 bytes from 230.167 to 239.786 s. Mean read gap 300.594 ms, range 285 to 314 ms. These are host read times. All 33 frames valid 0x12, three or four reports per complete clock second. Bluetooth windows used 115200 and cannot exclude Bluetooth events at 460800.
+
+## 2026-12-25 independent 0096 review
+
+302fdc8 verifies configured baud and 8N1, flushes every raw read before dispatch, waits at shutdown and records raw byte and valid frame counters around MCU and Bluetooth windows. A simulated terminal retained all 429 bytes. Clock-only activity proves receipt only. No Bluetooth transaction or mute command was validated on hardware.
+
+## 2026-12-26 repaired 0096 integration
+
+The repaired service keeps SIGTERM shutdown, drains remaining UART bytes, and rejects truncated replay leftovers. The 0095 capture still has 33 valid clock reports. Bluetooth `0x14`/`0x15`/`0x19` decoding is implemented offline. No live Bluetooth transaction or mute command has been validated.

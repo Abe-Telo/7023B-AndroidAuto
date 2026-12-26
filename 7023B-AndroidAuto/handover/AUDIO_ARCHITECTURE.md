@@ -81,3 +81,11 @@ Do not assume the MCU or harness A5 is responsible without evidence.
 3. 0096 AUDIO is unmuted playback at volume 20 with live volume and mute. That is a new MCU-listen and routing path, not a repeat of 0093 or 0095.
 4. Keep MCU `0x83`/`0x84` unsent until Abe approves the documented test.
 5. Do not write 0096 until Abe reviews the recovered commands and proposed tests and approves that write.
+
+## 2026-12-25 independent 0096 review
+
+302fdc8 checks protective mute, analog register readback, mixer and AuxDevice failures. The menu waits for the one-second player and attempts protective shutdown before asking for a cabin result. Failed playback leaves cabin UNKNOWN. Volume zero silences output. Only Linux KEY_MUTE is eligible for a panel toggle. Knob push remains unidentified. No new MCU commands or longer tone.
+
+## 2026-12-26 repaired 0096 integration
+
+Touch MUTE and UNMUTE now apply immediately. Player timeout uses a 10-second wall clock. Cabin sound remains FAIL from 0093 and 0095. Repaired 0096 has not been booted. MCU `0x83`/`0x84` stay unsent. A5 stays undriven.

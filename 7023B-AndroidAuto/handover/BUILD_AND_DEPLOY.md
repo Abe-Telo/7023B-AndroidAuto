@@ -1,6 +1,6 @@
 # Build and deployment
 
-Checked 2026-12-25 after the offline 0096 preparation. The SD card still holds diagnostic revision `ZCD7106-20261225-0095` and is in the PC reader. 0096 is prepared offline and is not installed.
+Checked 2026-12-26 after the repaired 0096 rebuild. The SD card still holds diagnostic revision `ZCD7106-20261225-0095` and is in the PC reader. Repaired 0096 is prepared offline and is not installed.
 
 ## Tracks
 
@@ -34,11 +34,14 @@ The Linux tree is `f1c200s-linux-zcd`. Diagnostic RAM images are built by the re
 - `IMAGE_CHECK_OK`
 - `PREDEPLOY_0096_OK`
 
-Offline 0096 hashes:
+Repaired offline 0096 hashes:
 
-- Initramfs `3C4B282A0836D4FFB62E02F2BCAACD07A87FE0D507BF17C86DFDE58466FFB6EB`
-- Boot script `CEED4392D95B5F21345FFE493BE747003DF655131978E3C99BA654AB855D75C9`
+- Initramfs `CCE677665EC653D8CD1CFA1B38AEA53F086345A35802CE28435A6C5F69F9512D` (4663507 bytes)
+- Boot script `1D115B6765E9F6678C987D6C2901728BF19CD6980EB2A63FE1F44CF7ED21E546` (19434 bytes)
 - Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`
+- Boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`
+
+The original 0096 package hashes are superseded. Do not install them.
 
 Installed 0095 hashes:
 
@@ -78,3 +81,7 @@ These 0093 defects are recorded. 0095 booted after Abe approved the final correc
 - `cursor/linux-diag-images-da59` holds the later diagnostic sources, logs, and handover documents.
 - Publish documentation to `main` without merging untested diagnostic code.
 - Do not force-push. Preserve the development branch and its history.
+
+## 2026-12-25 independent 0096 review
+
+The separate 302fdc8 validation was a temporary ARM build. The integrated rebuild is now in `f1c200s-linux-zcd/output/0096` with the hashes above. Full predeploy, MCU replay, and menu tests passed. Card not written.

@@ -705,3 +705,18 @@ Checked 2026-12-22 2:29 PM ET. Card is in the Realtek reader. `D:` mounted. Kern
 - Actual: Camera hardware PASS recorded. Knob invert implemented. Default unmuted volume 20. Touch MUTE/UNMUTE added. MCU service defaults to `/dev/ttyS2` 460800 with transmit gated. `0x12` decoded as a clock report. Desktop `0xD8FC` recovered as `0x83` at volume 0 and `0x84` otherwise. `PREDEPLOY_0096_OK`. Initramfs `3C4B282A0836D4FFB62E02F2BCAACD07A87FE0D507BF17C86DFDE58466FFB6EB`. Boot script `CEED4392D95B5F21345FFE493BE747003DF655131978E3C99BA654AB855D75C9`. Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`. Card not written. SPI hash unchanged.
 - Repeat: no. Do not write 0096 until Abe reviews the recovered commands and proposed tests and approves that write. Do not send `0x83`/`0x84`/`0x0F`.
 - Evidence: `NEXT_HARDWARE_TEST.md`, `linux-zcd/docs/zcd7106-0096-hardware.md`, `output/0096/`.
+
+## 2026-12-25 independent MCU replay
+
+Host build b4dd0db, zcd7106-build:24.04, temporary Linux zcd-mcu-svc 72664 bytes SHA-256 0990D041757274676CEFAB3B4B39BE9966FD48AB8164C7421C0E7E787F02D5E1. No boot image or boot magic. 23 C checks and five replay tests passed including saved 0095, chunk splits, truncation, corruption, evidence preservation and synthetic source/mode transitions. Return p2 and p3 hashes matched. Both SPI backups matched before and after. No new owner observation, hardware action or repeat trip. Rerun host tests on parser changes.
+
+## 2026-12-25 independent 0096 review
+
+0096 offline review. Original gzip and script hashes matched the deployment snapshot, memory and package checks passed. Temporary repaired ARM build from codex/mcu-rx-analysis 302fdc8, gzip 4664032 bytes SHA-256 C8F15CD47F116233DD18ECC77E05D427156136480CAD1AA567445D6C672A051D, script 19434 bytes SHA-256 83DB3089C3C972CE460F30BCF748C323AE0D309B33C13CA16F9080CE801EFD71. Disposable verification build only. No boot sectors or boot magic inspected. MEMORY_0096_OK, IMAGE_CHECK_OK, audio helper host-test, 23 C checks, 6 replay/PTY tests and 3 menu tests passed. Full predeploy including loopback workflow remains pending after integration. Both backup hashes matched. No new owner observations or repeat trip.
+
+### REPAIR-0096-20261226
+
+- Purpose: integrate Codex repairs `b4dd0db` and `302fdc8`, correct remaining issues, rebuild 0096, and rerun the full offline suite. No SD, SPI, or MCU write. No UART transmit.
+- Actual: MCU replay now streams past 4096 bytes and does not append to raw evidence. UART capture flushes each read and drains remaining bytes on SIGTERM. Baud and 8N1 are verified. `0x14` source/mode and `0x15`/`0x19` status are logged. MCU and Bluetooth windows require fresh checksum-valid frames. Audio init, register readback, playback, protective mute, and shutdown failures are recorded. Volume zero silences output. Only Linux `KEY_MUTE` toggles panel mute. Volume state files use atomic replace. `PREDEPLOY_0096_OK`. Initramfs `CCE677665EC653D8CD1CFA1B38AEA53F086345A35802CE28435A6C5F69F9512D` (4663507 bytes). Boot script `1D115B6765E9F6678C987D6C2901728BF19CD6980EB2A63FE1F44CF7ED21E546` (19434 bytes). Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`. 23 C checks, six replay tests, and three menu tests passed. Card not written. SPI hash unchanged.
+- Repeat: no. Do not write repaired 0096 until Abe approves that write. Do not send `0x83`/`0x84`/`0x0F`.
+- Evidence: `output/0096/`, `tools/mcu/test_replay.py`, `tools/diag/test_0096_menu.py`.

@@ -279,3 +279,11 @@ An SD extraction utility was not prepared. The factory update path does not dump
 Disk 0, the SPI chip, `spi-original.bin`, MCU V129.49, UART transmit, and the front USB-A port. The 0093 return read was read-only. SPI and MCU were not written. Listen-only UART stayed in force. 0093 Bluetooth UART2 captures remain 0 `55 AA` and use the `e3 24` family: connect 706 bytes, play 253, search 279, pause 199, disconnect 202. MCU test was not started on that boot. Desktop mute helper `0xD8FC` sends host `0x83` or `0x84`. Those frames stay unsent. Factory Bluetooth audio uses AuxDevice source `0x50`. Bluetooth volume UART command remains unrecovered.
 
 Longer notes: `internal/zcd7106-mcu-update-handler.md`, `internal/zcd7106-mp5-mcu-path.md`, `internal/zcd7106-ac6925c-review.md`, `internal/zcd7106-mcu-offline-decode.md`, `internal/zcd7106-passive-capture-plan.md`, `internal/zcd7106-corrected-audio-diag.md`, `internal/zcd7106-factory-audio-architecture.md`, `internal/zcd7106-bench-session-hold.md`.
+
+## 2026-12-25 independent MCU replay
+
+Rechecked uart_com.drv SHA-256 41130DFD8A4CB8B485D21608C72C8F3EC4175B392564C47366C11994988FA79B. ELF EXEC_MOD begins at file offset 0x34. At 0xE280082C the source comparison branches to the independent mode check at 0xE280087C when unchanged. Thus a mode-only change does not enter the source-3 send branch. Offline b4dd0db records initial, repeat, source, mode and combined changes without generating responses. No 0x14 in the final 0095 capture. Source values do not establish cabin mute or pairing.
+
+## 2026-12-26 repaired 0096 integration
+
+The repaired MCU service is in the rebuilt 0096 package. Transmit remains gated. `0x83`, `0x84`, and `0x0F` stay unsent. Hardware verification of those commands is still pending.
