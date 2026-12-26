@@ -1,7 +1,6 @@
 # HARDWARE_MAP.md
 
-
-**Offline review 2026-12-26** No new pin, chip or voltage measurement. Factory `0x9B`, `0xA4`, `0xD0` and FM ioctl `0xD3` were not shown to control PE2, the internal amplifier or harness A5. Those electrical roles remain UNKNOWN.
+**0096 playback and gain review 2026-12-26** No new pin, chip or voltage measurement. PE2 stays observe-only. A5 stays undriven. Codec headphone volume 59 is a software register field, not an electrical measurement. The AuxDevice chip mark is still unread.
 
 Known and suspected hardware for this 7023B radio. Confirmed measurements are separated from hypotheses and from related-board notes.
 

@@ -1,5 +1,7 @@
 # TEST_HISTORY.md
 
+**0096 playback and gain review 2026-12-26** Independently reproduced the stale ACTIVE defect on helper `B4748163`: closed PCM plus cached `ACTIVE 200` reported `pcm_playback=ACTIVE`. The repaired helper reported `UNCONFIRMED`. Playback tests 15, menu tests 8, aux-restore tests 10. Factory audio audit, codec startup audit, standby, display, UART, startup, V7.33, D0 and 9B/A4 audits passed. `PREDEPLOY_0096_OK`. Initramfs `AE00B17917CA6AEFB5F681AC78F78D477E9142961B1AA73BA00B56512081B795` (4728997 bytes). Boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B` (19434 bytes). No physical radio test. Gain unchanged.
+
 **Offline review 2026-12-26** Independent D0/9B/A4 audit passed, including three negative checks. 0096 hashes are unchanged. No hardware test and no requested repeat.
 
 Engineering test history for this 7023B radio. Times are America/New_York (ET). Logs stay at the paths named here. Do not repeat a finished test unless this file says the experiment may be repeated.
@@ -814,3 +816,10 @@ Same-day rebuild superseded initramfs `13FA1D9ABBA2FA27FA025F024F14462D07B751D4D
 - Actual: Codex audit `AUDIT_D0_CONSUMERS_OK`. Integrated audit `AUDIT_D0_CONSUMERS_OK` and `AUDIT_9B_A4_OK`. Three negative checks rejected an altered command, a dynamic argument and a broken call. Existing audio, standby, display, UART, startup and V7.33 audits passed. MCU frame checks 59, replay tests 7, menu tests 8, playback tests 11, aux-restore tests 10. 0095 capture still 33 clock reports and no RX `0x50`. 0096 hashes unchanged. Card not written. SPI hash unchanged.
 - Repeat: no. Do not write 0096 until Abe approves that write. Do not send `0x9B`, `0xA4`, `0xD0`, `0x83` or `0x84`. Do not drive PE2 or A5.
 - Evidence: `tools/audio/audit_d0_consumers.py`, `linux-zcd/docs/FACTORY_D0_9B_A4.md`.
+
+## 2026-12-26 independent Codex playback evidence and factory HPVOL review
+
+- Purpose: independently review Codex `8169711`, `0ae921b` and `3718746`, verify the factory headphone-59 path and the -92.88 dB model, repair stale playback classification, rebuild 0096 offline, and publish verified sources. No gain increase. No MCU transmit. PE2 and A5 were not driven.
+- Actual: helper `B4748163` reported a closed stream ACTIVE from cached `ACTIVE 200`. The repaired helper reported UNCONFIRMED. Independent disassembly confirmed the conditional HPVOL 59 writes and the later ordinary volume path. 0093 playback registers model to -71.28 dB and were NOT HEARD. 0084 already used -92.88 dB and was silent. Playback tests 15, menu tests 8, aux-restore tests 10. `PREDEPLOY_0096_OK`. Initramfs `AE00B17917CA6AEFB5F681AC78F78D477E9142961B1AA73BA00B56512081B795` (4728997 bytes). Boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B` (19434 bytes). Gain unchanged. SPI hash unchanged.
+- Repeat: no physical test yet. Do not raise gain. Do not send MCU commands. Do not drive PE2 or A5.
+- Evidence: `tools/diag/zcd-audio-func.sh`, `tools/audio/audit_codec_start.py`, `output/0096/`.

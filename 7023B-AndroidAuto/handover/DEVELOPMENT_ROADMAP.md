@@ -1,7 +1,6 @@
 # DEVELOPMENT_ROADMAP.md
 
-
-**Offline review 2026-12-26** Factory startup software requests `0x82`, `0x99`, `0x9B` and conditional `0xA4` are now recorded. Linux 0096 does not send them. That gap is proven factory software behavior, not a proven cabin-enable cause. Do not deploy.
+**0096 playback and gain review 2026-12-26** Audio remains the first physical priority. The rebuilt 0096 diagnostic records fresh PCM interval evidence and keeps volume 20. Factory headphone 59 is a conditional startup write, not a proven steady playback level. Do not raise gain without a separate named authorization. MCU `0x83`/`0x84`/`0x82`/`0x99`/`0x9B`/`0xA4` stay unsent.
 
 Ultimate objective: a fast, reliable custom 7023B head-unit operating system with genuine Android Auto and the original hardware functions.
 

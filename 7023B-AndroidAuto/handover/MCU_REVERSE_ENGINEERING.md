@@ -1,7 +1,6 @@
 # MCU_REVERSE_ENGINEERING.md
 
-
-**Offline review 2026-12-26** Direct V7.33 `0xD0`/`0x50`, factory `0x9B`/`0xA4` and the AUDIO FM/PLAY ioctl split were independently verified. See `linux-zcd/docs/FACTORY_D0_9B_A4.md`. Do not transmit.
+**0096 playback and gain review 2026-12-26** No new MCU command evidence. Headphone volume 59 is a codec register write in `audio.drv`, not an MCU command. 0096 still listens on UART2 at 460800 and does not transmit. `0x83`, `0x84`, `0x82`, `0x99`, `0x9B` and `0xA4` stay unsent.
 
 ## Direct V7.33 extended reports, independently verified 2026-12-26
 

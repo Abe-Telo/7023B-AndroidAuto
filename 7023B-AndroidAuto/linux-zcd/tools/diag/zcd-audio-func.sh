@@ -141,36 +141,25 @@ pcm_status_path() {
 	return 1
 }
 
-pcm_read_field() {
-	_file=$1
-	_key=$2
-	if [ ! -r "$_file" ]; then
-		return 1
-	fi
-	if grep -q '^closed' "$_file" 2>/dev/null; then
-		if [ "$_key" = state ]; then
-			echo closed
-			return 0
-		fi
-		return 1
-	fi
-	if [ "$_key" = state ]; then
-		_line=$(grep '^state:' "$_file" 2>/dev/null | head -n 1)
-		_val=${_line#state:}
-		_val=$(echo "$_val" | tr -d ' \t')
-		[ -n "$_val" ] || return 1
-		echo "$_val"
-		return 0
-	fi
-	if [ "$_key" = hw_ptr ]; then
-		_line=$(grep 'hw_ptr' "$_file" 2>/dev/null | head -n 1)
-		_val=${_line#*:}
-		_val=$(echo "$_val" | tr -d ' \t')
-		[ -n "$_val" ] || return 1
-		echo "$_val"
-		return 0
-	fi
-	return 1
+# One procfs read per observation. Avoid combining fields from different
+# PCM states and avoid a dozen grep/head/tr processes per short poll.
+pcm_observe() {
+	_state=UNREADABLE
+	_hw=
+	_owner=
+	[ -r "$1" ] || return 0
+	while read -r _field _sep _value; do
+		case "$_field" in
+		closed) _state=closed; break ;;
+		state:) _state=$_sep ;;
+		hw_ptr) _hw=$_value ;;
+		hw_ptr:) _hw=$_sep ;;
+		owner_pid) _owner=$_value ;;
+		owner_pid:) _owner=$_sep ;;
+		esac
+	done < "$1"
+	case "$_hw" in *[!0-9]*) _hw= ;; esac
+	case "$_owner" in *[!0-9]*) _owner= ;; esac
 }
 
 player_status() {
@@ -190,26 +179,26 @@ player_status() {
 }
 
 pcm_sample() {
-	_tag=$1
 	_path=$(pcm_status_path) || _path=
-	_player=$(player_status "${2:-}")
-	_ts=$(stamp)
+	pcm_observe "$_path"
+	log "PCM $1 time=$(stamp) path=${_path:-none} state=$_state hw_ptr=${_hw:-unavailable} owner=${_owner:-unknown} $(player_status "${2:-}")"
+}
+
+# Classify only the interval bracketing the register reads. The earlier
+# wait-ready result remains separate and cannot certify a later snapshot.
+pcm_interval() {
+	_class=UNCONFIRMED
+	_id=${ZCD_PLAYER_PID:-}
 	if [ -z "$_path" ]; then
-		log "PCM $_tag time=$_ts status=UNAVAILABLE path=none $_player hw_ptr=unavailable limitation=pcm_status_unavailable"
-		echo "UNAVAILABLE" > "$PCMFILE"
-		return 0
+		_class=UNAVAILABLE
+	elif [ -n "$_id" ] && ! kill -0 "$_id" 2>/dev/null; then
+		_class=FAILED
+	elif [ -n "$_id" ] && [ "$_begin_state" = RUNNING ] && [ "$_state" = RUNNING ] &&
+	     [ "${_begin_owner:-$_id}" = "$_id" ] && [ "${_owner:-$_id}" = "$_id" ] &&
+	     [ -n "$_begin_hw" ] && [ -n "$_hw" ] && [ "$_hw" -gt "$_begin_hw" ] 2>/dev/null; then
+		_class=ACTIVE
 	fi
-	_state=$(pcm_read_field "$_path" state) || _state=UNREADABLE
-	_hw=$(pcm_read_field "$_path" hw_ptr) || _hw=unavailable
-	log "PCM $_tag time=$_ts path=$_path state=$_state hw_ptr=$_hw $_player"
-	_prev=$(cat "$PCMFILE" 2>/dev/null || true)
-	case "$_prev" in
-	ACTIVE*|STALLED*|TIMEOUT*|FAILED*|UNAVAILABLE*|UNCONFIRMED*|HOST*)
-		;;
-	*)
-		echo "$_state $_hw" > "$PCMFILE"
-		;;
-	esac
+	log "PCM INTERVAL $_tag classification=$_class state=$_begin_state->$_state hw_ptr=${_begin_hw:-unknown}->${_hw:-unknown} owner=${_begin_owner:-unknown}->${_owner:-unknown} pid=${_id:-unknown}"
 }
 
 # Observe-only PE2 snapshot. Reads PE_CFG0, PE_PULL0 and PE_DAT.
@@ -229,51 +218,61 @@ pe2_observe() {
 	log "PE2 $_tag observe-only PE_CFG0=$_cfg PE_PULL0=$_pull PE_DAT=$_dat mux=$_mux pull=$_pv data=$_bit registers_written=0"
 }
 
+# Decode the three allowed codec registers. This is a software field read,
+# not an electrical measurement and not a cabin result.
+decode_codec() {
+	_tag=$1
+	_dpc=$2
+	_om=$3
+	case "$_dpc" in
+	0x*|0X*) ;;
+	*) log "FIELDS $_tag unread"; return 0 ;;
+	esac
+	case "$_om" in
+	0x*|0X*) ;;
+	*) log "FIELDS $_tag unread"; return 0 ;;
+	esac
+	_dpcn=$((_dpc))
+	_omn=$((_om))
+	log "FIELDS $_tag dvol=$(( (_dpcn >> 12) & 63 )) dac_en=$(( (_dpcn >> 31) & 1 )) hpvol=$(( _omn & 63 )) hppa=$(( (_omn >> 15) & 1 )) compten=$(( (_omn >> 21) & 1 )) hpcom=$(( (_omn >> 22) & 3 )) lhpis=$(( (_omn >> 24) & 1 )) rhpis=$(( (_omn >> 25) & 1 )) lmute=$(( (_omn >> 26) & 1 )) rmute=$(( (_omn >> 27) & 1 )) ldac=$(( (_omn >> 30) & 1 )) rdac=$(( (_omn >> 31) & 1 ))"
+}
+
+mcu_observe() {
+	_tag=$1
+	_mcu=$LOGROOT/mcu-svc.log
+	if [ -f "$_mcu" ]; then
+		_bytes=$(wc -c < "$_mcu" | tr -d ' ')
+		_frames=$(grep -c 'cmd=0x' "$_mcu" 2>/dev/null || true)
+		log "MCU $_tag observe-only bytes=${_bytes:-0} frames=${_frames:-0} transmit=gated"
+	else
+		log "MCU $_tag observe-only log=missing transmit=gated"
+	fi
+}
+
 snapshot_audio() {
 	_tag=$1
 	_ts=$(stamp)
 	log "SNAPSHOT $_tag time=$_ts"
 	log "AUX $_tag init=$(cat "$INITFILE" 2>/dev/null || echo missing) vol=$(cat "$VOLFILE" 2>/dev/null || echo missing) mute=$(cat "$MUTEFILE" 2>/dev/null || echo missing)"
 	pcm_sample "$_tag" "${ZCD_PLAYER_PID:-}"
-	log "REGISTER $_tag DAC_DPC=$(reg_read 0x01C23C00) OM_DACA=$(reg_read 0x01C23C20) ADC_MIXER=$(reg_read 0x01C23C24)"
+	_begin_state=$_state _begin_hw=$_hw _begin_owner=$_owner
+	_dpc=$(reg_read 0x01C23C00)
+	_om=$(reg_read 0x01C23C20)
+	_adc=$(reg_read 0x01C23C24)
+	log "REGISTER $_tag DAC_DPC=$_dpc OM_DACA=$_om ADC_MIXER=$_adc"
+	_class=RECORDED
+	case "$_tag" in
+	during-playback|during-sustained)
+		pcm_observe "$_path"
+		pcm_interval
+		;;
+	esac
+	decode_codec "$_tag" "$_dpc" "$_om"
 	log "MIXER $_tag Headphone Playback Volume=$(codec_get 'Headphone Playback Volume')"
 	log "MIXER $_tag DAC Playback Volume=$(codec_get 'DAC Playback Volume')"
 	log "MIXER $_tag Headphone Playback Switch=$(codec_get 'Headphone Playback Switch')"
 	pe2_observe "$_tag" || log "PE2 $_tag observe-only read failed; PE2 left unchanged"
-	_play=$(cat "$PCMFILE" 2>/dev/null || echo UNCONFIRMED)
-	_class=UNCONFIRMED
-	case "$_play" in
-	ACTIVE*) _class=ACTIVE ;;
-	STALLED*) _class=STALLED ;;
-	TIMEOUT*) _class=TIMEOUT ;;
-	FAILED*|PLAYER_EXIT*) _class=FAILED ;;
-	UNAVAILABLE*) _class=UNAVAILABLE ;;
-	esac
-	if [ "$_tag" = during-sustained ]; then
-		_path=$(pcm_status_path) || _path=
-		_state=
-		_hw=
-		if [ -n "$_path" ]; then
-			_state=$(pcm_read_field "$_path" state) || _state=
-			_hw=$(pcm_read_field "$_path" hw_ptr) || _hw=
-		fi
-		_prevhw=$(echo "$_play" | awk '{print $2}')
-		if [ "$_state" = RUNNING ] && [ -n "$_hw" ] && [ -n "$_prevhw" ] && [ "$_hw" -gt "$_prevhw" ] 2>/dev/null; then
-			_class=ACTIVE
-			echo "ACTIVE $_hw" > "$PCMFILE"
-			log "PLAY SUSTAINED classification=ACTIVE hw_ptr=$_prevhw->$_hw"
-		elif [ -z "$_path" ]; then
-			_class=UNAVAILABLE
-			log "PLAY SUSTAINED classification=UNAVAILABLE limitation=pcm_status_unavailable confirmed_active=0"
-		else
-			_class=UNCONFIRMED
-			log "PLAY SUSTAINED classification=UNCONFIRMED state=${_state:-none} hw_ptr=${_hw:-unavailable} confirmed_active=0"
-		fi
-	elif [ "$_tag" = during-playback ]; then
-		:
-	else
-		_class=RECORDED
-	fi
+	mcu_observe "$_tag"
 	log "RESULT $_tag software_playback=recorded pcm_playback=$_class codec_config=recorded electrical_output=UNMEASURED cabin_audibility=SEPARATE"
 }
 
@@ -376,10 +375,14 @@ wait_playback_ready() {
 			_elapsed=$((_elapsed + _step))
 			continue
 		fi
-		_state=$(pcm_read_field "$_path" state) || _state=UNREADABLE
-		_hw=$(pcm_read_field "$_path" hw_ptr) || _hw=
+		pcm_observe "$_path"
+		if [ -n "$_owner" ] && [ "$_owner" != "$_pid" ]; then
+			log "PCM wait owner_mismatch owner=$_owner pid=$_pid"
+			_state=OTHER_PLAYER
+		fi
+		[ "$_state" = RUNNING ] || _first_hw=
 		log "PCM wait time=$_ts path=$_path state=$_state hw_ptr=${_hw:-unavailable} $(player_status "$_pid")"
-		if [ "$_state" = RUNNING ]; then
+		if [ "$_state" = RUNNING ] && [ -n "$_pid" ]; then
 			_saw_running=1
 			if [ -z "$_hw" ]; then
 				log "PLAY READY $_ts limitation=hw_ptr_unavailable classification=UNCONFIRMED"

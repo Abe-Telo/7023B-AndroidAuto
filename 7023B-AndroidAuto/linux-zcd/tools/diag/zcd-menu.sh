@@ -657,9 +657,9 @@ run_audio() {
 	log "MENU AUDIO START"
 	screen "AUDIO FUNCTIONAL
 One second tone at volume 20
-Knob and mute during playback
-MCU 0x83/0x84 unsent
-A5 not driven"
+Listen and leave controls alone
+Mark HEARD or NOT HEARD after
+MCU 0x83/0x84 unsent"
 	_audio_diag=PASS
 	_func=$(helper_path zcd-audio-func.sh)
 	if [ "${ZCD_AUDIO_SKIP_LISTEN:-0}" = 1 ]; then
@@ -686,6 +686,7 @@ A5 not driven"
 		return 0
 	fi
 	start_mcu_service || true
+	log "MCU before-audio rx=$(rx_count) transmit=gated"
 	write_audio_vol 20 >/dev/null
 	echo 0 > "$LOGROOT/audio.mute"
 	if ! ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" /bin/sh "$_func" prepare >> "$LOG" 2>&1; then
@@ -773,7 +774,14 @@ A5 not driven"
 	if [ "$_audio_diag" != PASS ]; then
 		kill "$_player" 2>/dev/null || true
 	fi
-	wait "$_player" || { [ "$_audio_diag" = STOP ] || _audio_diag=FAIL; }
+	wait "$_player"
+	_play_rc=$?
+	log "PLAYER exit rc=$_play_rc"
+	if [ "$_play_rc" != 0 ] && [ "$_audio_diag" != STOP ]; then
+		_audio_diag=FAIL
+	fi
+	ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback >> "$LOG" 2>&1 || true
+	log "MCU after-audio rx=$(rx_count) transmit=gated"
 	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || _audio_diag=FAIL
 	if [ "$_audio_diag" = STOP ]; then
 		record_pair audio PASS UNKNOWN FUNCTIONAL "playback stopped by user"

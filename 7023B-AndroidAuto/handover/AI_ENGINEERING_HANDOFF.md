@@ -1,5 +1,7 @@
 # AI_ENGINEERING_HANDOFF.md
 
+**0096 playback and gain review 2026-12-26** Independent disassembly confirmed the Codex HPVOL 59 sites. The setting is conditional and is not the later factory playback volume. Saved 0093 playback used headphone volume 30 and digital field 33, nominal codec model -71.28 dB, and Abe marked NOT HEARD. 0084 already used the same -92.88 dB requested fields as 0096 and was silent. Do not raise gain from the factory startup constants. The rebuilt 0096 package rejects stale ACTIVE. AUDIO is one second: tap AUDIO, tap START, leave controls alone, then mark HEARD or NOT HEARD. RUN ALL skips that hearing prompt. MCU transmit stays gated. PE2 stays observe-only.
+
 **Offline review 2026-12-26** Codex `63c3f9a` and `d0b62f9` were independently disassembled. `0xD0` is not classified as an amplifier command. `0x9B` and `0xA4` stay unsent. Do not deploy. Do not transmit.
 
 Complete technical handover for the 7023B / `ZCD7106-6925C-V2.0` radio.

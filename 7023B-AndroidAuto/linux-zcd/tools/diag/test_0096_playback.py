@@ -190,6 +190,39 @@ class PlaybackReadyTest(unittest.TestCase):
             player.kill()
             player.wait()
 
+    def test_closed_stream_never_inherits_active(self):
+        write_status(self.status, "closed")
+        (self.logroot / "audio.pcm").write_text("ACTIVE 200\n")
+        self.env.update(ZCD_HOST_TEST="1", ZCD_PLAYER_PID=str(os.getpid()))
+        result = self.run_helper("snapshot", "during-playback")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("pcm_playback=UNCONFIRMED", self.log_text())
+        self.assertNotIn("pcm_playback=ACTIVE", self.log_text())
+
+    def test_pcm_register_interval(self):
+        # Replace register reads with a deterministic change to fake procfs.
+        self.env.update(ZCD_HOST_TEST="1", ZCD_PLAYER_PID=str(os.getpid()),
+                        ZCD_PCM_STATUS=str(self.status))
+        fake = FUNC[:FUNC.index('case "${1:-}" in')] + """
+reg_read() { printf '%s\\n' "$END_STATE" > "$ZCD_PCM_STATUS"; echo mock; }
+snapshot_audio "$TAG"
+"""
+        for tag in ("during-playback", "during-sustained"):
+            for end, expected in [
+                ("state: RUNNING\nhw_ptr      : 101", "ACTIVE"),
+                ("state: RUNNING\nhw_ptr      : 100", "UNCONFIRMED"),
+                ("state: RUNNING\nhw_ptr      : 101\nowner_pid   : 999999", "UNCONFIRMED"),
+                ("state: XRUN\nhw_ptr      : 101", "UNCONFIRMED"),
+                ("closed", "UNCONFIRMED"),
+            ]:
+                with self.subTest(tag=tag, end=end):
+                    write_status(self.status, "RUNNING", 100)
+                    self.env.update(TAG=tag, END_STATE=end)
+                    subprocess.run(["/bin/sh", "-ec", fake], env=self.env,
+                                   check=True, timeout=3)
+                    line = (self.logroot / "audio-commands.log").read_text().splitlines()[-1]
+                    self.assertIn(f"pcm_playback={expected}", line)
+
     def test_cleanup_and_protective_mute(self):
         env = self.env.copy()
         env["ZCD_HOST_TEST"] = "1"
@@ -228,16 +261,99 @@ class PlaybackReadyTest(unittest.TestCase):
         self.assertIn("electrical_output=UNMEASURED", log)
         self.assertIn("cabin_audibility=SEPARATE", log)
 
+    def interval_case(self, start, end, expected, pid=None, kill_player=False):
+        self.env.update(ZCD_HOST_TEST="1", ZCD_PCM_STATUS=str(self.status))
+        if pid is None:
+            self.env["ZCD_PLAYER_PID"] = str(os.getpid())
+        else:
+            self.env["ZCD_PLAYER_PID"] = str(pid)
+        fake = FUNC[:FUNC.index('case "${1:-}" in')] + """
+reg_read() { printf '%s\\n' "$END_STATE" > "$ZCD_PCM_STATUS"; echo mock; }
+snapshot_audio during-playback
+"""
+        if start == "missing":
+            if self.status.exists():
+                self.status.unlink()
+        elif start == "closed":
+            write_status(self.status, "closed")
+        else:
+            self.status.parent.mkdir(parents=True, exist_ok=True)
+            self.status.write_text(start)
+        self.env["END_STATE"] = end
+        if kill_player:
+            fake = FUNC[:FUNC.index('case "${1:-}" in')] + """
+sleep 5 &
+ZCD_PLAYER_PID=$!
+reg_read() { if kill -0 "$ZCD_PLAYER_PID" 2>/dev/null; then kill "$ZCD_PLAYER_PID"; wait "$ZCD_PLAYER_PID" 2>/dev/null || true; fi; printf '%s\\n' "$END_STATE" > "$ZCD_PCM_STATUS"; echo mock; }
+snapshot_audio during-playback
+"""
+            subprocess.run(["/bin/sh", "-ec", fake], env=self.env, check=True, timeout=3)
+        else:
+            subprocess.run(["/bin/sh", "-ec", fake], env=self.env, check=True, timeout=3)
+        line = (self.logroot / "audio-commands.log").read_text().splitlines()[-1]
+        self.assertIn(f"pcm_playback={expected}", line)
+        if expected != "ACTIVE":
+            self.assertNotIn("pcm_playback=ACTIVE", line)
+
+    def test_interval_edge_cases(self):
+        running = "state: RUNNING\nowner_pid   : {pid}\nhw_ptr      : {hw}\n"
+        pid = os.getpid()
+        cases = [
+            (running.format(pid=pid, hw=100), running.format(pid=pid, hw=140), "ACTIVE"),
+            (running.format(pid=pid, hw=100), running.format(pid=pid, hw=100), "UNCONFIRMED"),
+            (running.format(pid=pid, hw=100), "closed\n", "UNCONFIRMED"),
+            (running.format(pid=pid, hw=100), "state: XRUN\nhw_ptr      : 140\n", "UNCONFIRMED"),
+            (running.format(pid=pid, hw=100), "state: PREPARED\nhw_ptr      : 140\n", "UNCONFIRMED"),
+            (running.format(pid=pid, hw=100), "state: RUNNING\nowner_pid   : {pid}\n".format(pid=pid), "UNCONFIRMED"),
+            ("missing", running.format(pid=pid, hw=140), "UNAVAILABLE"),
+        ]
+        for start, end, expected in cases:
+            with self.subTest(end=end, expected=expected):
+                self.interval_case(start, end, expected)
+        self.interval_case(
+            running.format(pid=pid, hw=100),
+            running.format(pid=999999, hw=140),
+            "UNCONFIRMED",
+        )
+        self.interval_case(
+            running.format(pid=pid, hw=100),
+            running.format(pid=pid, hw=140),
+            "FAILED",
+            kill_player=True,
+        )
+
+    def test_stale_cache_then_later_valid_session(self):
+        write_status(self.status, "closed")
+        (self.logroot / "audio.pcm").write_text("ACTIVE 200\n")
+        self.env.update(ZCD_HOST_TEST="1", ZCD_PLAYER_PID=str(os.getpid()),
+                        ZCD_PCM_STATUS=str(self.status))
+        self.run_helper("snapshot", "during-playback")
+        self.assertIn("pcm_playback=UNCONFIRMED", self.log_text())
+        self.assertNotIn("pcm_playback=ACTIVE", self.log_text())
+        (self.logroot / "audio-commands.log").write_text("")
+        self.interval_case(
+            "state: RUNNING\nowner_pid   : {pid}\nhw_ptr      : 10\n".format(pid=os.getpid()),
+            "state: RUNNING\nowner_pid   : {pid}\nhw_ptr      : 40\n".format(pid=os.getpid()),
+            "ACTIVE",
+        )
+
     def test_menu_waits_before_during_snapshot(self):
         play = MENU.index('/bin/sh "$_func" play')
         wait = MENU.index("wait-ready")
         snap = MENU.index("snapshot during-playback")
         sustained = MENU.index("snapshot during-sustained")
+        after = MENU.index("snapshot after-playback")
+        stop = MENU.index('/bin/sh "$_func" stop')
         self.assertLess(play, wait)
         self.assertLess(wait, snap)
         self.assertLess(snap, sustained)
+        self.assertLess(sustained, after)
+        self.assertLess(after, stop)
         self.assertIn("audio player timeout", MENU)
+        self.assertIn("Listen and leave controls alone", MENU)
         self.assertIn("PROTECTIVE MUTE", FUNC)
+        self.assertIn("ZCD_AUDIO_SKIP_LISTEN=1", MENU)
+        self.assertIn("RUN ALL skipped interactive audio", MENU)
 
 
 if __name__ == "__main__":
