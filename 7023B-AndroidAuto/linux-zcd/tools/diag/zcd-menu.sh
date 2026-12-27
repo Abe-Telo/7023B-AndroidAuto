@@ -209,7 +209,7 @@ last_line() {
 	_file=$1
 	_pat=$2
 	if [ -f "$_file" ]; then
-		grep "$_pat" "$_file" | tail -n 1
+		grep "$_pat" "$_file" | sed -n '$p'
 	fi
 }
 
@@ -852,7 +852,7 @@ MCU 0x83/0x84 unsent"
 		wait "$_snap_pid" 2>/dev/null || true
 		if [ -f "$_rundir/pcm-watch.log" ]; then
 			cat "$_rundir/pcm-watch.log" >> "$LOGROOT/audio-pcm-watch.log"
-			log "PCM WATCH run=$_run pid=$_player $(tail -n 3 "$_rundir/pcm-watch.log" | tr '\n' ' ')"
+			log "PCM WATCH run=$_run pid=$_player $(grep 'PCM POINTERS' "$_rundir/pcm-watch.log" | sed -n '$p')"
 		fi
 	fi
 	if [ -f "$_rundir/play.log" ] && [ ! -f "$_rundir/play.archived" ]; then
@@ -862,7 +862,8 @@ MCU 0x83/0x84 unsent"
 	fi
 	log "PLAYBACK completion run=$_run pid=$_player player_rc=$_play_rc"
 	if [ "$_audio_diag" != STOP ]; then
-		_play_pid=$(sed -n 's/^ZCD_PLAY pid=\([0-9][0-9]*\).*/\1/p' "$_rundir/play.log" 2>/dev/null | tail -n 1)
+		# A fresh run must have exactly one player. Multiple IDs fail comparison.
+		_play_pid=$(sed -n 's/^ZCD_PLAY pid=\([0-9][0-9]*\) .*/\1/p' "$_rundir/play.log" 2>/dev/null)
 		if [ "$_play_rc" != 0 ] || ! grep -qx 'ZCD_PLAY result=OK' "$_rundir/play.log" 2>/dev/null \
 			|| ! grep -q 'ZCD_PLAY requested=48000 accepted=48000' "$_rundir/play.log" 2>/dev/null \
 			|| ! grep -q 'drain=OK' "$_rundir/play.log" 2>/dev/null \
