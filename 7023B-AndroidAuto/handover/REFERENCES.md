@@ -1,5 +1,7 @@
 # External technical references
 
+**0097 independent Cursor verification 2026-12-27** Rechecked 4PDA #5080, Elektroda #7, the V2.0 and 7012B inventories, sumotoy PT2313.cpp, and TDA7388/YD7388 pinouts. PT2313 muted init writes 0x00; factory UI 0 writes 0x3F. Do not import that library. No third-party firmware was installed.
+
 **0097 public hardware comparison** Sources and comparison are in linux-zcd/docs/0097-cursor-brief.md. Public sumotoy PT2313 initialization computes 0x00 for its muted master setting, conflicting with the factory-derived 0x3F. Do not substitute that code.
 
 **0097 independent Codex review 2026-12-27** Kernel and DTB findings used the saved installed 0097 image and the local suniv codec, GPIO and ASoC sources. No external firmware was installed.

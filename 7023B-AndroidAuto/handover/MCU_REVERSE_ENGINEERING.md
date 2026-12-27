@@ -1,5 +1,7 @@
 # MCU_REVERSE_ENGINEERING.md
 
+**0097 independent Cursor verification 2026-12-27** Rechecked factory PE2 lifecycle, source `0x43` restore skip, and host `0x82`/`0x83`/`0x84`/`0x98`/`0x99`/`0x9A`/`0x9B`/`0xA4`/`0xD0`. AuxDevice source `0x50` stays separate from MCU `0x50`. Saved 0096 RX still has no host mute or enable frames. Nothing was transmitted. MCU meanings remain UNKNOWN.
+
 **0097 independent Codex review 2026-12-27** Rechecked host send sites for `0x82`, `0x83`, `0x84`, `0x98`, `0x99`, `0x9A`, `0x9B`, `0xA4`, `0xD0` and AuxDevice source `0x50`. Desktop still sends `0x83`/`0x84` from `0xD8FC`. Init still sends `0x82` after PE2 high. App entry still sends `0x99` then `0x82`. `0x9B` and `0xA4` remain app_root slot-620 requests. `0xD0`/`0x50` remain UART_COM state stores, not proven amplifier commands. AuxDevice ioctl 2 still returns 0 with no I2C write. No MCU firmware was read. Nothing was transmitted. Meanings on the MCU remain UNKNOWN.
 
 **Factory versus Linux enable checklist 2026-12-27** The userspace host `0x9F` caller is now named: `init` `0xA4C8` through desktop slot `0x620`. V7.33 ioctl 2 compares `0x9F` at `0x110` and calls helper `0x2A18`, which loads `UART_UPDATA!`. LINE IN remains the only UART `0x96`/`0x97` send sites. MCU meanings of `0x96` and `0x97` stay UNKNOWN. The saved 0096 capture has none of `0x82`, `0x83`, `0x84`, `0x88`, `0x8B`, `0x96`, `0x97`, `0x98`, `0x99`, `0x9A`, or `0x9F`. Nothing was transmitted. Update mode stays closed.

@@ -1,6 +1,6 @@
 # 0097 audio handoff for Cursor and Abe
 
-No deployment or hardware action is authorized by this note. Read the root AGENTS and handover documents first. Last physical hearing result remains 0096 NOT HEARD.
+No deployment or hardware action is authorized by this note. Read the root AGENTS and handover documents first. Last physical hearing result remains 0096 NOT HEARD. Independent Cursor verification is in `zcd7106-0097-cursor-independent.md`. Installed 0097 already contains the native watcher and is sufficient for the first observation.
 
 ## Before a trip
 

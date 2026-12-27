@@ -1,5 +1,7 @@
 # DEVELOPMENT_ROADMAP.md
 
+**0097 independent Cursor verification 2026-12-27** Installed 0097 is ready for one first observation. Remaining cabin work is sustained PCM evidence, factory MCU/PE2/A5 ownership, and the unread amplifier standby/mute circuit. Do not raise gain or transmit MCU commands. A card rewrite is not required for the native watcher.
+
 **0097 independent Codex review 2026-12-27** The observer repairs are rebuilt offline and are not installed. Cabin sound FAIL stands. The remaining audio work is still sustained PCM duration, missing factory MCU requests, undriven PE2, and the unread amplifier enable circuit. Do not raise gain, transmit MCU commands, or send Abe to the car.
 
 **0097 install 2026-12-27** The rebuilt 0097 observer package is installed and the card was ejected. The radio has not booted it. Cabin sound FAIL stands. The remaining audio work is still PCM duration, missing factory MCU requests, PE2, and the unread amplifier. Do not raise gain or transmit MCU commands.

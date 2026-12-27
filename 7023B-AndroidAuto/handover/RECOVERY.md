@@ -1,5 +1,7 @@
 # Recovery instructions
 
+**0097 independent Cursor verification 2026-12-27** No recovery write occurred. SPI backups remain `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. The card was not accessed. If custom software fails to boot, remove the card and power the radio so BootROM returns to SPI factory firmware.
+
 **0097 independent Codex review 2026-12-27** No recovery write occurred. Both SPI backups remain `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. The card was not accessed.
 
 **0097 install 2026-12-27** The card holds 0097 and was safely ejected. No SPI or MCU recovery write occurred. Both SPI backups remain `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. If custom software fails to boot, remove the card and power the radio so BootROM returns to SPI factory firmware.

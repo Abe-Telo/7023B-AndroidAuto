@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## 2026-12-27 independent Cursor 0097 verification
+
+Codex `e9d1abe`, `6100216`, `6193a23` and `99bf98d` were independently verified against the saved 0097 p2, factory firmware and saved logs. Installed 0097 already contains the native 2 s watcher and is sufficient for the first observation. The repaired package remains offline. The card was not written. The radio has not booted 0097. Cabin FAIL stands from 0096 NOT HEARD. Do not raise gain, transmit MCU commands, drive PE2 or A5, or rewrite the card until Abe approves that write. See `linux-zcd/docs/zcd7106-0097-cursor-independent.md`.
+
 ## 2026-12-27 independent 0097 review and offline rebuild
 
 Codex `89f9a51`, `ef8d998` and `26ba44d` were independently verified. The repaired 0097 observer package is offline only. Installed 0097 remains on the card and was not rewritten. Initramfs candidate `079545A6CC3E77374D8A3F698FBB37156BAD1FB4A75A0FB94F42D125CECCE711` (5006073 bytes). The radio has not booted 0097. Cabin sound FAIL stands from the 0096 return. Do not write the card, raise gain, transmit MCU commands, drive PE2 or A5, or send Abe to the car.

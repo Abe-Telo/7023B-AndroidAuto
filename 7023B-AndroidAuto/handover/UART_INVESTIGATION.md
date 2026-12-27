@@ -1,5 +1,7 @@
 # UART and MCU communication investigation
 
+**0097 independent Cursor verification 2026-12-27** UART stayed unused. Saved 0096 MCU replay passed. Listen-only UART remains in force. No bytes were sent.
+
 **0097 independent Codex review 2026-12-27** UART stayed unused. No bytes were sent. Listen-only capture of a later factory playback remains the offline-safe way to see whether ordinary factory audio emits `0x82`/`0x84`. That capture is not authorized now.
 
 **Factory versus Linux enable checklist 2026-12-27** UART stayed unused. The saved 0096 capture still has no host `0x82`/`0x83`/`0x84`/`0x96`/`0x97`/`0x99`/`0x9F` frames. Host `0x9F` remains the V7.33 update-start path and stays unsent. No bytes were sent.

@@ -1,5 +1,7 @@
 # TEST_HISTORY.md
 
+**0097 independent Cursor verification 2026-12-27** Offline only. Speaker audit and independent DTB decode passed on saved p2. Five return-reader tests passed. 0096 replay: NOT HEARD, exit 0, no native capture, PE2 7/0/0. Playback/menu tests 49. MCU replay 8. Audio unit suites and firmware audits passed with the SPI backup mounted. Repair `PREDEPLOY_0097_OK`, unpacked 10820805. Tracked logs: 316 PE_DAT bit-2-clear records. No card access or car observation. Repeat: no.
+
 **0097 public hardware comparison** No physical test or rebuild. Host AuxDevice protocol tests, five return-reader tests and whole-tree saved-image GPIO audit passed. No repeat of 0096.
 
 **0097 GPIO ownership review** PC only. Whole-tree GPIO audit passed against the saved 0097 p2. Five return-reader tests passed. Saved 0096 replay recovered NOT HEARD, exit 0, no native capture, PE2 7/0/0. 0073 logged DAC 63 and HP 58 before a silent beep without the later restore evidence. No repeat or gain increase.
