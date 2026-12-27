@@ -2,7 +2,7 @@
 # Controlled ZCD7106 FM reception and cabin listen test for 0086.
 # Phase 1: standard approved QN8035 init, tune WLTW 106.7, record reception.
 # Phase 2: if phase 1 fails, complete approved factory init and station-set.
-# Phase 3: if reception is established, listen at analog gain 3, then gain 7.
+# Phase 3: one listen at analog gain 3 while the tuner is in RX.
 # Cabin volume stays at UI 5. Mute is restored between transitions.
 # Seek helpers are not used. 0084 tones are not replayed.
 # MCU 0x83/0x84 are not sent. Starts muted. Restores mute and standby.
@@ -140,8 +140,10 @@ poll_reception() {
 	_tag=$1
 	_n=0
 	while [ "$_n" -lt 8 ]; do
-		ZCD_FM_EXECUTE=1 "$(find_fm)" status --execute | tee -a "$CMDLOG"
-		if grep -q 'fm reception established' "$CMDLOG"; then
+		_status=$(ZCD_FM_EXECUTE=1 "$(find_fm)" status --execute)
+		_rc=$?
+		log "$_status"
+		if [ "$_rc" = 0 ] && printf '%s\n' "$_status" | grep -q '^fm reception established '; then
 			log "FM reception established on WLTW 106.7 $_tag"
 			return 0
 		fi
@@ -257,7 +259,8 @@ WLTW 106.7"
 fi
 
 cabin_listen 3 "first controlled listen" || exit 1
-cabin_listen 7 "factory tuner gain" || exit 1
+# restore_mute put the tuner in standby. Gain alone cannot restart it.
+log "FM second listen skipped after standby"
 if [ "$HOST" != 1 ]; then
 	ZCD_FM_EXECUTE=1 "$(find_fm)" status --execute | tee -a "$CMDLOG" || true
 fi

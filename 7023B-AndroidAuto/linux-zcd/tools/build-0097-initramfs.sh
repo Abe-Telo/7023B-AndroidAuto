@@ -70,7 +70,14 @@ cp "$ROOT/output/target-touch-cal.txt" "$STAGE/etc/zcd-touch.cal"
 chmod 755 "$STAGE/usr/diag/"* "$STAGE/usr/bin/zcd-menu.sh" "$STAGE/usr/bin/zcd-audio-listen.sh" "$STAGE/usr/bin/zcd-audio-func.sh"
 
 for helper in zcd-fm-identify.sh zcd-fm-test.sh zcd-audio-test.sh usb-observe zcd-hw-observe; do
-	if [ -f "$ROOT/output/diag-fat/$helper" ]; then
+	if [ "$helper" = zcd-fm-test.sh ]; then
+		# Do not silently package an old two-window FM helper from a prior image.
+		fm_source="$ROOT/rootfs-overlay/usr/bin/$helper"
+		[ -f "$fm_source" ] || fm_source="$ROOT/overlay/usr/bin/$helper"
+		grep -q 'FM second listen skipped after standby' "$fm_source" || exit 1
+		sed 's/\r$//' "$fm_source" > "$STAGE/usr/diag/$helper"
+		chmod 755 "$STAGE/usr/diag/$helper"
+	elif [ -f "$ROOT/output/diag-fat/$helper" ]; then
 		cp "$ROOT/output/diag-fat/$helper" "$STAGE/usr/diag/$helper"
 	elif [ -f "$ROOT/output/card-read/0087-fat-return/$helper" ]; then
 		cp "$ROOT/output/card-read/0087-fat-return/$helper" "$STAGE/usr/diag/$helper"

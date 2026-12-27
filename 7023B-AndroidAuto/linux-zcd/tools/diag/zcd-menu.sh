@@ -418,29 +418,31 @@ STOP returns to menu"
 	fi
 	log "FM station selection other than 106.7 is UNVERIFIED"
 	log "FM execute remains the approved 0086 106.7 path"
+	_fm_diag=PASS
+	_fm_hw=UNKNOWN
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "host-test FM menu skips live tuner writes"
 	else
 		_fmtest=$(helper_path zcd-fm-test.sh)
 		if [ -n "$_fmtest" ]; then
-			ZCD_LOGROOT="$LOGROOT" ZCD_FM_REV="$REV" /bin/sh "$_fmtest" >> "$LOG" 2>&1 || log "fm approved path failed"
+			if ! ZCD_LOGROOT="$LOGROOT" ZCD_FM_REV="$REV" /bin/sh "$_fmtest" >> "$LOG" 2>&1; then
+				_fm_diag=FAIL
+				log "fm approved path failed"
+			elif grep -q '^FM reception established on WLTW 106.7 phase' "$LOGROOT/fm-commands.log" 2>/dev/null; then
+				_fm_hw=PASS
+			else
+				_fm_hw=FAIL
+			fi
 		else
+			_fm_diag=FAIL
 			log "zcd-fm-test missing"
 		fi
 	fi
-	_fm_diag=PASS
-	_fm_hw=UNKNOWN
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-		_fm_hw=UNKNOWN
-	elif grep -q 'fm reception established' "$LOGROOT/fm-commands.log" 2>/dev/null || grep -q 'fm reception established' "$LOG"; then
-		_fm_hw=PASS
-	elif grep -q 'MENU FM START' "$LOG"; then
-		_fm_hw=FAIL
-	fi
-	if [ -z "$(helper_path zcd-fm-test.sh)" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
-		_fm_diag=FAIL
-	fi
 	record_pair fm "$_fm_diag" "$_fm_hw" FUNCTIONAL "approved 106.7 path; other stations UNVERIFIED; cabin UNKNOWN"
+	if [ "$_fm_diag" != PASS ]; then
+		log "STEP FAIL fm"
+		return 1
+	fi
 	log "STEP OK fm"
 }
 

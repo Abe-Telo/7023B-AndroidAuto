@@ -235,8 +235,8 @@ def test_runner_extends_0081() -> None:
         fail("0086 FM test does not run the three-phase factory sequence")
     if "analog gain 3" not in fm and "gain 3" not in fm:
         fail("0086 FM test does not start cabin listen at analog gain 3")
-    if "gain 7" not in fm:
-        fail("0086 FM test does not run the approved factory gain 7 listen")
+    if "cabin_listen 7 " in fm or "FM second listen skipped after standby" not in fm:
+        fail("FM test must not present a gain-only listen after tuner standby")
     if "/dev/mmcblk0p2" not in runner:
         fail("0086 runner does not time a read of the SD device")
     if "mmc integrity" not in runner:
