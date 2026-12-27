@@ -1,3 +1,7 @@
+## 2026-12-27 0100 return
+
+The card returned after the 0100 radio boot. Read-only. p2 unchanged `9C1E312858B667E3764FC53FDFF00C0496D9675DA505C60FFE08BB11F535FDD8`. p3 `E1518AC3F5CE762B40B37173293C384A8D76A1018A79A9023D4A0B2E1DF5BDB7`. Ten AUDIO runs accepted 96000 frames and drained. The hearing prompt appeared. Abe tapped NOT HEARD on every route. Cabin sound FAIL stands. Do not write the card, raise gain, transmit MCU commands, drive PE2 or A5, or send Abe to repeat 0100.
+
 ## 2026-12-27 authorized 0100 install
 
 Abe approved installation of the verified 0100 diagnostic. The card now holds `ZCD7106-20261227-0100`. Installed p2 `9C1E312858B667E3764FC53FDFF00C0496D9675DA505C60FFE08BB11F535FDD8`. Initramfs `EC58D467E913448ED021F535BC3AB1814BCA17DF78D2F38422EF57A3DEA89D72` (5034639 bytes). Boot script `547030B5F8A2337C8ED55B76873FAB8D5EA3BBD8F4A5B4B2052F45DA9473E1C5` (19434 bytes). p3 remained `03B0207BAA582CC154D61AAE313FCF04D4C6C47888EA62F91399C7D440B66FA4`. Boot magic `eGON.BT0`. The card was safely ejected. Gain was not raised. MCU commands were not sent. PE2 was not driven. SPI and MCU firmware were not written. The radio has not booted 0100. Cabin sound FAIL stands from the 0099 return. Do not rewrite the card until a later write is approved. Do not send Abe to repeat the 0099 AUDIO test or 0080 through 0098.
