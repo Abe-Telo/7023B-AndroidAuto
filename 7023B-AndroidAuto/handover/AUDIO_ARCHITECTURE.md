@@ -1,5 +1,7 @@
 # Audio architecture
 
+**0098 boot logo review 2026-12-27** Saved factory `logo_type` is zero. If `app_config.bin` loads, the animated startup-logo ON and OFF audio requests are bypassed. Later FM and media ON requests remain distinct. This does not prove factory MCU `0x84` during logo playback. Cabin FAIL stands. Gain stays at volume 20. See `linux-zcd/docs/0098-logo-mute.md`.
+
 **0098 amplifier lifecycle review 2026-12-27** Factory boot requests mute after `0x82`. Later FM and media request ON. The gated restore can copy PLAY 57 to 60 and Aux levels 18/23 to 20/25, but the saved gate is zero. Both profiles keep modifier 0. Linux still omits ioctl 9 and MCU ON. `0x84` is not proven necessary or sufficient. Cabin FAIL stands. Gain stays at volume 20. See `linux-zcd/docs/0098-amp-lifecycle.md`.
 
 **0098 drain repair 2026-12-27** Factory slot `0x600` writes the raw source, then ioctl 9 ORs `0x44` or `0x40` from record 10 byte 4. Saved flag is zero. Linux still writes raw `0x42`/`0x49`. That matches factory flag-nonzero and differs from saved flag-zero. Bit 2 is not shown to mute the cabin. Factory FM and media both request MCU ON after source select. Linux still sends neither `0x83` nor `0x84`. Digital drain now uses ALSA DRAIN rather than a RUNNING delay poll. Cabin FAIL stands. Gain stays at volume 20.

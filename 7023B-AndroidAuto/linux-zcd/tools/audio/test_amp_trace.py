@@ -6,6 +6,8 @@ import unittest
 from audit_factory_startup import module
 from audit_volume_edges import step
 from audit_factory_audio import verified
+from audit_amp_lifecycle import header, power_stub, startup, video
+from audit_restore_copy import verify_copy
 
 SPI = Path("/fw/original/spi-original.bin")
 if not SPI.is_file():
@@ -50,13 +52,41 @@ class AmpTraceTest(unittest.TestCase):
         _, events = step(broken, self.desk, 1, [0, 23], 0, 0, 1)
         self.assertNotEqual(events, [("request", 1, 0x83), ("level", 1), ("request", 1, 0x84)])
 
-    def test_init_requests_enable_when_stored_level_is_nonzero(self):
-        # init 0x2A50 sets the stored byte, then requests ON only when that byte is nonzero.
+    def test_headbar_requests_enable_on_nonzero_event_word(self):
+        # 0x2A58 masks the volume. 0x2A60 reloads the entire event word.
+        header(self.init)
         self.assertEqual(unpack_from("<I", self.init, 0x2A54)[0], 0xE5981604)
         self.assertEqual(unpack_from("<I", self.init, 0x2A64)[0], 0xE5981628)
         self.assertEqual(unpack_from("<I", self.init, 0x2A68)[0], 0xE3500000)
         self.assertEqual(unpack_from("<I", self.init, 0x2A6C)[0], 0x13A00001)
         self.assertEqual(unpack_from("<I", self.init, 0x2A70)[0], 0x03A00000)
+
+    def test_startup_mute_and_header_are_distinct(self):
+        for offset, action in ((0x51c, lambda b: startup(b, self.desk)),
+                               (0xa780, lambda b: startup(b, self.desk)),
+                               (0x289c, header), (0x2a60, header)):
+            with self.subTest(offset=offset), self.assertRaises(ValueError):
+                changed = bytearray(self.init)
+                changed[offset] ^= 1
+                action(changed)
+
+    def test_reject_change_to_video_threshold(self):
+        changed = bytearray(self.app)
+        changed[0x98128] ^= 1
+        with self.assertRaises(ValueError):
+            video(changed, self.desk)
+
+    def test_reject_power_stub_store(self):
+        changed = bytearray(SPI.read_bytes()[316432:])
+        changed[0x11e7c:0x11e80] = (0xe5810000).to_bytes(4, "little")
+        with self.assertRaises(ValueError):
+            power_stub(changed)
+
+    def test_reject_restore_size_change(self):
+        changed = bytearray(self.desk)
+        changed[0xcfb8] ^= 1
+        with self.assertRaises(ValueError):
+            verify_copy(SPI.read_bytes(), changed, self.app)
 
     def test_shutdown_requests_mute_before_source_0x43(self):
         self.assertEqual(unpack_from("<I", self.init, 0x9C78)[0], 0xE5971628)

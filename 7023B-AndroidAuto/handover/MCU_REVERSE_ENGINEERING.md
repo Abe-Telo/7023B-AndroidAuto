@@ -1,5 +1,7 @@
 # MCU_REVERSE_ENGINEERING.md
 
+**0098 boot logo review 2026-12-27** `app_root` `0x94244` reads `d:\app_config.bin` `logo_para`/`logo_type` into selector `0xD261C`. Saved selector is zero at SPI `0x283CC`. Zero skips logo source `0x49` and requests ON `0x94624` / OFF `0x94814`. A failed load stores zero. Other mute callers remain. Nothing was transmitted. See `linux-zcd/docs/0098-logo-mute.md`.
+
 **0098 amplifier lifecycle review 2026-12-27** Init `0x51C` reaches `0xA77C` after `0x82` and requests mute before app_root launch. `0x2A50` is a headbar volume event. Video-in uses two Bluetooth-state-dependent audio requests. Known app_root PE2 BL sites remain standby and wake. Linux RX cannot verify factory host TX. Nothing was transmitted. See `linux-zcd/docs/0098-amp-lifecycle.md`.
 
 **0098 drain repair 2026-12-27** Factory `0x83`/`0x84` are selected only in desktop `0xD8FC`. App_root has 30 ON and 43 OFF requests. FM and media both request ON after source select. V7.33 ioctl 2 has no `0x83`/`0x84` special case and does not wait for ACK in the generic send helper. `0x82`/`0x98`/`0x99`/`0x9A` remain separate. No factory working-speaker UART capture exists. MCU firmware is unavailable. Nothing was transmitted.

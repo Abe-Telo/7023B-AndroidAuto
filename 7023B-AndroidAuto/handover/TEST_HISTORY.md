@@ -1,5 +1,7 @@
 # TEST_HISTORY.md
 
+**0098 boot logo review 2026-12-27** Offline only. `LOGO_MUTE_OK`, `LOGO_MUTE_INDEPENDENT_OK`, `AMP_LIFECYCLE_OK`, `RESTORE_COPY_OK`, `AMP_LIFECYCLE_INDEPENDENT_OK`, `SOURCE_AUDIT_OK`, `INDEPENDENT_0098_OK`, 10 amp tests, playback fixtures, 14 drain fixtures, FM tests and `PREDEPLOY_0098_OK` passed. Restored omitted Codex audits and four regression tests. Repaired 0098 hashes unchanged. SPI hashes unchanged. No card write, rebuild, transmit or car observation. Repeat 0097: no. See `linux-zcd/docs/0098-logo-mute.md`.
+
 **0098 amplifier lifecycle review 2026-12-27** Offline only. Independent audit `AMP_LIFECYCLE_INDEPENDENT_OK`. Existing `INDEPENDENT_0098_OK` and `SOURCE_AUDIT_OK` still passed. Codex comparison audits also passed and were not treated as proof. Repaired 0098 hashes unchanged. SPI hashes unchanged. No SD access, rebuild, deployment or car observation. Repeat 0097: no. See `linux-zcd/docs/0098-amp-lifecycle.md`.
 
 **0098 drain repair 2026-12-27** Offline only. Independent firmware audits `INDEPENDENT_0098_OK` and `SOURCE_AUDIT_OK`. Mute, PE2, V7.33 and shared-mute audits passed. Player fixtures 7, drain fixtures 14, FM 3, return-reader 6. ARM compile PASS. Repaired initramfs `99D67007BB776211BE55A2096AC29E80696614DA878D75C9E4E070FF64A6AF2A` (5014411 bytes), player `221CD90C5FE4AF2E51E361060F83664DFBF45F1697D2104D4D743398BD6A4CFB`. Previous archive preserved. `PREDEPLOY_0098_OK`, unpacked 10861216. SPI hashes unchanged. No card access or car observation. Repeat 0097: no.

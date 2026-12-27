@@ -1,5 +1,7 @@
 # 0096 combined physical test
 
+**0098 boot logo review 2026-12-27** 0097 is complete. Do not repeat it. Abe authorized installation of the verified repaired 0098 diagnostic. After that install, the parked test is one interactive AUDIO listen and one valid FM listen for WLTW 106.7. Keep volume 20, listen-only UART, PE2 observe-only, no MCU, A5 or gain writes. Cabin sound stays FAIL until Abe hears it.
+
 **0098 amplifier lifecycle review 2026-12-27** 0097 is complete. Do not repeat it. The repaired 0098 package remains offline. A later approved boot can still only separate PCM completion from cabin silence. Distinguishing boot mute, later MCU ON, source routing, PE2 and A5 needs listen-only factory versus Linux UART comparison and later passive board observation. Do not rewrite the card, transmit, drive PE2 or A5, or send Abe to the car.
 
 **0098 drain repair 2026-12-27** 0097 is complete. Do not repeat it. The repaired 0098 package is offline only. Do not rewrite the card until Abe approves that write. A later approved boot can record `ZCD_PLAY drain_setup`, accepted 48000 frames, and one valid FM listen. It still cannot identify amplifier enable, MCU mute or A5. Keep volume 20, listen-only UART, PE2 observe-only, no MCU, A5, source-byte or gain writes.

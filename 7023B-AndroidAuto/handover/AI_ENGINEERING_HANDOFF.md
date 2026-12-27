@@ -1,5 +1,7 @@
 # AI_ENGINEERING_HANDOFF.md
 
+**0098 boot logo review 2026-12-27** Run `tools/audio/audit_logo_mute.py` and `tools/audio/audit_0098_logo_mute.py` on the SPI backup. Treat saved `logo_type` zero as a bypass of the logo ON and OFF requests only if that configuration is loaded. Do not infer factory `0x84` during startup-logo playback. Keep the restored Codex audits and the independent audits. Keep MCU TX gated, PE2 observe-only, A5 undriven, volume 20. Do not rebuild 0098 for this review. See `linux-zcd/docs/0098-logo-mute.md`.
+
 **0098 amplifier lifecycle review 2026-12-27** Run `tools/audio/audit_0098_amp_lifecycle.py` on the SPI backup and extracted firmware. Treat init `0xA77C` as a boot mute request and `0x2A50` as a headbar event. Do not treat `0x2F08` as ordinary startup restore. Keep MCU TX gated, PE2 observe-only, A5 undriven, source bytes unchanged, volume 20. Do not rebuild 0098 for this review. Do not send Abe to the car. See `linux-zcd/docs/0098-amp-lifecycle.md`.
 
 **0098 drain repair 2026-12-27** Use the repaired offline 0098 package only after Abe approves a write. Previous delay-poll archive `23509674...88F8` is preserved and must not be installed. Current offline archive is `99D67007...AF2A` (5014411 bytes). Repaired player uses nonblocking ALSA drain and terminal pointer checks. Do not change Linux source bytes to `0x46`/`0x4D` without a named approval. Do not transmit `0x83`/`0x84`. Keep volume 20, listen-only UART, PE2 observe-only, no A5 drive. Do not repeat 0097. See `linux-zcd/docs/0098-shared-path-review.md`.

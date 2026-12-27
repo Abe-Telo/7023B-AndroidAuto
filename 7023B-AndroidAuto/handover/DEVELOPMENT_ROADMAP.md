@@ -1,5 +1,7 @@
 # DEVELOPMENT_ROADMAP.md
 
+**0098 boot logo review 2026-12-27** Saved logo selector zero narrows ordinary startup unmute toward later FM and media initialization. Remaining work is an approved 0098 radio observation of PCM completion and cabin hearing, then listen-only factory versus Linux UART comparison. Do not raise gain, transmit MCU commands, drive PE2 or A5, or treat logo playback as a proven `0x84` event.
+
 **0098 amplifier lifecycle review 2026-12-27** Factory boot mute, headbar unmute events and the gated settings copy are now separated from PE2. Remaining work is a later approved radio observation of PCM completion, missing factory MCU requests, the unread source-modifier flag, undriven PE2, and the unread amplifier. Do not raise gain, transmit MCU commands, change source bytes, or rewrite the card without approval.
 
 **0098 drain repair 2026-12-27** Offline 0098 now has a bounded ALSA drain. Remaining work is a later approved radio observation of PCM completion, the shared analog path, missing factory MCU requests, the unread source-modifier flag, undriven PE2, and the unread amplifier. Do not raise gain, transmit MCU commands, change source bytes, or rewrite the card without approval.
