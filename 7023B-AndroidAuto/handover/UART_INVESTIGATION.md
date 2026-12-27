@@ -1,5 +1,7 @@
 # UART and MCU communication investigation
 
+**Power-pair review 2026-12-26** The saved 0096 capture was recounted offline. It contains 4955 checksum-valid frames, two `0x19` frames, and no `0x99` or `0x9A` frames. Factory `0x19` updates the phone-name buffer. That traffic is not an acknowledgement of `0x99`. UART stayed unused. No bytes were transmitted.
+
 **Amplifier trace review 2026-12-26** UART stayed unused. The saved 0096 logs still show MCU transmit disabled. Factory `0x83` and `0x84` selections were reconstructed offline. No UART bytes were transmitted.
 
 **0097 drain review 2026-12-26** UART stayed unused. The saved 0096 MCU capture was replayed offline again. Listen-only UART remains in force. No UART bytes were transmitted.

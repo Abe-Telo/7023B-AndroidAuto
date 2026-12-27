@@ -1,5 +1,7 @@
 # External technical references
 
+**Power-pair review 2026-12-26** The `0x99`/`0x9A` reconstruction used this radio's SPI backup, V7.33 `uart_com.drv`, and the saved 0096 MCU capture. No new external firmware was installed.
+
 **Amplifier trace review 2026-12-26** The volume and mute reconstruction used this radio's SPI backup and extracted `app_root`, `desktop.mod`, `init.axf`, `AuxDevice.drv` and `fm.drv`. No new external firmware was installed.
 
 **0097 drain review 2026-12-26** Factory gain and player behavior were checked against this radio's SPI backup, extracted `app_root` and `desktop.mod`, the preserved archives, and the matching kernel `pcm_native.c`. No new external firmware was installed.

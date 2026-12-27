@@ -22,7 +22,7 @@ def default_mapping(request):
     return level * quotient + extra - 1
 
 
-def saved_settings(spi, base):
+def settings_file(spi, base):
     """Follow the live directory entry, ignoring stale REG1 signatures in free space."""
     bps, spc, reserved, copies, entries, sectors, _, fatsz = unpack_from(
         "<HBHBHHBH", spi, base+11)
@@ -46,7 +46,12 @@ def saved_settings(spi, base):
         pair = unpack_from("<H", fat, 3*cluster//2)[0]
         cluster = (pair >> (4*(cluster & 1))) & 0xfff
     check(len(blob)-bps < size <= len(blob) and blob[:4] == b"REG1", "settings header")
-    body = blob[4:size]
+    return bytes(blob[:size])
+
+
+def saved_settings(spi, base):
+    blob = settings_file(spi, base)
+    body = blob[4:]
     # Record zero is relative to the body after REG1. File +0x14C is 1.
     check(word(blob, 0x150) == 0 and word(body, 0x2c+0x120) == 0, "saved startup restore condition")
     check(word(body, 0x2498+0x120) == 0, "secondary restore field")

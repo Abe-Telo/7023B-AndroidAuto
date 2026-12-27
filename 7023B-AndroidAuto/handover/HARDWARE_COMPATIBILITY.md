@@ -1,5 +1,7 @@
 # Hardware identification and compatibility research
 
+**Power-pair review 2026-12-26** The power-pair sequences were read from this radio's SPI backup. Related-board dumps were not used. Amplifier and A5 wiring remain unread.
+
 **Amplifier trace review 2026-12-26** Volume, source and LED findings were read from this radio's SPI backup. Related-board dumps were not used. Amplifier chip identity and A5 wiring remain unread.
 
 **0097 drain review 2026-12-26** Settings and player checks used this radio's SPI backup and the preserved 0096 and 0097 archives. Related-board dumps were not used. No motherboard measurement was added.

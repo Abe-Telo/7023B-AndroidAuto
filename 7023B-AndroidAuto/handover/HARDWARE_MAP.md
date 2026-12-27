@@ -1,5 +1,7 @@
 # HARDWARE_MAP.md
 
+**Power-pair review 2026-12-26** Init `0x4B0` calls the PE2 high routine at `0x6AC`, then requests `\drv\audio.drv`. Init later sends `0x82` at `0x514`. Standby lowers PE2 at `0x418B8` before `0x9A`. Wake sends `0x99` before the PE2 high routine at `0x4196C`, unless the cached source is `0x43`. Shutdown joins before PE2 low, then sends `0x9A` and `0x98`. The order associates PE2 with factory audio startup in software. It does not identify the load, the amplifier standby net, or the A5 driver. No electrical measurement was added.
+
 **Amplifier trace review 2026-12-26** Standby call `app_root` `0x93A60` is desktop slot `0x658` with argument 8. Slot `0x658` is `0xB720`. Argument 8 takes the default branch at `0xBBC0`, which drives `led_r` PD20, `led_g` PD21 and `led_b` PE4 low when those handles exist. That path is separate from PE2. Wake reads cached source `0x5E0` and skips `0x99` and the PE2 high transition when the cache is `0x43`. No recovered string names PE2, amplifier, antenna or `pa_gpio`. The `A5` bytes in the SPI backup are not a harness label. PE2 control of amplifier power, standby, or A5 remains a hypothesis. No electrical measurement was added. PE2 stays observe-only. A5 stays undriven.
 
 **0097 drain review 2026-12-26** No new pin, chip or voltage measurement. PE2 stays observe-only. A5 stays undriven. The rebuilt observer reads the same three codec registers and does not write them.

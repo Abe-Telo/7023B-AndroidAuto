@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## 2026-12-26 independent Codex adfa1b6, f4a33b9 and fa5ad78 review
+
+Codex commits `adfa1b6`, `f4a33b9` and `fa5ad78` on `codex/power-pair` were reviewed against this radio's SPI backup and the saved 0096 capture. Factory init raises PE2 before requesting `audio.drv`. Application startup sends `0x99` then `0x82` after a successful allocation. Standby and shutdown request mute before lowering PE2 and sending `0x9A`. Wake skips `0x99` and PE2 high while the cached source remains `0x43`. Incoming `0x19` updates the phone-name buffer and is not a `0x99` acknowledgement. These are software sequences. PE2, the MCU commands, and A5 still have no proven electrical mapping. Keep `0x82`, `0x83`, `0x84`, `0x98`, `0x99` and `0x9A` gated. Do not write the card, drive PE2 or A5, raise gain, or repeat 0096. 0097 was not rebuilt.
+
 ## 2026-12-26 independent Codex 0499098, 82dbff8 and 28870fa review
 
 Codex commits `0499098`, `82dbff8` and `28870fa` on `codex/amp-trace` were reviewed against this radio's SPI backup, extracted factory firmware and saved 0096 logs. The 640 volume-step cases are correct for the two step handlers. `0x83` and `0x84` are the factory mute-helper selections. A positive step at volume 20 does not itself request unmute. Linux 0096 never sent those commands. Whether `0x84` is required for cabin audio remains unproven. PE2 and A5 ownership remain unresolved. Factory AuxDevice success does not prove bus delivery. The separate 0096 restore recorded 11 I2C acknowledgements. 0097 was not rebuilt. Current offline hashes remain initramfs `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B` (5006366 bytes) and boot script `8278368F8025AE921778666091EC4C6A574D29940C437D04F016771356B2145B` (19434 bytes). Do not write the card, raise gain, drive PE2 or A5, or transmit MCU commands. Do not repeat 0096.

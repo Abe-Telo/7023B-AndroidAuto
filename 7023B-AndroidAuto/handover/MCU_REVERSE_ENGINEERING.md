@@ -1,5 +1,7 @@
 # MCU_REVERSE_ENGINEERING.md
 
+**Power-pair review 2026-12-26** V7.33 sends `0x99` and `0x9A` through ioctl 2 and the one-byte builder. That path does not wait for a matching reply. Incoming `0x99` and `0x9A` reach the unmatched-command handler. Incoming `0x19` copies up to 30 bytes into the phone-name buffer and posts notification `0x02000006`. The saved 0096 capture contains two `0x19` frames and no `0x82`, `0x83`, `0x84`, `0x98`, `0x99` or `0x9A` frames. `0x19` is not an acknowledgement of `0x99`. MCU-side handling remains unread. Nothing was transmitted.
+
 **Amplifier trace review 2026-12-26** Independent disassembly confirmed the volume-step use of `0x83` and `0x84`. Request 0 always selects `0x83`. Request 1 selects `0x84` only when inhibit is clear and the selected cached level is nonzero. `init` `0x2A50` sets a stored level, then requests enable when that level is nonzero and mute when it is zero. Shutdown requests mute, then selects source `0x43`. No new MCU command byte was found. `0x82`, `0x98`, `0x99` and `0x9A` stay separate from the mute helper. Nothing was transmitted. MCU handling of these bytes remains unread.
 
 **0097 drain review 2026-12-26** The saved 0096 MCU capture was replayed offline. No new MCU command meaning was established. No MCU command was transmitted.
