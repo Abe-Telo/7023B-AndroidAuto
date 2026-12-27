@@ -298,6 +298,24 @@ static int run_menu(void)
 	return 0;
 }
 
+/* Return zero only for a confirmed successful copy child. */
+static int save_child_error(pid_t pid)
+{
+	int status;
+	pid_t done;
+
+	if (pid < 0)
+		return errno ? errno : EIO;
+	do {
+		done = waitpid(pid, &status, 0);
+	} while (done < 0 && errno == EINTR);
+	if (done < 0)
+		return errno ? errno : EIO;
+	if (done != pid || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
+		return EIO;
+	return 0;
+}
+
 static int host_test(void)
 {
 	printf("ram init is pid 1 from RAM\n");
@@ -457,9 +475,15 @@ int main(int argc, char **argv)
 		for (;;)
 			sleep(30);
 	}
-	if (access("/ram/ZCD7106-20261226-0097", F_OK) == 0 &&
-	    access("/var/log", W_OK) == 0) {
+	if (access("/ram/ZCD7106-20261226-0097", F_OK) != 0 ||
+	    access("/var/log", W_OK) != 0) {
+		set_fail("access RAM results or destination", errno);
+		fail_screen();
+		for (;;)
+			sleep(30);
+	} else {
 		pid_t save_pid;
+		int save_error;
 
 		mkdir("/var/log/ZCD7106-20261226-0097", 0755);
 		save_pid = fork();
@@ -470,17 +494,12 @@ int main(int argc, char **argv)
 			      "/var/log/ZCD7106-20261226-0097", (char *)NULL);
 			_exit(127);
 		}
-		if (save_pid > 0) {
-			int save_status = 0;
-
-			waitpid(save_pid, &save_status, 0);
-			if (!WIFEXITED(save_status) || WEXITSTATUS(save_status) != 0) {
-				logmsg("FAIL save RAM results to SD");
-				set_fail("save RAM results", EIO);
-				fail_screen();
-				for (;;)
-					sleep(30);
-			}
+		save_error = save_child_error(save_pid);
+		if (save_error) {
+			set_fail("save RAM results", save_error);
+			fail_screen();
+			for (;;)
+				sleep(30);
 		}
 		sync();
 		logmsg("STAGE results synchronized before detach");
