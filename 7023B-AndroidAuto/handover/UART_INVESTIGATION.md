@@ -1,5 +1,7 @@
 # UART and MCU communication investigation
 
+**0097 drain review 2026-12-26** UART stayed unused. The saved 0096 MCU capture was replayed offline again. Listen-only UART remains in force. No UART bytes were transmitted.
+
 **0097 offline 2026-12-26** UART stayed unused. The saved 0096 capture was replayed offline: 4955 valid frames at the previously recorded UART2 460800 session. 0097 keeps listen-only receive and reports raw RX byte counts separately from text-log size. No UART bytes were transmitted.
 
 

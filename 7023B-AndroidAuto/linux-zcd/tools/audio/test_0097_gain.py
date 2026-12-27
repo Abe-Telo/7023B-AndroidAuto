@@ -90,6 +90,8 @@ class Gain0097Test(unittest.TestCase):
         self.assertEqual(second[1], 60)
         self.assertEqual(first[2], (18, 23, 0x43))
         self.assertEqual(first[3], second[3])
+        self.assertEqual(first[3][0x2C + 0x120], 0)
+        self.assertEqual(second[3][0x2C + 0x120], 0)
         self.assertEqual(self.spi[0x7E0036:0x7E003E], b"FAT16   ")
         clusters = 119
         self.assertLess(clusters, 4085)

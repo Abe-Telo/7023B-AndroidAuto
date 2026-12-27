@@ -1,6 +1,12 @@
 # ZCD7106 0097 offline diagnostic
 
-Prepared offline 2026-12-26 after the independent review of Codex `b45e7c7`, `14a3aec` and `8ae13fd`. 0096 remains the installed diagnostic and the historical hearing baseline. 0097 is not installed. The card was not accessed in this session.
+Rebuilt offline 2026-12-26 after the independent review of Codex `1788d2d`, `6ea1d98` and `8236943`. The earlier 0097 archive is preserved. 0096 remains the installed diagnostic and the historical hearing baseline. The rebuilt 0097 is not installed. The card was not accessed in this session.
+
+## Drain-review verdicts
+
+- `1788d2d`: supported with corrections. Both live settings chains store restore gate 0. File `+0x150` equals `4 + 0x2C + 0x120`. File `+0x14C` is the misleading word 1 when `REG1` is omitted. `app_root` `0x582C` asks key operation 18. `0x5850` requires `0x80`. `0x5894`–`0x58A8` call `0x2DC8` only when record `+0x120` equals 1. Desktop `+0x144` is the PLAY setter and refuses the write while its enable byte is zero. Desktop DATA `0xE1F22268` initializes to 1. Slots `+0x154` and `+0x158` can change it. `0xC270` loads `0xE1F2221C` and writes `+0x7C`, a different field. A successful settings load returns after that write and keeps the saved record. The default initializer can write record `+0x120` only on the failure path. Other `+0x120` stores exist and were not fully classified. Saved PLAY 57 alone cannot establish normal playback gain. −92.88 dB remains the 0096 after-close codec model.
+- `6ea1d98`: the observer repairs are real. The integrated helper parses each status sample once, requires a valid owner PID, keeps XRUN across close, pairs `appl_ptr` with `hw_ptr`, rejects malformed counters, reports pointer regression, opens `/dev/mem` read-only, and closes the descriptor if mapping fails. The trailing log lines stay `PCM WATCH`, `PCM POINTERS ... drain=unknown` and the gain line, so the menu's last-three-line consumer still works. A final sample is not drain proof.
+- `8236943`: supported with corrections. Preserved archives match. `tinyplay` `main` stores requested period 1024 and count 2. The initializer at `0x1880` is not that path. Short nonnegative writes are accepted. `pcm_wait` status is ignored. A write error still returns 0. Poll is not drain. Close and kernel release drop. 48,000 frames and the conditional 46,976 / 47,104 / 896 arithmetic hold only if 1024 × 2 is negotiated and writes are accepted. Negotiated values were not recorded on 0096. Pointer 292 is one sample. The packaged player was not changed. The host mock of a stricter player stays disabled and performs no device operations.
 
 ## 0096 physical classification
 
@@ -30,7 +36,8 @@ These are saved settings and factory software behavior. They are not live factor
 
 - First RUNNING capture records the three already verified codec registers even if the follow-up pointer window is missed.
 - `zcd-pcm-snap` watches PCM status and those same registers. It writes no hardware state.
-- Playback logs state that player exit 0 does not prove the full WAV reached the DAC.
+- The rebuilt watcher requires the player PID, pairs application and hardware pointers, keeps XRUN across close, and reports `drain=unknown`.
+- Playback logs state that player exit 0 does not prove the full WAV reached the DAC. A final pointer sample is not drain proof.
 - RUN ALL skip keeps an existing PASS or FAIL hearing result. A later real setup failure can still record its own result.
 - Camera skip keeps a prior SEEN or NOT SEEN result.
 - Timestamped history distinguishes retained skips from new observations.
@@ -42,14 +49,16 @@ These are saved settings and factory software behavior. They are not live factor
 ## Offline artifacts
 
 - Build `ZCD7106-20261226-0097`
-- Initramfs `FD12F0ED553DC396FF709B1F6BBDEE267F1DAF591302402C3D3AEE1D1758F989` (5005539 bytes)
-- Boot script `9D9292E3A672F3C68C17FB771DCD6DC3ABE5DD3A2AFC7704234CFAB6D7F5581C` (19434 bytes)
+- Initramfs `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B` (5006366 bytes)
+- Boot script `8278368F8025AE921778666091EC4C6A574D29940C437D04F016771356B2145B` (19434 bytes)
 - Boot command `E08AEA9D9DC6A6BB88C49F7BEA7F1AAA700212B95E6A77C371E0F5CC00EC9719` (19362 bytes)
 - Init `7203D5C0966D7911887C9A2D417D308B51359A9C6203A30E4BF5262375BC1FFA`
 - Menu `6AA6D9D1D163F0424544884EF60550BDFA3A0D6AC5B624D199CA3CCDE244DBFE`
 - Audio helper `4DF00E6328B4E7C36C796025038504359B5915529B51488B8994731627D311F5`
-- PCM watcher `EB3E09B92D5BEC976A1FD2259E0ACE7F132552CDECFE23CF6D2400BB2D629962` (599488 bytes)
-- Unpacked initramfs 10819943 bytes
+- PCM watcher `75D352C0A3AE4CE82C5C76FDF87D68CA05F441DE6C46AFD8E4EA4DD669E3CAD6` (599744 bytes)
+- Packaged `tinyplay` unchanged `9E514883C28EA3538A55796418FA2F241E0E93330B4ECF6F9BB90B1A405E2C87`
+- Unpacked initramfs 10820199 bytes
+- Preserved original 0097 initramfs `FD12F0ED553DC396FF709B1F6BBDEE267F1DAF591302402C3D3AEE1D1758F989` (5005539 bytes) and boot script `9D9292E3A672F3C68C17FB771DCD6DC3ABE5DD3A2AFC7704234CFAB6D7F5581C`
 - `PREDEPLOY_0097_OK`
 - Kernel remains `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`
 - 12 MHz DTB remains `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`

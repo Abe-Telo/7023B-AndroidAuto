@@ -141,6 +141,81 @@ wait_playback_ready "$ZCD_PLAYER_PID" || true
         self.assertIn("advanced=1", out)
         self.assertIn("registers_written=0", out)
         self.assertIn("GAIN experiment=disabled", out)
+        self.assertIn("drain=unknown", out)
+        self.assertNotIn("PCM CONFIRMED", out)
+
+    def test_paired_pointers_do_not_certify_drain(self):
+        binary = HERE / "zcd-pcm-snap"
+        if not binary.exists():
+            self.skipTest("host pcm snap is not built")
+        cases = (
+            (7, "48000", "47104", 896),
+            (7, "bad", "47104", -1),
+            (7, "48000", "12x", -1),
+            (99, "48000", "47104", -1),
+            (7, None, "47104", -1),
+        )
+        for owner, appl, hw, expected in cases:
+            lines = ["state: RUNNING\n", f"owner_pid : {owner}\n", f"hw_ptr : {hw}\n"]
+            if appl is not None:
+                lines.append(f"appl_ptr : {appl}\n")
+            self.status.write_text("".join(lines))
+            run = subprocess.run(
+                [str(binary), "--status", str(self.status), "--pid", "7",
+                 "--host-regs", "1", "2", "3"],
+                capture_output=True, text=True, timeout=3)
+            self.assertIn(f"queued_at_sample={expected} ", run.stdout)
+            self.assertIn("drain=unknown", run.stdout)
+            if owner != 7:
+                self.assertNotEqual(run.returncode, 0)
+            else:
+                self.assertEqual(run.returncode, 0, run.stdout)
+
+    def test_xrun_survives_close(self):
+        binary = HERE / "zcd-pcm-snap"
+        if not binary.exists():
+            self.skipTest("host pcm snap is not built")
+        write_status(self.status, "RUNNING", 292, 7)
+        with subprocess.Popen(
+            [str(binary), "--status", str(self.status), "--pid", "7",
+             "--watch-ms", "1000", "--host-regs", "1", "2", "3"],
+            stdout=subprocess.PIPE, text=True) as proc:
+            for state in ("XRUN", "closed"):
+                time.sleep(0.08)
+                write_status(self.status, state, 292, 7)
+            out, _ = proc.communicate(timeout=3)
+        self.assertIn("xrun=1 closed_after=1", out)
+        self.assertIn("queued_at_sample=-1", out)
+        self.assertIn("drain=unknown", out)
+
+    def test_pointer_regression_is_reported(self):
+        binary = HERE / "zcd-pcm-snap"
+        if not binary.exists():
+            self.skipTest("host pcm snap is not built")
+        self.status.write_text(
+            "state: RUNNING\nowner_pid : 7\nhw_ptr : 400\nappl_ptr : 800\n")
+        proc = subprocess.Popen(
+            [str(binary), "--status", str(self.status), "--pid", "7",
+             "--watch-ms", "400", "--host-regs", "1", "2", "3"],
+            stdout=subprocess.PIPE, text=True)
+        time.sleep(0.05)
+        self.status.write_text(
+            "state: RUNNING\nowner_pid : 7\nhw_ptr : 120\nappl_ptr : 200\n")
+        out, _ = proc.communicate(timeout=3)
+        self.assertIn("regression=1", out)
+        self.assertIn("drain=unknown", out)
+
+    def test_missing_owner_is_not_running(self):
+        binary = HERE / "zcd-pcm-snap"
+        if not binary.exists():
+            self.skipTest("host pcm snap is not built")
+        self.status.write_text("state: RUNNING\nhw_ptr : 292\nappl_ptr : 480\n")
+        result = subprocess.run(
+            [str(binary), "--status", str(self.status), "--pid", "7",
+             "--host-regs", "1", "2", "3"],
+            capture_output=True, text=True, timeout=3)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("FIRST RUNNING", result.stdout)
 
     def test_native_watch_detects_stall_and_wrong_owner(self):
         binary = HERE / "zcd-pcm-snap"

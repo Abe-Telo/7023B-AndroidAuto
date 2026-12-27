@@ -3,7 +3,7 @@
 # Does not write the SD card.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
-OUT=$ROOT/output/0097
+OUT=${ZCD_0097_OUT:-$ROOT/output/0097}
 ARM_CC=${ARM_CC:-$ROOT/output/host/bin/arm-buildroot-linux-gnueabi-gcc}
 STAGE=$OUT/initramfs
 CPIO=$OUT/zcd-0097.cpio

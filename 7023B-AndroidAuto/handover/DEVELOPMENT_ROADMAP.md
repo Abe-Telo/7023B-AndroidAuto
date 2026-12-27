@@ -1,5 +1,7 @@
 # DEVELOPMENT_ROADMAP.md
 
+**0097 drain review 2026-12-26** Audio remains the first priority. The rebuilt offline 0097 records paired PCM pointers and keeps the packaged player, volume 20, routing and tone unchanged. Install still needs a separate approval. A stricter player path stays disabled pending its own review. Do not repeat 0096. Do not raise gain.
+
 **0097 offline 2026-12-26** Audio remains the first priority. The next physical step, after a separate install approval, is the 0097 observation test at the existing volume 20. It captures first-RUNNING registers and PCM completion evidence. It does not raise gain. Any later gain stage needs its own named approval and must change one stage at a time. Do not apply factory maximum settings automatically.
 
 

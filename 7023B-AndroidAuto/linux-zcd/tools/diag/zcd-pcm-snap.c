@@ -2,6 +2,7 @@
  * Reads ALSA status and the three already verified codec registers.
  * Does not write codec, mixer, AuxDevice, UART, MCU, SPI or GPIO state.
  * Does not raise gain.
+ * A final paired sample is not drain proof.
  */
 #define _DEFAULT_SOURCE
 #include <errno.h>
@@ -21,8 +22,10 @@ static const unsigned long k_adc = 0x01C23C24ul;
 struct pcm_obs {
 	char state[32];
 	long hw;
+	long appl;
 	long owner;
 	int have_hw;
+	int have_appl;
 	int have_owner;
 	int closed;
 	int xrun;
@@ -49,18 +52,38 @@ static int read_reg(unsigned long addr, uint32_t *out)
 	if (addr != k_dpc && addr != k_om && addr != k_adc)
 		return -1;
 	if (fd < 0) {
-		fd = open("/dev/mem", O_RDWR | O_SYNC);
+		fd = open("/dev/mem", O_RDONLY | O_SYNC);
 		if (fd < 0)
 			return -1;
 		map = mmap(NULL, page, PROT_READ, MAP_SHARED, fd, (off_t)base);
 		if (map == MAP_FAILED) {
 			map = NULL;
+			close(fd);
+			fd = -1;
 			return -1;
 		}
 	}
+	if (!map)
+		return -1;
 	reg = (volatile uint32_t *)((char *)map + off);
 	*out = *reg;
 	return 0;
+}
+
+static long counter(const char *line)
+{
+	const char *colon = strchr(line, ':');
+	char *end;
+	long value;
+
+	if (!colon)
+		return -1;
+	errno = 0;
+	value = strtol(colon + 1, &end, 10);
+	if (errno || end == colon + 1 || value < 0 ||
+	    end[strspn(end, " \t\r\n")] != 0)
+		return -1;
+	return value;
 }
 
 static void parse_status(const char *path, struct pcm_obs *obs)
@@ -71,6 +94,7 @@ static void parse_status(const char *path, struct pcm_obs *obs)
 	memset(obs, 0, sizeof(*obs));
 	snprintf(obs->state, sizeof(obs->state), "UNREADABLE");
 	obs->hw = -1;
+	obs->appl = -1;
 	obs->owner = -1;
 	fp = fopen(path, "r");
 	if (!fp)
@@ -97,17 +121,14 @@ static void parse_status(const char *path, struct pcm_obs *obs)
 			if (strcmp(obs->state, "XRUN") == 0)
 				obs->xrun = 1;
 		} else if (strncmp(line, "hw_ptr", 6) == 0) {
-			char *colon = strchr(line, ':');
-			if (colon) {
-				obs->hw = strtol(colon + 1, NULL, 10);
-				obs->have_hw = 1;
-			}
+			obs->hw = counter(line);
+			obs->have_hw = obs->hw >= 0;
+		} else if (strncmp(line, "appl_ptr", 8) == 0) {
+			obs->appl = counter(line);
+			obs->have_appl = obs->appl >= 0;
 		} else if (strncmp(line, "owner_pid", 9) == 0) {
-			char *colon = strchr(line, ':');
-			if (colon) {
-				obs->owner = strtol(colon + 1, NULL, 10);
-				obs->have_owner = 1;
-			}
+			obs->owner = counter(line);
+			obs->have_owner = obs->owner >= 0;
 		}
 	}
 	fclose(fp);
@@ -126,7 +147,9 @@ int main(int argc, char **argv)
 	long watch_ms = 0;
 	int host_regs = 0;
 	uint32_t host_dpc = 0, host_om = 0, host_adc = 0;
-	struct pcm_obs first, cur;
+	struct pcm_obs cur;
+	long max_appl = -1, last_hw = -1, last_appl = -1;
+	int saw_xrun = 0, regression = 0;
 	long start, first_run_ms = -1, last_advance_ms = -1;
 	long max_hw = -1, first_hw = -1, samples = 0, running_samples = 0;
 	int captured = 0, advanced = 0, stalled = 0, closed_after = 0;
@@ -157,16 +180,29 @@ int main(int argc, char **argv)
 	}
 
 	start = now_ms();
-	parse_status(status, &first);
+	parse_status(status, &cur);
 	printf("PCM SNAP start_ms=%ld state=%s hw_ptr=%ld owner=%ld\n",
-	       start, first.state, first.have_hw ? first.hw : -1,
-	       first.have_owner ? first.owner : -1);
+	       start, cur.state, cur.have_hw ? cur.hw : -1,
+	       cur.have_owner ? cur.owner : -1);
 
 	do {
-		parse_status(status, &cur);
 		samples++;
+		if (cur.have_owner && cur.owner == pid) {
+			saw_xrun |= cur.xrun;
+			if (!strcmp(cur.state, "RUNNING") || !strcmp(cur.state, "DRAINING")) {
+				if ((cur.have_appl && cur.appl < max_appl) ||
+				    (cur.have_hw && max_hw >= 0 && cur.hw < max_hw))
+					regression = 1;
+				if (cur.have_appl && cur.appl > max_appl)
+					max_appl = cur.appl;
+				if (cur.have_hw && cur.have_appl) {
+					last_hw = cur.hw;
+					last_appl = cur.appl;
+				}
+			}
+		}
 		if (strcmp(cur.state, "RUNNING") == 0 &&
-		    (!cur.have_owner || cur.owner == pid)) {
+		    cur.have_owner && cur.owner == pid) {
 			running_samples++;
 			if (cur.have_hw) {
 				if (first_hw < 0)
@@ -214,6 +250,7 @@ int main(int argc, char **argv)
 		if (now_ms() - start >= watch_ms)
 			break;
 		usleep(5000);
+		parse_status(status, &cur);
 	} while (1);
 
 	if (captured && !advanced && running_samples > 1)
@@ -221,13 +258,13 @@ int main(int argc, char **argv)
 
 	printf("PCM WATCH samples=%ld running=%ld first_hw=%ld max_hw=%ld advanced=%d stalled=%d xrun=%d closed_after=%d first_run_ms=%ld last_advance_ms=%ld elapsed_ms=%ld\n",
 	       samples, running_samples, first_hw, max_hw, advanced, stalled,
-	       cur.xrun, closed_after, first_run_ms, last_advance_ms,
+	       saw_xrun, closed_after, first_run_ms, last_advance_ms,
 	       now_ms() - start);
-	if (max_hw >= 0)
-		printf("PCM CONFIRMED frames_at_least=%ld rate_assumed=48000 duration_ms_at_least=%ld\n",
-		       max_hw, (max_hw * 1000L) / 48000L);
-	else
-		printf("PCM CONFIRMED frames_at_least=0 duration_unconfirmed=1\n");
+	/* Menu logs the last three lines. This pair can precede close. */
+	printf("PCM POINTERS max_appl=%ld last_appl=%ld last_hw=%ld queued_at_sample=%ld regression=%d drain=unknown\n",
+	       max_appl, last_appl, last_hw,
+	       last_hw >= 0 && last_appl >= last_hw ? last_appl - last_hw : -1L,
+	       regression);
 	printf("GAIN experiment=disabled registers_written=0\n");
 	return captured ? 0 : 1;
 }

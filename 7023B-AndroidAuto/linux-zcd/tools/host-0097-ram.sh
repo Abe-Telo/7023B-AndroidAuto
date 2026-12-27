@@ -3,7 +3,7 @@
 # Graphical buttons must execute through the production dispatch path.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
-OUT=$ROOT/output/0097
+OUT=${ZCD_0097_OUT:-$ROOT/output/0097}
 
 "$ROOT/tools/host-0088.sh"
 
@@ -107,7 +107,8 @@ def ppm_size(path):
     assert len(rest) == w * h * 3
     return rest
 
-menu = ppm_size("/src/output/0097/menu.ppm")
+import os
+menu = ppm_size(os.environ.get("ZCD_0097_OUT", "/src/output/0097") + "/menu.ppm")
 def pix(buf, x, y):
     i = (y * 800 + x) * 3
     return buf[i], buf[i+1], buf[i+2]
@@ -118,7 +119,7 @@ assert title[2] < 80, title
 assert fm[2] > 120, fm
 assert gap[2] < 80, gap
 print("menu_ppm 800x480 large_buttons")
-result = ppm_size("/src/output/0097/cal-result.ppm")
+result = ppm_size(os.environ.get("ZCD_0097_OUT", "/src/output/0097") + "/cal-result.ppm")
 cont = pix(result, 400, 410)
 assert cont[2] > 120, cont
 print("cal_result_ppm continue_button")
@@ -524,7 +525,8 @@ grep -q 'bootz 0x80008000 - 0x80C00000' "$OUT/f1c-boot-0097.cmd"
 
 python3 - <<'PY'
 from pathlib import Path
-scr = Path("/src/output/0097/f1c-boot-0097.scr").read_bytes()
+import os
+scr = Path(os.environ.get("ZCD_0097_OUT", "/src/output/0097") + "/f1c-boot-0097.scr").read_bytes()
 text = scr[72:]
 need = [
     b"setenv f1c_rdsize ${filesize}",
@@ -620,7 +622,8 @@ cfg = gzip.decompress(raw[cfg_start+8:cfg_end]).decode()
 assert "CONFIG_BLK_DEV_INITRD=y" in cfg
 assert "CONFIG_RD_GZIP=y" in cfg
 print("kernel_external_gzip_initramfs yes")
-gz = Path("/src/output/0097/zcd-0097.cpio.gz").read_bytes()
+import os
+gz = Path(os.environ.get("ZCD_0097_OUT", "/src/output/0097") + "/zcd-0097.cpio.gz").read_bytes()
 assert gz[:2] == b"\x1f\x8b"
 print("initramfs_gzip yes", len(gz))
 initrd_start = 0x81000000

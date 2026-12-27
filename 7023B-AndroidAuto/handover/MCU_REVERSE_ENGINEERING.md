@@ -1,5 +1,7 @@
 # MCU_REVERSE_ENGINEERING.md
 
+**0097 drain review 2026-12-26** The saved 0096 MCU capture was replayed offline. No new MCU command meaning was established. No MCU command was transmitted.
+
 **0096 MCU capture, independently recounted 2026-12-26** Saved `mcu-svc-rx.bin` SHA-256 `98F5E398F4986385A6753B210E113C641B8E777F395CFF98833F99729CF4ED94`, 48604 bytes, 4955 checksum-valid frames, 0 bad checksums, 0 tail bytes. Counts: `0x12` 1548, `0x13` 1541, `0x14` 75, `0x19` 2, `0x33` 894, `0x34` 895. Every `0x13` payload is 5 bytes, key 0, flags `0x01`; the third byte varies and is unassigned. `0x14` pairs match the known BT-state and call-state fields; call state stayed 5. `0x19` had one empty report and one longer report; personal payload text is not published. `0x33` was only `0x060B` and `0x060A`. `0x34` changed mostly by 0 or 1 and did not equal the clock. Clock payloads progressed from 2020-01-05 03:18 through 03:26, with most adjacent clock payloads repeated. No amplifier meaning is assigned. 0097 logs raw RX bytes separately from MCU text-log bytes. No MCU command was transmitted.
 
 

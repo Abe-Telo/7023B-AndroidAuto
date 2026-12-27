@@ -1,5 +1,7 @@
 # AI_ENGINEERING_HANDOFF.md
 
+**0097 drain review 2026-12-26** Independent review of `1788d2d`, `6ea1d98` and `8236943` is recorded in `zcd7106-0097-offline.md`. Run `tools/audio/audit_tinyplay_tail.py` against the preserved archives before any later rebuild. The rebuilt `zcd-pcm-snap` requires the player PID, pairs `appl_ptr` and `hw_ptr`, keeps XRUN across close, and ends with `drain=unknown`. The menu still records the last three watcher lines. A final sample is not drain proof. Do not install 0097, raise gain, change the packaged player, or transmit hardware commands without Abe's separate approval. Do not repeat 0096.
+
 **0097 offline 2026-12-26** Independent review confirmed both live factory settings copies and the default 30-to-59 headphone mapping. PLAY 57 is a saved value. Ordinary playback use of that value is not proven. 0096 recorded one RUNNING pointer, 292, then a closed register snapshot. `tinyplay` exit 0 does not prove the WAV drained. RUN ALL overwrote the saved hearing summary. 0097 repairs those diagnostic defects and keeps gain experiments disabled. Do not install 0097, raise gain, or transmit hardware commands without Abe's separate approval. See `zcd7106-0097-offline.md`.
 
 

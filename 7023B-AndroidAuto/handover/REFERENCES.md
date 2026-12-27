@@ -1,5 +1,7 @@
 # External technical references
 
+**0097 drain review 2026-12-26** Factory gain and player behavior were checked against this radio's SPI backup, extracted `app_root` and `desktop.mod`, the preserved archives, and the matching kernel `pcm_native.c`. No new external firmware was installed.
+
 **0097 offline 2026-12-26** Factory gain reconstruction used this radio's SPI backup and extracted `audio.drv`, `desktop.mod` and `app_root`. Codex `audit_normal_gain.py` was checked against an independent directory walk and ARM replay. No new external firmware was installed.
 
 

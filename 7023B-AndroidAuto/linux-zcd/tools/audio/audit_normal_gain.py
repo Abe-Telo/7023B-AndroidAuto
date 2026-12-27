@@ -47,6 +47,10 @@ def saved_settings(spi, base):
         cluster = (pair >> (4*(cluster & 1))) & 0xfff
     check(len(blob)-bps < size <= len(blob) and blob[:4] == b"REG1", "settings header")
     body = blob[4:size]
+    # Record zero is relative to the body after REG1. File +0x14C is 1.
+    check(word(blob, 0x150) == 0 and word(body, 0x2c+0x120) == 0, "saved startup restore condition")
+    check(word(body, 0x2498+0x120) == 0, "secondary restore field")
+    check(word(blob, 0x14C) == 1, "misleading word before the restore field")
     return word(body, 0x2c+12), word(body, 0x2498+12), tuple(body[0x2470:0x2473])
 
 
@@ -113,13 +117,41 @@ def factory(spi, root):
     sequence(d, 0xd938, 0xe5d40000)
     sequence(d, 0xd958, 0xe5d40001)
     sequence(d, 0x144, 0xe1f0d6a8)
+    # Desktop DATA section, decoded from the MINFS directory record.
+    sequence(spi, 0x25628+64, 0xc8f8, 0x205, 0x590, 0x590, 0xe1f22118, 1, 3, 2)
+    check(spi[0x25628+20:].startswith(b"desktop.mod"), "desktop entry")
+    start = 148480 + word(spi, 0x25628) + 0xc8f8
+    data = expand(spi[start:start+0x205], 0x590,
+                  "f54d252156838180d97bfdd510134c7fb452cea3ceeb4a882176a034b0b92499")
+    sequence(d, 0xd6ac, 0xe59f61dc, 0xe1a04000, 0xe5d60000, 0xe3500000,
+             0x03e00000, 0x08bd8070)
+    sequence(d, 0xd890, 0xe1f22268)
+    check(data[word(d, 0xd890) - 0xe1f22118] == 1, "desktop enable init")
+    sequence(d, 0x154, 0xe1f0d8c4, 0xe1f0d898)
+    sequence(d, 0xd8b4, 0xe3a00001, 0xe5c40000)
+    sequence(d, 0xd8e0, 0xe3a00000, 0xe5c40000)
+    sequence(d, 0xc69c, 0xe1a00004, 0xeb000a1b, 0xebfffef1)
+    sequence(d, 0xc270, 0xe51f11f8)
+    sequence(d, 0xc080, 0xe1f2221c)
+    sequence(d, 0xc274, 0xe3a00001, 0xe5911040, 0xe581007c)
+    # Success returns after C270 and leaves the file record in the buffer.
+    sequence(d, 0xc6a8, 0xea000033)
+    sequence(d, 0xc6d4, 0xe280002c, 0xebfffeea)
+    sequence(d, 0xc37c, 0xe5840120)
+    sequence(d, 0xc40c, 0xe5856120)
+    sequence(d, 0xc848, 0xe281002c)
     sequence(d, 0xd6c4, 0xe1a00004, 0xebffffd5)
     sequence(d, 0xd628, 0xe350003d, 0xe1a05000)
     check(d[0xd834:].startswith(b"b:\\AUDIO\\PLAY\0"), "PLAY device")
     sequence(d, 0xd674, 0xe1a02005, 0xe3a01019, 0xe1a00004, 0xeb000645)
     app = verified(root / "apps/app_root.axf.sec0.dec",
                    "8b6774dab9d556d66580d483aeeb7568a9c935ec87c2d275cec2b6bf5acfa34b")
-    sequence(app, 0x5898, 0xe3500001, 0x1a000002)
+    check(app[0x58f8:0x5908].startswith(b"b:\\input\\key_ic\0"), "key device")
+    sequence(app, 0x582c, 0xe3a01012, 0xe1a00009, 0xeb024b64, 0xe59f10c8, 0xe5c10000)
+    sequence(app, 0x554c, 0xe1f00000)
+    sequence(app, 0x5848, 0xe59f00b8, 0xe5d00000, 0xe3500080, 0x1a000015,
+             0xe51f0314, 0xe590100c, 0xe3a00000, 0xe12fff31, 0xe1a0a000)
+    sequence(app, 0x5894, 0xe59a0120, 0xe3500001, 0x1a000002)
     sequence(app, 0x58a8, 0xebfff546)
     sequence(app, 0x3180, 0xe1f00000)
     sequence(app, 0x2dd4, 0xe59f03a4, 0xe590100c, 0xe3a00000, 0xe12fff31, 0xe1a04000)
@@ -127,8 +159,12 @@ def factory(spi, root):
     for base in (0x7e0000, 0x7f0000):
         fields = saved_settings(spi, base)
         check(fields == (57, 60, (18, 23, 0x43)), "saved settings differ")
-        print(f"{base:#x} stored PLAY={fields[0]}, second record={fields[1]}, "
+        print(f"{base:#x} stored restore gate=0 (requires 1), "
+              f"stored PLAY={fields[0]}, second record={fields[1]}, "
               f"record 10 levels={fields[2][:2]} source={fields[2][2]:#x}")
+    print("desktop DATA enable init=1; slots 0x154/0x158 can change it")
+    print("successful load keeps the saved record; 0xC270 writes a different field")
+    print("saved PLAY 57 alone does not establish normal playback gain")
     for pc, arg in ((0xe800, 60), (0xe850, 57), (0xf484, 60), (0xf588, 57)):
         ins = word(app, pc-4)
         check(ins >> 12 in (0xe59f0, 0xe51f0), "desktop literal")

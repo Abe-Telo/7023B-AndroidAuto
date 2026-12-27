@@ -1,5 +1,7 @@
 # HARDWARE_MAP.md
 
+**0097 drain review 2026-12-26** No new pin, chip or voltage measurement. PE2 stays observe-only. A5 stays undriven. The rebuilt observer reads the same three codec registers and does not write them.
+
 **0097 offline 2026-12-26** No new pin, chip or voltage measurement. 0096 PE2 reads stayed `PE_CFG0=0x37777755`, mux 7, `PE_DAT` bit 2 clear. Factory startup, standby, restore and shutdown code uses PE2 mux 1. Mux 7 is unnamed in the suniv PE2 pin table. Those are register and code observations, not voltage measurements. PE2 stays observe-only. A5 stays undriven.
 
 
