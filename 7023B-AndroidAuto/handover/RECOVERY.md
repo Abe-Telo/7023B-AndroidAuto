@@ -1,5 +1,8 @@
 # Recovery instructions
 
+**0097 offline 2026-12-26** No recovery write occurred. The original SPI backup hash remains `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. 0081R1 remains the known-working diagnostic fallback. The card still holds 0096.
+
+
 Keep the original SPI firmware and MCU V129.49 recoverable. Custom software boots from the front microSD slot.
 
 ## If the radio will not boot custom software

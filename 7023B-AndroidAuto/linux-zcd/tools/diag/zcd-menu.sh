@@ -9,7 +9,7 @@
 # FM execute stays on the approved 106.7 path.
 # Diagnostic logs stay off the button-selection stdout.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261225-0096}
+REV=${ZCD_MENU_REV:-ZCD7106-20261226-0097}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 LOG_FAIL=0
 LOG_FAIL_SHOWN=0
@@ -143,14 +143,49 @@ save_result() {
 	log "RESULT $_res_name $_status"
 }
 
+append_history() {
+	_hist_name=$1
+	_hist_diag=$2
+	_hist_hw=$3
+	_hist_note=$4
+	_hist_ts=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date)
+	echo "$_hist_ts diag=$_hist_diag hardware=$_hist_hw $_hist_note" >> "$LOGROOT/${_hist_name}-history.log" 2>/dev/null || note_log_fail
+}
+
+prior_physical() {
+	_prior_name=$1
+	_prior_hw=$(cat "$LOGROOT/${_prior_name}.hw" 2>/dev/null || echo "")
+	case "$_prior_hw" in
+	PASS|FAIL) return 0 ;;
+	esac
+	return 1
+}
+
 record_pair() {
 	_pair_name=$1
 	_pair_diag=$2
 	_pair_hw=$3
 	_pair_class=$4
 	shift 4
+	# A later skip or UNKNOWN must not erase an explicit HEARD, NOT HEARD,
+	# SEEN or NOT SEEN observation.
+	_pair_retain=0
+	case "$*" in
+	*skip*|*SKIP*|*skipped*|*"stopped by user"*) _pair_retain=1 ;;
+	esac
+	if [ "$_pair_retain" = 1 ] && [ "$_pair_hw" = UNKNOWN ] && prior_physical "$_pair_name"; then
+		_pair_hw=$(cat "$LOGROOT/${_pair_name}.hw")
+		_pair_diag=$(cat "$LOGROOT/${_pair_name}.diag" 2>/dev/null || echo "$_pair_diag")
+		log "RESULT $_pair_name retained prior hardware $_pair_hw"
+		append_history "$_pair_name" "$_pair_diag" "$_pair_hw" "retained $*"
+		save_result "$_pair_name" "$_pair_class" "diagnostic $_pair_diag hardware $_pair_hw retained prior observation"
+		log "DIAG $_pair_name $_pair_diag"
+		log "HARDWARE $_pair_name $_pair_hw"
+		return 0
+	fi
 	echo "$_pair_diag" > "$LOGROOT/${_pair_name}.diag" 2>/dev/null || note_log_fail
 	echo "$_pair_hw" > "$LOGROOT/${_pair_name}.hw" 2>/dev/null || note_log_fail
+	append_history "$_pair_name" "$_pair_diag" "$_pair_hw" "$*"
 	save_result "$_pair_name" "$_pair_class" "diagnostic $_pair_diag hardware $_pair_hw $*"
 	log "DIAG $_pair_name $_pair_diag"
 	log "HARDWARE $_pair_name $_pair_hw"
@@ -664,7 +699,12 @@ MCU 0x83/0x84 unsent"
 	_func=$(helper_path zcd-audio-func.sh)
 	if [ "${ZCD_AUDIO_SKIP_LISTEN:-0}" = 1 ]; then
 		log "AUDIO listen skipped"
-		record_pair audio PASS UNKNOWN OBSERVE "RUN ALL skipped interactive audio"
+		if prior_physical audio; then
+			log "RUN ALL skipped interactive audio; retained prior result"
+			append_history audio "$(cat "$LOGROOT/audio.diag" 2>/dev/null || echo PASS)" "$(cat "$LOGROOT/audio.hw")" "RUN ALL skip retained"
+		else
+			record_pair audio PASS UNKNOWN OBSERVE "RUN ALL skipped interactive audio"
+		fi
 		log "STEP OK audio"
 		return 0
 	fi
@@ -708,7 +748,14 @@ MCU 0x83/0x84 unsent"
 	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play >> "$LOG" 2>&1 &
 	_player=$!
 	echo "$_player" > "$LOGROOT/audio.player"
-	ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" wait-ready "$_player" >> "$LOG" 2>&1 || true
+	_snap=$(helper_path zcd-pcm-snap)
+	_snap_pid=
+	if [ -n "$_snap" ]; then
+		"$_snap" --status /proc/asound/card0/pcm0p/sub0/status --pid "$_player" --watch-ms 2000 \
+			>> "$LOGROOT/audio-pcm-watch.log" 2>&1 &
+		_snap_pid=$!
+	fi
+	ZCD_FIRST_PCM=1 ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" wait-ready "$_player" >> "$LOG" 2>&1 || true
 	ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot during-playback >> "$LOG" 2>&1 || true
 	_play_start=$(date +%s)
 	_sustained=0
@@ -777,6 +824,13 @@ MCU 0x83/0x84 unsent"
 	wait "$_player"
 	_play_rc=$?
 	log "PLAYER exit rc=$_play_rc"
+	if [ -n "${_snap_pid:-}" ]; then
+		wait "$_snap_pid" 2>/dev/null || true
+		if [ -f "$LOGROOT/audio-pcm-watch.log" ]; then
+			log "PCM WATCH $(tail -n 3 "$LOGROOT/audio-pcm-watch.log" | tr '\n' ' ')"
+		fi
+	fi
+	log "PLAYBACK completion player_rc=$_play_rc; exit 0 does not prove the full WAV reached the DAC"
 	if [ "$_play_rc" != 0 ] && [ "$_audio_diag" != STOP ]; then
 		_audio_diag=FAIL
 	fi
@@ -1316,8 +1370,13 @@ SEEN NOT SEEN REPEAT SKIP"
 			_camera_hw=PASS
 		elif [ "$_ans" = skip ]; then
 			log "CAMERA SKIP preview"
-			log "PHYSICAL camera UNKNOWN skip"
-			_camera_hw=UNKNOWN
+			if prior_physical camera; then
+				_camera_hw=$(cat "$LOGROOT/camera.hw")
+				log "PHYSICAL camera retained $_camera_hw skip"
+			else
+				log "PHYSICAL camera UNKNOWN skip"
+				_camera_hw=UNKNOWN
+			fi
 		else
 			log "CAMERA NOT SEEN preview"
 			log "PHYSICAL camera FAIL not-seen"

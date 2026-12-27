@@ -1,6 +1,11 @@
 # UART and MCU communication investigation
 
-**0096 install 2026-12-26** The card write was host-side only. UART stayed unused. Listen-only UART2 460800 remains in force for the pending radio boot.
+**0097 offline 2026-12-26** UART stayed unused. The saved 0096 capture was replayed offline: 4955 valid frames at the previously recorded UART2 460800 session. 0097 keeps listen-only receive and reports raw RX byte counts separately from text-log size. No UART bytes were transmitted.
+
+
+**0096 return 2026-12-26** The radio boot kept UART2 at 460800 listen-only. The service logged receive frames for the whole session. No UART bytes were transmitted.
+
+**0096 install 2026-12-26** The card write was host-side only. UART stayed unused. Listen-only UART2 460800 remained in force for the later radio boot.
 
 **0096 playback and gain review 2026-12-26** UART remains listen-only at UART2 460800. The rebuilt audio snapshot logs MCU receive byte and frame counts before, during and after playback. Those counts are receive evidence only. No UART bytes were transmitted.
 

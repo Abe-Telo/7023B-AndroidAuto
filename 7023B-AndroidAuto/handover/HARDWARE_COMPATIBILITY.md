@@ -1,5 +1,8 @@
 # Hardware identification and compatibility research
 
+**0097 offline 2026-12-26** Factory settings and audio-driver mapping were read from this radio's SPI backup. Related-board dumps were not used as this unit's settings. AuxDevice chip identity remains unread. No motherboard measurement was added.
+
+
 Checked 2026-12-25 after the 0093 return. This radio was not opened. External boards are comparison material. They are not proof that this motherboard is identical.
 
 Evidence classes used below:

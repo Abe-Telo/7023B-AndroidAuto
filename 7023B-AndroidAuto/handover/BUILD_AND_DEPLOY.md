@@ -1,10 +1,15 @@
 # Build and deployment
 
-**0096 install 2026-12-26** Abe authorized the verified 0096 diagnostic write. Disk 0 stayed the NVMe boot drive. Disk 1 was the Realtek reader, 127865454592 bytes, SCSI, not boot and not system. Wrote p2 at offset 8912896, size 536870912, and FAT `f1c-boot.scr`. Readback p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. p3 stayed `73051DB3FD608741C72AE43A6BD252EEFB371805C594AAE247488DE0CE53C36F`. Boot magic `eGON.BT0`. Live package contains helper `0190F86B1126C07F0AA2248A39DB2E094869375C99B80A6C3D5986D11D2C25BA` with `pcm_interval`. Kernel, 12 MHz DTB and recovery DTBs unchanged. Card safely ejected. Physical boot is pending.
+**0097 offline 2026-12-26** Built and validated offline. Initramfs `FD12F0ED553DC396FF709B1F6BBDEE267F1DAF591302402C3D3AEE1D1758F989` (5005539 bytes). Boot script `9D9292E3A672F3C68C17FB771DCD6DC3ABE5DD3A2AFC7704234CFAB6D7F5581C` (19434 bytes). Boot command `E08AEA9D9DC6A6BB88C49F7BEA7F1AAA700212B95E6A77C371E0F5CC00EC9719` (19362 bytes). Init `7203D5C0966D7911887C9A2D417D308B51359A9C6203A30E4BF5262375BC1FFA`. `PREDEPLOY_0097_OK`. Proposed layout, not written: FAT boot script, p2 flag and initramfs `zcd-0097`, unchanged kernel and 12 MHz DTB, p3 directory `ZCD7106-20261226-0097`. The card was not accessed. Last recorded boot magic from the 0096 return read is `eGON.BT0`.
+
+
+**0096 return 2026-12-26** Read-only return. Disk 0 stayed the NVMe boot drive. Disk 1 stayed the Realtek reader. Boot magic `eGON.BT0`. p2 unchanged `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. p3 `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E`. FAT script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B`. Kernel and 12 MHz DTB unchanged. Card not written. Card not ejected.
+
+**0096 install 2026-12-26** Abe authorized the verified 0096 diagnostic write. Disk 0 stayed the NVMe boot drive. Disk 1 was the Realtek reader, 127865454592 bytes, SCSI, not boot and not system. Wrote p2 at offset 8912896, size 536870912, and FAT `f1c-boot.scr`. Readback p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. p3 stayed `73051DB3FD608741C72AE43A6BD252EEFB371805C594AAE247488DE0CE53C36F`. Boot magic `eGON.BT0`. Live package contains helper `0190F86B1126C07F0AA2248A39DB2E094869375C99B80A6C3D5986D11D2C25BA` with `pcm_interval`. Kernel, 12 MHz DTB and recovery DTBs unchanged. Card safely ejected after that install. The later 0096 radio boot is recorded in the return note above.
 
 **0096 playback and gain review 2026-12-26** Rebuilt offline 0096. Initramfs `AE00B17917CA6AEFB5F681AC78F78D477E9142961B1AA73BA00B56512081B795` (4728997 bytes). Boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B` (19434 bytes). Boot command unchanged `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. Packaged audio helper `0190F86B1126C07F0AA2248A39DB2E094869375C99B80A6C3D5986D11D2C25BA`. `PREDEPLOY_0096_OK`. Previous hashes `3FBADF48` and `AD16746B` are superseded. Gain was not raised.
 
-Checked 2026-12-26 after the 0096 install. The SD card holds diagnostic revision `ZCD7106-20261225-0096` and was safely ejected.
+Checked 2026-12-26 after the 0096 return. The SD card still holds diagnostic revision `ZCD7106-20261225-0096` and is in the PC reader. Return p2 matched the installed hash. Return p3 is `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E`.
 
 ## Tracks
 

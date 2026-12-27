@@ -1,10 +1,29 @@
 # 0096 combined physical test
 
-**0096 install 2026-12-26** The card holds verified 0096 and was safely ejected. Use the interactive AUDIO test. RUN ALL skips listening. The tone lasts one second. Leave the knob and mute alone during AUDIO. Mark HEARD or NOT HEARD after the tone. Gain stays at volume 20. The radio test has not been run.
+**0097 proposed test, not authorized 2026-12-26** Do not repeat the unchanged 0096 AUDIO test. Do not install 0097 until Abe approves that write. If a later approval installs 0097, the safest first physical test keeps volume 20, protective mute, speaker restoration, listen-only UART, PE2 observe-only, and no MCU, A5 or gain-experiment writes. Abe would start interactive AUDIO, leave the controls alone, then mark HEARD or NOT HEARD. 0097 records first-RUNNING registers, PCM watch evidence and requested versus applied volume. RUN ALL must not erase that hearing mark.
+
+Proposed gain stages, all disabled and unauthorized:
+
+| Stage | Mixer configuration | Expected fields | Digital dB | Headphone dB | Combined dB | Difference from 0096 | Evidence | Safety | Authorization |
+|---|---|---|---|---|---|---|---|---|---|
+| 0097 observe | DAC hold 20, headphone 20, AuxDevice 20 | DVOL 43, HPVOL 20 | -49.88 | -43.00 | -92.88 | 0 | 0096 recorded fields | existing ceiling | install still needs Abe |
+| DAC only | leave the current DAC hold in place | DVOL unchanged unless separately approved | unchanged | unchanged | unchanged | 0 | factory init clears DVOL; live factory DVOL unmeasured | do not change DVOL yet | separate approval |
+| Headphone only | raise headphone one small step above 20, DAC hold unchanged | HPVOL above 20 | -49.88 | above -43 | less negative than -92.88 | small | factory maps ordinary requests onto HPVOL | one variable; stay at or below ceiling 30 | separate approval |
+| AuxDevice only | change AuxDevice one step, codec fields unchanged | codec fields unchanged | unchanged | unchanged | codec model unchanged | external only | saved external bytes 18 and 23; chip dB unknown | chip identity unread | separate approval |
+| Factory-like codec | not proposed now | HPVOL toward 59 and DVOL toward 0 | toward 0 | toward -4 | toward -4 | up to 88.88 | saved PLAY 57 maps to 59; live use unproven | large combined increase forbidden | separate approval |
+
+Do not jump to factory maximum output. Do not combine large gain increases. Do not enable these stages from the ordinary menu.
+
+
+**0096 return and factory gain audit** 0096 completed with NOT HEARD. The older 0096 checklist below is historical. Do not repeat it. Review the new offline gain evidence and first RUNNING sampling changes before designing a different test. No gain change, deployment or transmit authorized.
+
+**0096 return 2026-12-26** The 0096 radio boot finished. Abe tapped AUDIO, START, then NOT HEARD. Cabin sound FAIL stands. Do not repeat this same 0096 AUDIO test. The card is in the PC reader. Do not rewrite it until a later write is approved.
+
+**0096 install 2026-12-26** The card held verified 0096 and was safely ejected after that install. The later 0096 radio boot is recorded in the return note above.
 
 Installed hashes: initramfs `AE00B17917CA6AEFB5F681AC78F78D477E9142961B1AA73BA00B56512081B795` (4728997 bytes), boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B` (19434 bytes), p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. Boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`.
 
-Status: 0096 is installed. Factory `0x9B`, `0xA4` and `0xD0` stay unsent. Do not rewrite the card again until Abe returns it and a later write is approved.
+Status: 0096 radio boot finished. Abe marked AUDIO NOT HEARD. Cabin sound FAIL stands. Do not rewrite the card until a later write is approved. Do not send Abe to repeat this same 0096 AUDIO test.
 
 0095 physical observations from Abe at 4:09 PM ET:
 

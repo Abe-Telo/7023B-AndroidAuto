@@ -1,6 +1,9 @@
 # DEVELOPMENT_ROADMAP.md
 
-**0096 install 2026-12-26** The next physical step is the interactive AUDIO test on the installed 0096 card. Do not raise gain. Do not rewrite the card until Abe returns it and a later write is approved.
+**0097 offline 2026-12-26** Audio remains the first priority. The next physical step, after a separate install approval, is the 0097 observation test at the existing volume 20. It captures first-RUNNING registers and PCM completion evidence. It does not raise gain. Any later gain stage needs its own named approval and must change one stage at a time. Do not apply factory maximum settings automatically.
+
+
+**0096 return 2026-12-26** The interactive AUDIO test ran and Abe marked NOT HEARD. Cabin sound FAIL stands. Next work is offline analysis of the 0096 return logs. Do not raise gain. Do not rewrite the card until a later write is approved.
 
 **0096 playback and gain review 2026-12-26** Audio remains the first physical priority. The rebuilt 0096 diagnostic records fresh PCM interval evidence and keeps volume 20. Factory headphone 59 is a conditional startup write, not a proven steady playback level. Do not raise gain without a separate named authorization. MCU `0x83`/`0x84`/`0x82`/`0x99`/`0x9B`/`0xA4` stay unsent.
 

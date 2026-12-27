@@ -1,6 +1,13 @@
 # AI_ENGINEERING_HANDOFF.md
 
-**0096 install 2026-12-26** The verified 0096 diagnostic is on the card. p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. FAT boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B`. p3 unchanged `73051DB3FD608741C72AE43A6BD252EEFB371805C594AAE247488DE0CE53C36F`. The card was safely ejected. Use AUDIO, then START. Do not use RUN ALL for the hearing result. Gain stays at volume 20. The radio test has not been run.
+**0097 offline 2026-12-26** Independent review confirmed both live factory settings copies and the default 30-to-59 headphone mapping. PLAY 57 is a saved value. Ordinary playback use of that value is not proven. 0096 recorded one RUNNING pointer, 292, then a closed register snapshot. `tinyplay` exit 0 does not prove the WAV drained. RUN ALL overwrote the saved hearing summary. 0097 repairs those diagnostic defects and keeps gain experiments disabled. Do not install 0097, raise gain, or transmit hardware commands without Abe's separate approval. See `zcd7106-0097-offline.md`.
+
+
+**0096 return and factory gain audit** Branch codex/normal-gain based on 500bbc9. Review b45e7c7 (preserve hearing files, first RUNNING gain snapshot, distinguish raw RX bytes from log bytes) and 14a3aec (audit_normal_gain.py). Merge the 0096 return documentation from the current workspace. Do not repeat 0096 or increase gain. Confirm actual PCM duration and output before attributing silence to A5.
+
+**0096 return 2026-12-26** Abe ran interactive AUDIO and marked NOT HEARD. PCM reached RUNNING at hardware pointer 292, then the player exited 0 before the diagnostic captured a second advancing pointer. After-playback `DAC_DPC=0x8002B000`, `OM_DACA=0xCCE68614`, HPVOL 20, DVOL 43. AuxDevice volume 20 byte `0x13` was acknowledged. PE2 stayed mux 7, data bit 0. MCU receive continued. No UART transmit. Cabin sound FAIL stands. Do not treat the RUN ALL `audio-result.txt` overwrite as the hearing result.
+
+**0096 install 2026-12-26** The verified 0096 diagnostic was installed. p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. FAT boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B`. p3 then `73051DB3FD608741C72AE43A6BD252EEFB371805C594AAE247488DE0CE53C36F`. The card was safely ejected after that install. Gain stayed at volume 20. The later 0096 radio boot is recorded in the return note above.
 
 **0096 playback and gain review 2026-12-26** Independent disassembly confirmed the Codex HPVOL 59 sites. The setting is conditional and is not the later factory playback volume. Saved 0093 playback used headphone volume 30 and digital field 33, nominal codec model -71.28 dB, and Abe marked NOT HEARD. 0084 already used the same -92.88 dB requested fields as 0096 and was silent. Do not raise gain from the factory startup constants. The rebuilt 0096 package rejects stale ACTIVE. AUDIO is one second: tap AUDIO, tap START, leave controls alone, then mark HEARD or NOT HEARD. RUN ALL skips that hearing prompt. MCU transmit stays gated. PE2 stays observe-only.
 
@@ -30,19 +37,19 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked after the 0095 return read on 2026-12-25. The card holds 0095 and is in the PC reader. The return read was read-only.
+Checked after the 0096 return read on 2026-12-26. The card holds 0096 and is in the PC reader. The return read was read-only.
 
 | Item | State |
 |---|---|
-| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261225-0095`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `1157C1028BAD61D6B6F98604BD7EB827285BF98ED4D7F7EA79805DD9256E9C01`. Initramfs `F602C18A2ECDF8A4202AA542CE144D193843FE501837BC585CA724322C6C2F6C`. Boot script `73CDAB37FEC575E4C60DC4212E0DE6AC739349594B00AF79279BEF136C7236AE`. OSTree boot DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` is 12 MHz / 1-bit. |
-| Card location | In the PC reader after the 0095 car test. `D:` is mounted. |
+| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261225-0096`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Return p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. Initramfs `AE00B17917CA6AEFB5F681AC78F78D477E9142961B1AA73BA00B56512081B795`. Boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B`. 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. |
+| Card location | In the PC reader after the 0096 car test. `D:` is mounted. |
 | Safe to remove | Not ejected this return. The return read was read-only. |
-| Latest physical test | 0095 plus Abe's 4:09 PM ET observations. Camera hardware PASS. Knob reversed. Cabin silent. Volume diagnostic MUTE. UART2 460800 factory frames. |
-| Prepared next revision | 0096 offline. Combined procedure and recovered commands are in `NEXT_HARDWARE_TEST.md`. Do not write the card until Abe approves. |
-| Latest diagnostic records | Return p3 `73051DB3…` holds the 0095 record plus the earlier records. Return p2 is `1157C102…`. |
+| Latest physical test | 0096 interactive AUDIO. Abe marked NOT HEARD. Cabin sound FAIL stands. CONTROLS PASS. FM reception PASS. SD integrity PASS. MCU UART2 460800 receive PASS, transmit gated. |
+| Prepared next revision | No new card write. Offline analysis of the 0096 return logs. Do not raise gain. |
+| Latest diagnostic records | Return p3 `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E` holds `ZCD7106-20261225-0096` plus the earlier records. Return p2 matches installed 0096. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` before and after the 0095 p2 write. |
-| MP5 backup | Present. Rechecked after the 0095 install. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
+| Raw boot-magic re-read this session | `eGON.BT0` on the 0096 return read. |
+| MP5 backup | Present. Rechecked after the 0096 return. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
 Disk 0 is the NVMe boot drive `SDDPTQD-1T00-1124-WD`. Never write it.

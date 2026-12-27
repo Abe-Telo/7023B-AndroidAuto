@@ -1,12 +1,19 @@
 # PROJECT_STATE.md
 
-**0096 install 2026-12-26** Verified 0096 is installed on the Realtek card and the card was safely ejected. Build `ZCD7106-20261225-0096`. Initramfs `AE00B17917CA6AEFB5F681AC78F78D477E9142961B1AA73BA00B56512081B795` (4728997 bytes). Boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B` (19434 bytes). Installed p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. p3 remained `73051DB3FD608741C72AE43A6BD252EEFB371805C594AAE247488DE0CE53C36F`. Boot magic `eGON.BT0`. Live p2 contains flag `ZCD7106-20261226-0096` and repaired audio helper `0190F86B1126C07F0AA2248A39DB2E094869375C99B80A6C3D5986D11D2C25BA`. Gain was not raised. The physical radio test has not been run. Cabin sound FAIL stands until Abe's result.
+**0097 offline 2026-12-26** Codex `b45e7c7`, `14a3aec` and `8ae13fd` were independently verified. Both SPI settings copies store PLAY 57, secondary volume 60, and record 10 bytes 18, 23 and `0x43`. The default mapping of 57 is HPVOL 59. Runtime application of 57 is unresolved. 0096 cabin sound FAIL stands. Abe selected NOT HEARD. 0097 is prepared offline and not installed. Initramfs `FD12F0ED553DC396FF709B1F6BBDEE267F1DAF591302402C3D3AEE1D1758F989` (5005539 bytes). Boot script `9D9292E3A672F3C68C17FB771DCD6DC3ABE5DD3A2AFC7704234CFAB6D7F5581C` (19434 bytes). `PREDEPLOY_0097_OK`. Gain stays at volume 20. The card was not accessed. Do not rewrite it until Abe approves a later write.
+
+
+**0096 return and factory gain audit** 0096 was installed and tested. Interactive AUDIO NOT HEARD remains FAIL. A later RUN ALL overwrote the summary. The stored factory PLAY request is 57 in both SPI settings copies. The default transfer gives HPVOL 59, conditional on that path. No gain change. Local codex/normal-gain fixes are not installed.
+
+**0096 return 2026-12-26** The card came back after the 0096 radio boot. Read-only dump: p2 unchanged `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`, p3 `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E`. Interactive AUDIO started the tone. PCM reached RUNNING with hardware pointer 292. `tinyplay` exited 0. Abe marked NOT HEARD. After-playback registers `DAC_DPC=0x8002B000` and `OM_DACA=0xCCE68614`. Cabin sound FAIL stands. RUN ALL later overwrote `audio-result.txt`; the hearing mark remains in `menu.log`. The card is in the PC reader. Do not rewrite it until a later write is approved.
+
+**0096 install 2026-12-26** Verified 0096 is installed on the Realtek card and the card was safely ejected. Build `ZCD7106-20261225-0096`. Initramfs `AE00B17917CA6AEFB5F681AC78F78D477E9142961B1AA73BA00B56512081B795` (4728997 bytes). Boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B` (19434 bytes). Installed p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. p3 remained `73051DB3FD608741C72AE43A6BD252EEFB371805C594AAE247488DE0CE53C36F`. Boot magic `eGON.BT0`. Live p2 contains flag `ZCD7106-20261226-0096` and repaired audio helper `0190F86B1126C07F0AA2248A39DB2E094869375C99B80A6C3D5986D11D2C25BA`. Gain was not raised. The later 0096 radio boot is recorded in the return note above.
 
 **0096 playback and gain review 2026-12-26** Codex `8169711`, `0ae921b` and `3718746` were independently reviewed. The previous helper `B4748163` reported a closed stream ACTIVE from a cached `ACTIVE 200` record. The rebuilt helper classifies only a fresh PCM interval. Factory interface 1 clears digital attenuation and can set headphone volume 59 only while a software flag is zero. PLAY start then reapplies cached codec volume. 0093 physical playback read `DAC_DPC=0x80021000` and `OM_DACA=0xCCE6861E` and was NOT HEARD. Gain was not raised. Offline 0096 initramfs `AE00B17917CA6AEFB5F681AC78F78D477E9142961B1AA73BA00B56512081B795` (4728997 bytes), boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B` (19434 bytes). `PREDEPLOY_0096_OK`. Cabin sound FAIL stands until Abe's physical result.
 
 **Offline review 2026-12-26** Codex `63c3f9a` and `d0b62f9` were independently verified. Factory `0x9B`, `0xA4`, `0xD0` and FM ioctl `0xD3` stay unsent. 0096 is unchanged and not installed. Cabin sound FAIL stands. Do not write the card until Abe approves that write.
 
-Current subsystem state, verified 2026-12-26 after independently reviewing Codex `b9c700e`, `7be7950` and `4eeadb7`, repairing the 0096 timestamp freshness check, and integrating passive V7.33 receive decoding. The card still holds 0095 and is in the PC reader. Camera hardware PASS. Volume knob works both directions, and the direction is reversed. Cabin sound FAIL stands. 0095 CONTROLS displayed MUTE. UART2 `ttyS2` at 460800 is the verified MCU receive path. Repaired 0096 is prepared offline and is not installed. A3 KEY function stays unverified until its wiring is confirmed. A5 amplifier activation stays an open investigation. PE2 stays undriven. Do not drive unknown pins. MCU `0x83`/`0x84` stay unsent. The 0089 through 0095 diagnostic records remain on p3. 0086 remains the verified hardware baseline.
+Current subsystem state, verified 2026-12-26 after the 0096 radio return. The card holds 0096 and is in the PC reader. Interactive AUDIO started. PCM reached RUNNING. Abe marked NOT HEARD. Cabin sound FAIL stands. CONTROLS PASS, including both knob directions. FM reception PASS. SD integrity PASS. UART2 `ttyS2` at 460800 received factory frames with transmit gated. Camera preview captured 65 frames during RUN ALL; this boot did not ask SEEN, so the 0095 camera PASS stands. A3 KEY function stays unverified. A5 stays undriven. PE2 stayed observe-only. MCU `0x83`/`0x84` stay unsent. The 0089 through 0095 diagnostic records remain on p3 beside `ZCD7106-20261225-0096`. 0086 remains the verified hardware baseline.
 
 Status words: VERIFIED, PARTIAL, FAILED, UNKNOWN, NOT STARTED.
 
@@ -17,14 +24,14 @@ A register write or a successful function return is not enough to mark a cabin o
 | Item | State |
 |---|---|
 | Image on the SD card | Kernel remains `ZCD7106-20261221-0081`. On-card `zImage` SHA-256 `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Diagnostic revision `ZCD7106-20261225-0096`. Installed p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. Initramfs `AE00B17917CA6AEFB5F681AC78F78D477E9142961B1AA73BA00B56512081B795`. FAT boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B`. OSTree boot DTB on p2 is the 12 MHz file `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. `uEnv.txt` names that p2 file. FAT 4 MHz recovery `EECE0CF4742A26172D7411834765759B62931A5D54A1204C1967D8304FD28167`. FAT 1 MHz recovery `A32A5B2F0B7B99B1199356C328AD846BB6A08346BAFE72C98BD9A6523670FAFE`. 400 kHz rollback `E385CBD3E4417340BE0042D8D3FAB5F455D8B23791DD655B09728F211C3A4BCE`. |
-| Card location | Safely ejected from the PC reader after the 0096 install. Ready for Abe to remove. |
-| Card safe to remove | Yes. Readback hashes matched. `D:` is gone. Disk 1 is no longer present. |
-| Latest completed physical test | 0095 return, plus Abe's 4:09 PM ET observations. Live reverse-camera picture works. Camera hardware PASS. Knob works both directions; direction is reversed. Cabin sound still not working. Volume diagnostic displayed MUTE. UART2 at 460800 captured 33 factory `55 AA` frames. 0096 has not been booted on the radio. |
-| Latest diagnostic records | Installed p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. p3 `73051DB3FD608741C72AE43A6BD252EEFB371805C594AAE247488DE0CE53C36F` still holds `ZCD7106-20261225-0095` plus the earlier records. |
-| Operations running | No SD write, no SPI write, no MCU operation. The 0096 write is finished. |
-| Raw boot-magic re-read this session | `eGON.BT0` at offset 8192 before and after the 0096 p2 write. |
-| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0096 install. |
-| Prepared next revision | 0096 is installed. Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`. Boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. Packaged audio helper `0190F86B1126C07F0AA2248A39DB2E094869375C99B80A6C3D5986D11D2C25BA`. Gain stays at volume 20. |
+| Card location | In the PC reader after the 0096 car test. `D:` is mounted. |
+| Card safe to remove | Not ejected this return. The return read was read-only. |
+| Latest completed physical test | 0096 return. Interactive AUDIO started. PCM reached RUNNING. Abe marked NOT HEARD. Cabin sound FAIL stands. CONTROLS PASS. FM reception PASS. SD integrity PASS. MCU UART2 460800 receive PASS, transmit gated. |
+| Latest diagnostic records | Return p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71` matches installed 0096. Return p3 `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E` holds `ZCD7106-20261225-0096` plus the earlier records. |
+| Operations running | No SD write, no SPI write, no MCU operation. The 0096 return read is finished. |
+| Raw boot-magic re-read this session | `eGON.BT0` at offset 8192 on the 0096 return read. |
+| MP5 backup | VERIFIED. `spi-original.bin` SHA-256 `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`, rechecked after the 0096 return. |
+| Prepared next revision | 0096 is installed and has been booted. Init `0FA2CE297634ECF0A822CEDFB2F86CD46ECC8381B205E1DA8A76EEBA8EEAFEF3`. Boot command `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. Packaged audio helper `0190F86B1126C07F0AA2248A39DB2E094869375C99B80A6C3D5986D11D2C25BA`. Gain stays at volume 20. |
 | MCU backup | Does not exist. |
 
 ## Subsystems
@@ -109,16 +116,17 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: 0075 and 0081 logs, `extract-0093-return/ZCD7106-20261225-0093/controls-watch.log`
 - Build: 0074, 0075, 0081, 0093
 - Blocker: Second knob never produced PE9/PE10 IRQs. 0093 CONTROLS summed all knob events from 0 and clamped negatives, so a net counterclockwise turn left UI volume at 0.
-- Next: Keep PF4/PF5 as the verified volume knob. 0096 inverts the knob so clockwise increases volume and counterclockwise decreases it. Default operational state is unmuted at volume 20. Touch MUTE/UNMUTE is present while knob-push detection remains unresolved.
+- Latest 0096 measurement: CONTROLS recorded clockwise and counterclockwise knob steps. First watch `knob_cw=56 knob_ccw=5 panel=0`. UI volume ended at 30 unmuted. Hardware PASS. Front-panel key stayed unverified.
+- Next: Keep PF4/PF5 as the verified volume knob. 0096 clockwise increased volume. Touch MUTE/UNMUTE remains available. Knob-push detection stays unresolved.
 
 ### Audio codec and amplifier
 
 - Status: PARTIAL
-- Latest measurement: 0093 AUDIO ran recovered factory startup. AuxDevice mute `0x3F 0x9F 0xBF 0xDF 0xFF` ACKed. Factory init at source `0x49` ACKed, including speakers `0x80 0xC0 0xA0 0xE0`. UI volume ramped to 30. Chip volume byte `0x09` ACKed. Factory analog `OM_DACA=0xCC068614` read back. `tinyplay` returned `rc=0` twice. After playback `DAC_DPC=0x80021000` and `OM_DACA=0xCCE6861E`. Abe marked FACTORY STARTUP NOT HEARD. Cabin sound FAIL stands.
-- Evidence: `extract-0093-return/ZCD7106-20261225-0093/audio-commands.log`, `extract-0093-return/ZCD7106-20261225-0093/menu.log`, `extract-0093-return/ANALYSIS.md`
-- Build: 0093
+- Latest measurement: 0096 interactive AUDIO started at volume 20. AuxDevice mute and `plan-vol` 20 byte `0x13` ACKed. PCM reached RUNNING at hardware pointer 292. `tinyplay` exited 0. After playback `DAC_DPC=0x8002B000` and `OM_DACA=0xCCE68614`. Abe marked NOT HEARD. Cabin sound FAIL stands. Electrical output was not measured.
+- Evidence: `extract-0096-return/ZCD7106-20261225-0096/audio-commands.log`, `extract-0096-return/ZCD7106-20261225-0096/menu.log`
+- Build: 0096
 - Blocker: 0081 never powered the headphone path. Factory playback is the SoC codec, default interface 1. IIS exists in `audio.drv` and `iis_para`, and is requested only if CHANGE_IF selects IIS. PD7–PD11 are LCD_D11–D15 mux 2 while the panel is on, and I2S mux 3 conflicts with those LCD pins. Amplifier chips are unphotographed. PAM8301 is the Lctech board, not this radio. Factory `AuxDevice.drv` talks TWI0 slave `0x44` with PT2313/TDA7313 command bytes. The chip mark is unread. 0093 applied recovered factory AuxDevice startup and the cabin stayed silent. Amplifier enable remains unconfirmed. Harness A5 is labeled Power Antenna/amplifier Turn On. Factory firmware and Linux are not known to drive A5.
-- Next: Factory `sys_config` `mute_para` count is 0. Desktop mute helper `0xD8FC` sends MCU `0x83` at volume 0 and `0x84` otherwise. Those frames stay unsent until Abe approves the documented test. 0096 AUDIO is unmuted playback at volume 20 with live volume and mute, AuxDevice `plan-vol`, and codec HPVOL. That is a routing and MCU-listen change from 0095, which played no sound. Cabin sound FAIL stands until a later physical result. Do not drive A5. See `AUDIO_ARCHITECTURE.md`.
+- Next: Factory `sys_config` `mute_para` count is 0. Desktop mute helper `0xD8FC` sends MCU `0x83` at volume 0 and `0x84` otherwise. Those frames stay unsent until Abe approves the documented test. 0096 AUDIO configured the requested codec and AuxDevice fields and the cabin stayed silent. Do not raise gain from this return. Do not drive A5. See `AUDIO_ARCHITECTURE.md`.
 
 ### Bluetooth
 
@@ -127,8 +135,8 @@ A register write or a successful function return is not enough to mark a cabin o
 - Evidence: Product Info, Abe 0081 report, 0081 logs, extracted `desktop.mod`, `internal/zcd7106-mcu-offline-decode.md`
 - Build: 0081
 - Blocker: Linux has no HCI path. The Bluetooth processor operates independently of Linux HCI. The module is not an ESP32. `aa-stack` stayed skipped.
-- Latest 0095 measurement: Bluetooth listen completed search, connect, play, pause, and disconnect. UART2 at 115200 still has 0 `55 AA`. UART0 silent. Hardware UNKNOWN. Cabin UNKNOWN. Later MCU compare at 460800 captured factory `55 AA` frames on UART2.
-- Next: Linux `ttyS1` is UART0 PE0/PE1 and `ttyS2` is UART2 PE7/PE8. UART2 at 460800 is the verified MCU receive configuration, including Bluetooth and physical-control tests. 0096 starts a persistent MCU service on that path with transmit gated. Factory Bluetooth audio uses AuxDevice source `0x50` after CAR-KIT play. Do not transmit unverified commands. See `UART_INVESTIGATION.md`.
+- Latest 0096 measurement: Guided Bluetooth listen ran on UART2 at 460800. MCU `0x14` source/mode frames appeared. `bt_state` moved 2 to 1 to 3 during the play window. No Bluetooth UART bytes were transmitted. Hardware UNKNOWN. Cabin UNKNOWN.
+- Next: Linux `ttyS1` is UART0 PE0/PE1 and `ttyS2` is UART2 PE7/PE8. UART2 at 460800 is the verified MCU receive configuration. 0096 keeps a persistent MCU service on that path with transmit gated. Factory Bluetooth audio uses AuxDevice source `0x50` after CAR-KIT play. Do not transmit unverified commands. See `UART_INVESTIGATION.md`.
 
 ### USB
 
@@ -142,7 +150,7 @@ A register write or a successful function return is not enough to mark a cabin o
 ### FM radio
 
 - Status: PARTIAL. Linux observe ran. No FM driver.
-- Latest measurement: 0086 identify matched QN8035 CID2 `0x84` and CID1 `0x42`. Phase 1 wrote factory clock `0x15=0xDC`, `0x16=0x02`, `0x17=0x54` and `0x54=0x47`, `0x2D=0xD6`, `0x43=0x10`. Tune to WLTW 106.7 ACKed. Receive ACKed. RSSI 104. SNR 35. STATUS1 FSM RECEIVING. Stereo locked. Reception was established. Phase 2 did not run.
+- Latest measurement: 0096 FM tuned WLTW 106.7. Reception established at rssi=89 stereo=1. A later sample was not receiving. Hardware PASS for reception. Cabin UNKNOWN. 0086 remains the verified QN8035 identify baseline.
 - Evidence: extracted `fm.drv`, `extract-0086-return/r86/fm-commands.log`, QN8035 datasheet Rev 0.08
 - Build: 0086
 - Blocker: Tuner chip is unphotographed. Linux has no FM driver for this radio.

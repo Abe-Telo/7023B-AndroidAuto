@@ -1,5 +1,5 @@
 #!/bin/sh
-# 0096 functional audio path.
+# 0097 functional audio path.
 # Protective mute during init, then unmuted playback at conservative volume.
 # Digital DAC, analog headphone and AuxDevice volume stay separate.
 # DAC Playback Volume is held at the conservative start value.
@@ -9,7 +9,7 @@
 # Does not write SPI or MCU. Does not configure or drive PE2.
 # Does not increase DAC, headphone or AuxDevice gain.
 
-REV=${ZCD_AUDIO_REV:-ZCD7106-20261225-0096}
+REV=${ZCD_AUDIO_REV:-ZCD7106-20261226-0097}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
 HOST=${ZCD_HOST_TEST:-0}
 VOL_START=${ZCD_AUDIO_VOL:-20}
@@ -243,7 +243,11 @@ mcu_observe() {
 	if [ -f "$_mcu" ]; then
 		_bytes=$(wc -c < "$_mcu" | tr -d ' ')
 		_frames=$(grep -c 'cmd=0x' "$_mcu" 2>/dev/null || true)
-		log "MCU $_tag observe-only bytes=${_bytes:-0} frames=${_frames:-0} transmit=gated"
+		_raw_bytes=unknown
+		if [ -r "$LOGROOT/mcu-svc-rx.bin" ]; then
+			_raw_bytes=$(wc -c < "$LOGROOT/mcu-svc-rx.bin" | tr -d ' ')
+		fi
+		log "MCU $_tag observe-only log_bytes=${_bytes:-0} rx_bytes=${_raw_bytes} frames=${_frames:-0} transmit=gated"
 	else
 		log "MCU $_tag observe-only log=missing transmit=gated"
 	fi
@@ -311,7 +315,9 @@ apply_live_volume() {
 		codec_set "Headphone Playback Switch" 0 0
 		return $?
 	fi
+	log "VOLUME requested=$_v applied_pending hp=$_v dac_hold=$DAC_HOLD aux=$_v"
 	log "VOLUME $_v STATUS UNMUTED source $SRC hp=$_v dac_hold=$DAC_HOLD aux=$_v"
+	log "VOLUME stages dac_hold=$DAC_HOLD headphone=$_v auxdevice=$_v; applied values are read back after the write"
 	log "SOFTWARE UNMUTE requested; cabin sound remains SEPARATE"
 	codec_set "Headphone Playback Volume" "$_v" || return 1
 	codec_set "Headphone Playback Switch" 1 1 || return 1
@@ -331,6 +337,47 @@ apply_live_volume() {
 		fi
 		echo 1 > "$INITFILE" || return 1
 	fi
+	log "VOLUME applied hp=$(codec_get 'Headphone Playback Volume') dac=$(codec_get 'DAC Playback Volume') aux_requested=$_v"
+}
+
+# Gain experiments stay disabled. Ordinary tests keep the existing ceiling.
+refuse_gain_experiment() {
+	if [ "${ZCD_GAIN_EXPERIMENT:-0}" != 0 ]; then
+		log "GAIN experiment refused; separate approval required; gain unchanged"
+		return 1
+	fi
+	log "GAIN experiment disabled; DAC hold $DAC_HOLD; UI ceiling 30"
+	return 0
+}
+
+# 0096 captured only one RUNNING poll. Record gain fields at the first
+# RUNNING observation. A later close is a missed window, not proof that
+# playback never started. Register reads stay read-only.
+first_pcm_gain() {
+	_tag=first-running
+	_begin_state=$_state
+	_begin_hw=$_hw
+	_begin_owner=$_owner
+	_dpc=$(reg_read 0x01C23C00) || _dpc=unread
+	_om=$(reg_read 0x01C23C20) || _om=unread
+	pcm_observe "$_path"
+	_class=CAPTURED
+	_id=${ZCD_PLAYER_PID:-}
+	if [ -n "$_id" ] && ! kill -0 "$_id" 2>/dev/null; then
+		_class=MISSED
+	elif [ "$_state" = closed ] || [ "$_begin_state" != RUNNING ]; then
+		_class=MISSED
+	elif [ "$_state" = XRUN ]; then
+		_class=XRUN
+	elif [ "$_state" = RUNNING ] && [ -n "$_begin_hw" ] && [ -n "$_hw" ] &&
+	     [ "$_hw" -gt "$_begin_hw" ] 2>/dev/null; then
+		_class=ACTIVE
+	elif [ "$_state" = RUNNING ] && [ -n "$_begin_hw" ] && [ "$_hw" = "$_begin_hw" ]; then
+		_class=STALLED
+	fi
+	log "REGISTER $_tag DAC_DPC=$_dpc OM_DACA=$_om pcm_playback=$_class hw_ptr=${_begin_hw:-unknown}->${_hw:-unknown}"
+	decode_codec "$_tag" "$_dpc" "$_om"
+	log "PCM INTERVAL first-running classification=$_class state=$_begin_state->$_state hw_ptr=${_begin_hw:-unknown}->${_hw:-unknown} owner=${_begin_owner:-unknown}->${_owner:-unknown} pid=${_id:-unknown}"
 }
 
 apply_codec_analog() {
@@ -355,6 +402,7 @@ wait_playback_ready() {
 	_step=50
 	_first_hw=
 	_saw_running=0
+	_probed=0
 	_status_missing=0
 	log "PLAY READY wait pid=${_pid:-none} bound_ms=$_limit_ms tinyplay_default=card0_device0"
 	if [ -n "$_pid" ]; then
@@ -379,6 +427,18 @@ wait_playback_ready() {
 		if [ -n "$_owner" ] && [ "$_owner" != "$_pid" ]; then
 			log "PCM wait owner_mismatch owner=$_owner pid=$_pid"
 			_state=OTHER_PLAYER
+		fi
+		if [ "${ZCD_FIRST_PCM:-0}" = 1 ] && [ "$_probed" = 0 ] &&
+		   [ "$_state" = RUNNING ] && [ -n "$_pid" ]; then
+			_probed=1
+			_saw_running=1
+			first_pcm_gain
+			if [ "$_class" = ACTIVE ]; then
+				log "PLAY READY $_ts classification=ACTIVE state=RUNNING hw_ptr=$_begin_hw->$_hw"
+				echo "ACTIVE $_hw" > "$PCMFILE"
+				return 0
+			fi
+			log "PLAY READY $_ts first-running classification=$_class confirmed_active=0"
 		fi
 		[ "$_state" = RUNNING ] || _first_hw=
 		log "PCM wait time=$_ts path=$_path state=$_state hw_ptr=${_hw:-unavailable} $(player_status "$_pid")"
@@ -428,6 +488,7 @@ start_playback() {
 	log "FACTORY MCU 0x83 mute and 0x84 unmute remain unsent"
 	log "A5 not driven"
 	log "PE2 observe-only; mux, pull and data are not written"
+	refuse_gain_experiment || return 1
 	log "GAIN stages separate: DAC hold, headphone UI, AuxDevice UI"
 	log "TONE one second; live controls exist only during that playback"
 	[ "$HOST" = 1 ] || [ -f "$TONE" ] || return 1
@@ -471,6 +532,10 @@ mute|unmute)
 	apply_live_volume || { protective_mute failure; exit 1; }
 	;;
 snapshot) snapshot_audio "${2:-manual}" ;;
+gain-experiment)
+	refuse_gain_experiment
+	exit 1
+	;;
 stop) stop_playback ;;
 host-test)
 	set -e

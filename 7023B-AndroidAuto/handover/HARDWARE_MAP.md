@@ -1,5 +1,10 @@
 # HARDWARE_MAP.md
 
+**0097 offline 2026-12-26** No new pin, chip or voltage measurement. 0096 PE2 reads stayed `PE_CFG0=0x37777755`, mux 7, `PE_DAT` bit 2 clear. Factory startup, standby, restore and shutdown code uses PE2 mux 1. Mux 7 is unnamed in the suniv PE2 pin table. Those are register and code observations, not voltage measurements. PE2 stays observe-only. A5 stays undriven.
+
+
+**0096 return 2026-12-26** PE2 register reads stayed `PE_CFG0=0x37777755`, `PE_PULL0=0x00000000`, `PE_DAT=0x00001000`, mux 7, data bit 0. Those are register values, not voltage measurements. PE2 stayed observe-only. A5 stayed undriven.
+
 **0096 install 2026-12-26** No pin, chip or voltage measurement changed. PE2 stays observe-only. A5 stays undriven.
 
 **0096 playback and gain review 2026-12-26** No new pin, chip or voltage measurement. PE2 stays observe-only. A5 stays undriven. Codec headphone volume 59 is a software register field, not an electrical measurement. The AuxDevice chip mark is still unread.

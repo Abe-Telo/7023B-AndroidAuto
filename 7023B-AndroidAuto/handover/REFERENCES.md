@@ -1,5 +1,8 @@
 # External technical references
 
+**0097 offline 2026-12-26** Factory gain reconstruction used this radio's SPI backup and extracted `audio.drv`, `desktop.mod` and `app_root`. Codex `audit_normal_gain.py` was checked against an independent directory walk and ARM replay. No new external firmware was installed.
+
+
 Comparison material only. This radio's SPI backup remains the primary evidence.
 
 ## This project
