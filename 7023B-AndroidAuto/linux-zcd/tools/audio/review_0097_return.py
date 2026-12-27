@@ -1,4 +1,4 @@
-"""Read one copied AUDIO run on the PC. No device operations or writes."""
+"""Review copied AUDIO evidence on the PC. No device operations or writes."""
 import argparse
 import json
 from pathlib import Path
@@ -45,7 +45,17 @@ def review(menu, commands, watch, pid):
         result["pcm"] = "INCOMPLETE_SAMPLE"
         return result
     result.update(first_hw=begin, peak_running_hw=peak, max_appl=submitted,
-                  last_pair=[last, hw], expected_frames=48000)
+                  last_pair=[last, hw], expected_frames=48000, owner=pid,
+                  xrun_seen=summary.get("xrun"), regression=pair.get("regression"),
+                  total_frames_accepted="UNKNOWN")
+    start = fields("PCM SNAP ")
+    try:
+        delay = int(first["ms"]) - int(start["start_ms"])
+        remaining = int(summary["elapsed_ms"]) - delay
+        if delay >= 0 and remaining >= 0 and summary.get("closed_after") == "1":
+            result.update(first_running_delay_ms=delay, first_to_watch_end_ms=remaining)
+    except (KeyError, ValueError):
+        pass
     if (summary.get("xrun") != "0" or pair.get("regression") != "0" or
             peak < begin or hw > last or submitted < last or peak > submitted or
             submitted > 48000):
@@ -56,6 +66,25 @@ def review(menu, commands, watch, pid):
     else:
         result["pcm"] = "NO_CONFIRMED_ADVANCE"
     return result
+
+
+def review_capture(menu, commands, watch, pid):
+    overall = review(menu, commands, watch, pid)
+    if overall["pcm"] != "AMBIGUOUS_RUNS":
+        return overall
+    chunks = re.split(r"(?m)(?=^PCM SNAP )", watch)
+    blocks = [s for s in chunks if s.startswith("PCM SNAP ")]
+    pids = re.findall(r"(?m)^PLAY READY wait pid=(\d+) ", commands)
+    # audio.player is overwritten, so authenticate each block against its
+    # ordered wait-ready PID. Never assign a hearing tap by position.
+    if (not blocks or len(blocks) != len(pids) or len(set(pids)) != len(pids)
+            or pid != pids[-1]):
+        return overall
+    runs = [review("", "", block, owner) for block, owner in zip(blocks, pids)]
+    if all(run.get("owner") == owner for run, owner in zip(runs, pids)):
+        overall["observer_runs"] = runs
+        overall["pcm"] = "SEPARATE_PID_OBSERVATIONS"
+    return overall
 
 
 if __name__ == "__main__":
@@ -71,6 +100,6 @@ if __name__ == "__main__":
             parser.error(f"Missing regular file {name}")
         return path.read_text(errors="replace").strip()
 
-    print(json.dumps(review(read("menu.log"), read("audio-commands.log"),
+    print(json.dumps(review_capture(read("menu.log"), read("audio-commands.log"),
                             read("audio-pcm-watch.log", True), read("audio.player", True)),
                      indent=2))

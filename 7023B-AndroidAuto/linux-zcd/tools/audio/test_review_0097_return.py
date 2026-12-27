@@ -1,6 +1,6 @@
 import unittest
 
-from review_0097_return import review
+from review_0097_return import review, review_capture
 
 
 MENU = "PLAYER exit rc=0\ntap heard x=538 y=203 hit=notheard step=FUNCTIONAL UNMUTED\n"
@@ -14,6 +14,18 @@ GAIN experiment=disabled registers_written=0
 
 
 class ReturnTest(unittest.TestCase):
+    def test_separate_observers_and_reject_permuted_pids(self):
+        commands = "PLAY READY wait pid=239 bound_ms=600\nPLAY READY wait pid=400 bound_ms=600"
+        second = WATCH.replace("owner=239", "owner=400").replace("regression=0", "regression=1")
+        result = review_capture(MENU*2, commands, WATCH+second, "400")
+        runs = result["observer_runs"]
+        self.assertEqual([r["owner"] for r in runs], ["239", "400"])
+        self.assertEqual(runs[1]["pcm"], "REVIEW_COUNTERS_OR_XRUN")
+        self.assertEqual(runs[1]["total_frames_accepted"], "UNKNOWN")
+        self.assertEqual(runs[0]["hearing_taps"], [])
+        self.assertNotIn("observer_runs", review_capture(MENU*2, commands, second+WATCH, "400"))
+        self.assertNotIn("observer_runs", review_capture(MENU*2, commands, WATCH+second, "239"))
+
     def test_progress_and_silence_are_independent(self):
         result = review(MENU, "error playing sample\n", WATCH, "239")
         self.assertEqual(result["pcm"], "RUNNING_PROGRESS")
