@@ -1,5 +1,7 @@
 # Audio architecture
 
+**0098 offline replay and menu repair** Both 48000-frame drains followed full Aux channel ACKs with PE2 mux 7. Both after-playback snapshots precede first non-clock RX at 00:01:59. Host TX and electrical amplifier state cannot be inferred. FM reception PASS, hearing skipped. Abe reports silence. Source fix 7afce10 captures current player output before archiving. Four simulated verdict cases and 10 amp tests passed. No image change, SD access or transmission. Do not repeat 0098.
+
 **0098 return 2026-12-27** AUDIO started unmuted at volume 20 with DAC hold 20. Both runs accepted 48000 frames, drained, and recorded RUNNING with `max_appl=48000`. Cabin still silent by Abe's report. Incomplete PCM is no longer the remaining digital-playback explanation. Amplifier enable, MCU mute, PE2 and A5 remain electrically unverified. Gain was not raised.
 
 **0098 install 2026-12-27** Repaired 0098 is on the card. Volume stays 20. MCU `0x83`/`0x84` stay unsent. PE2 stays observe-only. Cabin FAIL stands until Abe hears the AUDIO or FM test.

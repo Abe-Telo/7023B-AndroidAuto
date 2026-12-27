@@ -1,5 +1,7 @@
 # AI_ENGINEERING_HANDOFF.md
 
+**0098 offline replay and menu repair** Both 48000-frame drains followed full Aux channel ACKs with PE2 mux 7. Both after-playback snapshots precede first non-clock RX at 00:01:59. Host TX and electrical amplifier state cannot be inferred. FM reception PASS, hearing skipped. Abe reports silence. Source fix 7afce10 captures current player output before archiving. Four simulated verdict cases and 10 amp tests passed. No image change, SD access or transmission. Do not repeat 0098.
+
 **0098 return 2026-12-27** Review copied logs under `f1c200s-linux-zcd/output/card-read/extract-0098-return/ZCD7106-20261227-0098`. Abe reported still no sound. Cabin FAIL stands. Both AUDIO runs accepted 48000 frames and drained. Use `audio-commands.log` for `ZCD_PLAY` proof; saved `play.log` files are empty because `play` redirects the player there. The menu grepped those empty files, classified AUDIO FAIL, and skipped HEARD/NOT HEARD. FM reception PASS; Abe tapped skip. Do not rewrite the card, raise gain, drive PE2 or A5, or transmit MCU commands. Do not repeat this AUDIO observation.
 
 **0098 install 2026-12-27** The card holds verified repaired 0098 and was safely ejected. Build `ZCD7106-20261227-0098`. Do not rewrite the card. Do not repeat 0097. Parked test: one interactive AUDIO listen and one valid FM listen for WLTW 106.7. Keep volume 20, listen-only UART, PE2 observe-only, no MCU, A5 or gain writes. Cabin sound stays FAIL until Abe hears it.

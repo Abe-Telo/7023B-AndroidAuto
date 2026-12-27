@@ -1,5 +1,7 @@
 # MCU_REVERSE_ENGINEERING.md
 
+**0098 offline replay and menu repair** Both 48000-frame drains followed full Aux channel ACKs with PE2 mux 7. Both after-playback snapshots precede first non-clock RX at 00:01:59. Host TX and electrical amplifier state cannot be inferred. FM reception PASS, hearing skipped. Abe reports silence. Source fix 7afce10 captures current player output before archiving. Four simulated verdict cases and 10 amp tests passed. No image change, SD access or transmission. Do not repeat 0098.
+
 **0098 return 2026-12-27** Saved `mcu-svc-rx.bin` SHA-256 `E00245C6061EF2CC8341C9F6FD95F547A2300C82307CDD1D79DBD43AC63D4823`, 25044 bytes, 2446 frames. Counts: `0x12` 990, `0x13` 648, `0x14` 31, `0x19` 1, `0x30` 1, `0x31` 1, `0x33` 387, `0x34` 387. AUDIO window was 140 clock frames only. Mixed media-like frames started after AUDIO. No `0x83` or `0x84`. Transmit gated. That capture does not identify amplifier, PE2 or A5 ownership.
 
 **0098 install 2026-12-27** Installed 0098 keeps UART2 listen-only at 460800. No MCU bytes were transmitted during the card write. PE2 and A5 stayed undriven.
