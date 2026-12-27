@@ -58,3 +58,8 @@ record_pair() { echo "$*"; }
 if run_fm; then exit 1; fi
 """)
         self.assertIn("fm FAIL UNKNOWN", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
+

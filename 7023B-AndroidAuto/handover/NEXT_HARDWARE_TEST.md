@@ -1,5 +1,8 @@
 # 0096 combined physical test
 
+**0098 offline playback and FM repair 2026-12-27** 0097 is complete. Do not repeat it. 0098 is prepared offline and is not installed. Do not rewrite the card until Abe approves that write. A later approved 0098 boot would prove whether `zcd-play` accepts 48000 frames and drains, and whether the single valid FM listen is still silent. It would not identify the amplifier enable circuit. Keep volume 20, listen-only UART, PE2 observe-only, no MCU, A5 or gain writes.
+
+
 **0097 owner confirmation and log review** 0097 completed. Do not repeat it or rewrite the card. Linux FM was silent and factory speakers worked. Any later test must distinguish real PCM transfer and drain from common analog path faults. No new gain, GPIO, UART or deployment approved.
 
 **0097 independent MCU history verification 2026-12-27** Installed 0097 remains sufficient for one first observation tomorrow. Do not rewrite the card for the save repair or polling-window correction. After FINISH and SAFE TO REMOVE, keep the returned `mcu-svc-rx.bin` for the offline history analyzer. If no hearing prompt appears, record the screen and do not infer a hearing verdict.
@@ -10,7 +13,7 @@
 
 **0097 independent Codex review 2026-12-27** No new car test is authorized. Do not repeat 0096. Do not install the repaired offline package until Abe approves that write. If a later approval installs it, keep volume 20, listen-only UART, PE2 observe-only, and no MCU, A5 or gain-experiment writes. The useful next observation is whether the native 2 s watcher records sustained same-owner PCM progress for the one-second tone. That would separate incomplete playback from silence during confirmed playback. It would not by itself identify the amplifier enable circuit.
 
-**0097 install 2026-12-27** The card holds verified 0097 and was safely ejected. The radio has not booted 0097. Do not repeat 0096. A later 0097 boot, if Abe chooses to run one, should keep volume 20, listen-only UART, PE2 observe-only, and no MCU, A5 or gain-experiment writes. Interactive AUDIO should be marked HEARD or NOT HEARD. RUN ALL must not erase that hearing mark. Do not send Abe to the car from this install note.
+**0097 install 2026-12-27** The card holds verified 0097 and was safely ejected. 0097 completed; do not repeat it. Do not repeat 0096. A later 0097 boot, if Abe chooses to run one, should keep volume 20, listen-only UART, PE2 observe-only, and no MCU, A5 or gain-experiment writes. Interactive AUDIO should be marked HEARD or NOT HEARD. RUN ALL must not erase that hearing mark. Do not send Abe to the car from this install note.
 
 **0097 predeploy recheck 2026-12-27** The rebuilt 0097 package passed `PREDEPLOY_0097_OK` and is still not installed. No new car test is authorized. Do not write the card until Abe approves that write. Do not repeat 0096. If a later approval installs 0097, keep volume 20, listen-only UART, PE2 observe-only, and no MCU, A5 or gain-experiment writes.
 

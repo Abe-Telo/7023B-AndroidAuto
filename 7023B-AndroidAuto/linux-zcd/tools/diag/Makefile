@@ -6,7 +6,10 @@ CFLAGS ?= -std=c99 -Wall -Wextra -Werror -O2
 
 .PHONY: all arm clean
 
-all: zcd-touch-choice zcd-uart-map zcd-fb-menu zcd-reg zcd-input-watch zcd-cam-preview zcd-pcm-snap
+TINYALSA_INC ?= ../../output/host/arm-buildroot-linux-gnueabi/sysroot/usr/include
+TINYALSA_LIB ?= ../../output/target/lib
+
+all: zcd-touch-choice zcd-uart-map zcd-fb-menu zcd-reg zcd-input-watch zcd-cam-preview zcd-pcm-snap zcd-play
 
 zcd-touch-choice: zcd-touch-choice.c
 	$(CC) $(CFLAGS) -o $@ zcd-touch-choice.c
@@ -29,7 +32,10 @@ zcd-cam-preview: zcd-cam-preview.c
 zcd-pcm-snap: zcd-pcm-snap.c
 	$(CC) $(CFLAGS) -o $@ zcd-pcm-snap.c
 
-arm: zcd-touch-choice.c zcd-uart-map.c zcd-fb-menu.c zcd-reg.c zcd-input-watch.c zcd-cam-preview.c zcd-pcm-snap.c
+zcd-play: zcd-play.c
+	$(CC) $(CFLAGS) -DZCD_PLAY_HOST -o $@ zcd-play.c
+
+arm: zcd-touch-choice.c zcd-uart-map.c zcd-fb-menu.c zcd-reg.c zcd-input-watch.c zcd-cam-preview.c zcd-pcm-snap.c zcd-play.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-touch-choice.arm zcd-touch-choice.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-uart-map.arm zcd-uart-map.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-fb-menu.arm zcd-fb-menu.c
@@ -37,10 +43,11 @@ arm: zcd-touch-choice.c zcd-uart-map.c zcd-fb-menu.c zcd-reg.c zcd-input-watch.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-input-watch.arm zcd-input-watch.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-cam-preview.arm zcd-cam-preview.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-pcm-snap.arm zcd-pcm-snap.c
+	$(ARM_CC) $(CFLAGS) -I. -Itinyalsa-compat -I$(TINYALSA_INC) -o zcd-play.arm zcd-play.c -L$(TINYALSA_LIB) -ltinyalsa
 
 clean:
 	rm -f zcd-touch-choice zcd-touch-choice.arm zcd-uart-map zcd-uart-map.arm \
 		zcd-fb-menu zcd-fb-menu.arm zcd-reg zcd-reg.arm \
 		zcd-input-watch zcd-input-watch.arm \
 		zcd-cam-preview zcd-cam-preview.arm \
-		zcd-pcm-snap zcd-pcm-snap.arm
+		zcd-pcm-snap zcd-pcm-snap.arm zcd-play zcd-play.arm

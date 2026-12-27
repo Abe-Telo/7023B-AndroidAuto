@@ -52,3 +52,8 @@ class ReturnTest(unittest.TestCase):
     def test_closed_with_one_pointer(self):
         data = WATCH.replace("36000", "292").replace("advanced=1", "advanced=0")
         self.assertEqual(review(MENU, "", data, "239")["pcm"], "NO_CONFIRMED_ADVANCE")
+
+
+if __name__ == "__main__":
+    unittest.main()
+

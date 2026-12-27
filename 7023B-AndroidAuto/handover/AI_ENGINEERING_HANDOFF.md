@@ -1,5 +1,8 @@
 # AI_ENGINEERING_HANDOFF.md
 
+**0098 offline playback and FM repair 2026-12-27** Review copied 0097 logs only. Do not access the card. Treat `max_appl=1024` as a sampled pointer, not a proven submitted-frame count. The first FM listen was a valid silent cabin test. The second gain window was invalid after standby. 0098 is offline only: `zcd-play`, per-run AUDIO logs, one FM listen, FM hearing prompt. Keep volume 20, listen-only UART, PE2 observe-only, no MCU transmit, no A5 drive. Do not rewrite the card until Abe approves that write. Do not repeat 0097. See `linux-zcd/docs/zcd7106-0098-offline.md`.
+
+
 **0097 owner confirmation and log review** Use codex/0097-return-evidence commits d577974 and bfbf94e. Reconcile with latest Cursor branch before building. Stage updated overlay helper into rootfs-overlay in the build workspace. Current card unchanged. Record actual write results, partial writes, prepares, XRUNs and a bounded drain outcome before another tone test. Check common audio routing and amplifier controls separately.
 
 **0097 independent MCU history verification 2026-12-27** Keep installed 0097 for tomorrow's first observation. After the card returns, copy `mcu-svc-rx.bin` and run `python3 tools/mcu/review_rx_history.py`. Do not treat 0x13 `payload[2]` as independent telemetry. Keep `paired_key_map` as payload bytes 3 and 4. 0x33/0x34 look like media duration and position; the source is unverified and does not explain cabin silence by itself. The secondary save repair is in the separate offline candidate only. Do not rewrite the card for that repair. See `linux-zcd/docs/zcd7106-0097-mcu-history-independent.md`.
@@ -16,7 +19,7 @@
 
 **0097 saved image review 2026-12-27** Separate branch codex/0097-live-review preserves Cursor audits (89f9a51) and fixes two shell observer cases (ef8d998). Neither timing nor owner change is installed. Keep the existing native 2 s watcher distinct from shell readiness. Use its first-running registers, same-owner pointer history and hearing mark separately. No repeat of 0096, gain increase or control-line experiments.
 
-**0097 install 2026-12-27** Abe approved the verified 0097 write. Installed p2 `8BCA92DC48F4BBAB2D1DC18C102EC3D05A03A89F476D230F0975AB93912D889C`. FAT boot script `8278368F8025AE921778666091EC4C6A574D29940C437D04F016771356B2145B`. Live initramfs `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B`. p3 stayed `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E`. Boot magic `eGON.BT0`. Flag `ZCD7106-20261226-0097`. The card was safely ejected. Gain stayed at volume 20. The radio has not booted 0097. Do not repeat 0096. Do not raise gain, drive PE2 or A5, or transmit MCU commands.
+**0097 install 2026-12-27** Abe approved the verified 0097 write. Installed p2 `8BCA92DC48F4BBAB2D1DC18C102EC3D05A03A89F476D230F0975AB93912D889C`. FAT boot script `8278368F8025AE921778666091EC4C6A574D29940C437D04F016771356B2145B`. Live initramfs `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B`. p3 stayed `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E`. Boot magic `eGON.BT0`. Flag `ZCD7106-20261226-0097`. The card was safely ejected. Gain stayed at volume 20. 0097 completed; do not repeat it. Do not repeat 0096. Do not raise gain, drive PE2 or A5, or transmit MCU commands.
 
 **0097 predeploy recheck 2026-12-27** Run `tools/host-0097-ram.sh` with `ZCD_0097_OUT` set to `output/0097-staging`. Default `output/0097` still holds the preserved original archive. The staging recheck printed `PREDEPLOY_0097_OK`. Hashes stayed initramfs `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B` and boot script `8278368F8025AE921778666091EC4C6A574D29940C437D04F016771356B2145B`. Do not install 0097, raise gain, drive PE2 or A5, or transmit MCU commands. Do not write the card until Abe approves that write. Do not repeat 0096.
 
@@ -77,15 +80,15 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked after the 0097 install on 2026-12-27. The card holds 0097 and was safely ejected. The radio has not booted 0097.
+Checked after the 0097 return and the offline 0098 repair on 2026-12-27. The card still holds 0097. This session did not access the card. 0098 is offline only.
 
 | Item | State |
 |---|---|
 | SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261226-0097`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `8BCA92DC48F4BBAB2D1DC18C102EC3D05A03A89F476D230F0975AB93912D889C`. Initramfs `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B`. Boot script `8278368F8025AE921778666091EC4C6A574D29940C437D04F016771356B2145B`. 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. |
 | Card location | Safely ejected after the 0097 install. `D:` is gone. |
 | Safe to remove | Yes. Live verify matched, then the card was ejected. |
-| Latest physical test | 0096 interactive AUDIO. Abe marked NOT HEARD. Cabin sound FAIL stands. CONTROLS PASS. FM reception PASS. SD integrity PASS. MCU UART2 460800 receive PASS, transmit gated. The radio has not booted 0097. |
-| Prepared next revision | 0097 is installed. Do not write the card again until Abe approves a later write. Do not raise gain. |
+| Latest physical test | 0097 return. AUDIO twice NOT HEARD. Linux FM cabin FAIL. Factory speakers PASS. Do not repeat 0097. |
+| Prepared next revision | Offline 0098 initramfs `23509674AA9306093ECDAA70186F792CD0B2550649BBDE39ED816F798C8C88F8` is not installed. Do not write the card until Abe approves that write. Do not raise gain. |
 | Latest diagnostic records | p3 `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E` holds `ZCD7106-20261225-0096` plus the earlier records. The 0097 install left p3 unchanged. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
 | Raw boot-magic re-read this session | `eGON.BT0` before and after the 0097 write. |

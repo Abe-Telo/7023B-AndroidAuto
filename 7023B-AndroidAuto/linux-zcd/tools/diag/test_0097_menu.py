@@ -75,8 +75,8 @@ test "$(cat audio.diag)" = FAIL
     def test_menu_starts_pcm_watch_and_first_running(self):
         self.assertIn("zcd-pcm-snap", MENU)
         self.assertIn("ZCD_FIRST_PCM=1", MENU)
-        self.assertIn("exit 0 does not prove the full WAV", MENU)
-        self.assertIn("ZCD7106-20261226-0097", MENU)
+        self.assertIn("did not prove accepted frames and drain", MENU)
+        self.assertIn("ZCD7106-20261227-0098", MENU)
 
 
 if __name__ == "__main__":

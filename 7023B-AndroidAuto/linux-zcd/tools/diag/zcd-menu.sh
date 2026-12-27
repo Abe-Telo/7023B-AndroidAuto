@@ -9,7 +9,7 @@
 # FM execute stays on the approved 106.7 path.
 # Diagnostic logs stay off the button-selection stdout.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261226-0097}
+REV=${ZCD_MENU_REV:-ZCD7106-20261227-0098}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 LOG_FAIL=0
 LOG_FAIL_SHOWN=0
@@ -438,7 +438,20 @@ STOP returns to menu"
 			log "zcd-fm-test missing"
 		fi
 	fi
-	record_pair fm "$_fm_diag" "$_fm_hw" FUNCTIONAL "approved 106.7 path; other stations UNVERIFIED; cabin UNKNOWN"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		record_pair fm "$_fm_diag" "$_fm_hw" FUNCTIONAL "approved 106.7 path; other stations UNVERIFIED; cabin UNKNOWN"
+	elif [ "$_fm_hw" = PASS ]; then
+		_ans=$(ask_heard "FM WLTW 106.7")
+		if [ "$_ans" = heard ]; then
+			record_pair fm "$_fm_diag" PASS FUNCTIONAL "approved 106.7 path; cabin HEARD; 0x83/0x84 unsent"
+		elif [ "$_ans" = notheard ]; then
+			record_pair fm "$_fm_diag" FAIL FUNCTIONAL "approved 106.7 path; cabin NOT HEARD; 0x83/0x84 unsent"
+		else
+			record_pair fm "$_fm_diag" UNKNOWN FUNCTIONAL "approved 106.7 path; cabin $_ans; 0x83/0x84 unsent"
+		fi
+	else
+		record_pair fm "$_fm_diag" "$_fm_hw" FUNCTIONAL "approved 106.7 path; other stations UNVERIFIED; cabin UNKNOWN"
+	fi
 	if [ "$_fm_diag" != PASS ]; then
 		log "STEP FAIL fm"
 		return 1
@@ -747,14 +760,21 @@ MCU 0x83/0x84 unsent"
 	_fb=$(fb_helper)
 	_lastvol=20
 	_lastmute=0
-	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play >> "$LOG" 2>&1 &
+	_run=$(( $(cat "$LOGROOT/audio.run" 2>/dev/null || echo 0) + 1 ))
+	echo "$_run" > "$LOGROOT/audio.run"
+	_rundir="$LOGROOT/audio-run-${_run}"
+	mkdir -p "$_rundir"
+	log "AUDIO RUN id=$_run"
+	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play >> "$_rundir/play.log" 2>&1 &
 	_player=$!
 	echo "$_player" > "$LOGROOT/audio.player"
+	echo "$_player" > "$_rundir/player.pid"
+	log "AUDIO RUN id=$_run pid=$_player"
 	_snap=$(helper_path zcd-pcm-snap)
 	_snap_pid=
 	if [ -n "$_snap" ]; then
 		"$_snap" --status /proc/asound/card0/pcm0p/sub0/status --pid "$_player" --watch-ms 2000 \
-			>> "$LOGROOT/audio-pcm-watch.log" 2>&1 &
+			>> "$_rundir/pcm-watch.log" 2>&1 &
 		_snap_pid=$!
 	fi
 	ZCD_FIRST_PCM=1 ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" wait-ready "$_player" >> "$LOG" 2>&1 || true
@@ -828,13 +848,21 @@ MCU 0x83/0x84 unsent"
 	log "PLAYER exit rc=$_play_rc"
 	if [ -n "${_snap_pid:-}" ]; then
 		wait "$_snap_pid" 2>/dev/null || true
-		if [ -f "$LOGROOT/audio-pcm-watch.log" ]; then
-			log "PCM WATCH $(tail -n 3 "$LOGROOT/audio-pcm-watch.log" | tr '\n' ' ')"
+		if [ -f "$_rundir/pcm-watch.log" ]; then
+			cat "$_rundir/pcm-watch.log" >> "$LOGROOT/audio-pcm-watch.log"
+			log "PCM WATCH run=$_run pid=$_player $(tail -n 3 "$_rundir/pcm-watch.log" | tr '\n' ' ')"
 		fi
 	fi
-	log "PLAYBACK completion player_rc=$_play_rc; exit 0 does not prove the full WAV reached the DAC"
-	if [ "$_play_rc" != 0 ] && [ "$_audio_diag" != STOP ]; then
-		_audio_diag=FAIL
+	if [ -f "$_rundir/play.log" ]; then
+		cat "$_rundir/play.log" >> "$LOGROOT/audio-commands.log"
+		cat "$_rundir/play.log" >> "$LOG"
+	fi
+	log "PLAYBACK completion run=$_run pid=$_player player_rc=$_play_rc"
+	if [ "$_audio_diag" != STOP ]; then
+		if [ "$_play_rc" != 0 ] || ! grep -q 'ZCD_PLAY result=OK' "$_rundir/play.log" 2>/dev/null; then
+			log "AUDIO player did not prove accepted frames and drain"
+			_audio_diag=FAIL
+		fi
 	fi
 	ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback >> "$LOG" 2>&1 || true
 	log "MCU after-audio rx=$(rx_count) transmit=gated"
@@ -851,6 +879,8 @@ MCU 0x83/0x84 unsent"
 	log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
 	log "A5 not driven"
 	_ans=$(ask_heard "FUNCTIONAL UNMUTED")
+	echo "$_ans" > "$_rundir/hearing" 2>/dev/null || true
+	echo "run=$_run pid=$_player hearing=$_ans player_rc=$_play_rc" >> "$LOGROOT/audio-runs.log"
 	if [ "$_ans" = heard ]; then
 		record_pair audio "$_audio_diag" PASS FUNCTIONAL "unmuted playback; cabin HEARD; 0x83/0x84 unsent"
 	elif [ "$_ans" = notheard ]; then

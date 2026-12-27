@@ -1,0 +1,78 @@
+"""Host fixtures for the 0098 player. No hardware access."""
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+import wave
+
+HERE = Path(__file__).resolve().parent
+PLAYER = HERE / "zcd-play"
+
+
+def write_wav(path, frames=48000, rate=48000, channels=2, width=2):
+    with wave.open(str(path), "wb") as handle:
+        handle.setnchannels(channels)
+        handle.setsampwidth(width)
+        handle.setframerate(rate)
+        handle.writeframes(b"\x00\x00" * channels * frames)
+
+
+class PlayTest(unittest.TestCase):
+    def run_play(self, mode, frames=2048, **wav):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tone.wav"
+            write_wav(path, frames=frames, **wav)
+            return subprocess.run(
+                [str(PLAYER), str(path), "--mock", mode],
+                capture_output=True, text=True, timeout=5)
+
+    def test_complete_write_and_drain(self):
+        run = self.run_play("ok")
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        self.assertIn("accepted=2048", run.stdout)
+        self.assertIn("drain=OK", run.stdout)
+        self.assertIn("result=OK", run.stdout)
+
+    def test_partial_and_short_writes_continue(self):
+        for mode in ("partial", "short"):
+            run = self.run_play(mode)
+            self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+            self.assertIn("accepted=2048", run.stdout)
+            self.assertRegex(run.stdout, r"partials=[1-9]")
+
+    def test_negative_zero_and_xrun_fail(self):
+        for mode in ("neg", "zero", "xrun"):
+            run = self.run_play(mode)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn("result=FAIL", run.stdout)
+
+    def test_drain_timeout_and_stall_fail(self):
+        for mode in ("drain-timeout", "stall"):
+            run = self.run_play(mode)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn("timeout=1", run.stdout)
+
+    def test_pointer_regression_and_early_exit_fail(self):
+        run = self.run_play("regress")
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("regressions=1", run.stdout)
+        run = self.run_play("early")
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("result=FAIL", run.stdout)
+        self.assertNotIn("accepted=2048", run.stdout)
+
+    def test_full_tone_counts_every_frame(self):
+        run = self.run_play("ok", frames=48000)
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        self.assertIn("requested=48000", run.stdout)
+        self.assertIn("accepted=48000", run.stdout)
+        self.assertIn("restarts=0", run.stdout)
+
+    def test_rejects_wrong_wav(self):
+        run = self.run_play("ok", rate=44100)
+        self.assertEqual(run.returncode, 2)
+        self.assertIn("bad_wav", run.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

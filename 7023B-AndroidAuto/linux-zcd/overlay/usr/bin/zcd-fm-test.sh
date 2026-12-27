@@ -264,9 +264,10 @@ log "FM second listen skipped after standby"
 if [ "$HOST" != 1 ]; then
 	ZCD_FM_EXECUTE=1 "$(find_fm)" status --execute | tee -a "$CMDLOG" || true
 fi
-if [ "$HOST" != 1 ] && ! grep -q 'fm reception established' "$CMDLOG"; then
+if [ "$HOST" != 1 ] && ! grep -q '^FM reception established on WLTW 106.7 phase' "$CMDLOG"; then
 	log "FM reception not established"
 	log "cabin silence is not a confirmed amplifier failure"
+	exit 1
 fi
 log "cabin sound: software cannot observe the speakers"
 log "fm test complete"

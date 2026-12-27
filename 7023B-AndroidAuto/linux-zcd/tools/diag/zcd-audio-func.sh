@@ -1,5 +1,5 @@
 #!/bin/sh
-# 0097 functional audio path.
+# 0098 functional audio path.
 # Protective mute during init, then unmuted playback at conservative volume.
 # Digital DAC, analog headphone and AuxDevice volume stay separate.
 # DAC Playback Volume is held at the conservative start value.
@@ -9,7 +9,7 @@
 # Does not write SPI or MCU. Does not configure or drive PE2.
 # Does not increase DAC, headphone or AuxDevice gain.
 
-REV=${ZCD_AUDIO_REV:-ZCD7106-20261226-0097}
+REV=${ZCD_AUDIO_REV:-ZCD7106-20261227-0098}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
 HOST=${ZCD_HOST_TEST:-0}
 VOL_START=${ZCD_AUDIO_VOL:-20}
@@ -410,7 +410,7 @@ wait_playback_ready() {
 	_saw_running=0
 	_probed=0
 	_status_missing=0
-	log "PLAY READY wait pid=${_pid:-none} bound_ms=$_limit_ms tinyplay_default=card0_device0"
+	log "PLAY READY wait pid=${_pid:-none} bound_ms=$_limit_ms player=zcd-play card0_device0"
 	if [ -n "$_pid" ]; then
 		echo "$_pid" > "$PLAYERFILE"
 	fi
@@ -527,7 +527,10 @@ case "${1:-}" in
 prepare) start_playback || { protective_mute failure; exit 1; } ;;
 play)
 	[ "$HOST" != 1 ] || exit 0
-	exec tinyplay "$TONE" >> "$CMDLOG" 2>&1
+	if [ -x /usr/diag/zcd-play ]; then
+		exec /usr/diag/zcd-play "$TONE" >> "$CMDLOG" 2>&1
+	fi
+	exec zcd-play "$TONE" >> "$CMDLOG" 2>&1
 	;;
 wait-ready)
 	wait_playback_ready "${2:-}"

@@ -1,5 +1,8 @@
 # HARDWARE_MAP.md
 
+**0098 offline playback and FM repair 2026-12-27** No pin, chip or voltage measurement changed. 0097 PE2 records stayed mux 7, data 0. Factory speakers worked after the Linux boots. PE2, A5 and the amplifier enable circuit remain unread. Do not configure a guessed PA GPIO.
+
+
 **0097 independent MCU history verification 2026-12-27** No pin, chip or voltage measurement changed. PE2, A5 and the amplifier enable circuit remain unread. Nearby TM2313 and YD7388 inventories are not this unit. Do not configure a guessed PA GPIO.
 
 **0097 independent Cursor verification 2026-12-27** Independent DTB decode confirmed one GPIO controller, phandle 0x13, encoder consumers PF4/PF5 and PE10/PE9, no PE2 group, no GPIO hog and no codec PA GPIO. No pin, chip or voltage measurement changed. PE2 and A5 stay undriven.

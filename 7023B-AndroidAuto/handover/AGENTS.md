@@ -1,16 +1,22 @@
 # AGENTS.md
 
+## 2026-12-27 0098 offline playback and FM repair
+
+0097 completed. AUDIO twice NOT HEARD. Linux FM cabin FAIL. Factory speakers PASS. Do not repeat 0097. Codex `d577974`, `bfbf94e` and `7cca2a5` were independently verified. Offline 0098 initramfs `23509674AA9306093ECDAA70186F792CD0B2550649BBDE39ED816F798C8C88F8` (5014676 bytes) passed `PREDEPLOY_0098_OK` and is not installed. The card was not accessed. Do not write the card, raise gain, transmit MCU commands, drive PE2 or A5, or send Abe to the car. See `linux-zcd/docs/zcd7106-0098-offline.md`.
+
+
+
 ## 2026-12-27 independent Cursor 0097 verification
 
-Codex `e9d1abe`, `6100216`, `6193a23` and `99bf98d` were independently verified against the saved 0097 p2, factory firmware and saved logs. Installed 0097 already contains the native 2 s watcher and is sufficient for the first observation. The repaired package remains offline. The card was not written. The radio has not booted 0097. Cabin FAIL stands from 0096 NOT HEARD. Do not raise gain, transmit MCU commands, drive PE2 or A5, or rewrite the card until Abe approves that write. See `linux-zcd/docs/zcd7106-0097-cursor-independent.md`.
+Codex `e9d1abe`, `6100216`, `6193a23` and `99bf98d` were independently verified against the saved 0097 p2, factory firmware and saved logs. Installed 0097 already contains the native 2 s watcher and is sufficient for the first observation. The repaired package remains offline. The card was not written. 0097 completed; do not repeat it. Cabin FAIL stands from 0096 NOT HEARD. Do not raise gain, transmit MCU commands, drive PE2 or A5, or rewrite the card until Abe approves that write. See `linux-zcd/docs/zcd7106-0097-cursor-independent.md`.
 
 ## 2026-12-27 independent 0097 review and offline rebuild
 
-Codex `89f9a51`, `ef8d998` and `26ba44d` were independently verified. The repaired 0097 observer package is offline only. Installed 0097 remains on the card and was not rewritten. Initramfs candidate `079545A6CC3E77374D8A3F698FBB37156BAD1FB4A75A0FB94F42D125CECCE711` (5006073 bytes). The radio has not booted 0097. Cabin sound FAIL stands from the 0096 return. Do not write the card, raise gain, transmit MCU commands, drive PE2 or A5, or send Abe to the car.
+Codex `89f9a51`, `ef8d998` and `26ba44d` were independently verified. The repaired 0097 observer package is offline only. Installed 0097 remains on the card and was not rewritten. Initramfs candidate `079545A6CC3E77374D8A3F698FBB37156BAD1FB4A75A0FB94F42D125CECCE711` (5006073 bytes). 0097 completed; do not repeat it. Cabin sound FAIL stands from the 0096 return. Do not write the card, raise gain, transmit MCU commands, drive PE2 or A5, or send Abe to the car.
 
 ## 2026-12-27 authorized 0097 install
 
-Abe approved installation of the verified 0097 diagnostic. The card now holds `ZCD7106-20261226-0097`. Installed p2 `8BCA92DC48F4BBAB2D1DC18C102EC3D05A03A89F476D230F0975AB93912D889C`. Initramfs `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B` (5006366 bytes). Boot script `8278368F8025AE921778666091EC4C6A574D29940C437D04F016771356B2145B` (19434 bytes). p3 remained `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E`. Boot magic `eGON.BT0`. The card was safely ejected. Gain was not raised. MCU commands were not sent. PE2 was not driven. SPI and MCU firmware were not written. The radio has not booted 0097. Cabin sound FAIL stands from the 0096 return. Do not rewrite the card until a later write is approved. Do not send Abe to repeat the 0096 AUDIO test or 0080 through 0095.
+Abe approved installation of the verified 0097 diagnostic. The card now holds `ZCD7106-20261226-0097`. Installed p2 `8BCA92DC48F4BBAB2D1DC18C102EC3D05A03A89F476D230F0975AB93912D889C`. Initramfs `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B` (5006366 bytes). Boot script `8278368F8025AE921778666091EC4C6A574D29940C437D04F016771356B2145B` (19434 bytes). p3 remained `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E`. Boot magic `eGON.BT0`. The card was safely ejected. Gain was not raised. MCU commands were not sent. PE2 was not driven. SPI and MCU firmware were not written. 0097 completed; do not repeat it. Cabin sound FAIL stands from the 0096 return. Do not rewrite the card until a later write is approved. Do not send Abe to repeat the 0096 AUDIO test or 0080 through 0095.
 
 ## 2026-12-27 0097 predeploy recheck
 

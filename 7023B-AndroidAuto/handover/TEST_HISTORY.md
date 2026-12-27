@@ -1,5 +1,8 @@
 # TEST_HISTORY.md
 
+**0098 offline playback and FM repair 2026-12-27** Offline only. Independent 0097 replay: two NOT HEARD taps, separate PID watches, both `regression=1`, drain UNKNOWN. FM first window SYSTEM1 `0x11` RSSI 101; after standby SYSTEM1 `0x21` and `0x4A=0x30`; gain 7 did not restore RX. MCU 0097 replay 2339 clock frames. 0096 replay 4955 mixed frames. 0095 replay 33 clock frames. Player fixtures 7, FM 3, return-reader 6, 0096/0097 menu and playback suites, AuxDevice, factory and PE2 audits passed. `PREDEPLOY_0098_OK`, unpacked 10852808. No card access or car observation. Repeat 0097: no.
+
+
 **0097 owner confirmation and log review** ZCD7106-20261226-0097 installed archive C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B (5006366 bytes). Boot magic not rechecked on return. AUDIO twice NOT HEARD. WLTW 106.7 RSSI 101 stereo PASS, Linux FM silent per Abe, factory speakers work. Second FM window invalid after standby. SD PASS and results saved. No repeat. Offline 31 menu/playback, 6 reader and 3 FM tests passed. Staging fragment checked. No full rebuild.
 
 **0097 independent MCU history verification 2026-12-27** Offline only. Independent 0096 reconstruction: 4955 frames, 0 bad checksums, 1540/1540 0x13 matches. Codex history fixtures passed. Save-child mock, RAM host tests, finish SAFE TO REMOVE and factory reboot hold passed. ARM compile with warnings as errors passed. Offline save-repair candidate `PREDEPLOY_0097_OK`, unpacked 10820805, initramfs `4D3F6B04BC9FD4DBCCBF4CCF601AD3C710DF332D51E7319B7C6521BF9730A3E7`. Installed and previous repair hashes unchanged. No card access or car observation. Repeat: no. Last car result 0096 NOT HEARD.

@@ -1,0 +1,435 @@
+/* 0098 diagnostic WAV player.
+ * Counts every accepted PCM frame, refuses silent XRUN recovery,
+ * and reports drain success or timeout. Does not raise gain.
+ * Does not transmit MCU, I2C, GPIO, PE2 or A5 commands.
+ */
+#define _DEFAULT_SOURCE
+#include <errno.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+#ifndef ZCD_PLAY_HOST
+#include <signal.h>
+#include <tinyalsa/asoundlib.h>
+#endif
+
+#define EXPECT_RATE 48000u
+#define EXPECT_CHANNELS 2u
+#define EXPECT_BITS 16u
+#define PERIOD_SIZE 1024u
+#define PERIOD_COUNT 4u
+#define DRAIN_MS 3000
+
+struct wav_info {
+	unsigned int channels;
+	unsigned int rate;
+	unsigned int bits;
+	unsigned int frames;
+	unsigned int data_bytes;
+	long data_off;
+};
+
+struct play_stats {
+	unsigned int requested;
+	unsigned int accepted;
+	unsigned int discarded;
+	unsigned int retried;
+	unsigned int writes;
+	unsigned int partials;
+	unsigned int zero_writes;
+	unsigned int xruns;
+	unsigned int prepares;
+	unsigned int restarts;
+	unsigned int regressions;
+	long first_delay;
+	long last_delay;
+	int drain_ok;
+	int timeout;
+	int stop;
+};
+
+#ifndef ZCD_PLAY_HOST
+static volatile int g_stop;
+
+static void on_stop(int sig)
+{
+	(void)sig;
+	g_stop = 1;
+}
+#endif
+
+static unsigned int le16(const unsigned char *p)
+{
+	return (unsigned int)p[0] | ((unsigned int)p[1] << 8);
+}
+
+static unsigned int le32(const unsigned char *p)
+{
+	return (unsigned int)p[0] | ((unsigned int)p[1] << 8) |
+	       ((unsigned int)p[2] << 16) | ((unsigned int)p[3] << 24);
+}
+
+static int read_wav(const char *path, struct wav_info *info, unsigned char **pcm)
+{
+	FILE *fp;
+	unsigned char hdr[12];
+	unsigned char chunk[8];
+	int have_fmt = 0;
+	int have_data = 0;
+
+	memset(info, 0, sizeof(*info));
+	*pcm = NULL;
+	fp = fopen(path, "rb");
+	if (!fp)
+		return -1;
+	if (fread(hdr, 1, 12, fp) != 12 || memcmp(hdr, "RIFF", 4) ||
+	    memcmp(hdr + 8, "WAVE", 4)) {
+		fclose(fp);
+		return -1;
+	}
+	while (fread(chunk, 1, 8, fp) == 8) {
+		unsigned int size = le32(chunk + 4);
+		if (!memcmp(chunk, "fmt ", 4)) {
+			unsigned char fmt[16];
+			if (size < 16 || fread(fmt, 1, 16, fp) != 16) {
+				fclose(fp);
+				return -1;
+			}
+			if (le16(fmt) != 1) {
+				fclose(fp);
+				return -1;
+			}
+			info->channels = le16(fmt + 2);
+			info->rate = le32(fmt + 4);
+			info->bits = le16(fmt + 14);
+			if (size > 16 && fseek(fp, (long)(size - 16), SEEK_CUR) != 0) {
+				fclose(fp);
+				return -1;
+			}
+			have_fmt = 1;
+		} else if (!memcmp(chunk, "data", 4)) {
+			info->data_bytes = size;
+			info->data_off = ftell(fp);
+			*pcm = malloc(size ? size : 1);
+			if (!*pcm || fread(*pcm, 1, size, fp) != size) {
+				free(*pcm);
+				*pcm = NULL;
+				fclose(fp);
+				return -1;
+			}
+			have_data = 1;
+		} else if (fseek(fp, (long)size, SEEK_CUR) != 0) {
+			fclose(fp);
+			return -1;
+		}
+		if (size & 1)
+			fseek(fp, 1, SEEK_CUR);
+	}
+	fclose(fp);
+	if (!have_fmt || !have_data || info->channels == 0 || info->bits == 0)
+		return -1;
+	if (info->data_bytes % (info->channels * (info->bits / 8)))
+		return -1;
+	info->frames = info->data_bytes / (info->channels * (info->bits / 8));
+	return 0;
+}
+
+static int wav_ok(const struct wav_info *info)
+{
+	return info->channels == EXPECT_CHANNELS && info->rate == EXPECT_RATE &&
+	       info->bits == EXPECT_BITS && info->frames > 0;
+}
+
+#ifdef ZCD_PLAY_HOST
+struct mock_pcm {
+	const char *mode;
+	unsigned int accepted;
+	unsigned int hw;
+	int prepared;
+	int started;
+	int closed;
+};
+
+static int mock_write(struct mock_pcm *pcm, unsigned int frames, struct play_stats *st)
+{
+	st->writes++;
+	if (!strcmp(pcm->mode, "neg"))
+		return -EIO;
+	if (!strcmp(pcm->mode, "zero")) {
+		st->zero_writes++;
+		return 0;
+	}
+	if (!strcmp(pcm->mode, "xrun")) {
+		st->xruns++;
+		return -EPIPE;
+	}
+	if (!strcmp(pcm->mode, "early") && pcm->accepted >= 100) {
+		st->discarded += frames;
+		return -EIO;
+	}
+	if (!strcmp(pcm->mode, "partial") && frames > 256) {
+		st->partials++;
+		pcm->accepted += 256;
+		return 256;
+	}
+	if (!strcmp(pcm->mode, "short") && frames > 128) {
+		st->partials++;
+		pcm->accepted += 128;
+		return 128;
+	}
+	pcm->accepted += frames;
+	return (int)frames;
+}
+
+static int mock_drain(struct mock_pcm *pcm, struct play_stats *st)
+{
+	if (!strcmp(pcm->mode, "drain-timeout") || !strcmp(pcm->mode, "stall")) {
+		st->timeout = 1;
+		st->last_delay = (long)pcm->accepted;
+		return -1;
+	}
+	if (!strcmp(pcm->mode, "regress")) {
+		st->regressions++;
+		st->last_delay = 0;
+		return -1;
+	}
+	pcm->hw = pcm->accepted;
+	st->first_delay = (long)pcm->accepted;
+	st->last_delay = 0;
+	st->drain_ok = 1;
+	return 0;
+}
+#else
+static int real_write_all(struct pcm *pcm, const unsigned char *data,
+			  unsigned int frames, unsigned int frame_bytes,
+			  struct play_stats *st)
+{
+	unsigned int done = 0;
+
+	while (done < frames) {
+		int n;
+		if (g_stop) {
+			st->stop = 1;
+			st->discarded += frames - done;
+			return -1;
+		}
+		n = pcm_writei(pcm, data + done * frame_bytes, frames - done);
+		st->writes++;
+		if (n < 0) {
+			if (n == -EPIPE || n == -ESTRPIPE || errno == EPIPE || errno == ESTRPIPE) {
+				st->xruns++;
+				fprintf(stderr, "ZCD_PLAY xrun rc=%d errno=%d accepted=%u norestart=1\n",
+					n, errno, st->accepted);
+			} else {
+				fprintf(stderr, "ZCD_PLAY write_error rc=%d errno=%d accepted=%u\n",
+					n, errno, st->accepted);
+			}
+			return -1;
+		}
+		if (n == 0) {
+			st->zero_writes++;
+			fprintf(stderr, "ZCD_PLAY zero_write accepted=%u\n", st->accepted);
+			return -1;
+		}
+		if ((unsigned int)n < frames - done)
+			st->partials++;
+		done += (unsigned int)n;
+		st->accepted += (unsigned int)n;
+	}
+	return 0;
+}
+
+static int real_drain(struct pcm *pcm, unsigned int accepted, struct play_stats *st)
+{
+	struct timespec start, now;
+	long delay;
+	long prev = -1;
+	int progressed = 0;
+
+	clock_gettime(CLOCK_MONOTONIC, &start);
+	for (;;) {
+		int waited;
+		delay = pcm_get_delay(pcm);
+		clock_gettime(CLOCK_MONOTONIC, &now);
+		if (st->first_delay < 0)
+			st->first_delay = delay;
+		st->last_delay = delay;
+		if ((now.tv_sec - start.tv_sec) * 1000L +
+		    (now.tv_nsec - start.tv_nsec) / 1000000L > DRAIN_MS) {
+			st->timeout = 1;
+			fprintf(stderr, "ZCD_PLAY drain_timeout delay=%ld accepted=%u\n",
+				delay, accepted);
+			return -1;
+		}
+		if (g_stop) {
+			st->stop = 1;
+			return -1;
+		}
+		if (delay < 0) {
+			fprintf(stderr, "ZCD_PLAY delay_error delay=%ld\n", delay);
+			return -1;
+		}
+		if (prev >= 0 && delay > prev) {
+			st->regressions++;
+			fprintf(stderr, "ZCD_PLAY delay_regression prev=%ld now=%ld\n",
+				prev, delay);
+			return -1;
+		}
+		if (prev >= 0 && delay < prev)
+			progressed = 1;
+		if (delay == 0) {
+			st->drain_ok = 1;
+			return 0;
+		}
+		(void)progressed;
+		waited = pcm_wait(pcm, 50);
+		if (waited < 0 && errno != EINTR) {
+			fprintf(stderr, "ZCD_PLAY wait_error rc=%d errno=%d\n", waited, errno);
+			return -1;
+		}
+		prev = delay;
+	}
+}
+#endif
+
+static void print_stats(const struct wav_info *wav, const struct play_stats *st,
+			unsigned int period, unsigned int periods, unsigned int buffer,
+			unsigned int rate, unsigned int start_th, unsigned int stop_th)
+{
+	printf("ZCD_PLAY pid=%d wav_frames=%u rate=%u channels=%u bits=%u\n",
+	       (int)getpid(), wav->frames, wav->rate, wav->channels, wav->bits);
+	printf("ZCD_PLAY negotiated period=%u periods=%u buffer=%u rate=%u start_threshold=%u stop_threshold=%u\n",
+	       period, periods, buffer, rate, start_th, stop_th);
+	printf("ZCD_PLAY requested=%u accepted=%u discarded=%u retried=%u\n",
+	       st->requested, st->accepted, st->discarded, st->retried);
+	printf("ZCD_PLAY writes=%u partials=%u zero_writes=%u xruns=%u prepares=%u restarts=%u regressions=%u\n",
+	       st->writes, st->partials, st->zero_writes, st->xruns, st->prepares,
+	       st->restarts, st->regressions);
+	printf("ZCD_PLAY delay_first=%ld delay_last=%ld drain=%s timeout=%d stop=%d\n",
+	       st->first_delay, st->last_delay, st->drain_ok ? "OK" : "FAIL",
+	       st->timeout, st->stop);
+}
+
+int main(int argc, char **argv)
+{
+	struct wav_info wav;
+	struct play_stats st;
+	unsigned char *pcm_bytes = NULL;
+	const char *path;
+	const char *mock = NULL;
+
+	memset(&st, 0, sizeof(st));
+	st.first_delay = -1;
+	st.last_delay = -1;
+	if (argc < 2) {
+		fprintf(stderr, "usage: zcd-play file.wav [--mock mode]\n");
+		return 2;
+	}
+	path = argv[1];
+	if (argc >= 4 && !strcmp(argv[2], "--mock"))
+		mock = argv[3];
+	if (read_wav(path, &wav, &pcm_bytes) != 0 || !wav_ok(&wav)) {
+		fprintf(stderr, "ZCD_PLAY bad_wav\n");
+		free(pcm_bytes);
+		return 2;
+	}
+	st.requested = wav.frames;
+
+#ifdef ZCD_PLAY_HOST
+	{
+		struct mock_pcm mp;
+		unsigned int left = wav.frames;
+		memset(&mp, 0, sizeof(mp));
+		mp.mode = mock ? mock : "ok";
+		mp.prepared = 1;
+		st.prepares = 1;
+		while (left) {
+			unsigned int chunk = left > PERIOD_SIZE ? PERIOD_SIZE : left;
+			int n = mock_write(&mp, chunk, &st);
+			if (n <= 0) {
+				print_stats(&wav, &st, PERIOD_SIZE, PERIOD_COUNT,
+					    PERIOD_SIZE * PERIOD_COUNT, EXPECT_RATE,
+					    PERIOD_SIZE * PERIOD_COUNT, PERIOD_SIZE * PERIOD_COUNT);
+				printf("ZCD_PLAY result=FAIL\n");
+				free(pcm_bytes);
+				return 5;
+			}
+			left -= (unsigned int)n;
+			st.accepted += (unsigned int)n;
+		}
+		if (mock_drain(&mp, &st) != 0 || st.accepted != st.requested) {
+			print_stats(&wav, &st, PERIOD_SIZE, PERIOD_COUNT,
+				    PERIOD_SIZE * PERIOD_COUNT, EXPECT_RATE,
+				    PERIOD_SIZE * PERIOD_COUNT, PERIOD_SIZE * PERIOD_COUNT);
+			printf("ZCD_PLAY result=FAIL\n");
+			free(pcm_bytes);
+			return 6;
+		}
+		print_stats(&wav, &st, PERIOD_SIZE, PERIOD_COUNT,
+			    PERIOD_SIZE * PERIOD_COUNT, EXPECT_RATE,
+			    PERIOD_SIZE * PERIOD_COUNT, PERIOD_SIZE * PERIOD_COUNT);
+		printf("ZCD_PLAY result=OK\n");
+		free(pcm_bytes);
+		return 0;
+	}
+#else
+	{
+		struct pcm_config cfg;
+		struct pcm *pcm;
+		const struct pcm_config *got;
+		unsigned int frame_bytes = wav.channels * (wav.bits / 8);
+
+		(void)mock;
+		signal(SIGINT, on_stop);
+		signal(SIGTERM, on_stop);
+		memset(&cfg, 0, sizeof(cfg));
+		cfg.channels = wav.channels;
+		cfg.rate = wav.rate;
+		cfg.period_size = PERIOD_SIZE;
+		cfg.period_count = PERIOD_COUNT;
+		cfg.format = PCM_FORMAT_S16_LE;
+		cfg.start_threshold = PERIOD_SIZE * PERIOD_COUNT;
+		cfg.stop_threshold = PERIOD_SIZE * PERIOD_COUNT;
+		cfg.avail_min = PERIOD_SIZE;
+		pcm = pcm_open(0, 0, PCM_OUT | PCM_NORESTART, &cfg);
+		if (!pcm || !pcm_is_ready(pcm)) {
+			fprintf(stderr, "ZCD_PLAY open_failed %s\n",
+				pcm ? pcm_get_error(pcm) : "null");
+			if (pcm)
+				pcm_close(pcm);
+			free(pcm_bytes);
+			return 3;
+		}
+		got = pcm_get_config(pcm);
+		st.prepares = 1;
+		printf("ZCD_PLAY open norestart=1 prebuffer_frames=%u\n",
+		       PERIOD_SIZE * PERIOD_COUNT);
+		if (real_write_all(pcm, pcm_bytes, wav.frames, frame_bytes, &st) != 0 ||
+		    st.accepted != st.requested ||
+		    real_drain(pcm, st.accepted, &st) != 0) {
+			print_stats(&wav, &st, got ? got->period_size : 0,
+				    got ? got->period_count : 0,
+				    pcm_get_buffer_size(pcm), pcm_get_rate(pcm),
+				    got ? got->start_threshold : 0,
+				    got ? got->stop_threshold : 0);
+			printf("ZCD_PLAY result=FAIL\n");
+			pcm_close(pcm);
+			free(pcm_bytes);
+			return st.stop ? 7 : (st.xruns ? 5 : (st.timeout ? 6 : 4));
+		}
+		print_stats(&wav, &st, got ? got->period_size : 0,
+			    got ? got->period_count : 0,
+			    pcm_get_buffer_size(pcm), pcm_get_rate(pcm),
+			    got ? got->start_threshold : 0,
+			    got ? got->stop_threshold : 0);
+		printf("ZCD_PLAY result=OK\n");
+		pcm_close(pcm);
+		free(pcm_bytes);
+		return 0;
+	}
+#endif
+}
