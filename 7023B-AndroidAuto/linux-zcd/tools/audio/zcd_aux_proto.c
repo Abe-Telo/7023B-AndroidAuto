@@ -125,6 +125,24 @@ int zcd_aux_vol_only(int ui_vol, uint8_t *out, int max)
 	return put(out, max, 0, zcd_aux_vol_byte(ui_vol));
 }
 
+int zcd_aux_mod_only(uint8_t src, int loudness_on, uint8_t *out, int max)
+{
+	return put(out, max, 0, zcd_aux_switch_byte(loudness_on, src));
+}
+
+int zcd_aux_speakers_only(int bal, int fad, uint8_t *out, int max)
+{
+	uint8_t sp[4];
+	int n = 0;
+
+	zcd_aux_speaker_bytes(bal, fad, sp);
+	n = put(out, max, n, sp[0]);
+	n = put(out, max, n, sp[1]);
+	n = put(out, max, n, sp[2]);
+	n = put(out, max, n, sp[3]);
+	return n;
+}
+
 int zcd_aux_mute(uint8_t *out, int max)
 {
 	int n = 0;

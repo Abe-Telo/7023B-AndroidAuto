@@ -36,6 +36,12 @@ int zcd_aux_vol_only(int ui_vol, uint8_t *out, int max);
 /* Mute: volume 0x3F and all speakers 0x1F. */
 int zcd_aux_mute(uint8_t *out, int max);
 
+/* Factory ioctl 9 modifier. Saved flag 0 selects loudness off: src|0x44. */
+int zcd_aux_mod_only(uint8_t src, int loudness_on, uint8_t *out, int max);
+
+/* Factory speaker group from balance and fade. Does not rewrite source. */
+int zcd_aux_speakers_only(int bal, int fad, uint8_t *out, int max);
+
 /* Controlled low-volume cabin test: mute, factory init at UI volume 5. */
 int zcd_aux_low_test(uint8_t *out, int max);
 

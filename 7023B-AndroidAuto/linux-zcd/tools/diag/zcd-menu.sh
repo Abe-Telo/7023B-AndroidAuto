@@ -3,14 +3,16 @@
 # Multiple tests can start, stop, and repeat in one boot.
 # MCU receive uses UART2 ttyS2 at 460800.
 # Transmit stays gated. MCU 0x83/0x84 stay unsent until named approval.
-# AUDIO opens the 0099 routing section. Each verified route is a one-second
-# tone at conservative volume 20, then HEARD, NOT HEARD or SKIP.
+# AUDIO opens the 0100 full speaker diagnostic. Each enabled test is a
+# two-second tone at conservative volume 20, then HEARD, NOT HEARD or SKIP.
+# Hearing proof uses the WAV frame count. 96000 frames is two seconds at 48 kHz.
 # CONTROLS uses corrected knob direction and live mute/unmute.
 # CAMERA keeps the 0095 TVD preview. Reverse PE11 watch stays independent.
 # FM execute stays on the approved 106.7 path.
 # Diagnostic logs stay off the button-selection stdout.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261227-0099}
+REV=${ZCD_MENU_REV:-ZCD7106-20261227-0100}
+EXPECT_FRAMES=${ZCD_EXPECT_FRAMES:-96000}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 LOG_FAIL=0
 LOG_FAIL_SHOWN=0
@@ -37,7 +39,7 @@ fi
 {
 	echo "revision $REV"
 	echo "FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED"
-	echo "AUDIO FUNCTIONAL routing tones at volume 20; MCU 0x83/0x84 unsent"
+	echo "AUDIO FULL DIAGNOSTIC two-second tones at volume 20; MCU 0x83/0x84 unsent"
 	echo "BLUETOOTH LISTEN guided CAR-KIT session; UART2 460800; discovery transmit UNSUPPORTED"
 	echo "MCU SERVICE UART2 ttyS2 460800; transmit gated"
 	echo "CONTROLS FUNCTIONAL knob cw increases, ccw decreases; touch mute; volume 20 unmuted"
@@ -200,8 +202,8 @@ helper_path() {
 		echo "/usr/diag/$_helper_name"
 	elif [ -x "/usr/bin/$_helper_name" ]; then
 		echo "/usr/bin/$_helper_name"
-	elif [ -x "$(dirname "$0")/$_helper_name" ]; then
-		echo "$(dirname "$0")/$_helper_name"
+	elif [ -x "${0%/*}/$_helper_name" ]; then
+		echo "${0%/*}/$_helper_name"
 	fi
 }
 
@@ -704,11 +706,105 @@ stop_mcu_service() {
 	fi
 }
 
+simulate_audio_run() {
+	# Host/dispatch simulation of the live playback-to-hearing path.
+	# Writes a current-run player proof, applies the same gate, then asks
+	# HEARD, NOT HEARD, REPEAT or SKIP. Does not touch hardware.
+	_audio_diag=PASS
+	_func=$(helper_path zcd-audio-func.sh)
+	_route=${ZCD_AUDIO_ROUTE:-dac}
+	_run=$(( $(cat "$LOGROOT/audio.run" 2>/dev/null || echo 0) + 1 ))
+	echo "$_run" > "$LOGROOT/audio.run"
+	_rundir="$LOGROOT/audio-run-${_run}"
+	mkdir -p "$_rundir"
+	: > "$_rundir/play.log"
+	log "AUDIO RUN id=$_run test=${ZCD_AUDIO_TESTID:-A0100-DAC2S} route=$_route start=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date)"
+	_frames=${EXPECT_FRAMES:-96000}
+	if [ "${ZCD_AUDIO_SIM_STOP:-0}" = 1 ]; then
+		_audio_diag=STOP
+		_player=0
+		_play_rc=0
+	else
+		if [ "${ZCD_AUDIO_SIM_FAIL:-0}" = 1 ]; then
+			/bin/sh -c 'echo "ZCD_PLAY pid=$$ wav_frames='"${_frames}"' rate=48000 channels=2 bits=16"; echo "ZCD_PLAY requested='"${_frames}"' accepted=1024 discarded=0 retried=0"; echo "ZCD_PLAY writes=1 partials=0 zero_writes=0 xruns=0 prepares=1 restarts=0 regressions=0"; echo "ZCD_PLAY delay_first=0 delay_last=0 drain=FAIL timeout=1 stop=0"; echo "ZCD_PLAY result=FAIL"; exit 1' > "$_rundir/play.log" 2>&1 &
+		else
+			/bin/sh -c 'echo "ZCD_PLAY pid=$$ wav_frames='"${_frames}"' rate=48000 channels=2 bits=16"; echo "ZCD_PLAY requested='"${_frames}"' accepted='"${_frames}"' discarded=0 retried=0"; echo "ZCD_PLAY writes=1 partials=0 zero_writes=0 xruns=0 prepares=1 restarts=0 regressions=0"; echo "ZCD_PLAY delay_first=0 delay_last=0 drain=OK timeout=0 stop=0"; echo "ZCD_PLAY result=OK"' > "$_rundir/play.log" 2>&1 &
+		fi
+		_player=$!
+		echo "$_player" > "$_rundir/player.pid"
+		wait "$_player"
+		_play_rc=$?
+		log "PLAYER exit rc=$_play_rc"
+		if [ -f "$_rundir/play.log" ] && [ ! -f "$_rundir/play.archived" ]; then
+			cat "$_rundir/play.log" >> "$LOGROOT/audio-commands.log"
+			cat "$_rundir/play.log" >> "$LOG"
+			echo archived > "$_rundir/play.archived"
+		fi
+		log "PLAYBACK completion run=$_run pid=$_player player_rc=$_play_rc end=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date)"
+		_play_pid=$(sed -n 's/^ZCD_PLAY pid=\([0-9][0-9]*\) .*/\1/p' "$_rundir/play.log" 2>/dev/null)
+		_wav_frames=$(sed -n 's/^ZCD_PLAY pid=[0-9][0-9]* wav_frames=\([0-9][0-9]*\).*/\1/p' "$_rundir/play.log" 2>/dev/null)
+		_expect_frames=${EXPECT_FRAMES:-${ZCD_EXPECT_FRAMES:-96000}}
+		if [ "$_play_rc" != 0 ] || ! grep -qx 'ZCD_PLAY result=OK' "$_rundir/play.log" 2>/dev/null \
+			|| [ -z "$_wav_frames" ] || [ "$_wav_frames" != "$_expect_frames" ] \
+			|| ! grep -q "ZCD_PLAY requested=${_wav_frames} accepted=${_wav_frames}" "$_rundir/play.log" 2>/dev/null \
+			|| ! grep -q 'drain=OK' "$_rundir/play.log" 2>/dev/null \
+			|| ! grep -q 'xruns=0' "$_rundir/play.log" 2>/dev/null \
+			|| [ -z "$_play_pid" ] || [ "$_play_pid" != "$_player" ]; then
+			log "AUDIO player did not prove accepted frames and drain"
+			_audio_diag=FAIL
+		fi
+	fi
+	if [ "$_audio_diag" = STOP ]; then
+		record_pair audio PASS UNKNOWN FUNCTIONAL "playback stopped by user"
+		echo STOP > "$_rundir/hearing" 2>/dev/null || true
+		echo STOP > "$LOGROOT/audio-run-${_run}.heard" 2>/dev/null || true
+		return 0
+	fi
+	if [ "$_audio_diag" = FAIL ]; then
+		record_pair audio FAIL UNKNOWN FUNCTIONAL "setup, playback or shutdown failed; see audio-commands.log"
+		log "STEP FAIL audio"
+		return 1
+	fi
+	log "HEARING HOLD analog path stays unmuted until HEARD, NOT HEARD, SKIP or STOP"
+	_ans=$(ask_heard "ROUTE $_route")
+	echo "$_ans" > "$_rundir/hearing" 2>/dev/null || true
+	echo "$_ans" > "$LOGROOT/audio-run-${_run}.heard" 2>/dev/null || true
+	echo "$_ans" > "$LOGROOT/audio-route-${_route}.heard" 2>/dev/null || true
+	echo "run=$_run pid=$_player test=${ZCD_AUDIO_TESTID:-A0100-DAC2S} route=$_route hearing=$_ans player_rc=$_play_rc" >> "$LOGROOT/audio-runs.log"
+	echo "route=$_route hearing=$_ans" >> "$LOGROOT/audio-routes.log"
+	{
+		echo "run=$_run"
+		echo "test=${ZCD_AUDIO_TESTID:-A0100-DAC2S}"
+		echo "route=$_route"
+		echo "pid=$_player"
+		echo "player_rc=$_play_rc"
+		echo "hearing=$_ans"
+		echo "intended_mcu=none"
+		echo "actual_tx=none"
+	} > "$_rundir/evidence.txt" 2>/dev/null || true
+	if [ "$_ans" = repeat ]; then
+		log "AUDIO REPEAT from hearing route=$_route"
+		echo repeat > "$LOGROOT/audio.repeat" 2>/dev/null || true
+		return 0
+	fi
+	rm -f "$LOGROOT/audio.repeat" 2>/dev/null || true
+	if [ "$_ans" = heard ]; then
+		echo "route=$_route run=$_run pid=$_player" > "$LOGROOT/audio-success.conf" 2>/dev/null || true
+		record_pair audio "$_audio_diag" PASS FUNCTIONAL "route $_route; cabin HEARD; 0x83/0x84 unsent"
+	elif [ "$_ans" = notheard ]; then
+		record_pair audio "$_audio_diag" FAIL FUNCTIONAL "route $_route; cabin NOT HEARD; 0x83/0x84 unsent"
+	else
+		record_pair audio "$_audio_diag" UNKNOWN FUNCTIONAL "route $_route; cabin $_ans; 0x83/0x84 unsent"
+	fi
+	log "STEP OK audio"
+	return 0
+}
+
 run_audio() {
 	log "MENU AUDIO START"
-	screen "AUDIO FUNCTIONAL
-One second tone at volume 20
-Listen and leave controls alone
+	screen "AUDIO FULL DIAGNOSTIC
+Two second tone at volume 20
+Listen on the car speakers
 Mark HEARD or NOT HEARD after
 MCU 0x83/0x84 unsent"
 	_audio_diag=PASS
@@ -730,6 +826,10 @@ MCU 0x83/0x84 unsent"
 		log "STEP FAIL audio"
 		return 1
 	fi
+	if [ "${ZCD_AUDIO_SIM:-0}" = 1 ]; then
+		simulate_audio_run
+		return $?
+	fi
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		ZCD_HOST_TEST=1 ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" host-test >> "$LOG" 2>&1 || {
 			log "audio functional host-test failed"
@@ -745,7 +845,7 @@ MCU 0x83/0x84 unsent"
 	log "MCU before-audio rx=$(rx_count) transmit=gated"
 	write_audio_vol 20 >/dev/null
 	echo 0 > "$LOGROOT/audio.mute"
-	if ! ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" /bin/sh "$_func" prepare >> "$LOG" 2>&1; then
+	if ! ZCD_AUDIO_TESTID="${ZCD_AUDIO_TESTID:-A0100-DAC2S}" ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" /bin/sh "$_func" prepare >> "$LOG" 2>&1; then
 		record_pair audio FAIL UNKNOWN FUNCTIONAL "setup failed; playback withheld"
 		log "STEP FAIL audio"
 		return 1
@@ -766,8 +866,8 @@ MCU 0x83/0x84 unsent"
 	_rundir="$LOGROOT/audio-run-${_run}"
 	mkdir -p "$_rundir"
 	: > "$_rundir/play.log"
-	log "AUDIO RUN id=$_run route=${ZCD_AUDIO_ROUTE:-dac}"
-	ZCD_PLAY_CAPTURE=1 ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play > "$_rundir/play.log" 2>&1 &
+	log "AUDIO RUN id=$_run test=${ZCD_AUDIO_TESTID:-A0100-DAC2S} route=${ZCD_AUDIO_ROUTE:-dac} start=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date)"
+	ZCD_PLAY_CAPTURE=1 ZCD_AUDIO_TESTID="${ZCD_AUDIO_TESTID:-A0100-DAC2S}" ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play > "$_rundir/play.log" 2>&1 &
 	_player=$!
 	echo "$_player" > "$LOGROOT/audio.player"
 	echo "$_player" > "$_rundir/player.pid"
@@ -775,7 +875,7 @@ MCU 0x83/0x84 unsent"
 	_snap=$(helper_path zcd-pcm-snap)
 	_snap_pid=
 	if [ -n "$_snap" ]; then
-		"$_snap" --status /proc/asound/card0/pcm0p/sub0/status --pid "$_player" --watch-ms 2000 \
+		"$_snap" --status /proc/asound/card0/pcm0p/sub0/status --pid "$_player" --watch-ms 8000 \
 			>> "$_rundir/pcm-watch.log" 2>&1 &
 		_snap_pid=$!
 	fi
@@ -789,7 +889,7 @@ MCU 0x83/0x84 unsent"
 			_sustained=1
 		fi
 		_now=$(date +%s)
-		if [ $((_now - _play_start)) -gt 10 ]; then
+		if [ $((_now - _play_start)) -gt 16 ]; then
 			log "audio player timeout"
 			_audio_diag=FAIL
 			break
@@ -860,13 +960,17 @@ MCU 0x83/0x84 unsent"
 		cat "$_rundir/play.log" >> "$LOG"
 		echo archived > "$_rundir/play.archived"
 	fi
-	log "PLAYBACK completion run=$_run pid=$_player player_rc=$_play_rc"
+	log "PLAYBACK completion run=$_run pid=$_player player_rc=$_play_rc end=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date)"
 	if [ "$_audio_diag" != STOP ]; then
 		# A fresh run must have exactly one player. Multiple IDs fail comparison.
 		_play_pid=$(sed -n 's/^ZCD_PLAY pid=\([0-9][0-9]*\) .*/\1/p' "$_rundir/play.log" 2>/dev/null)
+		_wav_frames=$(sed -n 's/^ZCD_PLAY pid=[0-9][0-9]* wav_frames=\([0-9][0-9]*\).*/\1/p' "$_rundir/play.log" 2>/dev/null)
+		_expect_frames=${EXPECT_FRAMES:-${ZCD_EXPECT_FRAMES:-96000}}
 		if [ "$_play_rc" != 0 ] || ! grep -qx 'ZCD_PLAY result=OK' "$_rundir/play.log" 2>/dev/null \
-			|| ! grep -q 'ZCD_PLAY requested=48000 accepted=48000' "$_rundir/play.log" 2>/dev/null \
+			|| [ -z "$_wav_frames" ] || [ "$_wav_frames" != "$_expect_frames" ] \
+			|| ! grep -q "ZCD_PLAY requested=${_wav_frames} accepted=${_wav_frames}" "$_rundir/play.log" 2>/dev/null \
 			|| ! grep -q 'drain=OK' "$_rundir/play.log" 2>/dev/null \
+			|| ! grep -q 'xruns=0' "$_rundir/play.log" 2>/dev/null \
 			|| [ -z "$_play_pid" ] || [ "$_play_pid" != "$_player" ]; then
 			log "AUDIO player did not prove accepted frames and drain"
 			_audio_diag=FAIL
@@ -874,25 +978,51 @@ MCU 0x83/0x84 unsent"
 	fi
 	ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback >> "$LOG" 2>&1 || true
 	log "MCU after-audio rx=$(rx_count) transmit=gated"
-	ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || _audio_diag=FAIL
 	if [ "$_audio_diag" = STOP ]; then
+		ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || true
 		record_pair audio PASS UNKNOWN FUNCTIONAL "playback stopped by user"
+		echo STOP > "$_rundir/hearing" 2>/dev/null || true
+		echo STOP > "$LOGROOT/audio-run-${_run}.heard" 2>/dev/null || true
 		return 0
 	fi
 	if [ "$_audio_diag" = FAIL ]; then
+		ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || true
 		record_pair audio FAIL UNKNOWN FUNCTIONAL "setup, playback or shutdown failed; see audio-commands.log"
 		log "STEP FAIL audio"
 		return 1
 	fi
 	log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
 	log "A5 not driven"
+	log "HEARING HOLD analog path stays unmuted until HEARD, NOT HEARD, SKIP or STOP"
 	_route=${ZCD_AUDIO_ROUTE:-dac}
 	_ans=$(ask_heard "ROUTE $_route")
+	ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || _audio_diag=FAIL
 	echo "$_ans" > "$_rundir/hearing" 2>/dev/null || true
+	echo "$_ans" > "$LOGROOT/audio-run-${_run}.heard" 2>/dev/null || true
 	echo "$_ans" > "$LOGROOT/audio-route-${_route}.heard" 2>/dev/null || true
-	echo "run=$_run pid=$_player route=$_route hearing=$_ans player_rc=$_play_rc" >> "$LOGROOT/audio-runs.log"
+	echo "run=$_run pid=$_player test=${ZCD_AUDIO_TESTID:-A0100-DAC2S} route=$_route hearing=$_ans player_rc=$_play_rc" >> "$LOGROOT/audio-runs.log"
 	echo "route=$_route hearing=$_ans" >> "$LOGROOT/audio-routes.log"
+	{
+		echo "run=$_run"
+		echo "test=${ZCD_AUDIO_TESTID:-A0100-DAC2S}"
+		echo "route=$_route"
+		echo "pid=$_player"
+		echo "player_rc=$_play_rc"
+		echo "hearing=$_ans"
+		echo "intended_mcu=none"
+		echo "actual_tx=none"
+		echo "end=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date)"
+		cat "$_rundir/play.log" 2>/dev/null || true
+	} > "$_rundir/evidence.txt" 2>/dev/null || true
+	if [ "$_ans" = repeat ]; then
+		log "AUDIO REPEAT from hearing route=$_route"
+		echo repeat > "$LOGROOT/audio.repeat" 2>/dev/null || true
+		return 0
+	fi
+	rm -f "$LOGROOT/audio.repeat" 2>/dev/null || true
 	if [ "$_ans" = heard ]; then
+		echo "route=$_route run=$_run pid=$_player" > "$LOGROOT/audio-success.conf" 2>/dev/null || true
+		log "AUDIO SUCCESS preserved route=$_route run=$_run"
 		record_pair audio "$_audio_diag" PASS FUNCTIONAL "route $_route; cabin HEARD; 0x83/0x84 unsent"
 	elif [ "$(cat "$LOGROOT/audio.hw" 2>/dev/null || echo "")" = PASS ]; then
 		record_pair audio "$_audio_diag" PASS FUNCTIONAL "route $_route; cabin $_ans; retained earlier HEARD; 0x83/0x84 unsent"
@@ -913,14 +1043,89 @@ show_routes() {
 	if fb_ready; then
 		fb_draw --routes && return 0
 	fi
-	screen "AUDIO ROUTING
-1 DAC STEREO
-2 MIXER PATH
-3 LEFT ONLY
-4 RIGHT ONLY
-5 FM LISTEN
+	screen "AUDIO FULL DIAGNOSTIC
+1 START FULL TEST
+2 INDIVIDUAL TEST
+3 REPEAT CURRENT TEST
+4 SAVE RESULTS
+5 STOP
 6 DISABLED
 7 BACK"
+}
+
+show_tests() {
+	_fb=$(fb_helper)
+	if fb_ready; then
+		fb_draw --tests && return 0
+	fi
+	screen "INDIVIDUAL TEST
+DAC MIXER LEFT RIGHT
+IOCTL9 BAL0 BAL30 FADE0 FADE30
+SAVE BACK"
+}
+
+save_audio_results() {
+	_stamp=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date)
+	{
+		echo "saved $_stamp"
+		echo "rev $REV"
+		echo "intended_mcu none"
+		echo "actual_tx none"
+		cat "$LOGROOT/audio-runs.log" 2>/dev/null || true
+		cat "$LOGROOT/audio-routes.log" 2>/dev/null || true
+		cat "$LOGROOT/audio-success.conf" 2>/dev/null || true
+	} > "$LOGROOT/audio-save-${_stamp%% *}-$(date +%H%M%S 2>/dev/null || echo now).txt"
+	log "SAVE RESULTS $_stamp"
+	if [ -n "${SDROOT:-}" ] && [ -d "$SDROOT" ]; then
+		cp -R "$LOGROOT/." "$SDROOT/" 2>/dev/null || log "SAVE RESULTS sd copy failed"
+	fi
+}
+
+audio_test_id() {
+	case "$1" in
+	dac) echo A0100-DAC2S ;;
+	mixer) echo A0100-MIX2S ;;
+	left) echo A0100-LEFT2S ;;
+	right) echo A0100-RIGHT2S ;;
+	mod9) echo A0100-MOD9 ;;
+	bal0) echo A0100-BAL0 ;;
+	bal30) echo A0100-BAL30 ;;
+	fad0) echo A0100-FAD0 ;;
+	fad30) echo A0100-FAD30 ;;
+	*) echo A0100-UNKNOWN ;;
+	esac
+}
+
+run_one_audio_test() {
+	_hit=$1
+	_tid=$(audio_test_id "$_hit")
+	_ask=$(ask_route_start "$_tid")
+	if [ "$_ask" = skip ]; then
+		echo skip > "$LOGROOT/audio-route-${_hit}.heard"
+		echo "route=$_hit test=$_tid hearing=skip" >> "$LOGROOT/audio-routes.log"
+		log "AUDIO SKIP route=$_hit test=$_tid"
+		return 0
+	fi
+	if [ "$_ask" = back ]; then
+		return 0
+	fi
+	echo "$_hit" > "$LOGROOT/audio.current"
+	while true; do
+		rm -f "$LOGROOT/audio.repeat" 2>/dev/null || true
+		ZCD_AUDIO_TESTID=$_tid ZCD_AUDIO_ROUTE=$_hit run_audio
+		if [ "$(cat "$LOGROOT/audio.repeat" 2>/dev/null)" = repeat ]; then
+			log "REPEAT CURRENT TEST from hearing $_tid"
+			continue
+		fi
+		break
+	done
+	if [ "$(cat "$LOGROOT/audio-route-${_hit}.heard" 2>/dev/null)" = heard ]; then
+		log "AUDIO HEARD route=$_hit test=$_tid; REPEAT or FINISH"
+		screen "SOUND HEARD
+$_tid
+REPEAT CURRENT OR FINISH
+FROM THE AUDIO MENU"
+	fi
 }
 
 ask_route_start() {
@@ -954,13 +1159,18 @@ ask_route_start() {
 }
 
 run_audio_routes() {
-	log "MENU AUDIO ROUTING START"
+	log "MENU AUDIO FULL DIAGNOSTIC START"
 	_found=0
+	_page=home
 	while true; do
-		show_routes
+		if [ "$_page" = tests ]; then
+			show_tests
+		else
+			show_routes
+		fi
 		_fb=$(fb_helper)
 		if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
-			_rchoice=${ZCD_ROUTE_SCRIPT:-dac back}
+			_rchoice=${ZCD_ROUTE_SCRIPT:-startfull back}
 			set -- $_rchoice
 			_hit=$1
 			shift
@@ -969,50 +1179,63 @@ run_audio_routes() {
 			_xy=$(read_touch_xy)
 			[ -z "$_xy" ] && continue
 			set -- $_xy
-			_hit=$("$_fb" --hit-routes "$1" "$2" 2>>"$ERRDST" || true)
+			if [ "$_page" = tests ]; then
+				_hit=$("$_fb" --hit-tests "$1" "$2" 2>>"$ERRDST" || true)
+			else
+				_hit=$("$_fb" --hit-routes "$1" "$2" 2>>"$ERRDST" || true)
+			fi
 		fi
 		case "$_hit" in
-		dac|mixer|left|right)
-			_ask=$(ask_route_start "ROUTE $_hit")
-			if [ "$_ask" = skip ]; then
-				echo skip > "$LOGROOT/audio-route-${_hit}.heard"
-				echo "route=$_hit hearing=skip" >> "$LOGROOT/audio-routes.log"
-				log "AUDIO SKIP route=$_hit"
-				continue
-			fi
-			if [ "$_ask" = back ]; then
-				continue
-			fi
-			ZCD_AUDIO_ROUTE=$_hit run_audio
+		startfull)
+			log "START FULL TEST"
+			for _hit in dac mixer left right mod9 bal0 bal30 fad0 fad30; do
+				run_one_audio_test "$_hit"
+				if [ "$(cat "$LOGROOT/audio-route-${_hit}.heard" 2>/dev/null)" = heard ]; then
+					_found=1
+					break
+				fi
+			done
+			;;
+		individual)
+			_page=tests
+			;;
+		repeat)
+			_cur=$(cat "$LOGROOT/audio.current" 2>/dev/null || echo dac)
+			log "REPEAT CURRENT TEST $_cur"
+			run_one_audio_test "$_cur"
+			;;
+		save)
+			save_audio_results
+			;;
+		stop)
+			log "STOP audio full diagnostic"
+			;;
+		dac|mixer|left|right|mod9|bal0|bal30|fad0|fad30)
+			run_one_audio_test "$_hit"
 			if [ "$(cat "$LOGROOT/audio-route-${_hit}.heard" 2>/dev/null)" = heard ]; then
 				_found=1
-				log "AUDIO HEARD route=$_hit; owner may finish early"
-				return 0
-			fi
-			;;
-		fm)
-			_ask=$(ask_route_start "FM WLTW 106.7")
-			if [ "$_ask" = start ]; then
-				run_fm
-			else
-				echo "route=fm hearing=$_ask" >> "$LOGROOT/audio-routes.log"
 			fi
 			;;
 		disabled)
-			log "AUDIO DISABLED routes: 0x43 shutdown; 0x46/0x4D modifier; individual speakers unverified; LINEOUT absent; I2S LCD conflict; MCU 0x84 unsent; PE2 observe-only; gain experiment disabled"
+			log "AUDIO DISABLED routes: 0x43 shutdown; raw 0x46/0x4D without ioctl 9 path; individual speaker ioctls 10-13 unverified; LINEOUT absent; I2S LCD conflict; MCU 0x84 unsent; PE2 observe-only; A5 undriven; gain experiment disabled; FM 0099 NOT HEARD stands"
 			screen "DISABLED ROUTES
 0x43 IS SHUTDOWN
-SPEAKER MAP UNVERIFIED
+SPEAKER IOCTL 10-13 UNVERIFIED
 NO LINEOUT ON THIS SOC
 MCU 0x84 AND PE2 STAY OFF
 GAIN STAYS AT 20
+FM 0099 NOT HEARD STANDS
 TAP TO RETURN"
 			if [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
 				read_touch_xy >/dev/null || true
 			fi
 			;;
 		back|home|"")
-			log "BACK audio routing found=$_found"
+			if [ "$_page" = tests ]; then
+				_page=home
+				continue
+			fi
+			log "BACK audio full diagnostic found=$_found"
 			return 0
 			;;
 		esac
@@ -1694,7 +1917,9 @@ run_choice() {
 	case "$1" in
 	1|fm) run_test_screen fm "FM RADIO" ;;
 	2|audio)
-		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		if [ "${ZCD_AUDIO_FULL:-0}" = 1 ]; then
+			run_audio_routes
+		elif [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 			run_test_screen audio "AUDIO AND VOLUME"
 		else
 			run_audio_routes

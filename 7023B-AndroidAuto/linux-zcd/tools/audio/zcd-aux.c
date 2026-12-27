@@ -70,6 +70,10 @@ int main(int argc, char **argv)
 	int n = 0;
 	int execute = 0;
 	int ui_vol = ZCD_AUX_FACTORY_VOL;
+	int bal = ZCD_AUX_FACTORY_BAL;
+	int fad = ZCD_AUX_FACTORY_FAD;
+	int loudness_on = 0;
+	uint8_t src = ZCD_AUX_FACTORY_SRC;
 	const char *mode = "plan-factory";
 	int i;
 
@@ -78,6 +82,14 @@ int main(int argc, char **argv)
 			execute = 1;
 		else if (strcmp(argv[i], "--vol") == 0 && i + 1 < argc)
 			ui_vol = atoi(argv[++i]);
+		else if (strcmp(argv[i], "--bal") == 0 && i + 1 < argc)
+			bal = atoi(argv[++i]);
+		else if (strcmp(argv[i], "--fad") == 0 && i + 1 < argc)
+			fad = atoi(argv[++i]);
+		else if (strcmp(argv[i], "--loudness") == 0 && i + 1 < argc)
+			loudness_on = atoi(argv[++i]);
+		else if (strcmp(argv[i], "--src") == 0 && i + 1 < argc)
+			src = (uint8_t)strtol(argv[++i], NULL, 0);
 		else
 			mode = argv[i];
 	}
@@ -100,9 +112,13 @@ int main(int argc, char **argv)
 		n = zcd_aux_factory_init(0x41, ui_vol, seq, ZCD_AUX_MAX_CMDS);
 	else if (strcmp(mode, "plan-bt") == 0)
 		n = zcd_aux_factory_init(0x50, ui_vol, seq, ZCD_AUX_MAX_CMDS);
+	else if (strcmp(mode, "plan-mod") == 0)
+		n = zcd_aux_mod_only(src, loudness_on, seq, ZCD_AUX_MAX_CMDS);
+	else if (strcmp(mode, "plan-speakers") == 0)
+		n = zcd_aux_speakers_only(bal, fad, seq, ZCD_AUX_MAX_CMDS);
 	else {
 		fprintf(stderr,
-			"usage: zcd-aux [plan-factory|plan-low|plan-mute|plan-vol|plan-vol-only|plan-fm|plan-aux|plan-bt --vol N] [--execute]\n");
+			"usage: zcd-aux [plan-factory|plan-low|plan-mute|plan-vol|plan-vol-only|plan-fm|plan-aux|plan-bt|plan-mod|plan-speakers --vol N] [--execute]\n");
 		return 2;
 	}
 

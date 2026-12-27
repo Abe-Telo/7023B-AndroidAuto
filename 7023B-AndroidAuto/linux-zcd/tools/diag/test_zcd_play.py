@@ -68,6 +68,14 @@ class PlayTest(unittest.TestCase):
         self.assertIn("accepted=48000", run.stdout)
         self.assertIn("restarts=0", run.stdout)
 
+    def test_two_second_tone_counts_96000_frames(self):
+        run = self.run_play("ok", frames=96000)
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        self.assertIn("wav_frames=96000", run.stdout)
+        self.assertIn("requested=96000", run.stdout)
+        self.assertIn("accepted=96000", run.stdout)
+        self.assertIn("drain=OK", run.stdout)
+
     def test_rejects_wrong_wav(self):
         run = self.run_play("ok", rate=44100)
         self.assertEqual(run.returncode, 2)

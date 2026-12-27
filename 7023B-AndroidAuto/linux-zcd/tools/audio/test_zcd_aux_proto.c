@@ -62,6 +62,17 @@ int main(void)
 		return fail("switch loudness on");
 	if (zcd_aux_switch_byte(0, 0x00) != 0x44)
 		return fail("switch loudness off");
+	if (zcd_aux_switch_byte(0, 0x49) != 0x4d)
+		return fail("saved flag 0 media modifier");
+	n = zcd_aux_mod_only(0x49, 0, seq, ZCD_AUX_MAX_CMDS);
+	if (n != 1 || seq[0] != 0x4d)
+		return fail("plan-mod saved flag 0");
+	n = zcd_aux_speakers_only(0, 15, seq, ZCD_AUX_MAX_CMDS);
+	if (n != 4)
+		return fail("plan-speakers length");
+	zcd_aux_speaker_bytes(0, 15, sp);
+	if (seq[0] != sp[0] || seq[1] != sp[1] || seq[2] != sp[2] || seq[3] != sp[3])
+		return fail("plan-speakers bal 0");
 	if (ZCD_AUX_FACTORY_SRC != 0x49)
 		return fail("factory src");
 

@@ -440,20 +440,20 @@ static void draw_menu(struct canvas *cv)
 	unsigned text = rgb(255, 255, 255, cv->bpp);
 
 	menu_buttons(buttons);
-	paint_title(cv, "ZCD7106 0099  TAP A BUTTON");
+	paint_title(cv, "ZCD7106 0100  TAP A BUTTON");
 	paint_buttons(cv, buttons, 12, fill, text);
 }
 
 static void route_buttons(struct rect *out)
 {
 	static const char *ids[] = {
-		"dac", "mixer", "left", "right",
-		"fm", "disabled", "back", "",
+		"startfull", "individual", "repeat", "save",
+		"stop", "disabled", "back", "",
 		"", "", "", ""
 	};
 	static const char *labels[] = {
-		"DAC STEREO", "MIXER PATH", "LEFT ONLY", "RIGHT ONLY",
-		"FM LISTEN", "DISABLED", "BACK", "",
+		"START FULL TEST", "INDIVIDUAL TEST", "REPEAT CURRENT", "SAVE RESULTS",
+		"STOP", "DISABLED", "BACK", "",
 		"", "", "", ""
 	};
 	int bw = (PANEL_W - GAP * (COLS + 1)) / COLS;
@@ -496,7 +496,47 @@ static void draw_routes(struct canvas *cv)
 	unsigned text = rgb(255, 255, 255, cv->bpp);
 
 	route_buttons(buttons);
-	paint_title(cv, "AUDIO ROUTING  TAP A PATH");
+	paint_title(cv, "AUDIO FULL DIAGNOSTIC");
+	paint_buttons(cv, buttons, 12, fill, text);
+}
+
+static void test_buttons(struct rect *out)
+{
+	static const char *ids[] = {
+		"dac", "mixer", "left", "right",
+		"mod9", "bal0", "bal30", "fad0",
+		"fad30", "save", "back", ""
+	};
+	static const char *labels[] = {
+		"DAC 2S", "MIXER 2S", "LEFT 2S", "RIGHT 2S",
+		"IOCTL9 0x4D", "BAL 0", "BAL 30", "FADE 0",
+		"FADE 30", "SAVE RESULTS", "BACK", ""
+	};
+	int bw = (PANEL_W - GAP * (COLS + 1)) / COLS;
+	int bh = (PANEL_H - TITLE_H - GAP * (ROWS + 1)) / ROWS;
+	int i;
+
+	for (i = 0; i < COLS * ROWS; i++) {
+		int col = i % COLS;
+		int row = i / COLS;
+
+		out[i].x0 = GAP + col * (bw + GAP);
+		out[i].y0 = TITLE_H + GAP + row * (bh + GAP);
+		out[i].x1 = out[i].x0 + bw;
+		out[i].y1 = out[i].y0 + bh;
+		out[i].id = ids[i];
+		out[i].label = labels[i];
+	}
+}
+
+static void draw_tests(struct canvas *cv)
+{
+	struct rect buttons[12];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	test_buttons(buttons);
+	paint_title(cv, "INDIVIDUAL TEST  TAP ONE");
 	paint_buttons(cv, buttons, 12, fill, text);
 }
 
@@ -508,7 +548,7 @@ static void draw_route_ask(struct canvas *cv, const char *title)
 
 	route_ask_buttons(buttons);
 	paint_title(cv, title && title[0] ? title : "ROUTE");
-	draw_text(cv, 40, 80, "ONE SECOND TONE AT VOLUME 20", 3,
+	draw_text(cv, 40, 80, "TWO SECOND TONE AT VOLUME 20", 3,
 		  rgb(255, 220, 80, cv->bpp));
 	draw_text(cv, 40, 120, "CAR SPEAKERS  NOT HEADPHONES", 3,
 		  rgb(240, 240, 240, cv->bpp));
@@ -808,7 +848,7 @@ static void draw_message(struct canvas *cv, const char *text)
 	int y = 70;
 	int n = 0;
 
-	paint_title(cv, "ZCD7106 0099");
+	paint_title(cv, "ZCD7106 0100");
 	while (*text && y < PANEL_H - 20) {
 		if (*text == '\n' || n == 40) {
 			line[n] = 0;
@@ -862,6 +902,8 @@ int main(int argc, char **argv)
 				arg1 = argv[++i];
 		} else if (strcmp(argv[i], "--routes") == 0)
 			mode = "routes";
+		else if (strcmp(argv[i], "--tests") == 0)
+			mode = "tests";
 		else if (strcmp(argv[i], "--route-ask") == 0) {
 			mode = "route-ask";
 			if (i + 1 < argc)
@@ -946,6 +988,10 @@ int main(int argc, char **argv)
 			mode = "hit-routes";
 			x = atoi(argv[++i]);
 			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-tests") == 0 && i + 2 < argc) {
+			mode = "hit-tests";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
 		} else if (strcmp(argv[i], "--hit-route-ask") == 0 && i + 2 < argc) {
 			mode = "hit-route-ask";
 			x = atoi(argv[++i]);
@@ -1001,6 +1047,9 @@ int main(int argc, char **argv)
 		} else if (strcmp(mode, "hit-routes") == 0) {
 			route_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 12, x, y));
+		} else if (strcmp(mode, "hit-tests") == 0) {
+			test_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 12, x, y));
 		} else if (strcmp(mode, "hit-route-ask") == 0) {
 			route_ask_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 3, x, y));
@@ -1053,6 +1102,8 @@ int main(int argc, char **argv)
 		draw_actions(&cv, arg1);
 	else if (strcmp(mode, "routes") == 0)
 		draw_routes(&cv);
+	else if (strcmp(mode, "tests") == 0)
+		draw_tests(&cv);
 	else if (strcmp(mode, "route-ask") == 0)
 		draw_route_ask(&cv, arg1);
 	else if (strcmp(mode, "confirm") == 0)

@@ -9,10 +9,11 @@ MENU = (HERE / "zcd-menu.sh").read_text()
 AUDIO = (HERE / "zcd-audio-func.sh").read_text()
 
 
-def proof(pid, result="OK", accepted=48000, drain="OK"):
+def proof(pid, result="OK", accepted=96000, drain="OK"):
     return (
-        f"ZCD_PLAY pid={pid} wav_frames=48000 rate=48000 channels=2 bits=16\n"
-        f"ZCD_PLAY requested=48000 accepted={accepted} discarded=0 retried=0\n"
+        f"ZCD_PLAY pid={pid} wav_frames=96000 rate=48000 channels=2 bits=16\n"
+        f"ZCD_PLAY requested=96000 accepted={accepted} discarded=0 retried=0\n"
+        f"ZCD_PLAY writes=1 partials=0 zero_writes=0 xruns=0 prepares=1 restarts=0 regressions=0\n"
         f"ZCD_PLAY delay_first=0 delay_last=0 drain={drain} timeout=0 stop=0\n"
         f"ZCD_PLAY result={result}\n"
     )
@@ -26,10 +27,11 @@ class Capture(unittest.TestCase):
         fake = root / "zcd-play"
         fake.write_text("#!/bin/sh\nprintf '%s' \"$MESSAGE\"\nexit \"$RC\"\n")
         fake.chmod(0o700)
-        start = MENU.index('log "AUDIO RUN id=$_run route=')
-        launch = MENU[start:MENU.index('echo "$_player"', start)]
-        gate = MENU[MENU.index('if [ -f "$_rundir/play.log" ]', start):
-                    MENU.index('ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback', start)]
+        live = MENU[MENU.index("run_audio() {"):]
+        start = live.index('log "AUDIO RUN id=$_run test=')
+        launch = live[start:live.index('echo "$_player"', start)]
+        gate = live[live.index('if [ -f "$_rundir/play.log" ]', start):
+                    live.index('ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback', start)]
         script = f"""
 LOGROOT={root}
 LOG={root}/menu.log
@@ -69,17 +71,19 @@ echo "$_audio_diag pid=$_player_saved"
             fake = root / "zcd-play"
             fake.write_text(
                 "#!/bin/sh\n"
-                "echo \"ZCD_PLAY pid=$$ wav_frames=48000 rate=48000 channels=2 bits=16\"\n"
-                "echo \"ZCD_PLAY requested=48000 accepted=${ACCEPTED:-48000} discarded=0 retried=0\"\n"
+                "echo \"ZCD_PLAY pid=$$ wav_frames=96000 rate=48000 channels=2 bits=16\"\n"
+                "echo \"ZCD_PLAY requested=96000 accepted=${ACCEPTED:-96000} discarded=0 retried=0\"\n"
+                "echo \"ZCD_PLAY writes=1 partials=0 zero_writes=0 xruns=${XRUNS:-0} prepares=1 restarts=0 regressions=0\"\n"
                 "echo \"ZCD_PLAY delay_first=0 delay_last=0 drain=${DRAIN:-OK} timeout=0 stop=0\"\n"
                 "echo \"ZCD_PLAY result=${RESULT:-OK}\"\n"
                 "exit \"${RC:-0}\"\n"
             )
             fake.chmod(0o700)
-            start = MENU.index('log "AUDIO RUN id=$_run route=')
-            launch = MENU[start:MENU.index('echo "$_player"', start)]
-            gate = MENU[MENU.index('if [ -f "$_rundir/play.log" ]', start):
-                        MENU.index('ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback', start)]
+            live = MENU[MENU.index("run_audio() {"):]
+            start = live.index('log "AUDIO RUN id=$_run test=')
+            launch = live[start:live.index('echo "$_player"', start)]
+            gate = live[live.index('if [ -f "$_rundir/play.log" ]', start):
+                        live.index('ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback', start)]
             script = f"""
 LOGROOT={root}
 LOG={root}/menu.log
@@ -99,8 +103,9 @@ echo "$_audio_diag"
                 ({}, "PASS"),
                 ({"RESULT": "FAIL"}, "FAIL"),
                 ({"RC": "1"}, "FAIL"),
-                ({"ACCEPTED": "47999"}, "FAIL"),
+                ({"ACCEPTED": "95999"}, "FAIL"),
                 ({"DRAIN": "FAIL"}, "FAIL"),
+                ({"XRUNS": "1"}, "FAIL"),
             ]
             for env, expected in cases:
                 (root / "play.log").write_text("STALE ZCD_PLAY result=OK\n")
@@ -136,16 +141,18 @@ echo "$_audio_diag"
             fake.write_text(
                 "#!/bin/sh\n"
                 "if [ \"$FAIL_NEXT\" = 1 ]; then echo 'ZCD_PLAY result=FAIL'; exit 1; fi\n"
-                "echo \"ZCD_PLAY pid=$$ wav_frames=48000\"\n"
-                "echo 'ZCD_PLAY requested=48000 accepted=48000 discarded=0 retried=0'\n"
+                "echo \"ZCD_PLAY pid=$$ wav_frames=96000 rate=48000 channels=2 bits=16\"\n"
+                "echo 'ZCD_PLAY requested=96000 accepted=96000 discarded=0 retried=0'\n"
+                "echo 'ZCD_PLAY writes=1 partials=0 zero_writes=0 xruns=0 prepares=1 restarts=0 regressions=0'\n"
                 "echo 'ZCD_PLAY delay_first=0 delay_last=0 drain=OK timeout=0 stop=0'\n"
                 "echo 'ZCD_PLAY result=OK'\n"
             )
             fake.chmod(0o700)
-            start = MENU.index('log "AUDIO RUN id=$_run route=')
-            launch = MENU[start:MENU.index('echo "$_player"', start)]
-            gate = MENU[MENU.index('if [ -f "$_rundir/play.log" ]', start):
-                        MENU.index('ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback', start)]
+            live = MENU[MENU.index("run_audio() {"):]
+            start = live.index('log "AUDIO RUN id=$_run test=')
+            launch = live[start:live.index('echo "$_player"', start)]
+            gate = live[live.index('if [ -f "$_rundir/play.log" ]', start):
+                        live.index('ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback', start)]
 
             def once(rundir, fail):
                 script = f"""
@@ -176,7 +183,10 @@ echo "$_audio_diag"
         self.assertIn('ask_heard "ROUTE $_route"', MENU)
         fail_at = MENU.index('setup, playback or shutdown failed')
         heard_at = MENU.index('ask_heard "ROUTE $_route"')
+        stop_at = MENU.index('HEARING HOLD analog path stays unmuted')
         self.assertLess(fail_at, heard_at)
+        self.assertLess(heard_at, MENU.index('"$LOGROOT/audio-route-${_route}.heard"'))
+        self.assertLess(stop_at, heard_at)
         self.assertIn("playback stopped by user", MENU)
         self.assertIn("audio-route-${_route}.heard", MENU)
         self.assertIn("retained earlier HEARD", MENU)

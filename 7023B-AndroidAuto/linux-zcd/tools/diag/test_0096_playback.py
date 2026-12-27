@@ -350,7 +350,7 @@ snapshot_audio during-playback
         self.assertLess(sustained, after)
         self.assertLess(after, stop)
         self.assertIn("audio player timeout", MENU)
-        self.assertIn("Listen and leave controls alone", MENU)
+        self.assertIn("Listen on the car speakers", MENU)
         self.assertIn("PROTECTIVE MUTE", FUNC)
         self.assertIn("ZCD_AUDIO_SKIP_LISTEN=1", MENU)
         self.assertIn("RUN ALL skipped interactive audio", MENU)

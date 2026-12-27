@@ -1,5 +1,5 @@
 #!/bin/sh
-# 0099 functional audio path.
+# 0100 functional audio path.
 # Protective mute during init, then unmuted playback at conservative volume.
 # Digital DAC, analog headphone and AuxDevice volume stay separate.
 # DAC Playback Volume is held at the conservative start value.
@@ -9,7 +9,7 @@
 # Does not write SPI or MCU. Does not configure or drive PE2.
 # Does not increase DAC, headphone or AuxDevice gain.
 
-REV=${ZCD_AUDIO_REV:-ZCD7106-20261227-0099}
+REV=${ZCD_AUDIO_REV:-ZCD7106-20261227-0100}
 ROUTE=${ZCD_AUDIO_ROUTE:-dac}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
 HOST=${ZCD_HOST_TEST:-0}
@@ -55,9 +55,9 @@ find_bin() {
 
 tone_name() {
 	case "$ROUTE" in
-	left) echo zcd-tone-left.wav ;;
-	right) echo zcd-tone-right.wav ;;
-	*) echo zcd-tone-low.wav ;;
+	left) echo zcd-tone-left-2s.wav ;;
+	right) echo zcd-tone-right-2s.wav ;;
+	*) echo zcd-tone-2s.wav ;;
 	esac
 }
 
@@ -69,10 +69,10 @@ if [ -z "$TONE" ]; then
 		TONE=$BOOTMNT/$_tone_name
 	elif [ -f "/src/rootfs-overlay/usr/share/sounds/$_tone_name" ]; then
 		TONE=/src/rootfs-overlay/usr/share/sounds/$_tone_name
-	elif [ -f /usr/share/sounds/zcd-tone-low.wav ]; then
-		TONE=/usr/share/sounds/zcd-tone-low.wav
-	elif [ -f "$BOOTMNT/zcd-tone-low.wav" ]; then
-		TONE=$BOOTMNT/zcd-tone-low.wav
+	elif [ -f /usr/share/sounds/zcd-tone-2s.wav ]; then
+		TONE=/usr/share/sounds/zcd-tone-2s.wav
+	elif [ -f "$BOOTMNT/zcd-tone-2s.wav" ]; then
+		TONE=$BOOTMNT/zcd-tone-2s.wav
 	fi
 fi
 
@@ -82,16 +82,16 @@ aux_bin() {
 }
 
 aux_run() {
-	_aux=$(aux_bin) || {
-		log "COMMAND zcd-aux missing"
-		return 1
-	}
 	log "COMMAND zcd-aux $*"
 	if [ "$HOST" = 1 ]; then
 		log "COMMAND host-test aux $*"
 		log "AUX RESULT host-test $*"
 		return 0
 	fi
+	_aux=$(aux_bin) || {
+		log "COMMAND zcd-aux missing"
+		return 1
+	}
 	ZCD_AUX_EXECUTE=1 "$_aux" "$@" --execute >> "$CMDLOG" 2>&1
 	_rc=$?
 	log "AUX RESULT rc=$_rc $*"
@@ -355,6 +355,36 @@ apply_live_volume() {
 		echo 1 > "$INITFILE" || return 1
 	fi
 	log "VOLUME applied hp=$(codec_get 'Headphone Playback Volume') dac=$(codec_get 'DAC Playback Volume') aux_requested=$_v"
+	apply_processor || return 1
+}
+
+apply_processor() {
+	# Factory-verified AuxDevice stages that 0099 did not apply.
+	# ioctl 9 saved-flag-0 media modifier is 0x4D. Balance and fade use
+	# the recovered speaker-group helper. Physical speaker labels stay unverified.
+	case "$ROUTE" in
+	mod9)
+		log "AUX PLAN plan-mod reason=factory_ioctl9_saved_flag0 src=0x49 loudness=0"
+		aux_run plan-mod --src 0x49 --loudness 0 || return 1
+		;;
+	bal0)
+		log "AUX PLAN plan-speakers reason=factory_balance_0 fade_15"
+		aux_run plan-speakers --bal 0 --fad 15 || return 1
+		;;
+	bal30)
+		log "AUX PLAN plan-speakers reason=factory_balance_30 fade_15"
+		aux_run plan-speakers --bal 30 --fad 15 || return 1
+		;;
+	fad0)
+		log "AUX PLAN plan-speakers reason=factory_balance_15 fade_0"
+		aux_run plan-speakers --bal 15 --fad 0 || return 1
+		;;
+	fad30)
+		log "AUX PLAN plan-speakers reason=factory_balance_15 fade_30"
+		aux_run plan-speakers --bal 15 --fad 30 || return 1
+		;;
+	esac
+	return 0
 }
 
 # Gain experiments stay disabled. Ordinary tests keep the existing ceiling.
@@ -429,7 +459,7 @@ apply_route() {
 		codec_set "Right Mixer Line In Playback Switch" 0 || return 1
 		codec_set "Headphone Source Playback Route" Mixer || return 1
 		;;
-	left|right|dac|*)
+	left|right|dac|mod9|bal0|bal30|fad0|fad30|*)
 		log "ROUTE ${ROUTE} Headphone Source Playback Route DAC"
 		codec_set "Headphone Source Playback Route" DAC || return 1
 		codec_set "Left Mixer Left DAC Playback Switch" 0 || return 1
@@ -538,12 +568,13 @@ wait_playback_ready() {
 
 start_playback() {
 	log "AUDIO FUNCTIONAL unmuted playback start vol=$VOL_START"
+	log "EVIDENCE test=${ZCD_AUDIO_TESTID:-A0100-DAC2S} route=$ROUTE intended_mcu=none actual_tx=none pe2=observe-only a5=undriven gain=unchanged"
 	log "FACTORY MCU 0x83 mute and 0x84 unmute remain unsent"
 	log "A5 not driven"
 	log "PE2 observe-only; mux, pull and data are not written"
 	refuse_gain_experiment || return 1
 	log "GAIN stages separate: DAC hold, headphone UI, AuxDevice UI"
-	log "TONE one second; live controls exist only during that playback"
+	log "TONE two seconds 96000 frames; live controls exist only during that playback"
 	[ "$HOST" = 1 ] || [ -f "$TONE" ] || return 1
 	echo "$VOL_START" > "$VOLFILE" || return 1
 	echo 0 > "$INITFILE" || return 1

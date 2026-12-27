@@ -28,6 +28,8 @@ def capture_path():
         here.parents[2] / "logs/0095-return/mcu-ttyS2-460800.bin",
         Path("/work/wt-main-publish/7023B-AndroidAuto/linux-zcd/logs/0095-return/mcu-ttyS2-460800.bin"),
         Path("/src/logs/0095-return/mcu-ttyS2-460800.bin"),
+        here.parents[2] / "output/card-read/extract-0095-return/ZCD7106-20261225-0095/mcu-ttyS2-460800.bin",
+        Path("/src/output/card-read/extract-0095-return/ZCD7106-20261225-0095/mcu-ttyS2-460800.bin"),
     ]
     for path in candidates:
         if path.is_file():
