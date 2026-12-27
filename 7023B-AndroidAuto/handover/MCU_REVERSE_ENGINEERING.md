@@ -1,5 +1,7 @@
 # MCU_REVERSE_ENGINEERING.md
 
+**0098 return 2026-12-27** Saved `mcu-svc-rx.bin` SHA-256 `E00245C6061EF2CC8341C9F6FD95F547A2300C82307CDD1D79DBD43AC63D4823`, 25044 bytes, 2446 frames. Counts: `0x12` 990, `0x13` 648, `0x14` 31, `0x19` 1, `0x30` 1, `0x31` 1, `0x33` 387, `0x34` 387. AUDIO window was 140 clock frames only. Mixed media-like frames started after AUDIO. No `0x83` or `0x84`. Transmit gated. That capture does not identify amplifier, PE2 or A5 ownership.
+
 **0098 install 2026-12-27** Installed 0098 keeps UART2 listen-only at 460800. No MCU bytes were transmitted during the card write. PE2 and A5 stayed undriven.
 
 **0098 boot logo review 2026-12-27** `app_root` `0x94244` reads `d:\app_config.bin` `logo_para`/`logo_type` into selector `0xD261C`. Saved selector is zero at SPI `0x283CC`. Zero skips logo source `0x49` and requests ON `0x94624` / OFF `0x94814`. A failed load stores zero. Other mute callers remain. Nothing was transmitted. See `linux-zcd/docs/0098-logo-mute.md`.
@@ -12,6 +14,8 @@
 
 
 **0097 owner confirmation and log review** Saved 0097 RX D72459935D7C9CBB9660FBCC623D47BFCB0190FC80421C506433E0158D20E0E1 replay verified 2339 clock reports only. Silence also occurred without the 0096 media-like reports. Neither run identifies A5 or PE2 ownership.
+
+**0097 return 2026-12-27** Saved `mcu-svc-rx.bin` SHA-256 `D72459935D7C9CBB9660FBCC623D47BFCB0190FC80421C506433E0158D20E0E1`, 30407 bytes, 2339 frames, all `0x12`. The 0096 0x13 carryover and 0x33/0x34 counters did not appear. That absence does not prove the MCU media path was off, and it does not explain cabin silence by itself.
 
 **0097 independent MCU history verification 2026-12-27** Independently confirmed 1540/1540 0x13 `payload[2]` matches to previous raw `frame[6]`. V7.33 stores that byte at state `+6` and `paired_key_map` at `+46`. `app_root` keypad reads use state `+14`, not `+6`. 0x33/0x34 store halfwords at `+76`/`+78`; a confirmed application consumer is still missing. Counters progressed before the Linux tone and continued after a reset to 00:00. They do not prove audible playback or amplifier enable. Nothing was transmitted.
 

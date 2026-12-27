@@ -1,5 +1,9 @@
 # UART and MCU communication investigation
 
+**0098 return 2026-12-27** Listen-only UART2 460800 captured 2446 valid frames. AUDIO window was clock-only. Mixed `0x13`/`0x14`/`0x19`/`0x33`/`0x34` started after AUDIO. Transmit stayed gated. No `0x83` or `0x84`.
+
+**0097 return 2026-12-27** Listen-only UART2 460800 captured 2339 valid frames, all `0x12` clock. No `0x13`, `0x14`, `0x19`, `0x33` or `0x34`. Transmit stayed gated. This boot did not reproduce the 0096 media-counter stream.
+
 **0097 independent MCU history verification 2026-12-27** UART stayed unused. Independent reconstruction of saved 0096 RX confirmed 1540/1540 0x13 predecessor matches and the 0x33/0x34 minute-second counts. Listen-only UART remains in force. No bytes were sent. See `linux-zcd/docs/zcd7106-0097-mcu-history-independent.md`.
 
 **0097 independent Cursor verification 2026-12-27** UART stayed unused. Saved 0096 MCU replay passed. Listen-only UART remains in force. No bytes were sent.

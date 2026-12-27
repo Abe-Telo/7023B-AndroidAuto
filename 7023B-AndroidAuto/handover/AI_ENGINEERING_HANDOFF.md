@@ -1,5 +1,7 @@
 # AI_ENGINEERING_HANDOFF.md
 
+**0098 return 2026-12-27** Review copied logs under `f1c200s-linux-zcd/output/card-read/extract-0098-return/ZCD7106-20261227-0098`. Abe reported still no sound. Cabin FAIL stands. Both AUDIO runs accepted 48000 frames and drained. Use `audio-commands.log` for `ZCD_PLAY` proof; saved `play.log` files are empty because `play` redirects the player there. The menu grepped those empty files, classified AUDIO FAIL, and skipped HEARD/NOT HEARD. FM reception PASS; Abe tapped skip. Do not rewrite the card, raise gain, drive PE2 or A5, or transmit MCU commands. Do not repeat this AUDIO observation.
+
 **0098 install 2026-12-27** The card holds verified repaired 0098 and was safely ejected. Build `ZCD7106-20261227-0098`. Do not rewrite the card. Do not repeat 0097. Parked test: one interactive AUDIO listen and one valid FM listen for WLTW 106.7. Keep volume 20, listen-only UART, PE2 observe-only, no MCU, A5 or gain writes. Cabin sound stays FAIL until Abe hears it.
 
 **0098 boot logo review 2026-12-27** Run `tools/audio/audit_logo_mute.py` and `tools/audio/audit_0098_logo_mute.py` on the SPI backup. Treat saved `logo_type` zero as a bypass of the logo ON and OFF requests only if that configuration is loaded. Do not infer factory `0x84` during startup-logo playback. Keep the restored Codex audits and the independent audits. Keep MCU TX gated, PE2 observe-only, A5 undriven, volume 20. Do not rebuild 0098 for this review. See `linux-zcd/docs/0098-logo-mute.md`.
@@ -8,10 +10,14 @@
 
 **0098 drain repair 2026-12-27** Use the repaired offline 0098 package only after Abe approves a write. Previous delay-poll archive `23509674...88F8` is preserved and must not be installed. Current offline archive is `99D67007...AF2A` (5014411 bytes). Repaired player uses nonblocking ALSA drain and terminal pointer checks. Do not change Linux source bytes to `0x46`/`0x4D` without a named approval. Do not transmit `0x83`/`0x84`. Keep volume 20, listen-only UART, PE2 observe-only, no A5 drive. Do not repeat 0097. See `linux-zcd/docs/0098-shared-path-review.md`.
 
+**0098 shared path review** Review codex/0098-shared-audio before packaging. The previous delay poll can hit XRUN at empty. Integrate the bounded ALSA drain only after review and revalidate offline. Source modifier evidence is conditional. Keep MCU TX gated, PE2 and A5 undriven and gain unchanged. See linux-zcd/docs/0098-shared-path-review.md.
+
 **0098 offline playback and FM repair 2026-12-27** Review copied 0097 logs only. Do not access the card. Treat `max_appl=1024` as a sampled pointer, not a proven submitted-frame count. The first FM listen was a valid silent cabin test. The second gain window was invalid after standby. 0098 is offline only: `zcd-play`, per-run AUDIO logs, one FM listen, FM hearing prompt. Keep volume 20, listen-only UART, PE2 observe-only, no MCU transmit, no A5 drive. Do not rewrite the card until Abe approves that write. Do not repeat 0097. See `linux-zcd/docs/zcd7106-0098-offline.md`.
 
 
 **0097 owner confirmation and log review** Use codex/0097-return-evidence commits d577974 and bfbf94e. Reconcile with latest Cursor branch before building. Stage updated overlay helper into rootfs-overlay in the build workspace. Current card unchanged. Record actual write results, partial writes, prepares, XRUNs and a bounded drain outcome before another tone test. Check common audio routing and amplifier controls separately.
+
+**0097 return 2026-12-27** Review copied logs under `f1c200s-linux-zcd/output/card-read/extract-0097-return/ZCD7106-20261226-0097`. Hearing is NOT HEARD twice. Use `audio-pcm-watch.log` for native RUNNING evidence; the 600 ms shell wait missed RUNNING. Do not treat player exit 0 or `max_appl=1024` as a completed one-second tone. 0097 MCU capture is clock-only. Ask whether FM WLTW was audible. Do not rewrite the card, raise gain, drive PE2 or A5, or transmit MCU commands. Do not repeat this AUDIO observation.
 
 **0097 independent MCU history verification 2026-12-27** Keep installed 0097 for tomorrow's first observation. After the card returns, copy `mcu-svc-rx.bin` and run `python3 tools/mcu/review_rx_history.py`. Do not treat 0x13 `payload[2]` as independent telemetry. Keep `paired_key_map` as payload bytes 3 and 4. 0x33/0x34 look like media duration and position; the source is unverified and does not explain cabin silence by itself. The secondary save repair is in the separate offline candidate only. Do not rewrite the card for that repair. See `linux-zcd/docs/zcd7106-0097-mcu-history-independent.md`.
 

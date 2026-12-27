@@ -1,5 +1,7 @@
 # Audio architecture
 
+**0098 return 2026-12-27** AUDIO started unmuted at volume 20 with DAC hold 20. Both runs accepted 48000 frames, drained, and recorded RUNNING with `max_appl=48000`. Cabin still silent by Abe's report. Incomplete PCM is no longer the remaining digital-playback explanation. Amplifier enable, MCU mute, PE2 and A5 remain electrically unverified. Gain was not raised.
+
 **0098 install 2026-12-27** Repaired 0098 is on the card. Volume stays 20. MCU `0x83`/`0x84` stay unsent. PE2 stays observe-only. Cabin FAIL stands until Abe hears the AUDIO or FM test.
 
 **0098 boot logo review 2026-12-27** Saved factory `logo_type` is zero. If `app_config.bin` loads, the animated startup-logo ON and OFF audio requests are bypassed. Later FM and media ON requests remain distinct. This does not prove factory MCU `0x84` during logo playback. Cabin FAIL stands. Gain stays at volume 20. See `linux-zcd/docs/0098-logo-mute.md`.
@@ -8,10 +10,14 @@
 
 **0098 drain repair 2026-12-27** Factory slot `0x600` writes the raw source, then ioctl 9 ORs `0x44` or `0x40` from record 10 byte 4. Saved flag is zero. Linux still writes raw `0x42`/`0x49`. That matches factory flag-nonzero and differs from saved flag-zero. Bit 2 is not shown to mute the cabin. Factory FM and media both request MCU ON after source select. Linux still sends neither `0x83` nor `0x84`. Digital drain now uses ALSA DRAIN rather than a RUNNING delay poll. Cabin FAIL stands. Gain stays at volume 20.
 
+**0098 shared path review** Factory slot 0x600 follows ioctl 4 with ioctl 9. Saved record 10 byte 4 is zero in both copies but app_root can toggle it. Conditional FM/media 0x46/0x4D differ from Linux 0x42/0x49 only in the modeled loudness bit. The separate MCU ON request and PE2 remain electrically unverified. See linux-zcd/docs/0098-shared-path-review.md.
+
 **0098 offline playback and FM repair 2026-12-27** Linux digital audio and Linux FM were both silent. Factory speakers worked. tinyplay defects cannot explain both silent Linux paths. 0098 `zcd-play` uses `PCM_NORESTART`, counts accepted frames, and requires drain success. The first 0097 FM listen had analog `0x3F048414`, source `0x42` and master `0x31`, and was silent. Amplifier enable, PE2 and A5 remain electrically unverified. Gain stays at volume 20.
 
 
 **0097 owner confirmation and log review** Both native watches saw DAC_DPC 0x8002B000 and OM_DACA 0xCCE68614. PIDs 249/585 first RUNNING at +993/+932 ms, then 59/24 ms to watcher end after close. Both regression=1, XRUN sampled only on 249. max_appl=1024 is a sampled pointer high water mark. TinyALSA 2.0.0 can prepare/retry on EPIPE, ALSA prepare realigns appl_ptr, so cumulative submissions and drain remain unknown. FM bypasses tinyplay. First listen RX 0x11 with FM mixer 0x3F048414, AuxDevice source 0x42, UI 5 master 0x31 ACK. Standby 0x21 and mute 0x4A=0x30 persisted through gain 7. No proof of electrical output or amplifier control.
+
+**0097 return 2026-12-27** AUDIO started unmuted at volume 20 with DAC hold 20. Native watcher saw RUNNING and pointer advance, then close. `max_appl=1024` is a sampled pointer; both runs recorded `regression=1`, so cumulative accepted frames remain UNKNOWN. Cabin NOT HEARD. Incomplete PCM and an unidentified amplifier enable remain separate. FM reception established; Linux FM cabin FAIL. Gain was not raised.
 
 **0097 independent MCU history verification 2026-12-27** 0x33/0x34 counters look like media duration and position and ran while Linux played its diagnostic tone. That does not prove cabin playback, amplifier enable, or that an MCU media source blocked the Linux codec path. Cabin FAIL stands. Gain was not raised. PE2 and A5 stayed undriven.
 

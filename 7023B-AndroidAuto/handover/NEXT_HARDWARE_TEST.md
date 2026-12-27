@@ -1,5 +1,7 @@
 # 0096 combined physical test
 
+**0098 return 2026-12-27** The 0098 radio boot finished. Abe reported still no sound. Cabin sound FAIL stands. Both AUDIO runs completed 48000-frame drain. The AUDIO hearing prompt never appeared. Do not repeat this same 0098 AUDIO observation. The card is in the PC reader. Do not rewrite it until a later write is approved.
+
 **0098 install 2026-12-27** The card holds verified repaired 0098 and was safely ejected. 0097 is complete. Do not repeat it. Parked test: confirm build `ZCD7106-20261227-0098`, calibrate if asked, run one interactive AUDIO test, leave knob and mute untouched, mark HEARD or NOT HEARD, run one valid FM listen for WLTW 106.7, mark HEARD or NOT HEARD, FINISH, wait for SAFE TO REMOVE SD CARD, then boot factory firmware with the card removed. Do not use RUN ALL. Keep volume 20, listen-only UART, PE2 observe-only, no MCU, A5 or gain writes. Cabin sound stays FAIL until Abe hears it.
 
 **0098 boot logo review 2026-12-27** 0097 is complete. Do not repeat it. Abe authorized installation of the verified repaired 0098 diagnostic. After that install, the parked test is one interactive AUDIO listen and one valid FM listen for WLTW 106.7. Keep volume 20, listen-only UART, PE2 observe-only, no MCU, A5 or gain writes. Cabin sound stays FAIL until Abe hears it.
@@ -12,6 +14,8 @@
 
 
 **0097 owner confirmation and log review** 0097 completed. Do not repeat it or rewrite the card. Linux FM was silent and factory speakers worked. Any later test must distinguish real PCM transfer and drain from common analog path faults. No new gain, GPIO, UART or deployment approved.
+
+**0097 return 2026-12-27** The 0097 radio boot finished. Abe tapped AUDIO NOT HEARD twice. Cabin sound FAIL stands. Do not repeat this same 0097 AUDIO observation. The card is in the PC reader. Do not rewrite it until a later write is approved. Abe later confirmed the Linux FM listen was silent and the factory speakers worked.
 
 **0097 independent MCU history verification 2026-12-27** Installed 0097 remains sufficient for one first observation tomorrow. Do not rewrite the card for the save repair or polling-window correction. After FINISH and SAFE TO REMOVE, keep the returned `mcu-svc-rx.bin` for the offline history analyzer. If no hearing prompt appears, record the screen and do not infer a hearing verdict.
 

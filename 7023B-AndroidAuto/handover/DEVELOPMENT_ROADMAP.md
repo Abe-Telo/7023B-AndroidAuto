@@ -1,5 +1,7 @@
 # DEVELOPMENT_ROADMAP.md
 
+**0098 return 2026-12-27** 0098 completed. PCM drain is now recorded. Cabin FAIL stands. Remaining work is the shared analog path, missing factory MCU requests, undriven PE2, and the unread amplifier. The AUDIO hearing-prompt skip is a diagnostic log-path defect. Do not raise gain, transmit MCU commands, drive PE2 or A5, or rewrite the card without approval.
+
 **0098 install 2026-12-27** Repaired 0098 is installed and the card was safely ejected. Next is Abe's parked AUDIO and FM hearing observation. Cabin FAIL stands until he hears sound. Do not raise gain, transmit MCU commands, or drive PE2 or A5.
 
 **0098 boot logo review 2026-12-27** Saved logo selector zero narrows ordinary startup unmute toward later FM and media initialization. Remaining work is an approved 0098 radio observation of PCM completion and cabin hearing, then listen-only factory versus Linux UART comparison. Do not raise gain, transmit MCU commands, drive PE2 or A5, or treat logo playback as a proven `0x84` event.
