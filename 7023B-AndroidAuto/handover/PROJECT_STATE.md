@@ -1,5 +1,7 @@
 # PROJECT_STATE.md
 
+**0097 pre-trip receive review** Installed 0097 remains sufficient for the first planned observation. No build, deployment or new physical verdict. Local codex/mcu-byte-history adds a PC replay and later save error handling.
+
 **0097 independent Cursor verification 2026-12-27** Codex `e9d1abe`, `6100216`, `6193a23` and `99bf98d` match the saved p2, 0096 replay, factory PE2/MCU traces and public PT2313 sources. Installed initramfs remains `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B`. Repair remains `079545A6CC3E77374D8A3F698FBB37156BAD1FB4A75A0FB94F42D125CECCE711`. Installed 0097 is sufficient for the first observation. No new image. Card not written. Last result 0096 NOT HEARD. 0097 untested. See `linux-zcd/docs/zcd7106-0097-cursor-independent.md`.
 
 **0097 public hardware comparison** First 0097 car visit planned, no 0097 hearing result yet. Last result 0096 NOT HEARD. No new image or speaker fix.

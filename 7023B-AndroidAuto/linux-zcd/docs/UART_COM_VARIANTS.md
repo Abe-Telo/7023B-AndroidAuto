@@ -62,4 +62,8 @@ Factory AuxDevice `0xD4C` combines balance and fade. `0xBC8` doubles each raw st
 
 The passive parser logs raw MCU version, BT state, call state, key-event presence, raw flags, paired steering bitmap, unknown valid receive-command counts, frame length and timestamps. Invalid checksums do not update decoded state. No acknowledgment is generated.
 
-Saved captures examined offline still contain checksum-valid `0x12` clock frames only. No physical `0x13`, `0x14` or `0x1B` report was established. New status fields have synthetic validation only.
+0095 captured clock frames only. Saved 0096 adds physical 0x13, 0x14, 0x19, 0x33 and 0x34 reports. Neither capture establishes a 0x1B version response.
+
+Run `python3 tools/mcu/review_rx_history.py PATH_TO_COPIED_BIN` on a local copy of mcu-svc-rx.bin. On 0096 (SHA-256 98f5e398f4986385a6753b210e113c641b8e777f395cff98833f99729cf4ed94), every testable 0x13 payload[2] equals the preceding raw frame[6], indexing the first 55 as zero. The first report has no captured predecessor. All 1540 remaining comparisons match, including 889 clock month bytes, 591 0x34 checksums, 59 0x14 checksums and one 0x19 payload byte. This is consistent with a reused transmit buffer. It does not prove the MCU implementation. Avoid treating this field as independent mute or key telemetry. Keep raw logs private.
+
+All 895 0x34 pairs fit binary minutes and seconds. In that interpretation 449 steps repeat, 443 advance one second, one steps back one second and one resets by 370 seconds. At log 00:05:33 the sequence goes 6:11 to 6:10 to 0:00 while 0x33 switches from 6:11 to 6:10. At 00:04:44 the 0x34 reports pause at 5:42 and resume at 5:43 at 00:05:05 across Bluetooth state changes. This supports a duration/position hypothesis. Neither the media source nor an electrical amplifier state is established. These reports already progressed before the Linux tone.

@@ -1,5 +1,7 @@
 # AI_ENGINEERING_HANDOFF.md
 
+**0097 pre-trip receive review** Keep installed 0097 for the planned observation. Record the hearing result independently. Review aa6c423 on copied mcu-svc-rx.bin and cbb9edc before a future build. A rare failed second copy could previously go unreported. No evidence of this on 0096.
+
 **0097 independent Cursor verification 2026-12-27** Recheck `e9d1abe` with independent DTB decode, `6100216` with the five reader fixtures and 0096 replay, and `6193a23`/`99bf98d` against 0073/0084/0093/0096 and the public sources. Installed 0097 already has the native watcher. Do not rewrite solely for that watcher. Keep device operations closed. See `linux-zcd/docs/zcd7106-0097-cursor-independent.md`.
 
 **0097 public hardware comparison** See linux-zcd/docs/0097-cursor-brief.md and 0097-car-audio-handoff.md. The native watcher is already installed. Keep device operations closed.

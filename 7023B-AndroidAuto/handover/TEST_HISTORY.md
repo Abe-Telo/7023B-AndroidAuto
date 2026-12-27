@@ -1,5 +1,7 @@
 # TEST_HISTORY.md
 
+**0097 pre-trip receive review** Host only. 0096 replay 4955 frames, 1540/1540 testable 0x13 predecessor matches. Three Python tests passed. Mock save-child failures, retry and success passed. ARM object compiled with warnings as errors. No new package. Last car result 0096 NOT HEARD.
+
 **0097 independent Cursor verification 2026-12-27** Offline only. Speaker audit and independent DTB decode passed on saved p2. Five return-reader tests passed. 0096 replay: NOT HEARD, exit 0, no native capture, PE2 7/0/0. Playback/menu tests 49. MCU replay 8. Audio unit suites and firmware audits passed with the SPI backup mounted. Repair `PREDEPLOY_0097_OK`, unpacked 10820805. Tracked logs: 316 PE_DAT bit-2-clear records. No card access or car observation. Repeat: no.
 
 **0097 public hardware comparison** No physical test or rebuild. Host AuxDevice protocol tests, five return-reader tests and whole-tree saved-image GPIO audit passed. No repeat of 0096.
