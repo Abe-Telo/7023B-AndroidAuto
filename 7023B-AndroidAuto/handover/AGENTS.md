@@ -1,6 +1,22 @@
+## 2026-12-27 authorized 0100 install
+
+Abe approved installation of the verified 0100 diagnostic. The card now holds `ZCD7106-20261227-0100`. Installed p2 `9C1E312858B667E3764FC53FDFF00C0496D9675DA505C60FFE08BB11F535FDD8`. Initramfs `EC58D467E913448ED021F535BC3AB1814BCA17DF78D2F38422EF57A3DEA89D72` (5034639 bytes). Boot script `547030B5F8A2337C8ED55B76873FAB8D5EA3BBD8F4A5B4B2052F45DA9473E1C5` (19434 bytes). p3 remained `03B0207BAA582CC154D61AAE313FCF04D4C6C47888EA62F91399C7D440B66FA4`. Boot magic `eGON.BT0`. The card was safely ejected. Gain was not raised. MCU commands were not sent. PE2 was not driven. SPI and MCU firmware were not written. The radio has not booted 0100. Cabin sound FAIL stands from the 0099 return. Do not rewrite the card until a later write is approved. Do not send Abe to repeat the 0099 AUDIO test or 0080 through 0098.
+
 **0100 offline speaker investigation 2026-12-27** Codex `8b8460c` removed three `tail` uses. Independent replay accepted 9/9 saved 0099 verdicts. Codex 5/5 routing claim failed without host `zcd-aux`. Packaged BusyBox qemu replay accepted the nine 0099 logs through HEARD/NOT HEARD/SKIP. Offline 0100 initramfs `EC58D467E913448ED021F535BC3AB1814BCA17DF78D2F38422EF57A3DEA89D72` (5034639 bytes), boot script `547030B5F8A2337C8ED55B76873FAB8D5EA3BBD8F4A5B4B2052F45DA9473E1C5` (19434 bytes). `PREDEPLOY_0100_OK`. `PACKAGED_RUNTIME_OK`. Card not accessed. 0100 not installed. Cabin FAIL stands. Do not write the card. Do not send Abe until a later write is approved. See `linux-zcd/docs/zcd7106-0100-offline.md`.
 **0099 offline audio routing 2026-12-27** Codex `7afce10` and `46b29aa` were independently checked against the installed 0098 package and copied 0098 logs. Capture repair was incomplete until PID, drain, two-run isolation and hearing checks were added. Window audit now requires 0098 registers, pointers 48020/48026 and first non-clock RX at 00:01:59. Offline 0099 initramfs `A8E17B579B1405F56C94A997D064A97D1DB1A924F412D4C2EED4194B2A39E5B6` (5024502 bytes), boot script `29C354298825B3917162EDF09E16D0E23D3402FEC1939D326DB5D7C179E011BB` (19434 bytes). `PREDEPLOY_0099_OK`. Card not accessed. 0099 not installed. Cabin FAIL stands. Do not repeat 0098. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0099-offline.md`.
 # AGENTS.md
+
+## 2026-12-27 0099 owner confirmation
+
+Abe confirmed he still did not hear anything after 0099. Cabin sound FAIL stands. The verified speaker fix is not yet identified. Do not write the card, raise gain, transmit MCU commands, drive PE2 or A5, or send Abe to repeat 0099.
+
+## 2026-12-27 0099 return
+
+The card returned after the 0099 radio boot. Read-only. p2 unchanged `8ECC0FE2FD4C33A68DFD98257E2EA1927D8F8483EE2B90AE00F6C29AE1C741D3`. p3 `03B0207BAA582CC154D61AAE313FCF04D4C6C47888EA62F91399C7D440B66FA4`. Nine AUDIO runs accepted 48000 frames and drained. The menu classified AUDIO FAIL because the initramfs has no `tail` applet, and the AUDIO hearing prompt never appeared. Abe tapped FM NOT HEARD. Cabin sound FAIL stands. Do not write the card, raise gain, transmit MCU commands, drive PE2 or A5, or send Abe to repeat 0099.
+
+## 2026-12-27 authorized 0099 install
+
+Abe approved installation of the verified 0099 diagnostic. The card now holds `ZCD7106-20261227-0099`. Installed p2 `8ECC0FE2FD4C33A68DFD98257E2EA1927D8F8483EE2B90AE00F6C29AE1C741D3`. Initramfs `A8E17B579B1405F56C94A997D064A97D1DB1A924F412D4C2EED4194B2A39E5B6` (5024502 bytes). Boot script `29C354298825B3917162EDF09E16D0E23D3402FEC1939D326DB5D7C179E011BB` (19434 bytes). p3 remained `AE1B4C288507A1D1DE4679FDE55422AFBCAF6F8B4BBF67E2F997A8365923980F`. Boot magic `eGON.BT0`. The card was safely ejected. Gain was not raised. MCU commands were not sent. PE2 was not driven. SPI and MCU firmware were not written. The radio has not booted 0099. Cabin sound FAIL stands from the 0098 return. Do not rewrite the card until a later write is approved. Do not send Abe to repeat the 0098 AUDIO test or 0080 through 0097.
 
 ## 2026-12-27 0098 amplifier lifecycle review
 

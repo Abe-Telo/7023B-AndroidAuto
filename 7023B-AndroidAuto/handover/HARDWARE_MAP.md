@@ -1,4 +1,10 @@
+**0100 install 2026-12-27** No new pin or voltage measurement. PE2, amplifier and A5 wiring remain unidentified. The card holds verified 0100. Do not drive PE2 or A5.
+
 **0100 offline speaker investigation 2026-12-27** Codex `8b8460c` removed three `tail` uses. Independent replay accepted 9/9 saved 0099 verdicts. Codex 5/5 routing claim failed without host `zcd-aux`. Packaged BusyBox qemu replay accepted the nine 0099 logs through HEARD/NOT HEARD/SKIP. Offline 0100 initramfs `EC58D467E913448ED021F535BC3AB1814BCA17DF78D2F38422EF57A3DEA89D72` (5034639 bytes), boot script `547030B5F8A2337C8ED55B76873FAB8D5EA3BBD8F4A5B4B2052F45DA9473E1C5` (19434 bytes). `PREDEPLOY_0100_OK`. `PACKAGED_RUNTIME_OK`. Card not accessed. 0100 not installed. Cabin FAIL stands. Do not write the card. Do not send Abe until a later write is approved. See `linux-zcd/docs/zcd7106-0100-offline.md`.
+**0099 return 2026-12-27** No new pin or voltage measurement. PE2 stayed mux 7 data 0. Amplifier and A5 wiring remain unidentified.
+
+**0099 install 2026-12-27** No new pin or voltage measurement. PE2, amplifier and A5 wiring remain unidentified.
+
 **0099 offline audio routing 2026-12-27** Codex `7afce10` and `46b29aa` were independently checked against the installed 0098 package and copied 0098 logs. Capture repair was incomplete until PID, drain, two-run isolation and hearing checks were added. Window audit now requires 0098 registers, pointers 48020/48026 and first non-clock RX at 00:01:59. Offline 0099 initramfs `A8E17B579B1405F56C94A997D064A97D1DB1A924F412D4C2EED4194B2A39E5B6` (5024502 bytes), boot script `29C354298825B3917162EDF09E16D0E23D3402FEC1939D326DB5D7C179E011BB` (19434 bytes). `PREDEPLOY_0099_OK`. Card not accessed. 0099 not installed. Cabin FAIL stands. Do not repeat 0098. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0099-offline.md`.
 # HARDWARE_MAP.md
 
@@ -8,6 +14,8 @@
 
 **0098 offline playback and FM repair 2026-12-27** No pin, chip or voltage measurement changed. 0097 PE2 records stayed mux 7, data 0. Factory speakers worked after the Linux boots. PE2, A5 and the amplifier enable circuit remain unread. Do not configure a guessed PA GPIO.
 
+
+**0097 return 2026-12-27** PE2 observe-only records stayed `PE_CFG0=0x37777755`, `PE_DAT=0x00001000`, mux 7, data 0. No PE2 or A5 write. Amplifier enable remains unread.
 
 **0097 independent MCU history verification 2026-12-27** No pin, chip or voltage measurement changed. PE2, A5 and the amplifier enable circuit remain unread. Nearby TM2313 and YD7388 inventories are not this unit. Do not configure a guessed PA GPIO.
 

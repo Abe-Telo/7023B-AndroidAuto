@@ -1,4 +1,10 @@
+**0100 install 2026-12-27** Abe authorized the verified 0100 diagnostic write. Disk 0 stayed the NVMe boot drive. Disk 1 was the Realtek reader, 127865454592 bytes, SCSI, not boot and not system. Wrote p2 at offset 8912896, size 536870912, and FAT `f1c-boot.scr`. Readback p2 `9C1E312858B667E3764FC53FDFF00C0496D9675DA505C60FFE08BB11F535FDD8`. p3 stayed `03B0207BAA582CC154D61AAE313FCF04D4C6C47888EA62F91399C7D440B66FA4`. Boot magic `eGON.BT0`. Live package contains initramfs `EC58D467E913448ED021F535BC3AB1814BCA17DF78D2F38422EF57A3DEA89D72` and player `221CD90C5FE4AF2E51E361060F83664DFBF45F1697D2104D4D743398BD6A4CFB`. Kernel, 12 MHz DTB and recovery DTBs unchanged. Card safely ejected. Radio test not run.
+
 **0100 offline speaker investigation 2026-12-27** Codex `8b8460c` removed three `tail` uses. Independent replay accepted 9/9 saved 0099 verdicts. Codex 5/5 routing claim failed without host `zcd-aux`. Packaged BusyBox qemu replay accepted the nine 0099 logs through HEARD/NOT HEARD/SKIP. Offline 0100 initramfs `EC58D467E913448ED021F535BC3AB1814BCA17DF78D2F38422EF57A3DEA89D72` (5034639 bytes), boot script `547030B5F8A2337C8ED55B76873FAB8D5EA3BBD8F4A5B4B2052F45DA9473E1C5` (19434 bytes). `PREDEPLOY_0100_OK`. `PACKAGED_RUNTIME_OK`. Card not accessed. 0100 not installed. Cabin FAIL stands. Do not write the card. Do not send Abe until a later write is approved. See `linux-zcd/docs/zcd7106-0100-offline.md`.
+**0099 return 2026-12-27** Read-only return. Disk 0 stayed the NVMe boot drive. Disk 1 stayed the Realtek reader. p2 unchanged `8ECC0FE2FD4C33A68DFD98257E2EA1927D8F8483EE2B90AE00F6C29AE1C741D3`. Live initramfs `A8E17B579B1405F56C94A997D064A97D1DB1A924F412D4C2EED4194B2A39E5B6`. FAT script unchanged. p3 `03B0207BAA582CC154D61AAE313FCF04D4C6C47888EA62F91399C7D440B66FA4`. Boot magic unread. Card not written. Card not ejected.
+
+**0099 install 2026-12-27** Abe authorized the verified 0099 diagnostic write. Disk 0 stayed the NVMe boot drive. Disk 1 was the Realtek reader, 127865454592 bytes, SCSI, not boot and not system. Wrote p2 at offset 8912896, size 536870912, and FAT `f1c-boot.scr`. Readback p2 `8ECC0FE2FD4C33A68DFD98257E2EA1927D8F8483EE2B90AE00F6C29AE1C741D3`. p3 stayed `AE1B4C288507A1D1DE4679FDE55422AFBCAF6F8B4BBF67E2F997A8365923980F`. Boot magic `eGON.BT0`. Live package contains initramfs `A8E17B579B1405F56C94A997D064A97D1DB1A924F412D4C2EED4194B2A39E5B6` and player `221CD90C5FE4AF2E51E361060F83664DFBF45F1697D2104D4D743398BD6A4CFB`. Kernel, 12 MHz DTB and recovery DTBs unchanged. Card safely ejected. Radio test not run.
+
 **0099 offline audio routing 2026-12-27** Codex `7afce10` and `46b29aa` were independently checked against the installed 0098 package and copied 0098 logs. Capture repair was incomplete until PID, drain, two-run isolation and hearing checks were added. Window audit now requires 0098 registers, pointers 48020/48026 and first non-clock RX at 00:01:59. Offline 0099 initramfs `A8E17B579B1405F56C94A997D064A97D1DB1A924F412D4C2EED4194B2A39E5B6` (5024502 bytes), boot script `29C354298825B3917162EDF09E16D0E23D3402FEC1939D326DB5D7C179E011BB` (19434 bytes). `PREDEPLOY_0099_OK`. Card not accessed. 0099 not installed. Cabin FAIL stands. Do not repeat 0098. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0099-offline.md`.
 # Build and deployment
 
@@ -38,7 +44,7 @@
 
 **0096 playback and gain review 2026-12-26** Rebuilt offline 0096. Initramfs `AE00B17917CA6AEFB5F681AC78F78D477E9142961B1AA73BA00B56512081B795` (4728997 bytes). Boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B` (19434 bytes). Boot command unchanged `DA4800D4C6EAF57DAC5D58EBD3F6BFA04B9655488CEA65141B9C76D751897F2E`. Packaged audio helper `0190F86B1126C07F0AA2248A39DB2E094869375C99B80A6C3D5986D11D2C25BA`. `PREDEPLOY_0096_OK`. Previous hashes `3FBADF48` and `AD16746B` are superseded. Gain was not raised.
 
-Checked 2026-12-27 after the repaired 0098 install. Last known installed revision is `ZCD7106-20261227-0098`. Live p2 `1C732AE8766FACA18BC69F1514BCEE661EBC382559C54773F755E908B6C8C4EC`. Preserved p3 `A86A03FFD2E8E7C28C46B49401152D4826A71C0801EE35DB30282ABB8940FD46`. Card safely ejected. Radio test not run.
+Checked 2026-12-27 after the 0100 install. Last known installed revision is `ZCD7106-20261227-0100`. Live p2 `9C1E312858B667E3764FC53FDFF00C0496D9675DA505C60FFE08BB11F535FDD8`. Preserved p3 `03B0207BAA582CC154D61AAE313FCF04D4C6C47888EA62F91399C7D440B66FA4`. Card safely ejected. Radio test not run.
 
 ## Tracks
 
@@ -52,11 +58,11 @@ Validate a hardware driver on the diagnostic track before putting it in the prod
 | Item | Value |
 |---|---|
 | Kernel | `ZCD7106-20261221-0081`, `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508` |
-| Diagnostic revision | `ZCD7106-20261226-0097` |
-| Installed p2 | `8BCA92DC48F4BBAB2D1DC18C102EC3D05A03A89F476D230F0975AB93912D889C` |
-| p3 | `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E` |
-| Initramfs | `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B` |
-| FAT boot script | `8278368F8025AE921778666091EC4C6A574D29940C437D04F016771356B2145B` |
+| Diagnostic revision | `ZCD7106-20261227-0100` |
+| Installed p2 | `9C1E312858B667E3764FC53FDFF00C0496D9675DA505C60FFE08BB11F535FDD8` |
+| p3 | `03B0207BAA582CC154D61AAE313FCF04D4C6C47888EA62F91399C7D440B66FA4` |
+| Initramfs | `EC58D467E913448ED021F535BC3AB1814BCA17DF78D2F38422EF57A3DEA89D72` |
+| FAT boot script | `547030B5F8A2337C8ED55B76873FAB8D5EA3BBD8F4A5B4B2052F45DA9473E1C5` |
 | Live DTB | 12 MHz / 1-bit `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC` |
 | Production SD limit | 4 MHz until Abe approves a production clock change |
 | Recovery DTBs on FAT | 4 MHz, 1 MHz, 400 kHz |

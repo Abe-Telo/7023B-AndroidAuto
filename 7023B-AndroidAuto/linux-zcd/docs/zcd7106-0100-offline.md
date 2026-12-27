@@ -1,6 +1,6 @@
 # 0100 offline speaker investigation
 
-Offline only. The SD card was not accessed. MCU, UART, I2C, codec and amplifier commands were not transmitted. PE2 and A5 were not driven. Gain stayed at volume 20. SPI and MCU firmware were not written. 0100 is not installed.
+Abe later approved the 0100 Disk 1 write. Installed p2 `9C1E312858B667E3764FC53FDFF00C0496D9675DA505C60FFE08BB11F535FDD8`. Live initramfs `EC58D467E913448ED021F535BC3AB1814BCA17DF78D2F38422EF57A3DEA89D72`. FAT script `547030B5F8A2337C8ED55B76873FAB8D5EA3BBD8F4A5B4B2052F45DA9473E1C5`. p3 stayed `03B0207BAA582CC154D61AAE313FCF04D4C6C47888EA62F91399C7D440B66FA4`. Boot magic `eGON.BT0`. Card safely ejected. The radio has not booted 0100. MCU, UART, I2C, codec and amplifier commands were not transmitted. PE2 and A5 were not driven. Gain stayed at volume 20. SPI and MCU firmware were not written. Cabin FAIL stands. Do not repeat 0099.
 
 ## Codex 8b8460c
 
