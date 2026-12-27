@@ -1,5 +1,7 @@
 # 0096 combined physical test
 
+**0097 GPIO ownership review** Planning only. See linux-zcd/docs/0097-car-audio-handoff.md. Both 0097 packages already contain the same native watcher. A later single interactive AUDIO observation and factory comparison can narrow the failure. No trip, installation or hardware command authorized by this note.
+
 **0097 independent Codex review 2026-12-27** No new car test is authorized. Do not repeat 0096. Do not install the repaired offline package until Abe approves that write. If a later approval installs it, keep volume 20, listen-only UART, PE2 observe-only, and no MCU, A5 or gain-experiment writes. The useful next observation is whether the native 2 s watcher records sustained same-owner PCM progress for the one-second tone. That would separate incomplete playback from silence during confirmed playback. It would not by itself identify the amplifier enable circuit.
 
 **0097 install 2026-12-27** The card holds verified 0097 and was safely ejected. The radio has not booted 0097. Do not repeat 0096. A later 0097 boot, if Abe chooses to run one, should keep volume 20, listen-only UART, PE2 observe-only, and no MCU, A5 or gain-experiment writes. Interactive AUDIO should be marked HEARD or NOT HEARD. RUN ALL must not erase that hearing mark. Do not send Abe to the car from this install note.

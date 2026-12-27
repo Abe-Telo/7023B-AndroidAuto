@@ -1,5 +1,7 @@
 # TEST_HISTORY.md
 
+**0097 GPIO ownership review** PC only. Whole-tree GPIO audit passed against the saved 0097 p2. Five return-reader tests passed. Saved 0096 replay recovered NOT HEARD, exit 0, no native capture, PE2 7/0/0. 0073 logged DAC 63 and HP 58 before a silent beep without the later restore evidence. No repeat or gain increase.
+
 **0097 independent Codex review 2026-12-27** Offline only. Original mute/enable files matched `89f9a51`. Mute-enable tests 8. Factory-Linux enable tests 7. Unpatched helper failed both new observer fixtures; repaired helper passed them. Independent kernel/DTB inspection matched the installed hashes and the claimed offsets. Playback/menu tests 31: 0096 playback 15, 0097 playback 11, 0097 menu 5. Audio tests 51 with the SPI backup mounted. `PREDEPLOY_0097_OK` on the repaired package, unpacked 10820805. Installed initramfs remains `C61A6789…7884B`. Offline candidate initramfs `079545A6…CE711` (5006073 bytes). No card access, transmit, GPIO write, gain change or car observation. Repeat: no.
 
 **0097 saved image review 2026-12-27** Offline PC review only. ZCD7106-20261226-0097 saved p2 536870912 bytes SHA256 8BCA92DC48F4BBAB2D1DC18C102EC3D05A03A89F476D230F0975AB93912D889C, initramfs 5006366 bytes C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B. Boot magic eGON.BT0 from installation log. No new build or car observation. Two fixtures failed before repair. All 31 playback/menu and 51 audio tests passed after repair plus saved kernel/DT audit. No hardware access. Do not repeat 0096.

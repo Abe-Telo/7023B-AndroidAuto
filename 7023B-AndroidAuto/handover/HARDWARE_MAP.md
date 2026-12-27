@@ -1,5 +1,7 @@
 # HARDWARE_MAP.md
 
+**0097 GPIO ownership review** Saved 0097 DTB phandle 0x13 has only PF4/PF5 and PE10/PE9 encoder GPIO consumers. No PE2 group or GPIO hog. Donor ESP32 handshake PE2 is disabled and absent from diagnostics. No new voltage measurement or A5 assignment.
+
 **0097 independent Codex review 2026-12-27** No pin, chip or voltage measurement changed. The installed codec node has no PA GPIO property, so Linux does not claim a codec amplifier pin. Factory firmware still has no `pa_gpio`, `amplifier` or `antenna` string. SPI `A5` hits are binary coincidences, not a harness label. PE2 remains a factory GPIO in startup, standby, restore and shutdown. No evidence identifies PE2 as amplifier enable, mute, Bluetooth, or A5. A5 ownership remains UNKNOWN. PE2 and A5 stay undriven.
 
 **Factory versus Linux enable checklist 2026-12-27** No pin or chip measurement changed. Factory init still raises PE2 before `audio.drv`. 0096 PE2 reads stayed mux 7, data 0. Those are register observations, not voltages. PE2 and A5 stay undriven.
