@@ -76,7 +76,9 @@ test "$(cat audio.diag)" = FAIL
         self.assertIn("zcd-pcm-snap", MENU)
         self.assertIn("ZCD_FIRST_PCM=1", MENU)
         self.assertIn("did not prove accepted frames and drain", MENU)
-        self.assertIn("ZCD7106-20261227-0098", MENU)
+        self.assertIn("ZCD7106-20261227-0099", MENU)
+        self.assertIn("run_audio_routes", MENU)
+        self.assertIn("ZCD_PLAY_CAPTURE=1", MENU)
 
 
 if __name__ == "__main__":

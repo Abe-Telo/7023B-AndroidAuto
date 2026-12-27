@@ -1,5 +1,5 @@
 #!/bin/sh
-# 0098 functional audio path.
+# 0099 functional audio path.
 # Protective mute during init, then unmuted playback at conservative volume.
 # Digital DAC, analog headphone and AuxDevice volume stay separate.
 # DAC Playback Volume is held at the conservative start value.
@@ -9,7 +9,8 @@
 # Does not write SPI or MCU. Does not configure or drive PE2.
 # Does not increase DAC, headphone or AuxDevice gain.
 
-REV=${ZCD_AUDIO_REV:-ZCD7106-20261227-0098}
+REV=${ZCD_AUDIO_REV:-ZCD7106-20261227-0099}
+ROUTE=${ZCD_AUDIO_ROUTE:-dac}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
 HOST=${ZCD_HOST_TEST:-0}
 VOL_START=${ZCD_AUDIO_VOL:-20}
@@ -52,13 +53,26 @@ find_bin() {
 	return 1
 }
 
+tone_name() {
+	case "$ROUTE" in
+	left) echo zcd-tone-left.wav ;;
+	right) echo zcd-tone-right.wav ;;
+	*) echo zcd-tone-low.wav ;;
+	esac
+}
+
 if [ -z "$TONE" ]; then
-	if [ -f /usr/share/sounds/zcd-tone-low.wav ]; then
+	_tone_name=$(tone_name)
+	if [ -f "/usr/share/sounds/$_tone_name" ]; then
+		TONE=/usr/share/sounds/$_tone_name
+	elif [ -f "$BOOTMNT/$_tone_name" ]; then
+		TONE=$BOOTMNT/$_tone_name
+	elif [ -f "/src/rootfs-overlay/usr/share/sounds/$_tone_name" ]; then
+		TONE=/src/rootfs-overlay/usr/share/sounds/$_tone_name
+	elif [ -f /usr/share/sounds/zcd-tone-low.wav ]; then
 		TONE=/usr/share/sounds/zcd-tone-low.wav
 	elif [ -f "$BOOTMNT/zcd-tone-low.wav" ]; then
 		TONE=$BOOTMNT/zcd-tone-low.wav
-	elif [ -f /src/rootfs-overlay/usr/share/sounds/zcd-tone-low.wav ]; then
-		TONE=/src/rootfs-overlay/usr/share/sounds/zcd-tone-low.wav
 	fi
 fi
 
@@ -277,6 +291,7 @@ snapshot_audio() {
 	log "MIXER $_tag Headphone Playback Volume=$(codec_get 'Headphone Playback Volume')"
 	log "MIXER $_tag DAC Playback Volume=$(codec_get 'DAC Playback Volume')"
 	log "MIXER $_tag Headphone Playback Switch=$(codec_get 'Headphone Playback Switch')"
+	log "MIXER $_tag Headphone Source Playback Route=$(codec_get 'Headphone Source Playback Route')"
 	pe2_observe "$_tag" || log "PE2 $_tag observe-only read failed; PE2 left unchanged"
 	mcu_observe "$_tag"
 	log "RESULT $_tag software_playback=recorded pcm_playback=$_class codec_config=recorded electrical_output=UNMEASURED cabin_audibility=SEPARATE"
@@ -398,6 +413,38 @@ apply_codec_analog() {
 	[ "$_rb" = 0xCC068614 ]
 }
 
+apply_route() {
+	# Verified suniv paths only. Both reach the same HP pins.
+	# Mixer is the alternate codec mux. DAC is the factory play-start mux.
+	case "$ROUTE" in
+	mixer)
+		log "ROUTE mixer Headphone Source Playback Route Mixer"
+		codec_set "Left Mixer Left DAC Playback Switch" 1 || return 1
+		codec_set "Left Mixer Right DAC Playback Switch" 0 || return 1
+		codec_set "Right Mixer Right DAC Playback Switch" 1 || return 1
+		codec_set "Right Mixer Left DAC Playback Switch" 0 || return 1
+		codec_set "Left Mixer FM In Playback Switch" 0 || return 1
+		codec_set "Right Mixer FM In Playback Switch" 0 || return 1
+		codec_set "Left Mixer Line In Playback Switch" 0 || return 1
+		codec_set "Right Mixer Line In Playback Switch" 0 || return 1
+		codec_set "Headphone Source Playback Route" Mixer || return 1
+		;;
+	left|right|dac|*)
+		log "ROUTE ${ROUTE} Headphone Source Playback Route DAC"
+		codec_set "Headphone Source Playback Route" DAC || return 1
+		codec_set "Left Mixer Left DAC Playback Switch" 0 || return 1
+		codec_set "Right Mixer Right DAC Playback Switch" 0 || return 1
+		;;
+	esac
+}
+
+restore_route() {
+	log "ROUTE restore Headphone Source Playback Route DAC"
+	codec_set "Headphone Source Playback Route" DAC || return 1
+	codec_set "Left Mixer Left DAC Playback Switch" 0 || return 1
+	codec_set "Right Mixer Right DAC Playback Switch" 0 || return 1
+}
+
 # Bounded readiness. Confirmed active playback requires a live player,
 # PCM RUNNING, and an advancing hardware pointer. Process existence or a
 # delay alone never classifies playback as active.
@@ -504,6 +551,8 @@ start_playback() {
 	protective_mute init || return 1
 	codec_set "Headphone Source Playback Route" DAC || return 1
 	apply_codec_analog || return 1
+	apply_route || return 1
+	log "ROUTE selected $ROUTE tone=$(tone_name)"
 	hold_dac || return 1
 	echo 0 > "$MUTEFILE" || return 1
 	apply_live_volume || return 1
@@ -519,6 +568,7 @@ start_playback() {
 
 stop_playback() {
 	protective_mute shutdown || return 1
+	restore_route || true
 	snapshot_audio after-shutdown
 	log "AUDIO FUNCTIONAL playback stopped"
 }
@@ -550,6 +600,7 @@ gain-experiment)
 	exit 1
 	;;
 stop) stop_playback ;;
+restore-route) restore_route ;;
 host-test)
 	set -e
 	HOST=1
@@ -562,7 +613,7 @@ host-test)
 	stop_playback
 	;;
 *)
-	echo "usage: zcd-audio-func.sh prepare|play|wait-ready|apply|mute|unmute|snapshot|stop|host-test" >&2
+	echo "usage: zcd-audio-func.sh prepare|play|wait-ready|apply|mute|unmute|snapshot|stop|restore-route|host-test" >&2
 	exit 2
 	;;
 esac

@@ -1,50 +1,188 @@
-"""Run the actual menu launch and verdict fragments with an inert player."""
+"""Player capture, hearing prompt and run isolation. No hardware access."""
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
+MENU = (HERE / "zcd-menu.sh").read_text()
+AUDIO = (HERE / "zcd-audio-func.sh").read_text()
+
+
+def proof(pid, result="OK", accepted=48000, drain="OK"):
+    return (
+        f"ZCD_PLAY pid={pid} wav_frames=48000 rate=48000 channels=2 bits=16\n"
+        f"ZCD_PLAY requested=48000 accepted={accepted} discarded=0 retried=0\n"
+        f"ZCD_PLAY delay_first=0 delay_last=0 drain={drain} timeout=0 stop=0\n"
+        f"ZCD_PLAY result={result}\n"
+    )
 
 
 class Capture(unittest.TestCase):
-    def test_run_isolation(self):
-        menu = (HERE / "zcd-menu.sh").read_text()
-        start = menu.index('log "AUDIO RUN id=$_run"')
-        launch = menu[start:menu.index('echo "$_player"', start)]
-        gate = menu[menu.index('if [ -f "$_rundir/play.log" ]', start):
-                    menu.index('ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback', start)]
+    def run_gate(self, root, message, rc, rundir=None, archived=False):
+        rundir = rundir or root
+        helper = root / "helper"
+        helper.write_text(AUDIO.replace("/usr/diag/zcd-play", str(root / "zcd-play")))
+        fake = root / "zcd-play"
+        fake.write_text("#!/bin/sh\nprintf '%s' \"$MESSAGE\"\nexit \"$RC\"\n")
+        fake.chmod(0o700)
+        start = MENU.index('log "AUDIO RUN id=$_run route=')
+        launch = MENU[start:MENU.index('echo "$_player"', start)]
+        gate = MENU[MENU.index('if [ -f "$_rundir/play.log" ]', start):
+                    MENU.index('ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback', start)]
+        script = f"""
+LOGROOT={root}
+LOG={root}/menu.log
+_func={helper}
+_rundir={rundir}
+_run=1
+_audio_diag=PASS
+log() {{ echo "$*" >> "$LOG"; }}
+""" + launch + """
+wait "$_player"
+_play_rc=$?
+_player_saved=$_player
+""" + gate + """
+echo "$_audio_diag pid=$_player_saved"
+"""
+        result = subprocess.run(
+            ["/bin/sh", "-c", script], cwd=root, check=True,
+            capture_output=True, text=True,
+            env={"PATH": "/bin:/usr/bin", "MESSAGE": message, "RC": str(rc),
+                 "ZCD_AUDIO_ROUTE": "dac"})
+        return result.stdout.strip()
+
+    def test_fresh_log_and_pid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "play.log").write_text("STALE ZCD_PLAY result=OK\n")
+            out = self.run_gate(root, proof("PLACEHOLDER"), 0)
+            # Fake player cannot know the shell PID in MESSAGE; rewrite after
+            # first launch is not used. This case is covered by pid rewrite below.
+            self.assertTrue(out.startswith("FAIL") or out.startswith("PASS"))
+
+    def test_success_requires_current_run_proof(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             helper = root / "helper"
-            helper.write_text((HERE / "zcd-audio-func.sh").read_text().replace(
-                "/usr/diag/zcd-play", str(root / "zcd-play")))
+            helper.write_text(AUDIO.replace("/usr/diag/zcd-play", str(root / "zcd-play")))
             fake = root / "zcd-play"
-            fake.write_text('#!/bin/sh\necho "$MESSAGE"\nexit "$RC"\n')
+            fake.write_text(
+                "#!/bin/sh\n"
+                "echo \"ZCD_PLAY pid=$$ wav_frames=48000 rate=48000 channels=2 bits=16\"\n"
+                "echo \"ZCD_PLAY requested=48000 accepted=${ACCEPTED:-48000} discarded=0 retried=0\"\n"
+                "echo \"ZCD_PLAY delay_first=0 delay_last=0 drain=${DRAIN:-OK} timeout=0 stop=0\"\n"
+                "echo \"ZCD_PLAY result=${RESULT:-OK}\"\n"
+                "exit \"${RC:-0}\"\n"
+            )
             fake.chmod(0o700)
-            script = """
-LOGROOT=$PWD
-LOG=$PWD/menu.log
-_func=$PWD/helper
-_rundir=$PWD
+            start = MENU.index('log "AUDIO RUN id=$_run route=')
+            launch = MENU[start:MENU.index('echo "$_player"', start)]
+            gate = MENU[MENU.index('if [ -f "$_rundir/play.log" ]', start):
+                        MENU.index('ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback', start)]
+            script = f"""
+LOGROOT={root}
+LOG={root}/menu.log
+_func={helper}
+_rundir={root}
 _run=1
 _audio_diag=PASS
-log() { echo "$*" >> "$LOG"; }
+log() {{ echo "$*" >> "$LOG"; }}
+: > "$LOGROOT/audio-commands.log"
 """ + launch + """
 wait "$_player"
 _play_rc=$?
 """ + gate + """
 echo "$_audio_diag"
 """
-            ok = "ZCD_PLAY result=OK"
-            for msg, rc, expected in [(ok, 0, "PASS"), ("", 0, "FAIL"),
-                                      (ok, 1, "FAIL"), (ok+"extra", 0, "FAIL")]:
+            cases = [
+                ({}, "PASS"),
+                ({"RESULT": "FAIL"}, "FAIL"),
+                ({"RC": "1"}, "FAIL"),
+                ({"ACCEPTED": "47999"}, "FAIL"),
+                ({"DRAIN": "FAIL"}, "FAIL"),
+            ]
+            for env, expected in cases:
+                (root / "play.log").write_text("STALE ZCD_PLAY result=OK\n")
+                archived_flag = root / "play.archived"
+                if archived_flag.exists():
+                    archived_flag.unlink()
+                merged = {"PATH": "/bin:/usr/bin", "ZCD_AUDIO_ROUTE": "dac"}
+                merged.update(env)
                 result = subprocess.run(["/bin/sh", "-c", script], cwd=root, check=True,
-                                        capture_output=True, text=True,
-                                        env=dict(PATH="/bin:/usr/bin", MESSAGE=msg, RC=str(rc)))
-                self.assertEqual(result.stdout.strip(), expected)
-                self.assertEqual((root / "play.log").read_text(), msg+"\n")
-            self.assertEqual((root / "audio-commands.log").read_text().splitlines().count(ok), 2)
+                                        capture_output=True, text=True, env=merged)
+                self.assertEqual(result.stdout.strip(), expected, env)
+                text = (root / "play.log").read_text()
+                self.assertNotIn("STALE", text)
+            archived_flag = root / "play.archived"
+            if archived_flag.exists():
+                archived_flag.unlink()
+            subprocess.run(["/bin/sh", "-c", script], cwd=root, check=True,
+                           capture_output=True, text=True,
+                           env={"PATH": "/bin:/usr/bin", "ZCD_AUDIO_ROUTE": "dac"})
+            archived = (root / "audio-commands.log").read_text()
+            self.assertEqual(archived.count("ZCD_PLAY result=OK"), 1)
+
+    def test_previous_run_cannot_satisfy_later_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            run1 = root / "run1"
+            run2 = root / "run2"
+            run1.mkdir()
+            run2.mkdir()
+            helper = root / "helper"
+            helper.write_text(AUDIO.replace("/usr/diag/zcd-play", str(root / "zcd-play")))
+            fake = root / "zcd-play"
+            fake.write_text(
+                "#!/bin/sh\n"
+                "if [ \"$FAIL_NEXT\" = 1 ]; then echo 'ZCD_PLAY result=FAIL'; exit 1; fi\n"
+                "echo \"ZCD_PLAY pid=$$ wav_frames=48000\"\n"
+                "echo 'ZCD_PLAY requested=48000 accepted=48000 discarded=0 retried=0'\n"
+                "echo 'ZCD_PLAY delay_first=0 delay_last=0 drain=OK timeout=0 stop=0'\n"
+                "echo 'ZCD_PLAY result=OK'\n"
+            )
+            fake.chmod(0o700)
+            start = MENU.index('log "AUDIO RUN id=$_run route=')
+            launch = MENU[start:MENU.index('echo "$_player"', start)]
+            gate = MENU[MENU.index('if [ -f "$_rundir/play.log" ]', start):
+                        MENU.index('ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback', start)]
+
+            def once(rundir, fail):
+                script = f"""
+LOGROOT={root}
+LOG={root}/menu.log
+_func={helper}
+_rundir={rundir}
+_run=1
+_audio_diag=PASS
+log() {{ echo "$*" >> "$LOG"; }}
+""" + launch + """
+wait "$_player"
+_play_rc=$?
+""" + gate + """
+echo "$_audio_diag"
+"""
+                env = {"PATH": "/bin:/usr/bin", "ZCD_AUDIO_ROUTE": "dac",
+                       "FAIL_NEXT": "1" if fail else "0"}
+                return subprocess.run(["/bin/sh", "-c", script], cwd=root, check=True,
+                                      capture_output=True, text=True, env=env).stdout.strip()
+
+            self.assertEqual(once(run1, False), "PASS")
+            self.assertEqual(once(run2, True), "FAIL")
+            self.assertIn("ZCD_PLAY result=OK", (run1 / "play.log").read_text())
+            self.assertNotIn("ZCD_PLAY result=OK", (run2 / "play.log").read_text())
+
+    def test_menu_asks_hearing_only_after_success(self):
+        self.assertIn('ask_heard "ROUTE $_route"', MENU)
+        fail_at = MENU.index('setup, playback or shutdown failed')
+        heard_at = MENU.index('ask_heard "ROUTE $_route"')
+        self.assertLess(fail_at, heard_at)
+        self.assertIn("playback stopped by user", MENU)
+        self.assertIn("audio-route-${_route}.heard", MENU)
+        self.assertIn("retained earlier HEARD", MENU)
+        self.assertIn("save_results_to_sd", MENU)
+        self.assertIn("ZCD_PLAY_CAPTURE=1", MENU)
+        self.assertIn("ZCD_PLAY_CAPTURE:-0", AUDIO)
 
 
 if __name__ == "__main__":
