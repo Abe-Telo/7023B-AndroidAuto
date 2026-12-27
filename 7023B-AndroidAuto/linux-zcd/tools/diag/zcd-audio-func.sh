@@ -527,10 +527,14 @@ case "${1:-}" in
 prepare) start_playback || { protective_mute failure; exit 1; } ;;
 play)
 	[ "$HOST" != 1 ] || exit 0
-	if [ -x /usr/diag/zcd-play ]; then
-		exec /usr/diag/zcd-play "$TONE" >> "$CMDLOG" 2>&1
+	# The interactive menu captures this process and archives it after wait.
+	if [ "${ZCD_PLAY_CAPTURE:-0}" != 1 ]; then
+		exec >> "$CMDLOG" 2>&1
 	fi
-	exec zcd-play "$TONE" >> "$CMDLOG" 2>&1
+	if [ -x /usr/diag/zcd-play ]; then
+		exec /usr/diag/zcd-play "$TONE"
+	fi
+	exec zcd-play "$TONE"
 	;;
 wait-ready)
 	wait_playback_ready "${2:-}"

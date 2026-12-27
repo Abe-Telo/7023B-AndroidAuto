@@ -765,7 +765,7 @@ MCU 0x83/0x84 unsent"
 	_rundir="$LOGROOT/audio-run-${_run}"
 	mkdir -p "$_rundir"
 	log "AUDIO RUN id=$_run"
-	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play >> "$_rundir/play.log" 2>&1 &
+	ZCD_PLAY_CAPTURE=1 ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play > "$_rundir/play.log" 2>&1 &
 	_player=$!
 	echo "$_player" > "$LOGROOT/audio.player"
 	echo "$_player" > "$_rundir/player.pid"
@@ -859,7 +859,7 @@ MCU 0x83/0x84 unsent"
 	fi
 	log "PLAYBACK completion run=$_run pid=$_player player_rc=$_play_rc"
 	if [ "$_audio_diag" != STOP ]; then
-		if [ "$_play_rc" != 0 ] || ! grep -q 'ZCD_PLAY result=OK' "$_rundir/play.log" 2>/dev/null; then
+		if [ "$_play_rc" != 0 ] || ! grep -qx 'ZCD_PLAY result=OK' "$_rundir/play.log" 2>/dev/null; then
 			log "AUDIO player did not prove accepted frames and drain"
 			_audio_diag=FAIL
 		fi
