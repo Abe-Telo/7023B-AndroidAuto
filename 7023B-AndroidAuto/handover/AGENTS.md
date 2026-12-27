@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## 2026-12-27 0098 drain repair and shared-path review
+
+Codex `a8e0be8`, `e314b3f` and `de5944e` were independently verified. The previous 0098 delay poll could XRUN at empty. Repaired offline 0098 initramfs `99D67007BB776211BE55A2096AC29E80696614DA878D75C9E4E070FF64A6AF2A` (5014411 bytes) passed `PREDEPLOY_0098_OK` and is not installed. Previous archive `23509674AA9306093ECDAA70186F792CD0B2550649BBDE39ED816F798C8C88F8` is preserved separately. Linux source bytes stay unchanged. MCU `0x83`/`0x84` stay unsent. PE2 and A5 stay undriven. Do not write the card, raise gain, or send Abe to the car. See `linux-zcd/docs/0098-shared-path-review.md`.
+
 ## 2026-12-27 0098 offline playback and FM repair
 
 0097 completed. AUDIO twice NOT HEARD. Linux FM cabin FAIL. Factory speakers PASS. Do not repeat 0097. Codex `d577974`, `bfbf94e` and `7cca2a5` were independently verified. Offline 0098 initramfs `23509674AA9306093ECDAA70186F792CD0B2550649BBDE39ED816F798C8C88F8` (5014676 bytes) passed `PREDEPLOY_0098_OK` and is not installed. The card was not accessed. Do not write the card, raise gain, transmit MCU commands, drive PE2 or A5, or send Abe to the car. See `linux-zcd/docs/zcd7106-0098-offline.md`.

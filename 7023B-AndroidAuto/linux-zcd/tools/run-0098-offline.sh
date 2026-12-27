@@ -13,7 +13,7 @@ strip_cr() {
 }
 
 strip_cr \
-	tools/diag/zcd-play.c tools/diag/Makefile tools/diag/zcd-menu.sh \
+	tools/diag/zcd-play.c tools/diag/test_real_drain.c tools/diag/Makefile tools/diag/zcd-menu.sh \
 	tools/diag/zcd-audio-func.sh tools/diag/test_zcd_play.py \
 	tools/diag/test_fm_listen.py tools/diag/test_0097_menu.py \
 	tools/ram/zcd-ram-init.c tools/build-0098-initramfs.sh \
@@ -21,6 +21,7 @@ strip_cr \
 	rootfs-overlay/usr/bin/zcd-fm-test.sh overlay/usr/bin/zcd-fm-test.sh \
 	diag-fat/zcd-fm-test.sh output/diag-fat/zcd-fm-test.sh \
 	tools/audio/review_0097_return.py tools/audio/test_review_0097_return.py \
+	tools/audio/audit_0098_independent.py tools/audio/audit_0098_sources.py \
 	tools/mcu/review_rx_history.py
 
 echo "=== SPI hashes ==="
@@ -44,9 +45,12 @@ make -C "$ROOT/tools/diag" all
 make -C "$ROOT/tools/diag" arm ARM_CC="$ROOT/output/host/bin/arm-buildroot-linux-gnueabi-gcc"
 file "$ROOT/tools/diag/zcd-play" "$ROOT/tools/diag/zcd-play.arm"
 python3 "$ROOT/tools/diag/test_zcd_play.py"
+make -C "$ROOT/tools/diag" test-drain
 python3 "$ROOT/tools/diag/test_fm_listen.py"
 python3 "$ROOT/tools/audio/test_review_0097_return.py"
 python3 "$ROOT/tools/audio/review_0097_return.py" "$LOG"
+python3 -B "$ROOT/tools/audio/audit_0098_independent.py" /fw/original/spi-original.bin /fw/extracted "$LOG"
+python3 -B "$ROOT/tools/audio/audit_0098_sources.py" /fw/original/spi-original.bin "$LOG"
 
 echo "=== MCU replay ==="
 python3 "$ROOT/tools/mcu/test_0097_mcu.py"

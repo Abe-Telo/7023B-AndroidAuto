@@ -1,5 +1,7 @@
 # TEST_HISTORY.md
 
+**0098 drain repair 2026-12-27** Offline only. Independent firmware audits `INDEPENDENT_0098_OK` and `SOURCE_AUDIT_OK`. Mute, PE2, V7.33 and shared-mute audits passed. Player fixtures 7, drain fixtures 14, FM 3, return-reader 6. ARM compile PASS. Repaired initramfs `99D67007BB776211BE55A2096AC29E80696614DA878D75C9E4E070FF64A6AF2A` (5014411 bytes), player `221CD90C5FE4AF2E51E361060F83664DFBF45F1697D2104D4D743398BD6A4CFB`. Previous archive preserved. `PREDEPLOY_0098_OK`, unpacked 10861216. SPI hashes unchanged. No card access or car observation. Repeat 0097: no.
+
 **0098 offline playback and FM repair 2026-12-27** Offline only. Independent 0097 replay: two NOT HEARD taps, separate PID watches, both `regression=1`, drain UNKNOWN. FM first window SYSTEM1 `0x11` RSSI 101; after standby SYSTEM1 `0x21` and `0x4A=0x30`; gain 7 did not restore RX. MCU 0097 replay 2339 clock frames. 0096 replay 4955 mixed frames. 0095 replay 33 clock frames. Player fixtures 7, FM 3, return-reader 6, 0096/0097 menu and playback suites, AuxDevice, factory and PE2 audits passed. `PREDEPLOY_0098_OK`, unpacked 10852808. No card access or car observation. Repeat 0097: no.
 
 

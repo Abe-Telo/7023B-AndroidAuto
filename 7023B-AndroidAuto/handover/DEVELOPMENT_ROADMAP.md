@@ -1,5 +1,7 @@
 # DEVELOPMENT_ROADMAP.md
 
+**0098 drain repair 2026-12-27** Offline 0098 now has a bounded ALSA drain. Remaining work is a later approved radio observation of PCM completion, the shared analog path, missing factory MCU requests, the unread source-modifier flag, undriven PE2, and the unread amplifier. Do not raise gain, transmit MCU commands, change source bytes, or rewrite the card without approval.
+
 **0098 offline playback and FM repair 2026-12-27** 0098 repairs digital playback accounting and the invalid second FM listen. Cabin sound FAIL stands. Remaining work is confirmed PCM completion on the radio, the shared analog path, missing factory MCU requests, undriven PE2, and the unread amplifier. Do not raise gain, transmit MCU commands, or rewrite the card without approval.
 
 

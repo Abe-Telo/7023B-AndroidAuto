@@ -50,7 +50,7 @@ First listen: SYSTEM1 `0x11`, RSSI 101, SNR 35, stereo 1, FSM 5, `OM_DACA=0x3F04
 
 ## 0098 player
 
-`zcd-play` validates 48 kHz stereo 16-bit WAV, opens with `PCM_NORESTART`, period 1024, count 4, start threshold 4096, counts every accepted frame, continues partial writes, fails on zero or negative writes and XRUN, drains with a 3000 ms timeout, and returns nonzero on failure. The approved one-second WAV and volume 20 stay unchanged. Gain was not raised. MCU, PE2 and A5 stay gated.
+`zcd-play` validates 48 kHz stereo 16-bit WAV, opens with `PCM_NORESTART`, period 1024, count 4, start threshold 4096, counts every accepted frame, continues partial writes, fails on zero or negative writes and XRUN, and now drains with nonblocking `SNDRV_PCM_IOCTL_DRAIN`. Success requires a witnessed DRAINING interval, terminal SETUP pointers, `hw_ptr >= accepted`, delay 0, no XRUN and no pointer regression. The previous delay-to-zero poll is gone. The approved one-second WAV and volume 20 stay unchanged. Gain was not raised. MCU, PE2 and A5 stay gated.
 
 Menu software PASS requires `ZCD_PLAY result=OK`. Each AUDIO run writes `audio-run-N/` with player PID, play log and PCM watch.
 
@@ -62,6 +62,8 @@ Linux digital audio and Linux FM were both silent. Factory speakers worked. tiny
 
 ## Offline package
 
-Not installed. Initramfs `23509674AA9306093ECDAA70186F792CD0B2550649BBDE39ED816F798C8C88F8` (5014676 bytes). Boot script `935AB26BFA02782EA959665F796E844261A78D5763C6047ED774AFF5837974CC` (19434 bytes). Boot command `475AA8B6044971F9FBABD379E9DC57FB4098FF79C401C4EE369FC22A1CED604E`. Init `D2E68287D574E9E770F2DB52504611D3238277FD5313FAD6FC093181AF6129C9`. `zcd-play` `1C0A54053D5F42136EC1E11F5C9D767297D755403890AF45979E40EE3AF61916`. Packaged FM helper `B98E4DE6C079FAA47ECACFD4C4C048DFB76078AB61046A2F354D22376E65C793`. Kernel `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. Unpacked 10852808. `PREDEPLOY_0098_OK`.
+Previous delay-poll package, preserved separately: initramfs `23509674AA9306093ECDAA70186F792CD0B2550649BBDE39ED816F798C8C88F8` (5014676 bytes), player `1C0A54053D5F42136EC1E11F5C9D767297D755403890AF45979E40EE3AF61916`.
+
+Repaired package, not installed. Initramfs `99D67007BB776211BE55A2096AC29E80696614DA878D75C9E4E070FF64A6AF2A` (5014411 bytes). Boot script `CD47AE8EBF8B1ACC931769E68BDCBE0C054EABE6A9A3C0FA41B7E605566CF32D` (19434 bytes). Boot command `475AA8B6044971F9FBABD379E9DC57FB4098FF79C401C4EE369FC22A1CED604E`. Init `D2E68287D574E9E770F2DB52504611D3238277FD5313FAD6FC093181AF6129C9`. `zcd-play` `221CD90C5FE4AF2E51E361060F83664DFBF45F1697D2104D4D743398BD6A4CFB`. Packaged FM helper `B98E4DE6C079FAA47ECACFD4C4C048DFB76078AB61046A2F354D22376E65C793`. Kernel `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. Unpacked 10861216. `PREDEPLOY_0098_OK`. See `linux-zcd/docs/0098-shared-path-review.md`.
 
 Do not write the card until Abe approves that write. Do not repeat 0097.

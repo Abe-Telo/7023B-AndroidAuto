@@ -1,5 +1,7 @@
 # MCU_REVERSE_ENGINEERING.md
 
+**0098 drain repair 2026-12-27** Factory `0x83`/`0x84` are selected only in desktop `0xD8FC`. App_root has 30 ON and 43 OFF requests. FM and media both request ON after source select. V7.33 ioctl 2 has no `0x83`/`0x84` special case and does not wait for ACK in the generic send helper. `0x82`/`0x98`/`0x99`/`0x9A` remain separate. No factory working-speaker UART capture exists. MCU firmware is unavailable. Nothing was transmitted.
+
 **0098 offline playback and FM repair 2026-12-27** 0097 RX `D72459935D7C9CBB9660FBCC623D47BFCB0190FC80421C506433E0158D20E0E1` replayed 2339 frames, all `0x12`. 0096 had mixed `0x12`/`0x13`/`0x14`/`0x19`/`0x33`/`0x34`. 0095 was clock-only. Clock-only capture does not mean the MCU was inactive, and it does not identify amplifier, PE2 or A5 ownership. Nothing was transmitted.
 
 

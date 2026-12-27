@@ -1,5 +1,7 @@
 # Audio architecture
 
+**0098 drain repair 2026-12-27** Factory slot `0x600` writes the raw source, then ioctl 9 ORs `0x44` or `0x40` from record 10 byte 4. Saved flag is zero. Linux still writes raw `0x42`/`0x49`. That matches factory flag-nonzero and differs from saved flag-zero. Bit 2 is not shown to mute the cabin. Factory FM and media both request MCU ON after source select. Linux still sends neither `0x83` nor `0x84`. Digital drain now uses ALSA DRAIN rather than a RUNNING delay poll. Cabin FAIL stands. Gain stays at volume 20.
+
 **0098 offline playback and FM repair 2026-12-27** Linux digital audio and Linux FM were both silent. Factory speakers worked. tinyplay defects cannot explain both silent Linux paths. 0098 `zcd-play` uses `PCM_NORESTART`, counts accepted frames, and requires drain success. The first 0097 FM listen had analog `0x3F048414`, source `0x42` and master `0x31`, and was silent. Amplifier enable, PE2 and A5 remain electrically unverified. Gain stays at volume 20.
 
 

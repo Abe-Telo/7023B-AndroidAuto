@@ -14,6 +14,9 @@
 
 #ifndef ZCD_PLAY_HOST
 #include <signal.h>
+#include <fcntl.h>
+#include <sys/ioctl.h>
+#include <sound/asound.h>
 #include <tinyalsa/asoundlib.h>
 #endif
 
@@ -243,56 +246,97 @@ static int real_write_all(struct pcm *pcm, const unsigned char *data,
 	return 0;
 }
 
+/* Fresh diagnostic tone only. Hardware pointer wrap is not expected.
+ * The matching 6.18 kernel starts a nonblocking drain and returns EAGAIN.
+ * Waiting for delay 0 while RUNNING can hit stop_threshold and XRUN.
+ * Success requires a requested drain, a witnessed DRAINING interval,
+ * terminal pointers and no XRUN. Kernel drain init can convert XRUN
+ * straight to SETUP, so SETUP without DRAINING is not success.
+ */
 static int real_drain(struct pcm *pcm, unsigned int accepted, struct play_stats *st)
 {
 	struct timespec start, now;
-	long delay;
-	long prev = -1;
-	int progressed = 0;
+	int fd = pcm_get_poll_fd(pcm);
+	int flags = fd < 0 ? -1 : fcntl(fd, F_GETFL);
+	int requested = 0, draining = 0;
+	snd_pcm_uframes_t last_hw = 0;
 
-	clock_gettime(CLOCK_MONOTONIC, &start);
+	if (flags < 0 || fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0 ||
+	    clock_gettime(CLOCK_MONOTONIC, &start) < 0)
+		return -1;
 	for (;;) {
-		int waited;
-		delay = pcm_get_delay(pcm);
-		clock_gettime(CLOCK_MONOTONIC, &now);
-		if (st->first_delay < 0)
-			st->first_delay = delay;
-		st->last_delay = delay;
-		if ((now.tv_sec - start.tv_sec) * 1000L +
-		    (now.tv_nsec - start.tv_nsec) / 1000000L > DRAIN_MS) {
-			st->timeout = 1;
-			fprintf(stderr, "ZCD_PLAY drain_timeout delay=%ld accepted=%u\n",
-				delay, accepted);
-			return -1;
-		}
+		struct snd_pcm_status status;
+
+		memset(&status, 0, sizeof(status));
 		if (g_stop) {
 			st->stop = 1;
 			return -1;
 		}
-		if (delay < 0) {
-			fprintf(stderr, "ZCD_PLAY delay_error delay=%ld\n", delay);
+		if (clock_gettime(CLOCK_MONOTONIC, &now) < 0)
+			return -1;
+		if ((now.tv_sec - start.tv_sec) * 1000L +
+		    (now.tv_nsec - start.tv_nsec) / 1000000L >= DRAIN_MS) {
+			st->timeout = 1;
+			fprintf(stderr, "ZCD_PLAY drain_timeout requested=%d draining=%d\n",
+				requested, draining);
 			return -1;
 		}
-		if (prev >= 0 && delay > prev) {
+		if (ioctl(fd, SNDRV_PCM_IOCTL_STATUS, &status) < 0) {
+			perror("ZCD_PLAY status");
+			return -1;
+		}
+		if (!requested)
+			st->first_delay = status.delay;
+		st->last_delay = status.delay;
+		if (status.delay < 0) {
+			fprintf(stderr, "ZCD_PLAY delay_error delay=%ld\n",
+				(long)status.delay);
+			return -1;
+		}
+		if (status.state == SNDRV_PCM_STATE_XRUN)
+			st->xruns++;
+		if (requested && status.hw_ptr < last_hw)
 			st->regressions++;
-			fprintf(stderr, "ZCD_PLAY delay_regression prev=%ld now=%ld\n",
-				prev, delay);
-			return -1;
+		if (st->xruns || st->regressions || status.appl_ptr != accepted)
+			break;
+		last_hw = status.hw_ptr;
+		if (!requested) {
+			if (status.state != SNDRV_PCM_STATE_RUNNING)
+				break;
+			if (status.delay <= 0 && status.hw_ptr < accepted)
+				break;
+			/* The matching kernel initiates drain even when returning EAGAIN. */
+			if (ioctl(fd, SNDRV_PCM_IOCTL_DRAIN, 0) < 0 && errno != EAGAIN) {
+				if (errno == EPIPE)
+					st->xruns++;
+				perror("ZCD_PLAY drain");
+				return -1;
+			}
+			requested = 1;
+			continue;
 		}
-		if (prev >= 0 && delay < prev)
-			progressed = 1;
-		if (delay == 0) {
+		if (status.state == SNDRV_PCM_STATE_DRAINING) {
+			draining = 1;
+			usleep(1000);
+			continue;
+		}
+		if (status.state == SNDRV_PCM_STATE_RUNNING) {
+			usleep(1000);
+			continue;
+		}
+		if (status.state == SNDRV_PCM_STATE_SETUP && draining &&
+		    status.hw_ptr >= accepted && status.delay == 0) {
 			st->drain_ok = 1;
+			printf("ZCD_PLAY drain_setup hw=%lu appl=%lu draining=%d\n",
+			       (unsigned long)status.hw_ptr,
+			       (unsigned long)status.appl_ptr, draining);
 			return 0;
 		}
-		(void)progressed;
-		waited = pcm_wait(pcm, 50);
-		if (waited < 0 && errno != EINTR) {
-			fprintf(stderr, "ZCD_PLAY wait_error rc=%d errno=%d\n", waited, errno);
-			return -1;
-		}
-		prev = delay;
+		break;
 	}
+	fprintf(stderr, "ZCD_PLAY drain_unconfirmed requested=%d draining=%d hw=%lu\n",
+		requested, draining, (unsigned long)last_hw);
+	return -1;
 }
 #endif
 

@@ -4,7 +4,7 @@
 CC ?= gcc
 CFLAGS ?= -std=c99 -Wall -Wextra -Werror -O2
 
-.PHONY: all arm clean
+.PHONY: all arm clean test-drain
 
 TINYALSA_INC ?= ../../output/host/arm-buildroot-linux-gnueabi/sysroot/usr/include
 TINYALSA_LIB ?= ../../output/target/lib
@@ -35,6 +35,10 @@ zcd-pcm-snap: zcd-pcm-snap.c
 zcd-play: zcd-play.c
 	$(CC) $(CFLAGS) -DZCD_PLAY_HOST -o $@ zcd-play.c
 
+test-drain: test_real_drain.c zcd-play.c
+	$(CC) $(CFLAGS) -ffunction-sections -Wl,--gc-sections -I/usr/include -I. -Itinyalsa-compat -I$(TINYALSA_INC) -o $@ test_real_drain.c
+	./test-drain
+
 arm: zcd-touch-choice.c zcd-uart-map.c zcd-fb-menu.c zcd-reg.c zcd-input-watch.c zcd-cam-preview.c zcd-pcm-snap.c zcd-play.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-touch-choice.arm zcd-touch-choice.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-uart-map.arm zcd-uart-map.c
@@ -50,4 +54,4 @@ clean:
 		zcd-fb-menu zcd-fb-menu.arm zcd-reg zcd-reg.arm \
 		zcd-input-watch zcd-input-watch.arm \
 		zcd-cam-preview zcd-cam-preview.arm \
-		zcd-pcm-snap zcd-pcm-snap.arm zcd-play zcd-play.arm
+		zcd-pcm-snap zcd-pcm-snap.arm zcd-play zcd-play.arm test-drain

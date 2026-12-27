@@ -1,5 +1,7 @@
 # 0096 combined physical test
 
+**0098 drain repair 2026-12-27** 0097 is complete. Do not repeat it. The repaired 0098 package is offline only. Do not rewrite the card until Abe approves that write. A later approved boot can record `ZCD_PLAY drain_setup`, accepted 48000 frames, and one valid FM listen. It still cannot identify amplifier enable, MCU mute or A5. Keep volume 20, listen-only UART, PE2 observe-only, no MCU, A5, source-byte or gain writes.
+
 **0098 offline playback and FM repair 2026-12-27** 0097 is complete. Do not repeat it. 0098 is prepared offline and is not installed. Do not rewrite the card until Abe approves that write. A later approved 0098 boot would prove whether `zcd-play` accepts 48000 frames and drains, and whether the single valid FM listen is still silent. It would not identify the amplifier enable circuit. Keep volume 20, listen-only UART, PE2 observe-only, no MCU, A5 or gain writes.
 
 

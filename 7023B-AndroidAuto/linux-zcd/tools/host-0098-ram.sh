@@ -233,6 +233,7 @@ python3 "$ROOT/tools/diag/test_0097_playback.py"
 python3 "$ROOT/tools/audio/test_0097_gain.py"
 python3 "$ROOT/tools/mcu/test_0097_mcu.py"
 python3 "$ROOT/tools/diag/test_zcd_play.py"
+make -C "$ROOT/tools/diag" test-drain
 python3 "$ROOT/tools/diag/test_fm_listen.py"
 python3 "$ROOT/tools/audio/test_review_0097_return.py"
 mkdir -p "$OUT"
@@ -591,6 +592,14 @@ cmp "$ROOT/tools/diag/zcd-menu.sh" "$OUT/initramfs/usr/bin/zcd-menu.sh"
 cmp "$ROOT/tools/diag/zcd-audio-func.sh" "$OUT/initramfs/usr/diag/zcd-audio-func.sh"
 cmp "$ROOT/tools/diag/zcd-pcm-snap.arm" "$OUT/initramfs/usr/diag/zcd-pcm-snap"
 cmp "$ROOT/tools/diag/zcd-play.arm" "$OUT/initramfs/usr/diag/zcd-play"
+cmp "$ROOT/tools/diag/zcd-play.arm" "$OUT/initramfs/usr/bin/zcd-play"
+grep -q 'drain_setup' "$ROOT/tools/diag/zcd-play.c"
+if grep -q 'pcm_get_delay' "$ROOT/tools/diag/zcd-play.c"; then
+	echo "FAIL packaged player still polls delay while RUNNING"
+	exit 1
+fi
+grep -a -q 'drain_setup' "$OUT/initramfs/usr/diag/zcd-play"
+grep -a -q 'drain_setup' "$OUT/initramfs/usr/bin/zcd-play"
 grep -qx 'lib/libc.so.6' "$OUT/initramfs.list"
 file "$OUT/initramfs/init" | grep -q 'statically linked'
 file "$OUT/initramfs/init" | grep -q 'ARM'
