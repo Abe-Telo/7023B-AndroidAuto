@@ -1,5 +1,7 @@
 # Hardware identification and compatibility research
 
+**Amplifier trace review 2026-12-26** Volume, source and LED findings were read from this radio's SPI backup. Related-board dumps were not used. Amplifier chip identity and A5 wiring remain unread.
+
 **0097 drain review 2026-12-26** Settings and player checks used this radio's SPI backup and the preserved 0096 and 0097 archives. Related-board dumps were not used. No motherboard measurement was added.
 
 **0097 offline 2026-12-26** Factory settings and audio-driver mapping were read from this radio's SPI backup. Related-board dumps were not used as this unit's settings. AuxDevice chip identity remains unread. No motherboard measurement was added.

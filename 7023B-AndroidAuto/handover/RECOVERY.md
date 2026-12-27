@@ -1,5 +1,7 @@
 # Recovery instructions
 
+**Amplifier trace review 2026-12-26** No recovery write occurred. Both SPI backups remain `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. The card still holds 0096. 0097 was not rebuilt.
+
 **0097 drain review 2026-12-26** No recovery write occurred. Both SPI backups remain `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. The preserved original 0096 and 0097 archives were rehashed and left unchanged. The card still holds 0096.
 
 **0097 offline 2026-12-26** No recovery write occurred. The original SPI backup hash remains `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. 0081R1 remains the known-working diagnostic fallback. The card still holds 0096.

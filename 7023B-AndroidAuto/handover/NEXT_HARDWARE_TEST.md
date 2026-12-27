@@ -1,5 +1,7 @@
 # 0096 combined physical test
 
+**Amplifier trace review 2026-12-26** No new car test is authorized. Do not repeat 0096. Do not transmit `0x83` or `0x84`. The next approved diagnostic, if Abe later asks for one, should keep volume 20 and change one observable at a time: PCM progress, codec fields, AuxDevice acknowledgements, then a listen-only factory UART capture of ordinary playback. PE2 voltage and A5 continuity stay postponed until the board can be photographed. Do not combine those checks with a gain increase or a GPIO write.
+
 **0097 drain review 2026-12-26** Do not repeat 0096. Do not install the rebuilt 0097 until Abe approves that write. The rebuilt image still keeps volume 20, listen-only UART, PE2 observe-only, and no MCU, A5 or gain-experiment writes. The packaged player is unchanged, so a later approved 0097 boot still cannot treat player exit 0 or a final pointer sample as drain proof.
 
 **0097 proposed test, not authorized 2026-12-26** Do not repeat the unchanged 0096 AUDIO test. Do not install 0097 until Abe approves that write. If a later approval installs 0097, the safest first physical test keeps volume 20, protective mute, speaker restoration, listen-only UART, PE2 observe-only, and no MCU, A5 or gain-experiment writes. Abe would start interactive AUDIO, leave the controls alone, then mark HEARD or NOT HEARD. 0097 records first-RUNNING registers, PCM watch evidence and requested versus applied volume. RUN ALL must not erase that hearing mark.

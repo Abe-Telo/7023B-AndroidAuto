@@ -1,5 +1,7 @@
 # HARDWARE_MAP.md
 
+**Amplifier trace review 2026-12-26** Standby call `app_root` `0x93A60` is desktop slot `0x658` with argument 8. Slot `0x658` is `0xB720`. Argument 8 takes the default branch at `0xBBC0`, which drives `led_r` PD20, `led_g` PD21 and `led_b` PE4 low when those handles exist. That path is separate from PE2. Wake reads cached source `0x5E0` and skips `0x99` and the PE2 high transition when the cache is `0x43`. No recovered string names PE2, amplifier, antenna or `pa_gpio`. The `A5` bytes in the SPI backup are not a harness label. PE2 control of amplifier power, standby, or A5 remains a hypothesis. No electrical measurement was added. PE2 stays observe-only. A5 stays undriven.
+
 **0097 drain review 2026-12-26** No new pin, chip or voltage measurement. PE2 stays observe-only. A5 stays undriven. The rebuilt observer reads the same three codec registers and does not write them.
 
 **0097 offline 2026-12-26** No new pin, chip or voltage measurement. 0096 PE2 reads stayed `PE_CFG0=0x37777755`, mux 7, `PE_DAT` bit 2 clear. Factory startup, standby, restore and shutdown code uses PE2 mux 1. Mux 7 is unnamed in the suniv PE2 pin table. Those are register and code observations, not voltage measurements. PE2 stays observe-only. A5 stays undriven.
