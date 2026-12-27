@@ -1,5 +1,7 @@
 # Hardware identification and compatibility research
 
+**0097 independent MCU history verification 2026-12-27** 4PDA #5080 still reports `ZCD7106-6925C-V2.0` on a 7010B. The attachment returned HTTP 403; no bytes were obtained. Elektroda V129.49 reports remain different platforms. ElektrodaBot chip claims are not evidence. Nearby ZCD7106 inventories still do not match this radio until platform, MCU, panel and flash agree.
+
 **0097 independent Cursor verification 2026-12-27** 4PDA #5080 reports ZCD7106-6925C-V2.0 on a 7010B. Elektroda #7 reports V129.49 on ZCD-7105-6925. The V2.0 inventory caption lists TM2313 and yd7388; its archive chip-list field names only 25qh64 and CPU F1G200s. Nearby 7012B V2.2 names TM2313 and YD7388. None of these is this radio until platform, MCU, panel and flash match. Amplifier mark remains unread.
 
 **0097 public hardware comparison** 4PDA reports ZCD7106-6925C-V2.0 on a 7010B. Elektroda reports V129.49 on ZCD-7105-6925. These separate partial matches cannot establish the PE2 or A5 wiring. See linux-zcd/docs/0097-cursor-brief.md.

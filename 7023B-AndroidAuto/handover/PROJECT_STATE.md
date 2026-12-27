@@ -1,5 +1,7 @@
 # PROJECT_STATE.md
 
+**0097 independent MCU history verification 2026-12-27** Codex `aa6c423`, `cbb9edc` and `c94ffc8` were independently checked. Saved 0096 `mcu-svc-rx.bin` reconstructs 4955 frames and 1540/1540 testable 0x13 predecessor matches. 0x33/0x34 remain a duration/position hypothesis. Factory V7.33 stores 0x13 `payload[2]` at state `+6` and `paired_key_map` at `+46`. The 0x34 pause is 00:04:44 to 00:04:55, not 00:05:05. Installed 0097 remains sufficient for tomorrow. Offline save-repair candidate `4D3F6B04BC9FD4DBCCBF4CCF601AD3C710DF332D51E7319B7C6521BF9730A3E7` (5005835 bytes) is separate and uninstalled. Card not written. Last result 0096 NOT HEARD. See `linux-zcd/docs/zcd7106-0097-mcu-history-independent.md`.
+
 **0097 pre-trip receive review** Installed 0097 remains sufficient for the first planned observation. No build, deployment or new physical verdict. Local codex/mcu-byte-history adds a PC replay and later save error handling.
 
 **0097 independent Cursor verification 2026-12-27** Codex `e9d1abe`, `6100216`, `6193a23` and `99bf98d` match the saved p2, 0096 replay, factory PE2/MCU traces and public PT2313 sources. Installed initramfs remains `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B`. Repair remains `079545A6CC3E77374D8A3F698FBB37156BAD1FB4A75A0FB94F42D125CECCE711`. Installed 0097 is sufficient for the first observation. No new image. Card not written. Last result 0096 NOT HEARD. 0097 untested. See `linux-zcd/docs/zcd7106-0097-cursor-independent.md`.

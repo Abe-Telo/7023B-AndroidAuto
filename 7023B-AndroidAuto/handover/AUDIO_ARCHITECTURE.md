@@ -1,5 +1,7 @@
 # Audio architecture
 
+**0097 independent MCU history verification 2026-12-27** 0x33/0x34 counters look like media duration and position and ran while Linux played its diagnostic tone. That does not prove cabin playback, amplifier enable, or that an MCU media source blocked the Linux codec path. Cabin FAIL stands. Gain was not raised. PE2 and A5 stayed undriven.
+
 **0097 independent Cursor verification 2026-12-27** Installed and repaired 0097 share tinyplay, native watcher, menu and WAV. Only the two helper copies differ: installed 600 ms shell budget, repair 1200 ms. Both start the native watcher at 2000 ms. Packaged tinyplay still leaves drain unknown. YD7388/TDA7388-class ST-BY pin 4 and MUTE pin 22 remain a nearby-chip hypothesis. Cabin FAIL stands. Do not raise gain.
 
 **0097 GPIO ownership review** Speaker event lifecycle differs from factory PE2 startup and standby timing. Do not guess a PA binding. Installed and repaired 0097 agree on tinyplay, native observer, menu and WAV. Only two audio helper copies differed across init, etc, lib and usr file contents.

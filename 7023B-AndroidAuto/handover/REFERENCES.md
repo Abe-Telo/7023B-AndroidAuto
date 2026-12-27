@@ -1,5 +1,7 @@
 # External technical references
 
+**0097 independent MCU history verification 2026-12-27** 4PDA attachment 28465335 returned HTTP 403. No backup bytes were verified. Elektroda topic3811563 post 7 and topic4127043 post 1 report V129.49 on other platforms. Topic 4127043 post 2 is ElektrodaBot. TM2313 remains PT2313/TDA7313 compatible at 7-bit address 0x44. TDA7388 ST-BY pin 4 and MUTE pin 22 remain high for play. sumotoy PT2313 muted init writes `0x00`. No third-party firmware was installed.
+
 **0097 pre-trip receive review** 4PDA #5080 archive 28465335 returned HTTP 403. No bytes verified. Elektroda topic3811563 post 7 and topic4127043 post 1 report V129.49. Neither establishes a matching MCU binary. The chip assignment in the latter thread comes from a bot reply and lacks independent evidence.
 
 **0097 independent Cursor verification 2026-12-27** Rechecked 4PDA #5080, Elektroda #7, the V2.0 and 7012B inventories, sumotoy PT2313.cpp, and TDA7388/YD7388 pinouts. PT2313 muted init writes 0x00; factory UI 0 writes 0x3F. Do not import that library. No third-party firmware was installed.

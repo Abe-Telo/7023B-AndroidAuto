@@ -1,5 +1,7 @@
 # UART and MCU communication investigation
 
+**0097 independent MCU history verification 2026-12-27** UART stayed unused. Independent reconstruction of saved 0096 RX confirmed 1540/1540 0x13 predecessor matches and the 0x33/0x34 minute-second counts. Listen-only UART remains in force. No bytes were sent. See `linux-zcd/docs/zcd7106-0097-mcu-history-independent.md`.
+
 **0097 independent Cursor verification 2026-12-27** UART stayed unused. Saved 0096 MCU replay passed. Listen-only UART remains in force. No bytes were sent.
 
 **0097 independent Codex review 2026-12-27** UART stayed unused. No bytes were sent. Listen-only capture of a later factory playback remains the offline-safe way to see whether ordinary factory audio emits `0x82`/`0x84`. That capture is not authorized now.

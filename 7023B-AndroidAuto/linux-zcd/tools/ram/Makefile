@@ -4,7 +4,7 @@
 CC ?= gcc
 CFLAGS ?= -std=c99 -Wall -Wextra -Werror -O2
 
-.PHONY: all arm test clean
+.PHONY: all arm test test-save-child clean
 
 all: zcd-ram-finish zcd-ram-init
 
@@ -24,5 +24,9 @@ test: zcd-ram-finish zcd-ram-init
 	./zcd-ram-finish --host-test --simulate-fail | grep -q 'FAIL umount /oldroot errno=16'
 	./zcd-ram-init --host-test | grep -q 'ram init is pid 1 from RAM'
 
+test-save-child: test_save_child.c zcd-ram-init.c
+	$(CC) $(CFLAGS) -o test_save_child test_save_child.c
+	./test_save_child
+
 clean:
-	rm -f zcd-ram-finish zcd-ram-finish.arm zcd-ram-init zcd-ram-init.arm
+	rm -f zcd-ram-finish zcd-ram-finish.arm zcd-ram-init zcd-ram-init.arm test_save_child

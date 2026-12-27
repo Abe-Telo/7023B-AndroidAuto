@@ -1,5 +1,7 @@
 # TEST_HISTORY.md
 
+**0097 independent MCU history verification 2026-12-27** Offline only. Independent 0096 reconstruction: 4955 frames, 0 bad checksums, 1540/1540 0x13 matches. Codex history fixtures passed. Save-child mock, RAM host tests, finish SAFE TO REMOVE and factory reboot hold passed. ARM compile with warnings as errors passed. Offline save-repair candidate `PREDEPLOY_0097_OK`, unpacked 10820805, initramfs `4D3F6B04BC9FD4DBCCBF4CCF601AD3C710DF332D51E7319B7C6521BF9730A3E7`. Installed and previous repair hashes unchanged. No card access or car observation. Repeat: no. Last car result 0096 NOT HEARD.
+
 **0097 pre-trip receive review** Host only. 0096 replay 4955 frames, 1540/1540 testable 0x13 predecessor matches. Three Python tests passed. Mock save-child failures, retry and success passed. ARM object compiled with warnings as errors. No new package. Last car result 0096 NOT HEARD.
 
 **0097 independent Cursor verification 2026-12-27** Offline only. Speaker audit and independent DTB decode passed on saved p2. Five return-reader tests passed. 0096 replay: NOT HEARD, exit 0, no native capture, PE2 7/0/0. Playback/menu tests 49. MCU replay 8. Audio unit suites and firmware audits passed with the SPI backup mounted. Repair `PREDEPLOY_0097_OK`, unpacked 10820805. Tracked logs: 316 PE_DAT bit-2-clear records. No card access or car observation. Repeat: no.

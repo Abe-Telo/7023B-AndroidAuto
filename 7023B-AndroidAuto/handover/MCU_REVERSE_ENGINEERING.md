@@ -1,5 +1,7 @@
 # MCU_REVERSE_ENGINEERING.md
 
+**0097 independent MCU history verification 2026-12-27** Independently confirmed 1540/1540 0x13 `payload[2]` matches to previous raw `frame[6]`. V7.33 stores that byte at state `+6` and `paired_key_map` at `+46`. `app_root` keypad reads use state `+14`, not `+6`. 0x33/0x34 store halfwords at `+76`/`+78`; a confirmed application consumer is still missing. Counters progressed before the Linux tone and continued after a reset to 00:00. They do not prove audible playback or amplifier enable. Nothing was transmitted.
+
 **0097 pre-trip receive review** On 0096, 0x13 payload[2] equals preceding raw frame[6] in all 1540 comparable cases. 0x33/34 fit duration and position in binary minutes and seconds. See linux-zcd/docs/UART_COM_VARIANTS.md. No verified amplifier flag or 0x1B captured.
 
 **0097 independent Cursor verification 2026-12-27** Rechecked factory PE2 lifecycle, source `0x43` restore skip, and host `0x82`/`0x83`/`0x84`/`0x98`/`0x99`/`0x9A`/`0x9B`/`0xA4`/`0xD0`. AuxDevice source `0x50` stays separate from MCU `0x50`. Saved 0096 RX still has no host mute or enable frames. Nothing was transmitted. MCU meanings remain UNKNOWN.
