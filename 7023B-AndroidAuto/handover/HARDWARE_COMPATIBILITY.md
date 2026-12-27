@@ -1,5 +1,7 @@
 # Hardware identification and compatibility research
 
+**0097 public hardware comparison** 4PDA reports ZCD7106-6925C-V2.0 on a 7010B. Elektroda reports V129.49 on ZCD-7105-6925. These separate partial matches cannot establish the PE2 or A5 wiring. See linux-zcd/docs/0097-cursor-brief.md.
+
 **0097 independent Codex review 2026-12-27** The installed DTB routing was read from this radio's saved 0097 image. The Lctech Pi PAM8301 comment was not treated as a measurement of this radio. Amplifier chip mark remains unread.
 
 **Factory versus Linux enable checklist 2026-12-27** AuxDevice first-open and restore bytes were read from this radio's `AuxDevice.drv` and the saved 0093/0096 logs. Related-board dumps were not used. Chip mark remains unread.

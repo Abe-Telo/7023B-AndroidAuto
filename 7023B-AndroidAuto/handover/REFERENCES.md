@@ -1,5 +1,7 @@
 # External technical references
 
+**0097 public hardware comparison** Sources and comparison are in linux-zcd/docs/0097-cursor-brief.md. Public sumotoy PT2313 initialization computes 0x00 for its muted master setting, conflicting with the factory-derived 0x3F. Do not substitute that code.
+
 **0097 independent Codex review 2026-12-27** Kernel and DTB findings used the saved installed 0097 image and the local suniv codec, GPIO and ASoC sources. No external firmware was installed.
 
 **Factory versus Linux enable checklist 2026-12-27** The enable checklist used this radio's extracted firmware, V7.33 `uart_com`, and the saved 0093/0096 logs. No external firmware was installed.

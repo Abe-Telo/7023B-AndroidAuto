@@ -1,5 +1,7 @@
 # AI_ENGINEERING_HANDOFF.md
 
+**0097 public hardware comparison** See linux-zcd/docs/0097-cursor-brief.md and 0097-car-audio-handoff.md. The native watcher is already installed. Keep device operations closed.
+
 **0097 GPIO ownership review** Check e9d1abe and 6100216. Use review_0097_return.py only on copied logs. Separate observed frame progress, driver errors, hearing, and external enable. No card or radio access. No need to rewrite only to get the native watcher.
 
 **0097 independent Codex review 2026-12-27** Verify `89f9a51` by comparing the six preserved files with the original working copies, then rerun `audit_mute_enable.py` and `audit_factory_linux_enable.py`. Verify `ef8d998` by running the two new fixtures against the unpatched helper, then against the repaired helper. Verify `26ba44d` from the saved p2, not from the audit script alone. Keep the native 2 s watcher distinct from the 1200 ms shell budget. Installed 0097 still has helper `4DF00E63…11F5` and the 600 ms budget. The repaired offline candidate is `output/0097-offline-repair` and is not installed. Do not write the card, raise gain, drive PE2 or A5, or transmit MCU commands. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0097-speaker-review.md`.
