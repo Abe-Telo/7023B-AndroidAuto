@@ -100,7 +100,7 @@ Receive buffer layout after `55 AA`: `[0]=length`, `[1]=command`, `[2]=payload[0
 
 | Receive | Handler | What the code does | Confidence |
 |---|---|---|---|
-| `0x14` | `0xE280082C` | payload[0] is source, stored at `0xE2802F9E`, ioctl 8, desktop slot `0x67c`. payload[1] is mode, stored at `0xE2802F9F`, ioctl 9, desktop slot `0x6f4`. If the stored source becomes 3, send host `0x94` payload 0. Source 4 skips clearing the 30-byte buffer. | VERIFIED |
+| `0x14` | V7.33 `0xE2801608`. Historical V5.17 analysis used `0xE280082C`. | V7.33 stores payload byte 0 and byte 1, exposes them through ioctl 8 and ioctl 9, and sends host `0x94` when the stored state becomes at least 3 from a previous state below 3. Numeric state names stay unassigned. | VERIFIED on V7.33 |
 | `0x15` | `0xE280089C` | copy up to 30 bytes into the first status buffer, ioctl 10 | VERIFIED |
 | `0x19` | `0xE2800AD8` | copy up to 30 payload bytes into the second status buffer, ioctl 11 | VERIFIED |
 | `0x1D` | `0xE2800B68` | copy 6 payload bytes. ioctl 14 later returns 6 bytes. | VERIFIED as a 6-byte report |

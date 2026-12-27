@@ -17,6 +17,7 @@ strip_cr \
 	tools/diag/zcd-audio-func.sh tools/diag/test_zcd_play.py \
 	tools/diag/test_fm_listen.py tools/diag/test_0097_menu.py \
 	tools/diag/test_player_capture.py tools/diag/test_0100_routes.py \
+	tools/diag/test_live_route.py \
 	tools/ram/zcd-ram-init.c tools/build-0100-initramfs.sh \
 	tools/host-0100-ram.sh tools/run-0100-offline.sh \
 	rootfs-overlay/usr/bin/zcd-fm-test.sh overlay/usr/bin/zcd-fm-test.sh \
@@ -53,6 +54,7 @@ python3 "$ROOT/tools/diag/test_player_capture.py"
 python3 "$ROOT/tools/audio/make_0100_tones.py"
 python3 "$ROOT/tools/diag/test_0100_routes.py"
 python3 "$ROOT/tools/diag/test_0100_menu_workflow.py"
+python3 "$ROOT/tools/diag/test_live_route.py"
 python3 "$ROOT/tools/diag/replay_0099_gate.py" "$ROOT/output/card-read/extract-0099-return/ZCD7106-20261227-0099"
 python3 "$ROOT/tools/diag/audit_packaged_commands.py"
 python3 "$ROOT/tools/diag/test_0097_menu.py"
@@ -80,14 +82,17 @@ bash "$ROOT/tools/host-0100-ram.sh"
 apt-get update -qq
 apt-get install -y -qq qemu-user-static
 command -v qemu-arm-static >/dev/null
+OUT=${ZCD_0100_OUT:-$ROOT/output/0100}
 python3 "$ROOT/tools/diag/audit_packaged_commands.py" \
-	"$ROOT/output/0100/initramfs" \
-	"$ROOT/output/0100/initramfs/bin/busybox" \
+	"$OUT/initramfs" \
+	"$OUT/initramfs/bin/busybox" \
 	qemu-arm-static \
-	"$ROOT/output/0100/initramfs"
+	"$OUT/initramfs"
 python3 "$ROOT/tools/diag/replay_packaged_hearing.py" \
 	"$ROOT/output/card-read/extract-0099-return/ZCD7106-20261227-0099" \
-	"$ROOT/output/0100/initramfs/bin/busybox" \
+	"$OUT/initramfs/bin/busybox" \
 	qemu-arm-static \
-	"$ROOT/output/0100/initramfs"
+	"$OUT/initramfs"
+grep -q '_audio_touch_hit=' "$OUT/initramfs/usr/bin/zcd-menu.sh"
+grep -q '_controls_touch_hit=' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 echo RUN_0100_OFFLINE_OK

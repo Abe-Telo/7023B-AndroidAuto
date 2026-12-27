@@ -618,6 +618,12 @@ grep -q 'CONTROLS default unmuted at conservative volume 20' "$OUT/initramfs/usr
 grep -q 'AUDIO FULL DIAGNOSTIC two-second tones at volume 20' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'run_audio_routes' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'START FULL TEST' "$OUT/initramfs/usr/bin/zcd-menu.sh"
+grep -q '_audio_touch_hit=' "$OUT/initramfs/usr/bin/zcd-menu.sh"
+grep -q '_controls_touch_hit=' "$OUT/initramfs/usr/bin/zcd-menu.sh"
+if grep 'hit-volume-live' "$OUT/initramfs/usr/bin/zcd-menu.sh" | grep -E '^[[:space:]]*_hit=' >/dev/null; then
+	echo "FAIL packaged live volume touch still writes _hit"
+	exit 1
+fi
 grep -q 'ZCD_PLAY_CAPTURE=1' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'ROUTE mixer' "$OUT/initramfs/usr/diag/zcd-audio-func.sh"
 grep -q 'xruns=0' "$OUT/initramfs/usr/bin/zcd-menu.sh"
@@ -649,6 +655,7 @@ test -e "$OUT/initramfs/bin/readlink"
 python3 "$ROOT/tools/diag/test_player_capture.py"
 python3 "$ROOT/tools/diag/test_0100_routes.py"
 python3 "$ROOT/tools/diag/test_0100_menu_workflow.py"
+python3 "$ROOT/tools/diag/test_live_route.py"
 grep -q 'invert-knob' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'UART2 ttyS2 460800' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'CAMERA PREVIEW' "$OUT/initramfs/usr/bin/zcd-menu.sh"

@@ -913,18 +913,18 @@ MCU 0x83/0x84 unsent"
 			_xy=$("$_touch" --xy --wait-ms 400 2>>"$ERRDST" || true)
 			if [ -n "$_xy" ]; then
 				set -- $_xy
-				_hit=$("$_fb" --hit-volume-live "$1" "$2" 2>>"$ERRDST" || true)
-				if [ "$_hit" = mute ]; then
+				_audio_touch_hit=$("$_fb" --hit-volume-live "$1" "$2" 2>>"$ERRDST" || true)
+				if [ "$_audio_touch_hit" = mute ]; then
 					log "AUDIO touch MUTE"
 					echo 1 > "$LOGROOT/audio.mute"
 					ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" apply >> "$LOG" 2>&1 || { _audio_diag=FAIL; break; }
 					_lastmute=1
-				elif [ "$_hit" = unmute ]; then
+				elif [ "$_audio_touch_hit" = unmute ]; then
 					log "AUDIO touch UNMUTE"
 					echo 0 > "$LOGROOT/audio.mute"
 					ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" apply >> "$LOG" 2>&1 || { _audio_diag=FAIL; break; }
 					_lastmute=0
-				elif [ "$_hit" = stop ] || [ "$_hit" = home ]; then
+				elif [ "$_audio_touch_hit" = stop ] || [ "$_audio_touch_hit" = home ]; then
 					log "STOP audio during run"
 					_audio_diag=STOP
 					break
@@ -1526,14 +1526,14 @@ START 20 UNMUTED"
 				_xy=$("$_touch" --xy --wait-ms 400 2>>"$ERRDST" || true)
 				if [ -n "$_xy" ]; then
 					set -- $_xy
-					_hit=$("$_fb" --hit-volume-live "$1" "$2" 2>>"$ERRDST" || true)
-					if [ "$_hit" = mute ]; then
+					_controls_touch_hit=$("$_fb" --hit-volume-live "$1" "$2" 2>>"$ERRDST" || true)
+					if [ "$_controls_touch_hit" = mute ]; then
 						log "CONTROLS touch MUTE"
 						echo 1 > "$LOGROOT/audio.mute"
-					elif [ "$_hit" = unmute ]; then
+					elif [ "$_controls_touch_hit" = unmute ]; then
 						log "CONTROLS touch UNMUTE"
 						echo 0 > "$LOGROOT/audio.mute"
-					elif [ "$_hit" = stop ] || [ "$_hit" = home ]; then
+					elif [ "$_controls_touch_hit" = stop ] || [ "$_controls_touch_hit" = home ]; then
 						log "STOP controls during run"
 						kill "$_wpid" 2>/dev/null || true
 						break
