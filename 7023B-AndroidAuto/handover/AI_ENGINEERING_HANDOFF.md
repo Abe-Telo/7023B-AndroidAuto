@@ -1,5 +1,7 @@
 # AI_ENGINEERING_HANDOFF.md
 
+**0098 install 2026-12-27** The card holds verified repaired 0098 and was safely ejected. Build `ZCD7106-20261227-0098`. Do not rewrite the card. Do not repeat 0097. Parked test: one interactive AUDIO listen and one valid FM listen for WLTW 106.7. Keep volume 20, listen-only UART, PE2 observe-only, no MCU, A5 or gain writes. Cabin sound stays FAIL until Abe hears it.
+
 **0098 boot logo review 2026-12-27** Run `tools/audio/audit_logo_mute.py` and `tools/audio/audit_0098_logo_mute.py` on the SPI backup. Treat saved `logo_type` zero as a bypass of the logo ON and OFF requests only if that configuration is loaded. Do not infer factory `0x84` during startup-logo playback. Keep the restored Codex audits and the independent audits. Keep MCU TX gated, PE2 observe-only, A5 undriven, volume 20. Do not rebuild 0098 for this review. See `linux-zcd/docs/0098-logo-mute.md`.
 
 **0098 amplifier lifecycle review 2026-12-27** Run `tools/audio/audit_0098_amp_lifecycle.py` on the SPI backup and extracted firmware. Treat init `0xA77C` as a boot mute request and `0x2A50` as a headbar event. Do not treat `0x2F08` as ordinary startup restore. Keep MCU TX gated, PE2 observe-only, A5 undriven, source bytes unchanged, volume 20. Do not rebuild 0098 for this review. Do not send Abe to the car. See `linux-zcd/docs/0098-amp-lifecycle.md`.

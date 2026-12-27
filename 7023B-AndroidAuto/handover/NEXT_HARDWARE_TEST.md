@@ -1,5 +1,7 @@
 # 0096 combined physical test
 
+**0098 install 2026-12-27** The card holds verified repaired 0098 and was safely ejected. 0097 is complete. Do not repeat it. Parked test: confirm build `ZCD7106-20261227-0098`, calibrate if asked, run one interactive AUDIO test, leave knob and mute untouched, mark HEARD or NOT HEARD, run one valid FM listen for WLTW 106.7, mark HEARD or NOT HEARD, FINISH, wait for SAFE TO REMOVE SD CARD, then boot factory firmware with the card removed. Do not use RUN ALL. Keep volume 20, listen-only UART, PE2 observe-only, no MCU, A5 or gain writes. Cabin sound stays FAIL until Abe hears it.
+
 **0098 boot logo review 2026-12-27** 0097 is complete. Do not repeat it. Abe authorized installation of the verified repaired 0098 diagnostic. After that install, the parked test is one interactive AUDIO listen and one valid FM listen for WLTW 106.7. Keep volume 20, listen-only UART, PE2 observe-only, no MCU, A5 or gain writes. Cabin sound stays FAIL until Abe hears it.
 
 **0098 amplifier lifecycle review 2026-12-27** 0097 is complete. Do not repeat it. The repaired 0098 package remains offline. A later approved boot can still only separate PCM completion from cabin silence. Distinguishing boot mute, later MCU ON, source routing, PE2 and A5 needs listen-only factory versus Linux UART comparison and later passive board observation. Do not rewrite the card, transmit, drive PE2 or A5, or send Abe to the car.

@@ -1,5 +1,7 @@
 # Audio architecture
 
+**0098 install 2026-12-27** Repaired 0098 is on the card. Volume stays 20. MCU `0x83`/`0x84` stay unsent. PE2 stays observe-only. Cabin FAIL stands until Abe hears the AUDIO or FM test.
+
 **0098 boot logo review 2026-12-27** Saved factory `logo_type` is zero. If `app_config.bin` loads, the animated startup-logo ON and OFF audio requests are bypassed. Later FM and media ON requests remain distinct. This does not prove factory MCU `0x84` during logo playback. Cabin FAIL stands. Gain stays at volume 20. See `linux-zcd/docs/0098-logo-mute.md`.
 
 **0098 amplifier lifecycle review 2026-12-27** Factory boot requests mute after `0x82`. Later FM and media request ON. The gated restore can copy PLAY 57 to 60 and Aux levels 18/23 to 20/25, but the saved gate is zero. Both profiles keep modifier 0. Linux still omits ioctl 9 and MCU ON. `0x84` is not proven necessary or sufficient. Cabin FAIL stands. Gain stays at volume 20. See `linux-zcd/docs/0098-amp-lifecycle.md`.

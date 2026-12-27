@@ -1,5 +1,7 @@
 # MCU_REVERSE_ENGINEERING.md
 
+**0098 install 2026-12-27** Installed 0098 keeps UART2 listen-only at 460800. No MCU bytes were transmitted during the card write. PE2 and A5 stayed undriven.
+
 **0098 boot logo review 2026-12-27** `app_root` `0x94244` reads `d:\app_config.bin` `logo_para`/`logo_type` into selector `0xD261C`. Saved selector is zero at SPI `0x283CC`. Zero skips logo source `0x49` and requests ON `0x94624` / OFF `0x94814`. A failed load stores zero. Other mute callers remain. Nothing was transmitted. See `linux-zcd/docs/0098-logo-mute.md`.
 
 **0098 amplifier lifecycle review 2026-12-27** Init `0x51C` reaches `0xA77C` after `0x82` and requests mute before app_root launch. `0x2A50` is a headbar volume event. Video-in uses two Bluetooth-state-dependent audio requests. Known app_root PE2 BL sites remain standby and wake. Linux RX cannot verify factory host TX. Nothing was transmitted. See `linux-zcd/docs/0098-amp-lifecycle.md`.
