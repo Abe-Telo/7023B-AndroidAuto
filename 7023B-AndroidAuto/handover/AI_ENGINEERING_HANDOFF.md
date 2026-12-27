@@ -1,10 +1,32 @@
 # AI_ENGINEERING_HANDOFF.md
 
+**0097 independent Codex review 2026-12-27** Verify `89f9a51` by comparing the six preserved files with the original working copies, then rerun `audit_mute_enable.py` and `audit_factory_linux_enable.py`. Verify `ef8d998` by running the two new fixtures against the unpatched helper, then against the repaired helper. Verify `26ba44d` from the saved p2, not from the audit script alone. Keep the native 2 s watcher distinct from the 1200 ms shell budget. Installed 0097 still has helper `4DF00E63…11F5` and the 600 ms budget. The repaired offline candidate is `output/0097-offline-repair` and is not installed. Do not write the card, raise gain, drive PE2 or A5, or transmit MCU commands. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0097-speaker-review.md`.
+
+**0097 saved image review 2026-12-27** Separate branch codex/0097-live-review preserves Cursor audits (89f9a51) and fixes two shell observer cases (ef8d998). Neither timing nor owner change is installed. Keep the existing native 2 s watcher distinct from shell readiness. Use its first-running registers, same-owner pointer history and hearing mark separately. No repeat of 0096, gain increase or control-line experiments.
+
+**0097 install 2026-12-27** Abe approved the verified 0097 write. Installed p2 `8BCA92DC48F4BBAB2D1DC18C102EC3D05A03A89F476D230F0975AB93912D889C`. FAT boot script `8278368F8025AE921778666091EC4C6A574D29940C437D04F016771356B2145B`. Live initramfs `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B`. p3 stayed `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E`. Boot magic `eGON.BT0`. Flag `ZCD7106-20261226-0097`. The card was safely ejected. Gain stayed at volume 20. The radio has not booted 0097. Do not repeat 0096. Do not raise gain, drive PE2 or A5, or transmit MCU commands.
+
+**0097 predeploy recheck 2026-12-27** Run `tools/host-0097-ram.sh` with `ZCD_0097_OUT` set to `output/0097-staging`. Default `output/0097` still holds the preserved original archive. The staging recheck printed `PREDEPLOY_0097_OK`. Hashes stayed initramfs `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B` and boot script `8278368F8025AE921778666091EC4C6A574D29940C437D04F016771356B2145B`. Do not install 0097, raise gain, drive PE2 or A5, or transmit MCU commands. Do not write the card until Abe approves that write. Do not repeat 0096.
+
+**Factory versus Linux enable checklist 2026-12-27** Run `tools/audio/audit_factory_linux_enable.py` on the extracted firmware, SPI backup, V7.33 archive ELF, and the saved 0093/0096 return folders, then `tools/audio/test_factory_linux_enable.py`. Score 0093 ACKs from `menu.log`; the 0093 `audio-commands.log` has `rc=0` and no ACK lines. Treat 0093 labels “ioctl 9” and “delay 10 ticks” as obsolete. Keep factory `MOpen`/ioctl 1 first-open, ioctl 4 source, ioctl 5 volume, MCU requests, PE2, PCM, and cabin hearing separate. Host `0x9F` is the update-start path and stays unsent. Do not rebuild 0097, raise gain, drive PE2 or A5, or transmit MCU commands. Do not repeat 0093 or 0096. See `linux-zcd/docs/zcd7106-factory-linux-enable.md`.
+
+**Mute and enable decode 2026-12-27** Run `tools/audio/audit_mute_enable.py` on the extracted firmware and SPI backup, then `tools/audio/test_mute_enable.py`. Keep four mute stages separate: MCU `0x83`/`0x84`, AuxDevice volume `0x3F`, AuxDevice speaker max attenuation, and SoC headphone bits. Do not treat AuxDevice ioctl 2, `SelMuteflag`, or `paNotMuteBit` as cabin mute. LINE IN `0x96`/`0x97` and Bluetooth `0x88`/`0x8B` stay unsent and separate from mute. Do not rebuild 0097, raise gain, drive PE2 or A5, or transmit MCU commands. Do not repeat 0096. See `linux-zcd/docs/zcd7106-mute-enable.md`.
+
+**Audio finish review 2026-12-27** Run `tools/audio/audit_audio_finish.py` on the SPI backup, extracted `audio.drv`, the suniv codec source and the saved 0096 logs, then `tools/audio/test_audio_finish.py`. Treat `lmute`/`rmute` as raw `OM_DACA` bits 26 and 27. Switch On sets those bits. Do not read a set bit as a muted headphone path. Keep method=1, HPCOM, PCM duration, MCU requests, PE2 and A5 separate. Do not rebuild 0097, raise gain, drive PE2 or A5, or transmit MCU commands. Do not repeat 0096. See `linux-zcd/docs/zcd7106-audio-finish.md`.
+
 **Power-pair review 2026-12-26** Run `tools/audio/audit_power_pair.py` on the immutable SPI backup and `tools/audio/test_power_pair.py` with `ZCD_SPI_COPY` set to that backup. Keep cached source `0x43`, standby window `0x9700`, mute requests, PE2, and A5 separate. Application `0x99` then `0x82` is the allocation-success path. Do not treat saved source `0x43` as a live factory runtime value. Do not transmit `0x82`, `0x83`, `0x84`, `0x98`, `0x99` or `0x9A`. Do not drive PE2 or A5.
+
+**Offline 0x99 and 0x9A review** Branch codex/power-pair from ac1c21f. Run tools/audio/audit_power_pair.py on the local original SPI backup. Set ZCD_SPI_COPY for test_power_pair.py. Keep the standby window ID, cached source, MCU mute, PE2 and harness A5 distinct. The paired transitions do not isolate which signal controls A5. A schematic, traced net or independent passive measurements would distinguish the hypotheses. No hardware action approved.
 
 **Amplifier trace review 2026-12-26** Run `tools/audio/audit_volume_edges.py` and `tools/audio/audit_shared_mute.py` with the immutable SPI backup, then `tools/audio/test_amp_trace.py`. Treat slot `0x628` decisions as host software. Do not infer amplifier power, A5 switching, or a required `0x84` transmit from those decisions. Factory AuxDevice success and the 0096 I2C acknowledgements are separate records. Do not install 0097, raise gain, drive PE2 or A5, or transmit MCU commands without a later named approval. Do not repeat 0096.
 
+**Factory volume and standby trace** Review codex/amp-trace 0499098 and 82dbff8 after ce7d99b. Run audit_volume_edges.py on the immutable backup and audit_shared_mute.py with the same backup and the saved 0096 folder. Distinguish volume steps from direct level selection, software mute requests from MCU output, and A5 from onboard speaker enable. No new deployment or hardware test is proposed.
+
 **0097 drain review 2026-12-26** Independent review of `1788d2d`, `6ea1d98` and `8236943` is recorded in `zcd7106-0097-offline.md`. Run `tools/audio/audit_tinyplay_tail.py` against the preserved archives before any later rebuild. The rebuilt `zcd-pcm-snap` requires the player PID, pairs `appl_ptr` and `hw_ptr`, keeps XRUN across close, and ends with `drain=unknown`. The menu still records the last three watcher lines. A final sample is not drain proof. Do not install 0097, raise gain, change the packaged player, or transmit hardware commands without Abe's separate approval. Do not repeat 0096.
+
+**Offline amplifier review** Run tools/audio/audit_shared_mute.py with the immutable SPI backup and local saved 0096 result directory. Cached ON is only a request. Trace the board connection separately from MCU command meaning. Do not drive PE2 or A5 or transmit commands. Work on codex/amp-trace is independent of the three 0097 review commits.
+
+**Offline playback review after 0097** Review codex/drain-review against e563a5a. Run tools/audio/audit_tinyplay_tail.py with the local Buildroot output directory before rebuilding. It pins the original 0096 and 0097 archives. The revised zcd-pcm-snap requires the player PID and logs max_appl, last_appl, last_hw, queued_at_sample, regression and sticky XRUN. A last pair precedes close and cannot prove lost frames. Next isolate short writes and wait errors with per-write counts and explicit ALSA drain evidence in a separately reviewed player. Do not repeat unchanged 0096 or infer factory gain from PLAY 57.
 
 **0097 offline 2026-12-26** Independent review confirmed both live factory settings copies and the default 30-to-59 headphone mapping. PLAY 57 is a saved value. Ordinary playback use of that value is not proven. 0096 recorded one RUNNING pointer, 292, then a closed register snapshot. `tinyplay` exit 0 does not prove the WAV drained. RUN ALL overwrote the saved hearing summary. 0097 repairs those diagnostic defects and keeps gain experiments disabled. Do not install 0097, raise gain, or transmit hardware commands without Abe's separate approval. See `zcd7106-0097-offline.md`.
 
@@ -43,19 +65,19 @@ Keep the original SPI firmware and MCU V129.49 recoverable. Boot custom software
 
 ## Current deployment state
 
-Checked after the 0096 return read on 2026-12-26. The card holds 0096 and is in the PC reader. The return read was read-only.
+Checked after the 0097 install on 2026-12-27. The card holds 0097 and was safely ejected. The radio has not booted 0097.
 
 | Item | State |
 |---|---|
-| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261225-0096`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Return p2 `808E3967F73D1B40D545CF9EBD8719180273883C01C4A64554FE26386E0FAB71`. Initramfs `AE00B17917CA6AEFB5F681AC78F78D477E9142961B1AA73BA00B56512081B795`. Boot script `B504B1EB27C9DEB5116D44012840A91E38413ED9DCA8949643A179076F359C0B`. 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. |
-| Card location | In the PC reader after the 0096 car test. `D:` is mounted. |
-| Safe to remove | Not ejected this return. The return read was read-only. |
-| Latest physical test | 0096 interactive AUDIO. Abe marked NOT HEARD. Cabin sound FAIL stands. CONTROLS PASS. FM reception PASS. SD integrity PASS. MCU UART2 460800 receive PASS, transmit gated. |
-| Prepared next revision | No new card write. Offline analysis of the 0096 return logs. Do not raise gain. |
-| Latest diagnostic records | Return p3 `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E` holds `ZCD7106-20261225-0096` plus the earlier records. Return p2 matches installed 0096. |
+| SD image | Kernel remains 0081. Diagnostic revision `ZCD7106-20261226-0097`. `zImage` `99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508`. Installed p2 `8BCA92DC48F4BBAB2D1DC18C102EC3D05A03A89F476D230F0975AB93912D889C`. Initramfs `C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B`. Boot script `8278368F8025AE921778666091EC4C6A574D29940C437D04F016771356B2145B`. 12 MHz DTB `5363CB7E06C15B240EE0179492C27C9E0F6F73EEE67C20DF9AE42D2DB40203AC`. |
+| Card location | Safely ejected after the 0097 install. `D:` is gone. |
+| Safe to remove | Yes. Live verify matched, then the card was ejected. |
+| Latest physical test | 0096 interactive AUDIO. Abe marked NOT HEARD. Cabin sound FAIL stands. CONTROLS PASS. FM reception PASS. SD integrity PASS. MCU UART2 460800 receive PASS, transmit gated. The radio has not booted 0097. |
+| Prepared next revision | 0097 is installed. Do not write the card again until Abe approves a later write. Do not raise gain. |
+| Latest diagnostic records | p3 `B445388704B46C5085C3F35BA848960D92620CF2A068473D458293045693C23E` holds `ZCD7106-20261225-0096` plus the earlier records. The 0097 install left p3 unchanged. |
 | Operations running | No SD write, no SPI write, no MCU operation. |
-| Raw boot-magic re-read this session | `eGON.BT0` on the 0096 return read. |
-| MP5 backup | Present. Rechecked after the 0096 return. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
+| Raw boot-magic re-read this session | `eGON.BT0` before and after the 0097 write. |
+| MP5 backup | Present. Rechecked after the 0097 install. Hash `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. |
 | MCU backup | Does not exist. |
 
 Disk 0 is the NVMe boot drive `SDDPTQD-1T00-1124-WD`. Never write it.

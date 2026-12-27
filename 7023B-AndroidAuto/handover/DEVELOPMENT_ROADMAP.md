@@ -1,5 +1,17 @@
 # DEVELOPMENT_ROADMAP.md
 
+**0097 independent Codex review 2026-12-27** The observer repairs are rebuilt offline and are not installed. Cabin sound FAIL stands. The remaining audio work is still sustained PCM duration, missing factory MCU requests, undriven PE2, and the unread amplifier enable circuit. Do not raise gain, transmit MCU commands, or send Abe to the car.
+
+**0097 install 2026-12-27** The rebuilt 0097 observer package is installed and the card was ejected. The radio has not booted it. Cabin sound FAIL stands. The remaining audio work is still PCM duration, missing factory MCU requests, PE2, and the unread amplifier. Do not raise gain or transmit MCU commands.
+
+**0097 predeploy recheck 2026-12-27** The rebuilt 0097 diagnostic is still the prepared next observer package. It passed the offline host check and is not installed. No deployment is authorized. The remaining audio work is still PCM duration, missing factory MCU requests, PE2, and the unread amplifier.
+
+**Factory versus Linux enable checklist 2026-12-27** Factory start, Linux reconstructed AuxDevice/codec stages, and the saved silent boots are now scored separately. The remaining audio work is still which missing factory MCU request, undriven PE2, unread amplifier, or PCM duration accounts for cabin silence. No deployment is proposed.
+
+**Mute and enable decode 2026-12-27** Factory mute software is now separated into MCU request, AuxDevice volume, AuxDevice speaker attenuation, and SoC headphone bits. The remaining audio work is still which of those stages, plus the unread amplifier, accounts for cabin silence. No deployment is proposed.
+
+**Audio finish review 2026-12-27** Codec switch polarity and factory `method=1` are now separated from cabin silence. The remaining audio work is still PCM duration, factory enable requests, and the unread amplifier circuit. No deployment is proposed.
+
 **Power-pair review 2026-12-26** Factory software coordinates PE2, mute requests, `0x99`/`0x9A`, and source restoration. Linux omits those factory requests. The next distinction is still which circuit responds. That distinction needs a later approval and must not transmit MCU commands or drive PE2.
 
 **Amplifier trace review 2026-12-26** Audio remains the first priority. The factory mute helper and the missing Linux `0x84` request are now separated from PE2, A5, codec attenuation, AuxDevice routing and PCM completion. The next physical distinction still needs a later approval and must not raise gain or transmit MCU commands.

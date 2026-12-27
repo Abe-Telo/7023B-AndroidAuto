@@ -45,6 +45,47 @@ class Playback0097Test(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def simulate_start(self, change_owner):
+        # Virtual 50 ms ticks avoid dependence on host process startup time.
+        self.env.pop("ZCD_PLAY_READY_MS")
+        self.env["ZCD_PLAYER_PID"] = str(os.getpid())
+        self.env["CHANGE_OWNER"] = str(int(change_owner))
+        script = AUDIO.read_text().split('case "${1:-}" in')[0] + """
+tick=0
+reads=0
+pcm_pause() { tick=$((tick + 50)); }
+pcm_status_path() { echo fixture; }
+reg_read() { return 1; }
+pcm_observe() {
+    _owner=$ZCD_PLAYER_PID
+    _state=SETUP
+    _hw=0
+    if [ "$tick" -ge 700 ] || [ "$CHANGE_OWNER" = 1 ]; then
+        reads=$((reads + 1))
+        _state=RUNNING
+        _hw=$((reads * 100))
+        if [ "$CHANGE_OWNER" = 1 ] && [ "$reads" -ge 2 ]; then
+            _owner=999999
+        fi
+    fi
+}
+wait_playback_ready "$ZCD_PLAYER_PID"
+"""
+        result = subprocess.run(["/bin/sh", "-c", script], env=self.env,
+                                capture_output=True, text=True, timeout=4)
+        return result.returncode, (self.logroot / "audio-commands.log").read_text()
+
+    def test_speaker_power_up_before_running(self):
+        rc, log = self.simulate_start(False)
+        self.assertEqual(rc, 0, log)
+        self.assertIn("classification=ACTIVE", log)
+
+    def test_new_owner_during_first_register_read(self):
+        rc, log = self.simulate_start(True)
+        self.assertNotEqual(rc, 0, log)
+        self.assertNotIn("classification=ACTIVE", log)
+        self.assertIn("OTHER_PLAYER", log)
+
     def test_first_running_records_gain_when_pointer_advances(self):
         player = subprocess.Popen(["sleep", "2"])
         write_status(self.status, "RUNNING", 292, player.pid)

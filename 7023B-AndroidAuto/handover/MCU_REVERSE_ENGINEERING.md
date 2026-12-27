@@ -1,10 +1,24 @@
 # MCU_REVERSE_ENGINEERING.md
 
+**0097 independent Codex review 2026-12-27** Rechecked host send sites for `0x82`, `0x83`, `0x84`, `0x98`, `0x99`, `0x9A`, `0x9B`, `0xA4`, `0xD0` and AuxDevice source `0x50`. Desktop still sends `0x83`/`0x84` from `0xD8FC`. Init still sends `0x82` after PE2 high. App entry still sends `0x99` then `0x82`. `0x9B` and `0xA4` remain app_root slot-620 requests. `0xD0`/`0x50` remain UART_COM state stores, not proven amplifier commands. AuxDevice ioctl 2 still returns 0 with no I2C write. No MCU firmware was read. Nothing was transmitted. Meanings on the MCU remain UNKNOWN.
+
+**Factory versus Linux enable checklist 2026-12-27** The userspace host `0x9F` caller is now named: `init` `0xA4C8` through desktop slot `0x620`. V7.33 ioctl 2 compares `0x9F` at `0x110` and calls helper `0x2A18`, which loads `UART_UPDATA!`. LINE IN remains the only UART `0x96`/`0x97` send sites. MCU meanings of `0x96` and `0x97` stay UNKNOWN. The saved 0096 capture has none of `0x82`, `0x83`, `0x84`, `0x88`, `0x8B`, `0x96`, `0x97`, `0x98`, `0x99`, `0x9A`, or `0x9F`. Nothing was transmitted. Update mode stays closed.
+
+**Mute and enable decode 2026-12-27** Desktop `0xD8FC` still selects host `0x83` or `0x84`. Request 1 now confirmed as record-10 lookup through `0xC7DC`, not a delay. LINE IN start sends host `0x96`; LINE IN stop sends `0x97` between two mute requests. Init shutdown still sends `0x9A` then `0x98` after mute and source `0x43`. Init `0xA4C8` sends `0x9F`. Bluetooth helpers can send `0x88`/`0x8B`. None of these meanings is established on the MCU. Nothing was transmitted. Do not transmit `0x82`, `0x83`, `0x84`, `0x88`, `0x8B`, `0x96`, `0x97`, `0x98`, `0x99`, `0x9A` or `0x9F`.
+
+**Audio finish review 2026-12-27** No new MCU command meaning was established. Factory `audio.drv` startup does not itself identify an MCU mute or amplifier action. 0096 stayed listen-only. Do not transmit `0x82`, `0x83`, `0x84`, `0x98`, `0x99` or `0x9A`.
+
 **Power-pair review 2026-12-26** V7.33 sends `0x99` and `0x9A` through ioctl 2 and the one-byte builder. That path does not wait for a matching reply. Incoming `0x99` and `0x9A` reach the unmatched-command handler. Incoming `0x19` copies up to 30 bytes into the phone-name buffer and posts notification `0x02000006`. The saved 0096 capture contains two `0x19` frames and no `0x82`, `0x83`, `0x84`, `0x98`, `0x99` or `0x9A` frames. `0x19` is not an acknowledgement of `0x99`. MCU-side handling remains unread. Nothing was transmitted.
+
+**Offline 0x99 and 0x9A review** App root event 0 at 0xC084 reaches 0xC274 (0x99) then 0xC288 (0x82) on the allocation-success path. Standby event 0 requests mute, lowers PE2, then requests 0x9A at 0x93A94. Exit event 1 requests 0x99 at 0x93CDC before PE2 high unless cached source is 0x43. Init shutdown lowers PE2 before 0x9A then 0x98. V7.33 sends both 0x99 and 0x9A through the generic one-zero-parameter builder, with no ACK wait there. No MCU-side behavior or physical A5 connection is established.
 
 **Amplifier trace review 2026-12-26** Independent disassembly confirmed the volume-step use of `0x83` and `0x84`. Request 0 always selects `0x83`. Request 1 selects `0x84` only when inhibit is clear and the selected cached level is nonzero. `init` `0x2A50` sets a stored level, then requests enable when that level is nonzero and mute when it is zero. Shutdown requests mute, then selects source `0x43`. No new MCU command byte was found. `0x82`, `0x98`, `0x99` and `0x9A` stay separate from the mute helper. Nothing was transmitted. MCU handling of these bytes remains unread.
 
+**Factory volume and standby trace** The app_root step handlers 0x3DBF8 and 0x3DC68 read slot 0x5E4, set volume through 0x604 and request mute state through 0x628. With stable selector, 0 to 1 requests ON twice. The first request sees zero and selects 0x83. The second selects 0x84 only if the selected cache changed and inhibit is clear. A 1 to 0 step requests OFF before setting zero. Ordinary positive steps skip 0x628. A separate direct-level path at 0x3CCD4 requests ON after setting a positive level. These are host decisions only. Do not infer power, physical mute polarity or A5 switching.
+
 **0097 drain review 2026-12-26** The saved 0096 MCU capture was replayed offline. No new MCU command meaning was established. No MCU command was transmitted.
+
+**Offline amplifier review** Desktop initialized DATA shows selector 0xE1F22184, inhibit 0xE1F22208 and cached request 0xE1F22270 all zero. These are initial values. Both saved levels 18 and 23 select 0x84 for ON with inhibit clear. OFF or inhibit selects 0x83. D908 caches before dispatch, D984 reads the request, D97C forces success. V7.33 writer 214C can return failure on a missing port, but 285C then 2864 goes to 3A8 which forces zero after release. No MCU acknowledgement or physical pin state follows. Nothing sent.
 
 **0096 MCU capture, independently recounted 2026-12-26** Saved `mcu-svc-rx.bin` SHA-256 `98F5E398F4986385A6753B210E113C641B8E777F395CFF98833F99729CF4ED94`, 48604 bytes, 4955 checksum-valid frames, 0 bad checksums, 0 tail bytes. Counts: `0x12` 1548, `0x13` 1541, `0x14` 75, `0x19` 2, `0x33` 894, `0x34` 895. Every `0x13` payload is 5 bytes, key 0, flags `0x01`; the third byte varies and is unassigned. `0x14` pairs match the known BT-state and call-state fields; call state stayed 5. `0x19` had one empty report and one longer report; personal payload text is not published. `0x33` was only `0x060B` and `0x060A`. `0x34` changed mostly by 0 or 1 and did not equal the clock. Clock payloads progressed from 2020-01-05 03:18 through 03:26, with most adjacent clock payloads repeated. No amplifier meaning is assigned. 0097 logs raw RX bytes separately from MCU text-log bytes. No MCU command was transmitted.
 
@@ -221,7 +235,7 @@ ASCII tokens: `UART_UPDATA!`, `RECEIVE_CMD!`, `READ`, `UPDATA_SUCC!`, `UPDATA_FA
 
 **`READ` is the MCU asking the Allwinner to read the BFU file. It is not a flash dump.** The post-install boot captured no new UART bytes, so it adds no `READ` traffic and no other readback command.
 
-The userspace instruction that passes ioctl 2 command `0x9F` was not found as an immediate in `app_root`, `init`, or `desktop`. The menu callback and the driver start are verified separately. The join between them is still unnamed.
+The userspace instruction that passes ioctl 2 command `0x9F` is `init` `0xA4C8` through desktop slot `0x620`. V7.33 ioctl 2 compares `0x9F` at `0x110` and calls `0x2A18`, which loads `UART_UPDATA!`. MCU behavior on this radio remains unverified. Update mode stays closed.
 
 Gap: no `.bfu` file is inside the SPI backup. `uart_com` does not check a BFU magic.
 

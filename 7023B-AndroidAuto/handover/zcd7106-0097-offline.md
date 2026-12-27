@@ -1,6 +1,8 @@
 # ZCD7106 0097 offline diagnostic
 
-Rebuilt offline 2026-12-26 after the independent review of Codex `1788d2d`, `6ea1d98` and `8236943`. The earlier 0097 archive is preserved. 0096 remains the installed diagnostic and the historical hearing baseline. The rebuilt 0097 is not installed. The card was not accessed in this session.
+**0097 independent Codex review 2026-12-27** Installed 0097 remains on the card and was not rewritten. The radio has not booted 0097. Last cabin result remains 0096 NOT HEARD. Codex `89f9a51`, `ef8d998` and `26ba44d` were independently verified. The repaired observer package is offline only: initramfs `079545A6CC3E77374D8A3F698FBB37156BAD1FB4A75A0FB94F42D125CECCE711` (5006073 bytes), boot script `3C3670118E6B618056D715E327D1EA90C99D31A38DD65ED0611EFFF57A05A782` (19434 bytes), helper `1747BA0398046301631F7A9DAC3390D4BA7EADF387ACFFC0B747B9C904A1DE73`. Installed helper remains `4DF00E6328B4E7C36C796025038504359B5915529B51488B8994731627D311F5`. Do not write the card until Abe approves that write. See `linux-zcd/docs/zcd7106-0097-speaker-review.md`.
+
+Rebuilt offline 2026-12-26 after the independent review of Codex `1788d2d`, `6ea1d98` and `8236943`. The earlier 0097 archive is preserved. The hashes in the Offline artifacts section below describe that earlier staging package, which was later installed as 0097.
 
 ## Drain-review verdicts
 

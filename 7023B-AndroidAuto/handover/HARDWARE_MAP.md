@@ -1,8 +1,18 @@
 # HARDWARE_MAP.md
 
+**0097 independent Codex review 2026-12-27** No pin, chip or voltage measurement changed. The installed codec node has no PA GPIO property, so Linux does not claim a codec amplifier pin. Factory firmware still has no `pa_gpio`, `amplifier` or `antenna` string. SPI `A5` hits are binary coincidences, not a harness label. PE2 remains a factory GPIO in startup, standby, restore and shutdown. No evidence identifies PE2 as amplifier enable, mute, Bluetooth, or A5. A5 ownership remains UNKNOWN. PE2 and A5 stay undriven.
+
+**Factory versus Linux enable checklist 2026-12-27** No pin or chip measurement changed. Factory init still raises PE2 before `audio.drv`. 0096 PE2 reads stayed mux 7, data 0. Those are register observations, not voltages. PE2 and A5 stay undriven.
+
+**Audio finish review 2026-12-27** No pin or chip measurement changed. SPI `audio_para.method=1` is a script value, not a board measurement. PE2 and A5 stay undriven.
+
 **Power-pair review 2026-12-26** Init `0x4B0` calls the PE2 high routine at `0x6AC`, then requests `\drv\audio.drv`. Init later sends `0x82` at `0x514`. Standby lowers PE2 at `0x418B8` before `0x9A`. Wake sends `0x99` before the PE2 high routine at `0x4196C`, unless the cached source is `0x43`. Shutdown joins before PE2 low, then sends `0x9A` and `0x98`. The order associates PE2 with factory audio startup in software. It does not identify the load, the amplifier standby net, or the A5 driver. No electrical measurement was added.
 
+**Offline 0x99 and 0x9A review** Factory init 0x4B0 calls the PE2 high routine immediately before requesting audio.drv at 0x4C4. At standby exit the host issues 0x99 before calling the PE2 high routine. Both operations share a source guard. This temporal relationship cannot identify the A5 driver, board wiring or amplifier standby net. No new physical measurement.
+
 **Amplifier trace review 2026-12-26** Standby call `app_root` `0x93A60` is desktop slot `0x658` with argument 8. Slot `0x658` is `0xB720`. Argument 8 takes the default branch at `0xBBC0`, which drives `led_r` PD20, `led_g` PD21 and `led_b` PE4 low when those handles exist. That path is separate from PE2. Wake reads cached source `0x5E0` and skips `0x99` and the PE2 high transition when the cache is `0x43`. No recovered string names PE2, amplifier, antenna or `pa_gpio`. The `A5` bytes in the SPI backup are not a harness label. PE2 control of amplifier power, standby, or A5 remains a hypothesis. No electrical measurement was added. PE2 stays observe-only. A5 stays undriven.
+
+**Factory volume and standby trace** The nearby standby call at app_root 0x93A60 is desktop slot 0x658 with argument 8. Desktop 0xB720 resolves lcd0_para led_r, led_g and led_b to PD20, PD21 and PE4. Its default branch requests low on those available handles. This is separate from the PE2 operation. Wake checks the software source cache for 0x43 before 0x99 and PE2 restore. No direct 0x628 immediate call was identified in that restore window. A5 has no verified mapping. No new electrical measurement.
 
 **0097 drain review 2026-12-26** No new pin, chip or voltage measurement. PE2 stays observe-only. A5 stays undriven. The rebuilt observer reads the same three codec registers and does not write them.
 

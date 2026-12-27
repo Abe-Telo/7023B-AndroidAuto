@@ -1,6 +1,14 @@
 # UART and MCU communication investigation
 
+**0097 independent Codex review 2026-12-27** UART stayed unused. No bytes were sent. Listen-only capture of a later factory playback remains the offline-safe way to see whether ordinary factory audio emits `0x82`/`0x84`. That capture is not authorized now.
+
+**Factory versus Linux enable checklist 2026-12-27** UART stayed unused. The saved 0096 capture still has no host `0x82`/`0x83`/`0x84`/`0x96`/`0x97`/`0x99`/`0x9F` frames. Host `0x9F` remains the V7.33 update-start path and stays unsent. No bytes were sent.
+
+**Audio finish review 2026-12-27** UART stayed unused. The 0096 capture was not retransmitted. No bytes were sent.
+
 **Power-pair review 2026-12-26** The saved 0096 capture was recounted offline. It contains 4955 checksum-valid frames, two `0x19` frames, and no `0x99` or `0x9A` frames. Factory `0x19` updates the phone-name buffer. That traffic is not an acknowledgement of `0x99`. UART stayed unused. No bytes were transmitted.
+
+**Offline 0x99 and 0x9A review** V7.33 RX dispatch takes the default path for 0x99, 0x9A and 0x1A. RX 0x19 goes to 0x19AC and updates the 30-byte phone-name buffer at 0xE2806232, notification 0x02000006. UART_COM ioctl 11 reads the same buffer and uses the ph name string. Desktop +0x6FC and app_root 0x12528 consume this path. No basis to count 0096 RX 0x19 as 0x99 acknowledgments. No personal data recorded here.
 
 **Amplifier trace review 2026-12-26** UART stayed unused. The saved 0096 logs still show MCU transmit disabled. Factory `0x83` and `0x84` selections were reconstructed offline. No UART bytes were transmitted.
 

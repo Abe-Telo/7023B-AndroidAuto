@@ -1,5 +1,11 @@
 # Hardware identification and compatibility research
 
+**0097 independent Codex review 2026-12-27** The installed DTB routing was read from this radio's saved 0097 image. The Lctech Pi PAM8301 comment was not treated as a measurement of this radio. Amplifier chip mark remains unread.
+
+**Factory versus Linux enable checklist 2026-12-27** AuxDevice first-open and restore bytes were read from this radio's `AuxDevice.drv` and the saved 0093/0096 logs. Related-board dumps were not used. Chip mark remains unread.
+
+**Audio finish review 2026-12-27** The `audio_para.method=1` value was read from this radio's SPI backup. Related-board scripts were not used.
+
 **Power-pair review 2026-12-26** The power-pair sequences were read from this radio's SPI backup. Related-board dumps were not used. Amplifier and A5 wiring remain unread.
 
 **Amplifier trace review 2026-12-26** Volume, source and LED findings were read from this radio's SPI backup. Related-board dumps were not used. Amplifier chip identity and A5 wiring remain unread.

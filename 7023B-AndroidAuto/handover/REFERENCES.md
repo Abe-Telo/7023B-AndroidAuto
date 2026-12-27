@@ -1,5 +1,11 @@
 # External technical references
 
+**0097 independent Codex review 2026-12-27** Kernel and DTB findings used the saved installed 0097 image and the local suniv codec, GPIO and ASoC sources. No external firmware was installed.
+
+**Factory versus Linux enable checklist 2026-12-27** The enable checklist used this radio's extracted firmware, V7.33 `uart_com`, and the saved 0093/0096 logs. No external firmware was installed.
+
+**Audio finish review 2026-12-27** The codec switch and HPCOM notes used the local suniv driver in the Linux source tree. No external firmware was installed.
+
 **Power-pair review 2026-12-26** The `0x99`/`0x9A` reconstruction used this radio's SPI backup, V7.33 `uart_com.drv`, and the saved 0096 MCU capture. No new external firmware was installed.
 
 **Amplifier trace review 2026-12-26** The volume and mute reconstruction used this radio's SPI backup and extracted `app_root`, `desktop.mod`, `init.axf`, `AuxDevice.drv` and `fm.drv`. No new external firmware was installed.

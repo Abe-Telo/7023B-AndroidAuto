@@ -22,7 +22,9 @@ CMDLOG=$LOGROOT/audio-commands.log
 PCMFILE=$LOGROOT/audio.pcm
 PLAYERFILE=${ZCD_AUDIO_PLAYERFILE:-$LOGROOT/audio.player}
 ASOUND=${ZCD_ASOUND_ROOT:-/proc/asound}
-READY_MS=${ZCD_PLAY_READY_MS:-600}
+# The suniv Speaker power-on event can sleep 700 ms before RUNNING.
+# This is a polling budget, not a delay before sampling.
+READY_MS=${ZCD_PLAY_READY_MS:-1200}
 SRC=0x49
 DAC_HOLD=$VOL_START
 
@@ -369,6 +371,10 @@ first_pcm_gain() {
 		_class=MISSED
 	elif [ "$_state" = XRUN ]; then
 		_class=XRUN
+	elif [ -n "$_owner" ] && [ "$_owner" != "${_id:-$_pid}" ]; then
+		# Also discard this sample as a baseline for the outer ready loop.
+		_state=OTHER_PLAYER
+		_class=UNCONFIRMED
 	elif [ "$_state" = RUNNING ] && [ -n "$_begin_hw" ] && [ -n "$_hw" ] &&
 	     [ "$_hw" -gt "$_begin_hw" ] 2>/dev/null; then
 		_class=ACTIVE
