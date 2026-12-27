@@ -1,5 +1,7 @@
 # Audio architecture
 
+**0097 owner confirmation and log review** Both native watches saw DAC_DPC 0x8002B000 and OM_DACA 0xCCE68614. PIDs 249/585 first RUNNING at +993/+932 ms, then 59/24 ms to watcher end after close. Both regression=1, XRUN sampled only on 249. max_appl=1024 is a sampled pointer high water mark. TinyALSA 2.0.0 can prepare/retry on EPIPE, ALSA prepare realigns appl_ptr, so cumulative submissions and drain remain unknown. FM bypasses tinyplay. First listen RX 0x11 with FM mixer 0x3F048414, AuxDevice source 0x42, UI 5 master 0x31 ACK. Standby 0x21 and mute 0x4A=0x30 persisted through gain 7. No proof of electrical output or amplifier control.
+
 **0097 independent MCU history verification 2026-12-27** 0x33/0x34 counters look like media duration and position and ran while Linux played its diagnostic tone. That does not prove cabin playback, amplifier enable, or that an MCU media source blocked the Linux codec path. Cabin FAIL stands. Gain was not raised. PE2 and A5 stayed undriven.
 
 **0097 independent Cursor verification 2026-12-27** Installed and repaired 0097 share tinyplay, native watcher, menu and WAV. Only the two helper copies differ: installed 600 ms shell budget, repair 1200 ms. Both start the native watcher at 2000 ms. Packaged tinyplay still leaves drain unknown. YD7388/TDA7388-class ST-BY pin 4 and MUTE pin 22 remain a nearby-chip hypothesis. Cabin FAIL stands. Do not raise gain.

@@ -1,5 +1,7 @@
 # MCU_REVERSE_ENGINEERING.md
 
+**0097 owner confirmation and log review** Saved 0097 RX D72459935D7C9CBB9660FBCC623D47BFCB0190FC80421C506433E0158D20E0E1 replay verified 2339 clock reports only. Silence also occurred without the 0096 media-like reports. Neither run identifies A5 or PE2 ownership.
+
 **0097 independent MCU history verification 2026-12-27** Independently confirmed 1540/1540 0x13 `payload[2]` matches to previous raw `frame[6]`. V7.33 stores that byte at state `+6` and `paired_key_map` at `+46`. `app_root` keypad reads use state `+14`, not `+6`. 0x33/0x34 store halfwords at `+76`/`+78`; a confirmed application consumer is still missing. Counters progressed before the Linux tone and continued after a reset to 00:00. They do not prove audible playback or amplifier enable. Nothing was transmitted.
 
 **0097 pre-trip receive review** On 0096, 0x13 payload[2] equals preceding raw frame[6] in all 1540 comparable cases. 0x33/34 fit duration and position in binary minutes and seconds. See linux-zcd/docs/UART_COM_VARIANTS.md. No verified amplifier flag or 0x1B captured.

@@ -1,5 +1,7 @@
 # TEST_HISTORY.md
 
+**0097 owner confirmation and log review** ZCD7106-20261226-0097 installed archive C61A6789A67298ACD8A74A162D9B383C10E103B9615559D10C6759E37737884B (5006366 bytes). Boot magic not rechecked on return. AUDIO twice NOT HEARD. WLTW 106.7 RSSI 101 stereo PASS, Linux FM silent per Abe, factory speakers work. Second FM window invalid after standby. SD PASS and results saved. No repeat. Offline 31 menu/playback, 6 reader and 3 FM tests passed. Staging fragment checked. No full rebuild.
+
 **0097 independent MCU history verification 2026-12-27** Offline only. Independent 0096 reconstruction: 4955 frames, 0 bad checksums, 1540/1540 0x13 matches. Codex history fixtures passed. Save-child mock, RAM host tests, finish SAFE TO REMOVE and factory reboot hold passed. ARM compile with warnings as errors passed. Offline save-repair candidate `PREDEPLOY_0097_OK`, unpacked 10820805, initramfs `4D3F6B04BC9FD4DBCCBF4CCF601AD3C710DF332D51E7319B7C6521BF9730A3E7`. Installed and previous repair hashes unchanged. No card access or car observation. Repeat: no. Last car result 0096 NOT HEARD.
 
 **0097 pre-trip receive review** Host only. 0096 replay 4955 frames, 1540/1540 testable 0x13 predecessor matches. Three Python tests passed. Mock save-child failures, retry and success passed. ARM object compiled with warnings as errors. No new package. Last car result 0096 NOT HEARD.

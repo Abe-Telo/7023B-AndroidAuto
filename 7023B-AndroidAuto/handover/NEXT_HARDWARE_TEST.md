@@ -1,5 +1,7 @@
 # 0096 combined physical test
 
+**0097 owner confirmation and log review** 0097 completed. Do not repeat it or rewrite the card. Linux FM was silent and factory speakers worked. Any later test must distinguish real PCM transfer and drain from common analog path faults. No new gain, GPIO, UART or deployment approved.
+
 **0097 independent MCU history verification 2026-12-27** Installed 0097 remains sufficient for one first observation tomorrow. Do not rewrite the card for the save repair or polling-window correction. After FINISH and SAFE TO REMOVE, keep the returned `mcu-svc-rx.bin` for the offline history analyzer. If no hearing prompt appears, record the screen and do not infer a hearing verdict.
 
 **0097 independent Cursor verification 2026-12-27** Installed 0097 is sufficient for one first observation. If Abe chooses that parked session: interactive AUDIO, START once at volume 20, leave knob and mute untouched, mark HEARD or NOT HEARD. Skip RUN ALL and REPEAT. FINISH, confirm, wait for SAFE TO REMOVE SD CARD, then follow the factory reboot instructions. If no hearing prompt appears, record the screen and do not infer a hearing verdict. On factory firmware, note whether a familiar station is audible at its normal setting. Keep listen-only UART, PE2 observe-only, no MCU transmit, no A5 drive and no gain change. Do not repeat 0096. Do not rewrite the card for the native watcher already installed.

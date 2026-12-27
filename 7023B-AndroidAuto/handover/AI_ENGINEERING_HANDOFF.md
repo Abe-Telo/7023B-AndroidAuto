@@ -1,5 +1,7 @@
 # AI_ENGINEERING_HANDOFF.md
 
+**0097 owner confirmation and log review** Use codex/0097-return-evidence commits d577974 and bfbf94e. Reconcile with latest Cursor branch before building. Stage updated overlay helper into rootfs-overlay in the build workspace. Current card unchanged. Record actual write results, partial writes, prepares, XRUNs and a bounded drain outcome before another tone test. Check common audio routing and amplifier controls separately.
+
 **0097 independent MCU history verification 2026-12-27** Keep installed 0097 for tomorrow's first observation. After the card returns, copy `mcu-svc-rx.bin` and run `python3 tools/mcu/review_rx_history.py`. Do not treat 0x13 `payload[2]` as independent telemetry. Keep `paired_key_map` as payload bytes 3 and 4. 0x33/0x34 look like media duration and position; the source is unverified and does not explain cabin silence by itself. The secondary save repair is in the separate offline candidate only. Do not rewrite the card for that repair. See `linux-zcd/docs/zcd7106-0097-mcu-history-independent.md`.
 
 **0097 pre-trip receive review** Keep installed 0097 for the planned observation. Record the hearing result independently. Review aa6c423 on copied mcu-svc-rx.bin and cbb9edc before a future build. A rare failed second copy could previously go unreported. No evidence of this on 0096.
