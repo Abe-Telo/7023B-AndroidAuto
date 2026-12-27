@@ -1,5 +1,7 @@
 # HARDWARE_MAP.md
 
+**0098 amplifier lifecycle review 2026-12-27** No new pin or voltage measurement. Ramdisk `power.drv` has 100 bytes of text and no GPIO store or outbound call. That stub is not the amplifier circuit. PE2, amplifier and A5 wiring remain unidentified. See `linux-zcd/docs/0098-amp-lifecycle.md`.
+
 **0098 drain repair 2026-12-27** No pin, chip or voltage measurement changed. PE2, A5 and the amplifier enable circuit remain unread. Factory software still does not name PE2 or the MCU as A5 owner. Do not configure a guessed PA GPIO.
 
 **0098 offline playback and FM repair 2026-12-27** No pin, chip or voltage measurement changed. 0097 PE2 records stayed mux 7, data 0. Factory speakers worked after the Linux boots. PE2, A5 and the amplifier enable circuit remain unread. Do not configure a guessed PA GPIO.

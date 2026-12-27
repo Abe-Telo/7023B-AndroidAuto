@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## 2026-12-27 0098 amplifier lifecycle review
+
+Codex `149c727`, `f3007e9` and `640d129` were independently checked against the SPI backup and extracted firmware. Init requests mute at `0xA77C` after host `0x82`. `0x2A50` is a headbar event, not a boot unmute. Saved restore gate `+0x120` is zero, so `0x2F08` is not ordinary startup. Ramdisk `power.drv` is a 100-byte stub. Repaired 0098 initramfs `99D67007BB776211BE55A2096AC29E80696614DA878D75C9E4E070FF64A6AF2A` (5014411 bytes) is unchanged and not installed. MCU `0x83`/`0x84` stay unsent. PE2 and A5 stay undriven. Do not write the card, raise gain, or send Abe to the car. See `linux-zcd/docs/0098-amp-lifecycle.md`.
+
 ## 2026-12-27 0098 drain repair and shared-path review
 
 Codex `a8e0be8`, `e314b3f` and `de5944e` were independently verified. The previous 0098 delay poll could XRUN at empty. Repaired offline 0098 initramfs `99D67007BB776211BE55A2096AC29E80696614DA878D75C9E4E070FF64A6AF2A` (5014411 bytes) passed `PREDEPLOY_0098_OK` and is not installed. Previous archive `23509674AA9306093ECDAA70186F792CD0B2550649BBDE39ED816F798C8C88F8` is preserved separately. Linux source bytes stay unchanged. MCU `0x83`/`0x84` stay unsent. PE2 and A5 stay undriven. Do not write the card, raise gain, or send Abe to the car. See `linux-zcd/docs/0098-shared-path-review.md`.

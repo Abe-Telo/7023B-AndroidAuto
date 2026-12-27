@@ -1,5 +1,7 @@
 # Audio architecture
 
+**0098 amplifier lifecycle review 2026-12-27** Factory boot requests mute after `0x82`. Later FM and media request ON. The gated restore can copy PLAY 57 to 60 and Aux levels 18/23 to 20/25, but the saved gate is zero. Both profiles keep modifier 0. Linux still omits ioctl 9 and MCU ON. `0x84` is not proven necessary or sufficient. Cabin FAIL stands. Gain stays at volume 20. See `linux-zcd/docs/0098-amp-lifecycle.md`.
+
 **0098 drain repair 2026-12-27** Factory slot `0x600` writes the raw source, then ioctl 9 ORs `0x44` or `0x40` from record 10 byte 4. Saved flag is zero. Linux still writes raw `0x42`/`0x49`. That matches factory flag-nonzero and differs from saved flag-zero. Bit 2 is not shown to mute the cabin. Factory FM and media both request MCU ON after source select. Linux still sends neither `0x83` nor `0x84`. Digital drain now uses ALSA DRAIN rather than a RUNNING delay poll. Cabin FAIL stands. Gain stays at volume 20.
 
 **0098 offline playback and FM repair 2026-12-27** Linux digital audio and Linux FM were both silent. Factory speakers worked. tinyplay defects cannot explain both silent Linux paths. 0098 `zcd-play` uses `PCM_NORESTART`, counts accepted frames, and requires drain success. The first 0097 FM listen had analog `0x3F048414`, source `0x42` and master `0x31`, and was silent. Amplifier enable, PE2 and A5 remain electrically unverified. Gain stays at volume 20.
