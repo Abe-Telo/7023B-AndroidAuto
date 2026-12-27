@@ -2,6 +2,7 @@
 from hashlib import sha256
 from pathlib import Path
 import stat
+import re
 import struct
 import subprocess
 import sys
@@ -64,11 +65,28 @@ def main(saved):
         path = Path(tmp) / "saved.dtb"
         path.write_bytes(dtb)
         props = subprocess.check_output(["fdtget", "-p", path, NODE], text=True).split()
-        require(not any(p in props for p in ("allwinner,pa-gpio", "allwinner,pa-gpios")),
+        require(not any(p in props for p in ("allwinner,pa", "allwinner,pa-gpio", "allwinner,pa-gpios")),
                 "PA GPIO present")
+        # Include numeric phandles. A string search for PE2 alone misses GPIO consumers.
+        dts = subprocess.check_output(["dtc", "-q", "-I", "dtb", "-O", "dts", path], text=True)
+        require('"PE2"' not in dts and "gpio-hog;" not in dts, "pin or hog changed")
+        controller = re.findall(r"[^{}]*gpio-controller;[^{}]*", dts)
+        require(len(controller) == 1 and "phandle = <0x13>" in controller[0]
+                and "#gpio-cells = <0x03>" in controller[0], "PIO controller")
+        expected = {"knob_pf": [5, 4, 5, 5], "knob_pe": [4, 10, 4, 9]}
+        consumers = re.findall(r"^\s*([\w,.-]*gpios?)\s*=", dts, re.M)
+        require(consumers == ["gpios", "gpios"], "unexpected GPIO references")
+        for name, pins in expected.items():
+            node = "/soc/" + name
+            require(subprocess.check_output(["fdtget", path, node, "compatible"],
+                                            text=True).strip() == "rotary-encoder", name)
+            cells = subprocess.check_output(["fdtget", "-t", "u", path, node, "gpios"],
+                                            text=True).split()
+            require(list(map(int, cells)) == [19, *pins[:2], 0, 19, *pins[2:], 0], name)
         routes = subprocess.check_output(
             ["fdtget", "-t", "s", path, NODE, "allwinner,audio-routing"], text=True)
         require(routes.strip() == "Headphone HP Headphone HPCOM Speaker HP MIC Mic", "routes")
+    print("Explicit GPIO consumers: knob_pf PF4/PF5, knob_pe PE10/PE9. No PE2 pin group or GPIO hog.")
     print("0097 Speaker <- HP, no codec PA GPIO assigned, power-on sleep 700 ms")
     print("Headphone <- HPCOM <- HPCOM Protection, OM_DACA mask 0x00E00000")
     print("Electrical output, A5 ownership and physical amplifier enable unknown")
