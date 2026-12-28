@@ -1,5 +1,7 @@
 # 7023B MCU UART protocol reference
 
+[Progress tracker and open questions](MCU_PROGRESS.md)
+
 See [factory button traces](MCU_BT_UI_TRACE.md) for Bluetooth actions, status values and limits.
 
 [Source compatibility and factory version display](MCU_SOURCE_COMPARISON.md) covers the external references, RX 1B and the Linux frame-library comparison.
