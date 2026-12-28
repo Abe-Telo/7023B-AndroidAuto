@@ -47,7 +47,9 @@ int main(void)
 		unsigned i, named = 0;
 		for (i = 0; i < 256; i++)
 			named += strcmp(zcd_mcu_tx_name(i), "tx_unknown") != 0;
-		expect(named == 36, "host_inventory_count");
+		expect(named == 38, "host_inventory_count");
+		expect(strcmp(zcd_mcu_tx_name(0x9C), "tx_9c_steer") == 0, "name_9c");
+		expect(strcmp(zcd_mcu_tx_name(0x9E), "tx_9e_steer") == 0, "name_9e");
 		expect(strcmp(zcd_mcu_tx_name(0xB9), "tx_b9_eq_gain") == 0, "eq_label");
 	}
 	{

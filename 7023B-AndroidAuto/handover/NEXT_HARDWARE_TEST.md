@@ -1,3 +1,9 @@
+## 2026-12-27 independent MCU progress review
+
+Independent review of Codex `95ff11e` and `d7356b4` confirmed factory Bluetooth `0x85`–`0x93`, including `0x8A` next and `0x8B` previous. `0x8C` is the keypad character send while panel ID is 7. Panel ID and local display status remain separate. RX `0x14` mapping and RX `0x16`/`0x17` Dialed/Received/Missed lists match the factory code. Steering settings send previously omitted `0x9C` and `0x9E`. Inventory coverage is now 64 direction-specific entries. See `linux-zcd/docs/MCU_PROGRESS.md` and `linux-zcd/docs/zcd7106-bt-linux-audio-compare.md`. 0102 Bluetooth restore plus `0x84` remains the heard baseline. Linux AUDIO still only blipped. Offline only. Do not repeat 0102. Do not send `0x9C`, `0x9E` or `0xB9`. Do not write the card.
+
+No new car test. Do not send Abe to the car. The offline comparison is recorded. A later approved diagnostic, if one is built, should keep volume 20, keep PE2 observe-only, and change one factory media difference at a time, starting with factory media source `0x49` then ioctl 9 `0x4D` together with the already qualified MCU `0x84`. Do not send `0x82`, `0x98`, `0x99`, `0x9A`, `0x9C`, `0x9E` or `0xB9`.
+
 ## 2026-12-27 independent MCU UART inventory
 
 No new car test. Offline inventory only. Do not send Abe to the car. Do not repeat 0102. Do not send `0xB9`. Next useful work remains offline comparison of the working Bluetooth path against the Linux DAC path that only blipped.

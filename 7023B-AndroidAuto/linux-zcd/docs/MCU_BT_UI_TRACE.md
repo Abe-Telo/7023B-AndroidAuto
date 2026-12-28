@@ -15,6 +15,7 @@ Hex offsets A and D are decoded app_root.axf and desktop.mod offsets. A100F8 loo
 | 86 | CALL_IN_HANGUP, incoming status 4/7 | 17C4C → 17C7C | 68C → 89C4 |
 | 85 | CALL_HANGUP, also incoming panel after status changes to 5/6 | 16180 → 161B0 or 17C4C → 17CAC | 688 → 89A4 |
 | 93 | CALL_SWITCH while speaking | 1621C → 1623C | 69C → 8A44 |
+| 8C | Keypad digit, `*` and `#` while panel ID is 7 | 1647C / 16FF4 → 1283C | 694 → 8A24 |
 | 8D | CALL_ANSWER on keypad, dial string | 16108 → 127C0 → 12804 / 12828 | 690 → 8A04 |
 | 8F | Same keypad button, both lengths zero | 16108 → 127C0 → 127F4 | 698 → 89E4 |
 | 90 | Get book | 17198 → 171D4 | 6A4 → 8A84 |
@@ -25,7 +26,7 @@ Both 88 wrappers check opposite sides of BT state 5 and send identical bytes. No
 
 ## RX 14 and the two state variables
 
-C9F54 selects a panel (4 is music). C9F50 holds the local display status. A15434–15454 indexes the language IDs at B3DC8. Local 4 means Call In. Confusing these two variables reverses the interpretation of several buttons.
+C9F54 selects a panel (4 is music, 7 is the keypad). C9F50 holds the local display status. A15434–15454 indexes the language IDs at B3DC8. Local 4 means Call In. Confusing these two variables reverses the interpretation of several buttons. Keypad `0x8C` sends require panel ID 7. Slot `0x6D0` sends the Bluetooth name `0x95`. Slot `0x6CC` is a handle getter.
 
 * A1249C–12504 reads the first byte via slot 67C, ioctl 8. Value 5 maps to local 3 Play, 3 to 2 Connection and values through 2 to 0 No Connection.
 * Value 4 delegates to A12340, slot 6F4, ioctl 9. On the incoming branch with prior status through 4, second byte 2 selects 4 Call In or 7 NO. depending on number availability. Values 3 and 6 select 5 Call Out, value 4 selects 6 Speaking. These are display decisions. Playback status alone cannot certify cabin sound.
