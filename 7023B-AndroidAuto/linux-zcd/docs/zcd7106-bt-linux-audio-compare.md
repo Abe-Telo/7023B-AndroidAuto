@@ -44,4 +44,6 @@ Factory media start at `A94610` selects `0x49` through the same slot `0x600`, so
 
 Most likely explanation for Linux media silence: the speakers and MCU unmute path can work, as Bluetooth hearing showed, while the Allwinner headphone analog path is not sustaining into AuxDevice media input `0x49`. The blip is consistent with a path or unmute transient. Electrical levels were not measured. UART is treated as control and status only.
 
+Public PT2313 and TM2313 datasheets match the same I2C slave and the `0x49` example. Nearby ZCD7106 dump pages list TM2313. This radio's chip mark is still unread. AuxDevice jump recount with ARM PC+8 matches desktop first-open ioctl 1 and source ioctl 4. See [remaining research](zcd7106-remaining-mcu-research.md).
+
 A later approved diagnostic, if one is built, should keep volume 20, keep PE2 observe-only, and change one factory media difference at a time. Do not send `0x82`, `0x98`, `0x99`, `0x9A`, `0x9C`, `0x9E` or `0xB9` from this comparison. Do not send Abe to the car until a later write is approved.
