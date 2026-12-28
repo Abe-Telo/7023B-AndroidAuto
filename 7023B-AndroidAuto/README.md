@@ -27,6 +27,8 @@ That socket is a USB host. It supplies 5 V so a phone or a USB stick can plug in
 | [handover/HARDWARE_MAP.md](handover/HARDWARE_MAP.md) | Pins, harness labels, and UART map |
 | [handover/HARDWARE_COMPATIBILITY.md](handover/HARDWARE_COMPATIBILITY.md) | Related-board research, comparison only |
 | [handover/MCU_REVERSE_ENGINEERING.md](handover/MCU_REVERSE_ENGINEERING.md) | MCU protocol and extraction status |
+| [linux-zcd/docs/MCU_UART_V733.md](linux-zcd/docs/MCU_UART_V733.md) | Authoritative factory MCU UART command inventory |
+| [linux-zcd/docs/MCU_UART_V733.csv](linux-zcd/docs/MCU_UART_V733.csv) | Same inventory as a spreadsheet |
 | [handover/UART_INVESTIGATION.md](handover/UART_INVESTIGATION.md) | Factory UART protocol, 0095 captures, 460800 receive |
 | [handover/AUDIO_ARCHITECTURE.md](handover/AUDIO_ARCHITECTURE.md) | Codec, AuxDevice `0x44`, amplifier, MCU mute candidates |
 | [handover/BUILD_AND_DEPLOY.md](handover/BUILD_AND_DEPLOY.md) | Build, card-write rules, and current hashes |

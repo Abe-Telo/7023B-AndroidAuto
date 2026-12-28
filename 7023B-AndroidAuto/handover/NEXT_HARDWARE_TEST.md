@@ -1,3 +1,15 @@
+## 2026-12-27 independent MCU UART inventory
+
+No new car test. Offline inventory only. Do not send Abe to the car. Do not repeat 0102. Do not send `0xB9`. Next useful work remains offline comparison of the working Bluetooth path against the Linux DAC path that only blipped.
+
+## 2026-12-27 0102 return
+
+The 0102 radio boot finished. Abe heard Bluetooth music after factory restore and MCU `0x84`. The AUDIO section produced only a blip, not a sustained tone. Do not repeat 0102. Do not rewrite the card. Do not send Abe to the car. Next useful work is offline comparison of the working Bluetooth analog path against the Linux DAC path that only blipped. Keep volume 20. PE2 and A5 stay undriven. Do not send `0x0F`, `0x82`, `0x98`, `0x99` or `0x9A`.
+
+## 2026-12-27 authorized 0102 install
+
+The card holds verified 0102 and was safely ejected. 0100 is complete. Do not repeat it. Parked test: confirm build `ZCD7106-20261227-0102`, calibrate if asked, and listen on the car speakers. Manually select AUDIO for the two-second tone at volume 20 with MCU unmute, then mark HEARD, NOT HEARD, REPEAT, SKIP or STOP. Manually select Bluetooth speaker, connect CAR-KIT, confirm music is playing, and complete the four restore stages. Manually select FM LISTEN for WLTW 106.7 with MCU unmute. FINISH, wait for SAFE TO REMOVE SD CARD, then boot factory firmware with the card removed. Keep volume 20. Do not send `0x0F`, `0x82`, `0x98`, `0x99` or `0x9A`. PE2 and A5 stay undriven. Cabin sound stays FAIL until Abe hears it.
+
 ## 2026-12-27 0102 live MCU and speaker diagnostic
 
 Abe named authorization for the next controlled car test: live Bluetooth AuxDevice routing, four-channel speaker restoration, factory and raw Bluetooth source plans, factory MCU mute `0x83` `55 AA 01 83 00 7C` and unmute `0x84` `55 AA 01 84 00 7B`, Linux digital playback with MCU communication, and FM listening with MCU communication. Those frames match UART_COM V7.33 ioctl 2 generic builder serialization. Electrical amplifier enable is unproven and is the purpose of the experiment.

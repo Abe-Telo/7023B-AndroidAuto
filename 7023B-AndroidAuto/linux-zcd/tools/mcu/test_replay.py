@@ -126,7 +126,7 @@ class Replay(unittest.TestCase):
         log = self.replay(nested)
         self.assertIn("frames=2 checksum_ok=2", log)
         self.assertIn("cmd=0x30", log)
-        self.assertIn("MCU DATA count=", log)
+        self.assertIn(f"MCU DATA metadata_bytes={len(inner)}", log)
         parse = subprocess.run([HERE / "zcd-mcu-parse", self._write(nested)],
                                capture_output=True, text=True)
         self.assertIn("55AA candidates 2 checksum_ok 2", parse.stdout)

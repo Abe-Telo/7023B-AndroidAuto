@@ -42,7 +42,14 @@ int main(void)
 	expect(strcmp(zcd_mcu_tx_name(0x9A), "tx_9a_host_request") == 0, "name_9a");
 	expect(strcmp(zcd_mcu_rx_name(0x13), "rx_13_key") == 0, "name_13");
 	expect(strcmp(zcd_mcu_rx_name(0x12), "rx_12_clock") == 0, "name_12");
-	expect(strcmp(zcd_mcu_tx_name(0x0F), "tx_0f_startup_ack") == 0, "name_0f");
+	expect(strcmp(zcd_mcu_tx_name(0x0F), "tx_0f_clock_path_request") == 0, "name_0f");
+	{
+		unsigned i, named = 0;
+		for (i = 0; i < 256; i++)
+			named += strcmp(zcd_mcu_tx_name(i), "tx_unknown") != 0;
+		expect(named == 36, "host_inventory_count");
+		expect(strcmp(zcd_mcu_tx_name(0xB9), "tx_b9_eq_gain") == 0, "eq_label");
+	}
 	{
 		uint8_t built[8];
 		uint8_t payload0 = 0;
@@ -128,7 +135,7 @@ int main(void)
 			static const uint8_t cmds[] = {0x30, 0x31, 0x32, 0x33, 0x34, 0x40, 0x41, 0x42, 0x50};
 			static const uint8_t sizes[] = {1, 1, 1, 2, 2, 8, 8, 91, 3};
 			static const char *const values[] = {
-				"capped=200 short=1", "count=201", "count=201",
+				"metadata_bytes=1", "metadata_bytes=1", "metadata_bytes=1",
 				"word=0xc902", "word=0xc902", "words=51458,768,0,1",
 				"kadc_max=51458,768,0,1", "prefix=201 triples=30",
 				"word=0xc902 bit0=1"
@@ -152,6 +159,19 @@ int main(void)
 					       strstr(status, values[i]),
 				       zcd_mcu_rx_name(sample.command));
 			}
+			sample.command = 0x33;
+			sample.length = 2;
+			sample.payload[0] = 5;
+			sample.payload[1] = 15;
+			expect(zcd_mcu_format_status(&sample, status, sizeof(status)) &&
+			       strstr(status, "candidate_duration_s=315"), "media_duration");
+			sample.command = 0x34;
+			sample.payload[1] = 59;
+			expect(zcd_mcu_format_status(&sample, status, sizeof(status)) &&
+			       strstr(status, "candidate_position_s=359"), "media_position");
+			sample.payload[1] = 60;
+			expect(zcd_mcu_format_status(&sample, status, sizeof(status)) &&
+			       !strstr(status, "candidate_"), "media_invalid_seconds");
 		}
 		frame.command = 0x14;
 		frame.length = 1;

@@ -36,7 +36,8 @@ class McuTx0102(unittest.TestCase):
     def test_refuses_unrelated_commands(self):
         env = os.environ.copy()
         env["ZCD_MCU_TX"] = "1"
-        for cmd in ("0x0F", "0x82", "0x98", "0x99", "0x9A"):
+        for cmd in ("0x0F", "0x80", "0x82", "0x96", "0x97", "0x98", "0x99",
+                    "0x9A", "0x9F", "0xA4", "0xA8", "0xA9", "0xAA", "0xB9", "0xD0", "0xD2"):
             with self.subTest(cmd=cmd):
                 with tempfile.TemporaryDirectory() as work:
                     result = subprocess.run(

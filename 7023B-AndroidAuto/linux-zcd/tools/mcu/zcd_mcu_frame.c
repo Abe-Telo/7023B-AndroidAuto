@@ -55,18 +55,20 @@ int zcd_mcu_format_status(const struct zcd_mcu_frame *frame, char *buf, size_t s
 			return 0;
 		n = snprintf(buf, size, "MCU BT bt_state=%u call_state=%u", p[0], p[1]);
 	} else if (frame->command >= 0x30 && frame->command <= 0x32) {
-		/* V7.33 copies from the count byte itself. Never read past the payload. */
-		unsigned count;
-
+		/* V7.33 uses p[0] for a copy, but captured text starts at p[0].
+		 * Report the actual wire length without exposing media metadata. */
 		if (!frame->length)
 			return 0;
-		count = p[0] > 200 ? 200 : p[0];
-		n = snprintf(buf, size, "MCU DATA count=%u capped=%u short=%u",
-			     p[0], count, (unsigned)(count > frame->length));
+		n = snprintf(buf, size, "MCU DATA metadata_bytes=%u", (unsigned)frame->length);
 	} else if (frame->command == 0x33 || frame->command == 0x34) {
 		if (frame->length < 2)
 			return 0;
-		n = snprintf(buf, size, "MCU DATA word=0x%04x", be16(p));
+		if (frame->length == 2 && p[1] < 60)
+			n = snprintf(buf, size, "MCU DATA word=0x%04x candidate_%s_s=%u",
+				     be16(p), frame->command == 0x33 ? "duration" : "position",
+				     p[0] * 60u + p[1]);
+		else
+			n = snprintf(buf, size, "MCU DATA word=0x%04x", be16(p));
 	} else if (frame->command == 0x40 || frame->command == 0x41) {
 		if (frame->length < 8)
 			return 0;
@@ -209,11 +211,11 @@ const char *zcd_mcu_rx_name(uint8_t command)
 	case 0x1F:
 		return "rx_1f_bt_mac";
 	case 0x30:
-		return "rx_30_counted";
+		return "rx_30_metadata";
 	case 0x31:
-		return "rx_31_counted";
+		return "rx_31_metadata";
 	case 0x32:
-		return "rx_32_counted";
+		return "rx_32_metadata";
 	case 0x33:
 		return "rx_33_word";
 	case 0x34:
@@ -235,9 +237,9 @@ const char *zcd_mcu_tx_name(uint8_t command)
 {
 	switch (command) {
 	case 0x0F:
-		return "tx_0f_startup_ack";
+		return "tx_0f_clock_path_request";
 	case 0x80:
-		return "tx_80";
+		return "tx_80_calendar_time";
 	case 0x81:
 		return "tx_81_v733";
 	case 0x82:
@@ -276,6 +278,10 @@ const char *zcd_mcu_tx_name(uint8_t command)
 		return "tx_94_mode3";
 	case 0x95:
 		return "tx_95_bt";
+	case 0x96:
+		return "tx_96_line_in_entry";
+	case 0x97:
+		return "tx_97_line_in_exit";
 	case 0x98:
 		return "tx_98_host_request";
 	case 0x99:
@@ -289,7 +295,19 @@ const char *zcd_mcu_tx_name(uint8_t command)
 	case 0x9F:
 		return "tx_9f";
 	case 0xA8:
-		return "tx_a8";
+		return "tx_a8_mirror_ui";
+	case 0xA4:
+		return "tx_a4_version_conditional";
+	case 0xA9:
+		return "tx_a9_kadc_reply";
+	case 0xAA:
+		return "tx_aa_table";
+	case 0xB9:
+		return "tx_b9_eq_gain";
+	case 0xD0:
+		return "tx_d0_shared_status";
+	case 0xD2:
+		return "tx_d2_two_bytes";
 	default:
 		return "tx_unknown";
 	}
