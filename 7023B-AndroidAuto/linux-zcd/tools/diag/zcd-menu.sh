@@ -1473,18 +1473,16 @@ bt_apply_stage() {
 	"$_aux" plan-mute >> "$LOG" 2>&1 || return 1
 	"$_aux" "$_plan" --vol 20 >> "$LOG" 2>&1 || return 1
 	if bt_route_live_ok; then
+		# A partial mute also requires cleanup by the caller.
+		BT_ROUTE_APPLIED=1
 		ZCD_AUX_EXECUTE=1 "$_aux" plan-mute --execute >> "$LOG" 2>&1 || {
 			log "BT SPEAKER protective mute failed"
-			bt_restore_safe || true
 			return 1
 		}
 		if ! ZCD_AUX_EXECUTE=1 "$_aux" "$_plan" --vol 20 --execute >> "$LOG" 2>&1; then
 			log "BT SPEAKER live restore failed; rolling back mute"
-			BT_ROUTE_APPLIED=1
-			bt_restore_safe || true
 			return 1
 		fi
-		BT_ROUTE_APPLIED=1
 		log "BT SPEAKER live route applied stage=$_stage"
 		log "BT SPEAKER classification LIVE AUX ROUTE; MCU 0x84 still unsent"
 	else
@@ -1492,6 +1490,16 @@ bt_apply_stage() {
 		log "BT SPEAKER classification SIMULATION; not a live speaker test"
 	fi
 	return 0
+}
+
+bt_speaker_cleanup() {
+	_cleanup_rc=0
+	if ! bt_restore_safe; then
+		log "BT SPEAKER cleanup failed"
+		_cleanup_rc=1
+	fi
+	trap - INT TERM
+	return "$_cleanup_rc"
 }
 
 bt_save_answer() {
@@ -1508,9 +1516,12 @@ Factory source 0x50
 Speaker restore prepared
 MCU 0x84 unsent"
 	BT_ROUTE_APPLIED=0
+	trap 'bt_speaker_cleanup' INT TERM
 	: > "$LOGROOT/bluetooth-speaker-answers.txt" 2>/dev/null || true
 	_bt_diag=PASS
 	_live=0
+	_factory_ans=none
+	_raw_ans=none
 	bt_route_live_ok && _live=1
 	if [ "$_live" = 0 ]; then
 		log "SIMULATION ONLY — AUDIO ROUTE NOT APPLIED"
@@ -1548,13 +1559,18 @@ Listen-only UART" 30 "$_listen" || _bt_diag=FAIL
 		fi
 		if [ "$_conn" = stop ]; then
 			bt_save_answer connect stop
-			bt_restore_safe || true
+			bt_speaker_cleanup
 			record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "speaker test STOP; restore attempted; simulation or live recorded separately"
 			return 0
 		fi
 		break
 	done
 	bt_save_answer connect "$_conn"
+	if [ "$_conn" != connected ]; then
+		bt_speaker_cleanup
+		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "connection unconfirmed; no route attempted"
+		return 0
+	fi
 	bt_classify_mcu
 
 	log "STEP 3 PLAY MUSIC"
@@ -1568,13 +1584,18 @@ Listen-only UART" 25 "$_listen" || true
 		fi
 		if [ "$_play" = stop ]; then
 			bt_save_answer play stop
-			bt_restore_safe || true
+			bt_speaker_cleanup
 			record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "speaker test STOP during play; restore attempted"
 			return 0
 		fi
 		break
 	done
 	bt_save_answer play "$_play"
+	if [ "$_play" != playing ]; then
+		bt_speaker_cleanup
+		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "playback unconfirmed; no route attempted"
+		return 0
+	fi
 	bt_window play "START MUSIC ON YOUR PHONE
 Listen-only UART
 PLAY tap is not cabin proof" 25 "$_listen" || _bt_diag=FAIL
@@ -1585,7 +1606,11 @@ PLAY tap is not cabin proof" 25 "$_listen" || _bt_diag=FAIL
 		screen "SIMULATION ONLY
 AUDIO ROUTE NOT APPLIED"
 	fi
-	bt_apply_stage factory plan-bt-factory || _bt_diag=FAIL
+	if ! bt_apply_stage factory plan-bt-factory; then
+		bt_speaker_cleanup
+		record_pair bluetooth FAIL UNKNOWN LISTEN "factory setup failed; hearing unknown"
+		return 0
+	fi
 
 	log "STEP 5 LISTEN"
 	while true; do
@@ -1595,15 +1620,16 @@ ON THE CAR SPEAKERS
 25 SECONDS"
 			sleep 25
 		else
-			log "BT SPEAKER listen host-test"
+			log "BT SPEAKER listen host-test factory 25s"
 		fi
 		_ans=$(bt_ask btheard "DO YOU HEAR MUSIC THROUGH THE CAR SPEAKERS?" notheard)
 		if [ "$_ans" = repeat ]; then
-			log "BT SPEAKER REPEAT listen"
+			log "BT SPEAKER REPEAT listen factory"
 			continue
 		fi
 		break
 	done
+	_factory_ans=$_ans
 	bt_save_answer factory "$_ans"
 	if [ "$_live" = 0 ]; then
 		log "BT SPEAKER HEARING $_ans classification=SIMULATION cabin=$_ans"
@@ -1612,27 +1638,44 @@ ON THE CAR SPEAKERS
 	fi
 
 	log "STEP 6 ADDITIONAL VERIFIED CONFIGURATION"
-	if [ "$_ans" != stop ] && [ "$_conn" != skip ]; then
-		bt_apply_stage raw plan-bt-raw || _bt_diag=FAIL
-		_ans2=$(bt_ask btheard "RAW SOURCE 0x50 WITHOUT MODIFIER" skip)
-		bt_save_answer raw "$_ans2"
-		if [ "$_ans2" = stop ]; then
-			_ans=stop
+	if [ "$_ans" = notheard ]; then
+		if ! bt_apply_stage raw plan-bt-raw; then
+			bt_speaker_cleanup
+			record_pair bluetooth FAIL UNKNOWN LISTEN "raw setup failed; factory $_factory_ans"
+			return 0
 		fi
+		while true; do
+			if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+				screen "RAW SOURCE 0x50 - LISTEN FOR PHONE MUSIC
+25 SECONDS"
+				sleep 25
+			else
+				log "BT SPEAKER listen host-test raw 25s"
+			fi
+			_ans2=$(bt_ask btheard "RAW SOURCE 0x50 WITHOUT MODIFIER" skip)
+			if [ "$_ans2" = repeat ]; then
+				log "BT SPEAKER REPEAT listen raw"
+				continue
+			fi
+			break
+		done
+		_raw_ans=$_ans2
+		bt_save_answer raw "$_ans2"
+		_ans=$_ans2
 	fi
 
 	log "STEP 7 RESTORE AND SAVE"
-	bt_restore_safe || _bt_diag=FAIL
+	bt_speaker_cleanup || _bt_diag=FAIL
 	log "MCU 0x84 stage DISABLED pending qualification"
 	log "PE2 stage DISABLED observe-only"
 	log "PE11 observe-only; not driven"
 	log "no Bluetooth UART bytes transmitted"
 	if [ "$_live" = 0 ]; then
-		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "SIMULATION ONLY; AUDIO ROUTE NOT APPLIED; cabin $_ans; not a live speaker test"
+		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "SIMULATION ONLY; AUDIO ROUTE NOT APPLIED; factory $_factory_ans; raw $_raw_ans; cabin $_ans; not a live speaker test"
 	elif [ "$_ans" = heard ]; then
-		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "LIVE AUX ROUTE applied; MCU 0x84 unsent; cabin HEARD; amplifier still unproven"
+		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "LIVE AUX ROUTE applied; MCU 0x84 unsent; factory $_factory_ans; raw $_raw_ans; cabin HEARD; amplifier still unproven"
 	else
-		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "LIVE AUX ROUTE applied; MCU 0x84 unsent; cabin $_ans"
+		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "LIVE AUX ROUTE applied; MCU 0x84 unsent; factory $_factory_ans; raw $_raw_ans; cabin $_ans"
 	fi
 	if [ "$_bt_diag" = FAIL ]; then
 		log "STEP FAIL bt-speaker"

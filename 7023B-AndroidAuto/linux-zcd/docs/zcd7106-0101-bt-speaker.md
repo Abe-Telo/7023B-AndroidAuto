@@ -23,7 +23,11 @@ Bluetooth switch-in at `app_root` `0x12340`:
 5. Slot `0x628` requests ON. Desktop `0xD8FC` selects `0x84` when inhibit is clear and the selected level is nonzero.
 6. Slot `0x600` selects source `0x50`.
 
-Desktop slot `0x600` is `0x8408`. It accepts `0x41`, `0x42`, `0x43`, `0x49` and `0x50`, writes ioctl 4, caches the source at `0x8264`, reads record 10 byte 4 at `0x831C`, and always applies ioctl 9 at `0x83AC`. AuxDevice `0xE04` ORs `0x44` when that flag is 0 and `0x40` when it is nonzero. Both saved settings copies store flag 0. Factory Bluetooth therefore writes raw `0x50` and then `0x54`.
+Desktop slot `0x600` is `0x8408`. It accepts `0x41`, `0x42`, `0x43`, `0x49` and `0x50`, writes ioctl 4, caches the source at `0x8264`, reads record 10 byte 4 at `0x831C`, and always applies ioctl 9 at `0x83AC`. AuxDevice ioctl 4 follows `0x184` -> `0x10` -> `0xA00` and writes the source once. AuxDevice `0xE04` ORs `0x44` when that flag is 0 and `0x40` when it is nonzero. Both saved settings copies store flag 0. Factory Bluetooth therefore writes raw `0x50` and then `0x54`. The live runtime flag remains unconfirmed.
+
+The separate first-open routine `0xF20` is ioctl 1 / wrapper `0x0`, not ordinary Bluetooth source switching. If state byte `+2` is zero, `0xF20` writes the source twice. If that byte is nonzero, it writes the source once. Then `0xF60` restores speakers through `0xD4C`, `0xF6C` restores tone through `0xB84`, `0xF78` restores master volume through `0xA28`, and `0xF88` returns through tone `0xB84`. `MInit` clears state `+1` only. The recovered file loaders can copy a saved `+2` byte, but this SPI image has no `aux_para` file and no direct caller of those loaders. First-open on this image is therefore expected to see `+2 == 0` and write the source twice, unless a later USER file is created and loaded by a still-unrecovered path. Ordinary Bluetooth playback uses `0x8408` and therefore one source write plus the modifier. Desktop `0x8330` is a different setter that uses ioctl 1.
+
+`0x54` is tested first because factory source switching always applies ioctl 9 and both saved flags are zero. Raw `0x50` is the one-variable follow-up only after an explicit NOT HEARD.
 
 `0x50` is the factory Bluetooth input selector in this firmware. Media uses `0x49`. Whether `0x50` carries media, a phone call, or both is not proven from the source byte alone. Factory volume path `0xB864` uses alternate volume when app state is at least 4. Record 10 stores ordinary level 18 and alternate level 23. Factory `bt_volume=25` is present in `app_config`. The diagnostic stays at conservative volume 20.
 
@@ -43,6 +47,8 @@ That is first-open factory init with source `0x50`, centered speakers, bass `0x6
 
 `50 50 80 C0 A0 E0 67 77 13 67 77 54`
 
+That combined sequence is a diagnostic reconstruction. It is not a captured factory bus transaction. Factory Bluetooth switch-in itself selects `0x50` once through ioctl 4 and then applies ioctl 9. Speaker restoration is included because 0100 left the four speaker channels fully attenuated.
+
 Restoring only master volume after `0x3F`/`0x9F`/`0xBF`/`0xDF`/`0xFF` leaves the four speaker channels muted. Protective mute runs before each source change. Rollback after cancel, timeout, failure or finish restores that mute plan.
 
 `0x54` is factory-software verified as the subsequent Bluetooth modifier on this radio's saved flag. The live diagnostic default still does not apply it, because hardware execute stays disabled until a named approval.
@@ -59,8 +65,10 @@ If those two flags are later set after named approval, the live path can:
 2. Ask the owner to connect CAR-KIT and play phone music, without requiring a specific MCU response.
 3. Apply protective mute, then `plan-bt-factory` at volume 20.
 4. Open a 25-second listen window and preserve HEARD / NOT HEARD / REPEAT / SKIP / STOP.
-5. Optionally apply raw `0x50` without the modifier as one additional variable.
-6. Restore protective mute and save answers.
+5. Apply raw `0x50` without the modifier only after an explicit NOT HEARD, then listen another 25 seconds.
+6. Restore protective mute and save both route answers.
+
+Skipped connection or playback confirmation does not start routing. Failed setup aborts the hearing prompt. REPEAT is available on both listen stages. HEARD stops further route testing.
 
 MCU `0x84`, PE2 drive, PE11 drive and A5 stay disabled in both modes.
 
@@ -86,4 +94,11 @@ Do not recommend a car trip that only observes Bluetooth while leaving the speak
 
 ## Revised offline package
 
-Initramfs `62BF1FE61B017D509D1CE0813CAE401ADAC671FF1528E855D52B6C4F6CCFB9F2` (5042966 bytes). Boot script `884B3AE426EE63EC243355E239C51DCAAF46AB6A9DC777A76C619401AE954AC9` (19434 bytes). Boot command `E65E0B8B1FA482C1694F6BB4328DBFE94CC220A84594A17757891127236173EF`. Menu `49358E9DF8499CB455AD0025096F4C5533AEA1EAEC4ACF40143C9C27F0D73DC5`. Helper `5BE01097E6F4FDA98D61965BEFA3D924707502AFC0E938D57E5F3A0ED7A89B57`. Init unchanged `0150CC6C018A5BCA9A76267796946164291C22DF2B5EBED793166945BFFE3187`. `PREDEPLOY_0101_OK`. `PACKAGED_RUNTIME_OK`. SPI hash unchanged. The card still holds 0100 and was not written.
+The previous speaker-route package is preserved separately:
+
+- initramfs `62BF1FE61B017D509D1CE0813CAE401ADAC671FF1528E855D52B6C4F6CCFB9F2` (5042966 bytes)
+- boot script `884B3AE426EE63EC243355E239C51DCAAF46AB6A9DC777A76C619401AE954AC9` (19434 bytes)
+
+Current revised package, still offline and not installed:
+
+Initramfs `C3F0B912B7BEFF61ED3C5AFACC1C6075E4CEC98F8CEB937D2D63D54A916C0597` (5043812 bytes). Boot script `3D22FC42F8186CC25EA36AA328F6EFC9922A71AB89CAE05CD59094F1473764DF` (19434 bytes). Boot command `E65E0B8B1FA482C1694F6BB4328DBFE94CC220A84594A17757891127236173EF`. Menu `6FA8DA6D5FDC2A225F249CC05514038B1F9DE66E03661670D1F5D600B86F8A5C`. Helper `5BE01097E6F4FDA98D61965BEFA3D924707502AFC0E938D57E5F3A0ED7A89B57`. Init unchanged `0150CC6C018A5BCA9A76267796946164291C22DF2B5EBED793166945BFFE3187`. `PREDEPLOY_0101_OK`. `PACKAGED_RUNTIME_OK`. `RUN_0101_OFFLINE_OK`. SPI hash unchanged. The package is simulation-only unless both execute flags are later set after named approval. The card still holds 0100 and was not written.

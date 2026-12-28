@@ -63,7 +63,10 @@ class Speaker0101(unittest.TestCase):
         self.assertEqual(mute[0], "0x3f")
         text = MENU.read_text(encoding="utf-8")
         speaker = text[text.index("run_bt_speaker()"):text.index("run_bt_entry()")]
-        self.assertIn("bt_restore_safe", speaker)
+        self.assertIn("bt_speaker_cleanup", speaker)
+        self.assertIn("connection unconfirmed; no route attempted", speaker)
+        self.assertIn("playback unconfirmed; no route attempted", speaker)
+        self.assertIn('if [ "$_ans" = notheard ]', speaker)
         self.assertIn("SIMULATION ONLY — AUDIO ROUTE NOT APPLIED", speaker)
         self.assertIn("not a live speaker test", speaker)
         self.assertNotIn("ZCD_BT_SPEAKER_EXECUTE=1", text)

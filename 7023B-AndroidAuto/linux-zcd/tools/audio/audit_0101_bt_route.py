@@ -81,7 +81,19 @@ def factory(spi):
 
     sequence(aux, 0xA10, 0x15C21003, 0x13A02001, 0x128D1004, 0x1BFFFFC2)
     sequence(aux, 0xE04, 0xE3520000, 0x03811044, 0x13811040)
+    # Source-only ioctl 4 and full initialization are distinct paths.
+    for site, target in ((0x184, 0x10), (0x14, 0xA00), (4, 0xF20),
+                         (0xF40, 0xF50), (0xF4C, 0xA00), (0xF58, 0xA00),
+                         (0xF60, 0xD4C), (0xF6C, 0xB84), (0xF78, 0xA28),
+                         (0xF88, 0xB84), (0xE10, 0xA00)):
+        check(bl_target(site, word(aux, site)) == target, f"Aux branch {site:#x}")
     sequence(aux, 0xF20, 0xE92D4070)
+    sequence(aux, 0xF34, 0xE5D40002, 0xE3500000, 0x15C46003, 0x1A000002)
+    sequence(aux, 0xF64, 0xE5D41001)
+    sequence(aux, 0xF70, 0xE5D41000)
+    sequence(aux, 0xF7C, 0xE5D41001)
+    sequence(desk, 0x837C, 0xE3A01001)
+    sequence(desk, 0x8454, 0xE3A01004)
     flags = [settings_file(spi, base)[0x2474 + 4] for base in (0x7E0000, 0x7F0000)]
     check(flags == [0, 0], "saved modifier flag")
     levels = [settings_file(spi, base)[0x2474:0x2476] for base in (0x7E0000, 0x7F0000)]
@@ -102,6 +114,8 @@ def factory(spi):
     sequence(desk, 0x87AC, 0xE3A01009)
     print("AUDIT_0101_BT_ROUTE_OK")
     print("factory source setter 0x8408 writes ioctl4 then ioctl9")
+    print("desktop 0x8330 uses ioctl 1 first-open; Bluetooth switch-in uses 0x8408 ioctl 4")
+    print("F20 writes source twice only when state+2 is zero")
     print("saved flag 0 maps Bluetooth 0x50 to 0x54")
     print("Bluetooth volume getter selects record10 byte1 when alternate=1")
     print("factory bt_volume=25; diagnostic stays at conservative 20")

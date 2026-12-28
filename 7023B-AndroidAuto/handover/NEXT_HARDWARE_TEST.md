@@ -1,3 +1,7 @@
+## 2026-12-27 0101 Codex Bluetooth repair integration
+
+Independent review of Codex `6772549`, `52b5dfb` and `a966ab1` confirmed the factory ioctl 4 / ioctl 9 path, the F20 conditional source writes, and the 0100 mute leftover. Codex skip returns omitted cleanup, and the Codex tests did not cover SKIP, STOP, REPEAT, connection skip or live classification. Those defects are repaired. Revised offline 0101 initramfs `C3F0B912B7BEFF61ED3C5AFACC1C6075E4CEC98F8CEB937D2D63D54A916C0597` (5043812 bytes), boot script `3D22FC42F8186CC25EA36AA328F6EFC9922A71AB89CAE05CD59094F1473764DF` (19434 bytes), menu `6FA8DA6D5FDC2A225F249CC05514038B1F9DE66E03661670D1F5D600B86F8A5C`. Previous package `62BF1FE61B017D509D1CE0813CAE401ADAC671FF1528E855D52B6C4F6CCFB9F2` (5042966 bytes) is preserved. Default boot remains simulation. MCU `0x84` and PE2 stay disabled. `PREDEPLOY_0101_OK`. Card not written. Cabin FAIL stands. Do not repeat 0100.
+
 ## 2026-12-27 0101 speaker-routing package is offline only
 
 Revised 0101 is not installed. Default packaged boot is simulation and would leave the processor muted. Do not send Abe to the car for that simulation. A later approved write plus separately approved live Aux apply could restore speakers and select factory Bluetooth `0x54`, but MCU `0x84` and PE2 may still prevent cabin sound. Do not rewrite the card until Abe approves that write. Do not repeat 0100.

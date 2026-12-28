@@ -1,3 +1,9 @@
+## 2026-12-27 0101 Codex Bluetooth repair integration
+
+Independent review of Codex `6772549`, `52b5dfb` and `a966ab1` confirmed the factory ioctl 4 / ioctl 9 path, the F20 conditional source writes, and the 0100 mute leftover. Codex skip returns omitted cleanup, and the Codex tests did not cover SKIP, STOP, REPEAT, connection skip or live classification. Those defects are repaired. Revised offline 0101 initramfs `C3F0B912B7BEFF61ED3C5AFACC1C6075E4CEC98F8CEB937D2D63D54A916C0597` (5043812 bytes), boot script `3D22FC42F8186CC25EA36AA328F6EFC9922A71AB89CAE05CD59094F1473764DF` (19434 bytes), menu `6FA8DA6D5FDC2A225F249CC05514038B1F9DE66E03661670D1F5D600B86F8A5C`. Previous package `62BF1FE61B017D509D1CE0813CAE401ADAC671FF1528E855D52B6C4F6CCFB9F2` (5042966 bytes) is preserved. Default boot remains simulation. MCU `0x84` and PE2 stay disabled. `PREDEPLOY_0101_OK`. Card not written. Cabin FAIL stands. Do not repeat 0100.
+
+Factory Bluetooth switch-in requests slot `0x628` ON before source `0x50`. Desktop `0xD8FC` selects `0x83` or `0x84`. Init still sends `0x82` after PE2 high. App entry still sends `0x99` then `0x82`. Separate Bluetooth helpers can send `0x88`/`0x8B` when Bluetooth state is 5. None of those meanings is electrically proven. UART2 remains listen-only. `0x84` is still not ready for a controlled transmit test.
+
 ## 2026-12-27 0101 0x14 timeline and 0x84 matrix
 
 0100 replay: first `04 02` 00:05:01, first `04 04` 00:05:16 during FM, first `03 05` 00:05:45, search `05 05`, connect no `0x14`, play first `04 03` 00:07:30, pause `04 03` then `04 04`, disconnect `03 05` then `05 05`. Names stay unassigned. `0x15` remains 242 length-14 reports, payload unpublished. `0x84` is factory-software verified and not transport, hardware, prerequisite or recovery verified. Not ready for separate approval.

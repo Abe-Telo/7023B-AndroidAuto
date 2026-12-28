@@ -628,6 +628,16 @@ grep -q 'plan-bt-factory --vol 20' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'MCU 0x84 stage DISABLED' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'PE2 stage DISABLED' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'PLAY tap is not cabin proof' "$OUT/initramfs/usr/bin/zcd-menu.sh"
+grep -q 'connection unconfirmed; no route attempted' "$OUT/initramfs/usr/bin/zcd-menu.sh"
+grep -q 'playback unconfirmed; no route attempted' "$OUT/initramfs/usr/bin/zcd-menu.sh"
+grep -q 'factory setup failed; hearing unknown' "$OUT/initramfs/usr/bin/zcd-menu.sh"
+grep -q 'if \[ "$_ans" = notheard \]' "$OUT/initramfs/usr/bin/zcd-menu.sh"
+grep -q 'BT SPEAKER listen host-test raw 25s' "$OUT/initramfs/usr/bin/zcd-menu.sh"
+if grep -q 'ZCD_BT_SPEAKER_EXECUTE=1' "$OUT/initramfs/usr/bin/zcd-menu.sh" \
+	"$OUT/initramfs/init" "$OUT/initramfs/etc/"* 2>/dev/null; then
+	echo "FAIL packaged image enables Bluetooth speaker execute"
+	exit 1
+fi
 test -f "$OUT/initramfs/etc/zcd-branding.conf"
 test -x "$OUT/initramfs/usr/diag/zcd-branding.sh"
 grep -q 'brand=generic' "$OUT/initramfs/etc/zcd-branding.conf"
