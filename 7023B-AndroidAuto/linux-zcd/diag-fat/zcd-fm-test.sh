@@ -3,9 +3,10 @@
 # Phase 1: standard approved QN8035 init, tune WLTW 106.7, record reception.
 # Phase 2: if phase 1 fails, complete approved factory init and station-set.
 # Phase 3: one listen at analog gain 3 while the tuner is in RX.
-# Cabin volume stays at UI 5. Mute is restored between transitions.
+# Cabin volume stays at UI 20. Mute is restored between transitions.
 # Seek helpers are not used. 0084 tones are not replayed.
-# MCU 0x83/0x84 are not sent. Starts muted. Restores mute and standby.
+# The menu may send qualified MCU 0x83/0x84 around this path.
+# Starts muted. Restores mute and standby.
 
 REV=${ZCD_FM_REV:-ZCD7106-20261222-0086}
 LOGROOT=${ZCD_LOGROOT:-/var/log/$REV}
@@ -201,7 +202,7 @@ cabin_listen() {
 		tinymix -D 0 set "Headphone Playback Volume" 20 >/dev/null 2>&1 || true
 	fi
 	apply_factory_fm_analog || return 1
-	aux_run plan-fm --vol 5 || return 1
+	aux_run plan-fm --vol 20 || return 1
 	if [ "$HOST" != 1 ]; then
 		tinymix -D 0 set "Headphone Playback Switch" 1 1 >/dev/null 2>&1 || true
 	fi
@@ -210,7 +211,7 @@ cabin_listen() {
 	screen "ZCD7106 DIAG $REV
 LISTEN
 WLTW 106.7 FM
-UI volume 5
+UI volume 20
 Tuner analog gain $_gain
 Listen at the cabin speakers"
 	log "FM listen start station=WLTW freq_mhz=106.7 gain=$_gain seconds=$LISTEN"
@@ -227,7 +228,7 @@ trap restore_mute EXIT INT TERM
 
 log "fm test start $REV"
 log "0084 tones are not replayed"
-log "MCU 0x83/0x84 are not sent"
+log "MCU 0x83/0x84 are sent only by the live menu around this path"
 log "seek helpers are not used"
 screen "ZCD7106 DIAG $REV
 FM test

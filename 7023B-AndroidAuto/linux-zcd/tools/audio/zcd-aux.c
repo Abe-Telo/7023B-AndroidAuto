@@ -31,8 +31,26 @@ static void print_seq(const char *name, const uint8_t *seq, int n)
 static int apply_seq(const uint8_t *seq, int n)
 {
 #ifdef __linux__
-	int fd = open("/dev/i2c-0", O_RDWR);
+	const char *mock = getenv("ZCD_AUX_MOCK_LOG");
+	int fd;
 	int i;
+
+	if (mock && mock[0]) {
+		FILE *fp = fopen(mock, "a");
+
+		if (!fp) {
+			perror(mock);
+			return 1;
+		}
+		for (i = 0; i < n; i++) {
+			printf("ack i2c 0x%02x cmd 0x%02x\n", ZCD_AUX_SLAVE, seq[i]);
+			fprintf(fp, "mock ack i2c 0x%02x cmd 0x%02x\n",
+				ZCD_AUX_SLAVE, seq[i]);
+		}
+		fclose(fp);
+		return 0;
+	}
+	fd = open("/dev/i2c-0", O_RDWR);
 
 	if (fd < 0) {
 		perror("open /dev/i2c-0");

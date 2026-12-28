@@ -69,14 +69,15 @@ class Speaker0101(unittest.TestCase):
         self.assertIn('if [ "$_ans" = notheard ]', speaker)
         self.assertIn("SIMULATION ONLY — AUDIO ROUTE NOT APPLIED", speaker)
         self.assertIn("not a live speaker test", speaker)
-        self.assertNotIn("ZCD_BT_SPEAKER_EXECUTE=1", text)
-        self.assertNotIn("ZCD_MCU_TX=1", text)
+        self.assertIn("ZCD_BT_SPEAKER_EXECUTE=1", text)
+        self.assertIn("ZCD_MCU_TX=1", text)
+        self.assertIn("STAGE 3 FACTORY ROUTE WITH MCU 0x84", speaker)
 
     def test_simulation_cannot_claim_live(self):
         text = MENU.read_text(encoding="utf-8")
         self.assertIn("classification SIMULATION; not a live speaker test", text)
         self.assertIn("SIMULATION ONLY; AUDIO ROUTE NOT APPLIED", text)
-        self.assertIn("MCU 0x84 stage DISABLED", text)
+        self.assertIn("STAGE 4 ALTERNATE ROUTE WITH MCU 0x84", text)
         self.assertIn("PE2 stage DISABLED", text)
         self.assertIn("plan-bt-factory --vol 20", text)
 

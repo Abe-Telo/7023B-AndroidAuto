@@ -21,15 +21,17 @@ class SpeakerMenu0101(unittest.TestCase):
         self.assertIn("DO YOU HEAR MUSIC THROUGH THE CAR SPEAKERS?", self.menu)
         self.assertIn("SIMULATION ONLY — AUDIO ROUTE NOT APPLIED", self.menu)
         self.assertIn("bluetooth-speaker-answers.txt", self.menu)
-        self.assertIn("STEP 7 RESTORE AND SAVE", self.menu)
+        self.assertIn("STEP 8 RESTORE AND SAVE", self.menu)
+        self.assertIn("STAGE 3 FACTORY ROUTE WITH MCU 0x84", self.menu)
+        self.assertIn("STAGE 4 ALTERNATE ROUTE WITH MCU 0x84", self.menu)
         self.assertIn("run_bt()", self.menu)
         self.assertIn("run_bt_speaker()", self.menu)
         self.assertIn("connection unconfirmed; no route attempted", self.menu)
         self.assertIn("playback unconfirmed; no route attempted", self.menu)
         self.assertIn("factory setup failed; hearing unknown", self.menu)
         self.assertIn('if [ "$_ans" = notheard ]', self.menu)
-        self.assertNotIn("ZCD_MCU_TX=1", self.menu)
-        self.assertNotIn("ZCD_BT_SPEAKER_EXECUTE=1", self.menu)
+        self.assertIn("ZCD_MCU_TX=1", self.menu)
+        self.assertIn("ZCD_BT_SPEAKER_EXECUTE=1", self.menu)
 
     def test_observer_kept(self):
         self.assertIn("MENU BLUETOOTH START", self.menu)
@@ -55,6 +57,7 @@ class SpeakerMenu0101(unittest.TestCase):
         self.assertEqual(hit("--hit-btchoice", 200, 280), "speaker")
         self.assertEqual(hit("--hit-btchoice", 600, 280), "observe")
         self.assertEqual(hit("--hit-heard", 200, 220), "heard")
+        self.assertEqual(hit("--hit-heard", 400, 448), "stop")
 
     def _fixture(self, work, live=False, missing=False):
         body = MENU.read_text(encoding="utf-8")
@@ -77,6 +80,10 @@ record_pair() {{ echo "$1 $2 $3 $4 $5" >> "$LOGROOT/pair.txt"; }}
 bt_window() {{ log "BT WINDOW $1"; return 0; }}
 bt_classify_mcu() {{ log "MCU classify"; }}
 bt_last_aux() {{ log "AUX last-ack none"; }}
+live_package() {{ return 1; }}
+live_stage_begin() {{ log "SIMULATION STAGE begin $1"; }}
+live_stage_end() {{ log "LIVE STAGE end $1"; }}
+mcu_tx_cmd() {{ log "MCU TX host-test mock cmd=0x$1"; return 0; }}
 """
         if missing:
             extra = """
@@ -135,6 +142,7 @@ bt_route_live_ok() {{ {live_fn}; }}
             self.assertNotIn("BT SPEAKER live route applied", log)
             self.assertIn("BT SPEAKER listen host-test factory 25s", log)
             self.assertIn("BT SPEAKER listen host-test raw 25s", log)
+            self.assertNotIn("factory-mcu ", answers)
 
     def test_route_matrix(self):
         cases = [
@@ -259,7 +267,7 @@ run_bt_speaker
             self.assertGreaterEqual(log.count("BT SPEAKER listen host-test raw 25s"), 2)
             self.assertIn("factory notheard", answers)
             self.assertIn("raw heard", answers)
-            self.assertIn("cabin heard", pair)
+            self.assertIn("winner raw", pair)
 
 
 if __name__ == "__main__":

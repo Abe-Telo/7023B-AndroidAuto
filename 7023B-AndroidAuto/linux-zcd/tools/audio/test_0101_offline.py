@@ -41,7 +41,7 @@ class Offline0101(unittest.TestCase):
         self.assertIn("bt_route_live_ok", text)
         self.assertNotIn("--execute", text[text.index("bt_prepare_route"):text.index("bt_ask")])
         self.assertIn("ZCD_BT_SPEAKER_EXECUTE", text)
-        self.assertNotIn("ZCD_BT_SPEAKER_EXECUTE=1", text)
+        self.assertIn("ZCD_BT_SPEAKER_EXECUTE=1", text)
 
     def test_branding_generic_default(self):
         out = subprocess.check_output(["sh", str(BRAND)], text=True)

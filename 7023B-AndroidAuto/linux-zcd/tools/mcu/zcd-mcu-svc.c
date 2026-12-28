@@ -2,7 +2,9 @@
  * Default receive path: /dev/ttyS2 at 460800.
  * Validates factory 55 AA frames, dispatches receive commands, and logs.
  * Transmit stays disabled unless --tx-enable and ZCD_MCU_TX=1.
- * Does not enter firmware-update mode. Does not write SPI or MCU flash.
+ * The only allowed transmit commands are factory mute 0x83 and unmute 0x84.
+ * The running service owns the UART exclusively. Command files are the
+ * only menu path. There is no startup transmit, retry loop, or update mode.
  */
 #define _DEFAULT_SOURCE
 #include "zcd_mcu_frame.h"
@@ -14,9 +16,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
+
+#ifndef TIOCEXCL
+#define TIOCEXCL 0x540C
+#endif
 
 static FILE *g_log;
 static FILE *g_raw;
@@ -92,6 +99,10 @@ static int open_uart(const char *path, int baud, int writable)
 
 	if (fd < 0)
 		return -1;
+	if (ioctl(fd, TIOCEXCL) != 0) {
+		close(fd);
+		return -1;
+	}
 	if (tcgetattr(fd, &tio) != 0) {
 		close(fd);
 		return -1;
@@ -273,18 +284,130 @@ static int tx_allowed(int tx_enable)
 	return tx_enable && env && strcmp(env, "1") == 0;
 }
 
+static int allowed_tx(int command)
+{
+	return command == 0x83 || command == 0x84;
+}
+
+static int expected_frame(uint8_t command, const uint8_t *frame, size_t n)
+{
+	static const uint8_t mute[] = { 0x55, 0xAA, 0x01, 0x83, 0x00, 0x7C };
+	static const uint8_t unmute[] = { 0x55, 0xAA, 0x01, 0x84, 0x00, 0x7B };
+
+	if (command == 0x83)
+		return n == sizeof(mute) && memcmp(frame, mute, n) == 0;
+	if (command == 0x84)
+		return n == sizeof(unmute) && memcmp(frame, unmute, n) == 0;
+	return 0;
+}
+
+static void hex_frame(const uint8_t *frame, size_t n, char *out, size_t max)
+{
+	size_t i;
+	size_t used = 0;
+
+	out[0] = '\0';
+	for (i = 0; i < n && used + 4 < max; i++) {
+		int wrote = snprintf(out + used, max - used, "%s%02X",
+				     i ? " " : "", frame[i]);
+		if (wrote < 0)
+			break;
+		used += (size_t)wrote;
+	}
+}
+
 static int send_frame(int fd, uint8_t command, const uint8_t *payload,
 		      uint8_t length)
 {
 	uint8_t frame[ZCD_MCU_MAX_FRAME];
-	size_t n = zcd_mcu_build(command, payload, length, frame, sizeof(frame));
+	char when[32];
+	char hex[64];
+	size_t n;
+	ssize_t wrote;
 
-	if (n == 0)
+	stamp(when, sizeof(when));
+	if (!allowed_tx(command) || length != 1 || !payload || payload[0] != 0) {
+		logmsg("MCU TX refused time=%s cmd=0x%02x; only 0x83 and 0x84 payload 0 are allowed",
+		       when, command);
 		return 1;
-	if (write(fd, frame, n) != (ssize_t)n)
+	}
+	n = zcd_mcu_build(command, payload, length, frame, sizeof(frame));
+	if (n == 0 || !expected_frame(command, frame, n)) {
+		logmsg("MCU TX refused time=%s cmd=0x%02x; serialized frame does not match the factory writer",
+		       when, command);
 		return 1;
-	logmsg("MCU TX cmd=0x%02x name=%s bytes=%zu", command,
-	       zcd_mcu_tx_name(command), n);
+	}
+	hex_frame(frame, n, hex, sizeof(hex));
+	logmsg("MCU TX attempt time=%s cmd=0x%02x name=%s frame=%s",
+	       when, command, zcd_mcu_tx_name(command), hex);
+	wrote = write(fd, frame, n);
+	stamp(when, sizeof(when));
+	if (wrote != (ssize_t)n) {
+		logmsg("MCU TX write failed time=%s cmd=0x%02x requested=%zu written=%zd complete=0",
+		       when, command, n, wrote);
+		return 1;
+	}
+	if (fsync(fd) != 0 && errno != EINVAL && errno != EROFS && errno != EBADF)
+		logmsg("MCU TX fsync time=%s cmd=0x%02x errno=%d", when, command, errno);
+	logmsg("MCU TX write complete time=%s cmd=0x%02x requested=%zu written=%zd complete=1 frame=%s",
+	       when, command, n, wrote, hex);
+	logmsg("MCU TX listen incoming responses time=%s cmd=0x%02x", when, command);
+	return 0;
+}
+
+static int write_result(const char *dir, const char *status, int command)
+{
+	char path[256];
+	FILE *fp;
+
+	snprintf(path, sizeof(path), "%s/mcu-tx.result", dir);
+	fp = fopen(path, "w");
+	if (!fp)
+		return 1;
+	fprintf(fp, "%s 0x%02x\n", status, command);
+	fclose(fp);
+	return 0;
+}
+
+static int poll_tx_cmd(int fd, const char *dir, int tx_on)
+{
+	char path[256];
+	char line[32];
+	FILE *fp;
+	int command;
+	uint8_t payload0 = 0;
+	char when[32];
+
+	snprintf(path, sizeof(path), "%s/mcu-tx.cmd", dir);
+	fp = fopen(path, "r");
+	if (!fp)
+		return 0;
+	if (!fgets(line, sizeof(line), fp)) {
+		fclose(fp);
+		unlink(path);
+		return 0;
+	}
+	fclose(fp);
+	unlink(path);
+	command = (int)strtol(line, NULL, 0);
+	stamp(when, sizeof(when));
+	if (!tx_on) {
+		logmsg("MCU TX refused time=%s cmd=0x%02x; transmit stays gated",
+		       when, command);
+		write_result(dir, "FAIL", command);
+		return 1;
+	}
+	if (!allowed_tx(command)) {
+		logmsg("MCU TX refused time=%s cmd=0x%02x; command is not in the authorized mute/unmute set",
+		       when, command);
+		write_result(dir, "FAIL", command);
+		return 1;
+	}
+	if (send_frame(fd, (uint8_t)command, &payload0, 1) != 0) {
+		write_result(dir, "FAIL", command);
+		return 1;
+	}
+	write_result(dir, "OK", command);
 	return 0;
 }
 
@@ -298,6 +421,7 @@ int main(int argc, char **argv)
 	int host = 0;
 	int tx_enable = 0;
 	int tx_cmd = -1;
+	int mock_uart = 0;
 	int i;
 	int fd = -1;
 	uint8_t buf[1024];
@@ -321,6 +445,8 @@ int main(int argc, char **argv)
 			tx_enable = 1;
 		} else if (strcmp(argv[i], "--tx-cmd") == 0 && i + 1 < argc) {
 			tx_cmd = (int)strtol(argv[++i], NULL, 0);
+		} else if (strcmp(argv[i], "--mock-uart") == 0) {
+			mock_uart = 1;
 		} else {
 			fprintf(stderr, "unsupported argument %s\n", argv[i]);
 			return 1;
@@ -374,10 +500,27 @@ int main(int argc, char **argv)
 			fclose(g_raw);
 		return 3;
 	}
+	if (tx_cmd >= 0 && !allowed_tx(tx_cmd)) {
+		logmsg("MCU TX refused; command 0x%02x is not in the authorized mute/unmute set",
+		       tx_cmd);
+		if (g_log)
+			fclose(g_log);
+		if (g_raw)
+			fclose(g_raw);
+		return 3;
+	}
 
-	fd = open_uart(dev, baud, tx_allowed(tx_enable));
+	if (mock_uart) {
+		char path[256];
+
+		snprintf(path, sizeof(path), "%s/mcu-mock-tx.bin", dir);
+		fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0644);
+		logmsg("MCU SERVICE mock UART; no hardware device opened");
+	} else {
+		fd = open_uart(dev, baud, tx_allowed(tx_enable));
+	}
 	if (fd < 0) {
-		logmsg("MCU SERVICE open failed %s", dev);
+		logmsg("MCU SERVICE open failed %s", mock_uart ? "mock" : dev);
 		if (g_log)
 			fclose(g_log);
 		if (g_raw)
@@ -386,15 +529,10 @@ int main(int argc, char **argv)
 	}
 	signal(SIGTERM, on_stop);
 	signal(SIGINT, on_stop);
+	logmsg("MCU SERVICE exclusive UART owner; no startup transmit");
 	if (tx_cmd >= 0) {
 		uint8_t payload0 = 0;
 
-		if (tx_cmd != 0x83 && tx_cmd != 0x84 && tx_cmd != 0x0F) {
-			logmsg("MCU TX refused; command 0x%02x is not in the recovered gated set",
-			       tx_cmd);
-			close(fd);
-			return 3;
-		}
 		if (send_frame(fd, (uint8_t)tx_cmd, &payload0, 1) != 0) {
 			close(fd);
 			return 1;
@@ -404,7 +542,24 @@ int main(int argc, char **argv)
 	start = time(NULL);
 	while (!g_stop && (seconds <= 0 || (time(NULL) - start) < seconds)) {
 		uint8_t tmp[128];
-		ssize_t n = read(fd, tmp, sizeof(tmp));
+		ssize_t n;
+
+		poll_tx_cmd(fd, dir, tx_allowed(tx_enable));
+		if (mock_uart) {
+			char path[256];
+			FILE *rx;
+
+			snprintf(path, sizeof(path), "%s/mcu-mock-rx.bin", dir);
+			rx = fopen(path, "rb");
+			n = 0;
+			if (rx) {
+				n = (ssize_t)fread(tmp, 1, sizeof(tmp), rx);
+				fclose(rx);
+				unlink(path);
+			}
+		} else {
+			n = read(fd, tmp, sizeof(tmp));
+		}
 
 		if (n > 0) {
 			/* The menu stops us with SIGTERM. Persist each read before
@@ -435,8 +590,11 @@ int main(int argc, char **argv)
 	}
 	for (;;) {
 		uint8_t tmp[128];
-		ssize_t n = read(fd, tmp, sizeof(tmp));
+		ssize_t n;
 
+		if (mock_uart)
+			break;
+		n = read(fd, tmp, sizeof(tmp));
 		if (n <= 0)
 			break;
 		if (fwrite(tmp, 1, (size_t)n, g_raw) != (size_t)n ||

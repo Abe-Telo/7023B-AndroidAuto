@@ -140,7 +140,8 @@ if rx_check stop; then exit 1; fi
 
 
     def test_failed_player_never_marks_cabin(self):
-        functions = MENU[MENU.index("run_audio()"):MENU.index("rx_mark()")]
+        functions = MENU[MENU.index("live_package()"):MENU.index("stop_mcu_service()")]
+        functions += MENU[MENU.index("run_audio()"):MENU.index("rx_mark()")]
         result = self.shell(functions + """
 LOGROOT=. LOG=log REV=test
 log() { echo "$*"; }

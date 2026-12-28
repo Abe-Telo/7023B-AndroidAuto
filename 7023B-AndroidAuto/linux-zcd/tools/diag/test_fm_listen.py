@@ -55,6 +55,10 @@ helper_path() { if [ "$1" = zcd-fm-test.sh ]; then echo ./fake.sh; fi; }
 screen() { :; }
 log() { :; }
 record_pair() { echo "$*"; }
+live_stage_begin() { :; }
+live_stage_end() { :; }
+mcu_tx_cmd() { :; }
+ask_heard() { echo skip; }
 if run_fm; then exit 1; fi
 """)
         self.assertIn("fm FAIL UNKNOWN", out)

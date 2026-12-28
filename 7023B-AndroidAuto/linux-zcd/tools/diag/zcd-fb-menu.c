@@ -593,12 +593,18 @@ static void heard_buttons(struct rect *out)
 		int row = i / 2;
 
 		out[i].x0 = GAP + col * ((PANEL_W / 2));
-		out[i].y0 = 150 + row * 155;
+		out[i].y0 = 140 + row * 145;
 		out[i].x1 = out[i].x0 + (PANEL_W / 2) - GAP - GAP / 2;
-		out[i].y1 = out[i].y0 + 140;
+		out[i].y1 = out[i].y0 + 130;
 		out[i].id = ids[i];
 		out[i].label = labels[i];
 	}
+	out[4].x0 = 80;
+	out[4].y0 = 425;
+	out[4].x1 = 720;
+	out[4].y1 = 470;
+	out[4].id = "stop";
+	out[4].label = "STOP";
 }
 
 static void ready_buttons(struct rect *out)
@@ -694,7 +700,7 @@ static void draw_confirm(struct canvas *cv)
 
 static void draw_heard(struct canvas *cv, const char *step)
 {
-	struct rect buttons[4];
+	struct rect buttons[5];
 	unsigned fill = rgb(28, 92, 156, cv->bpp);
 	unsigned text = rgb(255, 255, 255, cv->bpp);
 
@@ -704,7 +710,7 @@ static void draw_heard(struct canvas *cv, const char *step)
 		  rgb(255, 220, 80, cv->bpp));
 	draw_text(cv, 40, 110, "SKIP IS NOT A FAILED PATH", 2,
 		  rgb(240, 240, 240, cv->bpp));
-	paint_buttons(cv, buttons, 4, fill, text);
+	paint_buttons(cv, buttons, 5, fill, text);
 }
 
 static void seen_buttons(struct rect *out)
@@ -1205,7 +1211,7 @@ int main(int argc, char **argv)
 			printf("%s\n", hit_rects(buttons, 2, x, y));
 		} else if (strcmp(mode, "hit-heard") == 0) {
 			heard_buttons(buttons);
-			printf("%s\n", hit_rects(buttons, 4, x, y));
+			printf("%s\n", hit_rects(buttons, 5, x, y));
 		} else if (strcmp(mode, "hit-seen") == 0) {
 			seen_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 4, x, y));

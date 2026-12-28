@@ -2,16 +2,15 @@
 # Interactive hardware diagnostic menu for ZCD7106.
 # Multiple tests can start, stop, and repeat in one boot.
 # MCU receive uses UART2 ttyS2 at 460800.
-# Transmit stays gated. MCU 0x83/0x84 stay unsent until named approval.
-# AUDIO opens the 0100 full speaker diagnostic. Each enabled test is a
-# two-second tone at conservative volume 20, then HEARD, NOT HEARD or SKIP.
+# Live package may transmit only factory mute 0x83 and unmute 0x84.
+# AUDIO is a guided two-second tone at volume 20 with MCU unmute.
 # Hearing proof uses the WAV frame count. 96000 frames is two seconds at 48 kHz.
 # CONTROLS uses corrected knob direction and live mute/unmute.
 # CAMERA keeps the 0095 TVD preview. Reverse PE11 watch stays independent.
-# FM execute stays on the approved 106.7 path.
+# FM execute stays on the approved 106.7 path with MCU unmute.
 # Diagnostic logs stay off the button-selection stdout.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261227-0101}
+REV=${ZCD_MENU_REV:-ZCD7106-20261227-0102}
 EXPECT_FRAMES=${ZCD_EXPECT_FRAMES:-96000}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 LOG_FAIL=0
@@ -39,10 +38,10 @@ fi
 {
 	echo "revision $REV"
 	echo "FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED"
-	echo "AUDIO FULL DIAGNOSTIC two-second tones at volume 20; MCU 0x83/0x84 unsent"
-	echo "BLUETOOTH 0101 isolation; UART2 460800 listen-only; Aux restore gated; MCU 0x83/0x84 unsent"
-	echo "BLUETOOTH SPEAKER TEST; simulation unless separately approved; MCU 0x84 unsent; PE2 observe-only"
-	echo "MCU SERVICE UART2 ttyS2 460800; transmit gated"
+	echo "AUDIO GUIDED two-second tone at volume 20; live package may send MCU 0x83/0x84"
+	echo "BLUETOOTH 0101 isolation remains available; speaker test is the guided path"
+	echo "BLUETOOTH SPEAKER TEST; live package applies factory restore; PE2 observe-only"
+	echo "MCU SERVICE UART2 ttyS2 460800; live package TX limited to 0x83 and 0x84"
 	echo "CONTROLS FUNCTIONAL knob cw increases, ccw decreases; touch mute; volume 20 unmuted"
 	echo "TOUCH OBSERVE event1; menu navigation FUNCTIONAL"
 	echo "CAMERA PREVIEW TVD input 1 preserved from 0095; reverse PE11 watch independent"
@@ -411,6 +410,15 @@ run_fm() {
 START approved 106.7 path
 Other stations UNVERIFIED
 STOP returns to menu"
+	live_stage_begin "FM WLTW 106.7"
+	if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		if ! mcu_tx_cmd 83; then
+			live_stage_end fm
+			record_pair fm FAIL UNKNOWN FUNCTIONAL "protective MCU mute failed; FM withheld"
+			log "STEP FAIL fm"
+			return 1
+		fi
+	fi
 	_id=$(helper_path zcd-fm-identify.sh)
 	if [ -n "$_id" ]; then
 		/bin/sh "$_id" >> "$LOG" 2>&1 || log "fm identify failed"
@@ -447,19 +455,39 @@ STOP returns to menu"
 		fi
 	fi
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		mcu_tx_cmd 84 || true
 		record_pair fm "$_fm_diag" "$_fm_hw" FUNCTIONAL "approved 106.7 path; other stations UNVERIFIED; cabin UNKNOWN"
 	elif [ "$_fm_hw" = PASS ]; then
-		_ans=$(ask_heard "FM WLTW 106.7")
+		if ! mcu_tx_cmd 84; then
+			live_stage_end fm
+			record_pair fm FAIL UNKNOWN FUNCTIONAL "MCU unmute failed; FM listen withheld"
+			log "STEP FAIL fm"
+			return 1
+		fi
+		screen "LIVE FM LISTEN
+WLTW 106.7
+MCU 0x84 SENT
+LISTEN ON THE CAR SPEAKERS"
+		while true; do
+			_ans=$(ask_heard "FM WLTW 106.7")
+			if [ "$_ans" = repeat ]; then
+				log "FM REPEAT listen WLTW 106.7"
+				continue
+			fi
+			break
+		done
 		if [ "$_ans" = heard ]; then
-			record_pair fm "$_fm_diag" PASS FUNCTIONAL "approved 106.7 path; cabin HEARD; 0x83/0x84 unsent"
+			record_pair fm "$_fm_diag" PASS FUNCTIONAL "approved 106.7 path; MCU 0x84; cabin HEARD"
+			echo "fm winner MCU 0x84 WLTW 106.7" > "$LOGROOT/fm-success.conf" 2>/dev/null || true
 		elif [ "$_ans" = notheard ]; then
-			record_pair fm "$_fm_diag" FAIL FUNCTIONAL "approved 106.7 path; cabin NOT HEARD; 0x83/0x84 unsent"
+			record_pair fm "$_fm_diag" FAIL FUNCTIONAL "approved 106.7 path; MCU 0x84; cabin NOT HEARD"
 		else
-			record_pair fm "$_fm_diag" UNKNOWN FUNCTIONAL "approved 106.7 path; cabin $_ans; 0x83/0x84 unsent"
+			record_pair fm "$_fm_diag" UNKNOWN FUNCTIONAL "approved 106.7 path; MCU 0x84; cabin $_ans"
 		fi
 	else
 		record_pair fm "$_fm_diag" "$_fm_hw" FUNCTIONAL "approved 106.7 path; other stations UNVERIFIED; cabin UNKNOWN"
 	fi
+	live_stage_end fm
 	if [ "$_fm_diag" != PASS ]; then
 		log "STEP FAIL fm"
 		return 1
@@ -502,7 +530,7 @@ $_heard_step
 		else
 			_hit=
 		fi
-		if [ "$_hit" = heard ] || [ "$_hit" = notheard ] || [ "$_hit" = repeat ] || [ "$_hit" = skip ]; then
+		if [ "$_hit" = heard ] || [ "$_hit" = notheard ] || [ "$_hit" = repeat ] || [ "$_hit" = skip ] || [ "$_hit" = stop ]; then
 			log "tap heard x=$1 y=$2 hit=$_hit step=$_heard_step"
 			echo "$_hit"
 			return 0
@@ -674,6 +702,121 @@ RAMP TO 30"
 	done
 }
 
+live_package() {
+	if [ "${ZCD_LIVE_PACKAGE:-}" = 1 ]; then
+		return 0
+	fi
+	if [ -f /etc/zcd-live.conf ] && grep -qx 'ZCD_LIVE_PACKAGE=1' /etc/zcd-live.conf; then
+		return 0
+	fi
+	return 1
+}
+
+live_stage_ok() {
+	live_package && [ "${ZCD_LIVE_STAGE:-0}" = 1 ]
+}
+
+mcu_tx_ok() {
+	live_stage_ok && [ "${ZCD_MCU_TX:-0}" = 1 ]
+}
+
+live_stage_begin() {
+	_live_name=$1
+	if live_package; then
+		export ZCD_LIVE_STAGE=1
+		export ZCD_BT_SPEAKER_EXECUTE=1
+		export ZCD_AUX_EXECUTE=1
+		export ZCD_MCU_TX=1
+		log "LIVE STAGE begin $_live_name"
+		screen "LIVE HARDWARE OPERATION
+$_live_name
+MCU 0x83/0x84 allowed
+PE2 AND A5 UNDRIVEN"
+	else
+		log "SIMULATION STAGE begin $_live_name"
+	fi
+}
+
+live_stage_end() {
+	_live_name=$1
+	if [ "${ZCD_LIVE_STAGE:-0}" = 1 ]; then
+		mcu_tx_cmd 83 || log "LIVE STAGE protective MCU mute failed $_live_name"
+	fi
+	unset ZCD_LIVE_STAGE
+	unset ZCD_BT_SPEAKER_EXECUTE
+	unset ZCD_AUX_EXECUTE
+	unset ZCD_MCU_TX
+	if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		stop_mcu_service
+		start_mcu_service || true
+	fi
+	log "LIVE STAGE end $_live_name"
+}
+
+mcu_tx_cmd() {
+	_mcu_cmd=$1
+	_mcu_hex=
+	case "$_mcu_cmd" in
+	83|0x83) _mcu_cmd=83; _mcu_hex="55 AA 01 83 00 7C" ;;
+	84|0x84) _mcu_cmd=84; _mcu_hex="55 AA 01 84 00 7B" ;;
+	*)
+		log "MCU TX refused; command $_mcu_cmd is not 0x83 or 0x84"
+		return 1
+		;;
+	esac
+	log "MCU TX request cmd=0x$_mcu_cmd frame=$_mcu_hex"
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+		log "MCU TX host-test mock cmd=0x$_mcu_cmd frame=$_mcu_hex write=complete"
+		echo "OK 0x$_mcu_cmd" > "$LOGROOT/mcu-tx.result" 2>/dev/null || true
+		echo "0x$_mcu_cmd $_mcu_hex" >> "$LOGROOT/mcu-tx-history.txt" 2>/dev/null || true
+		return 0
+	fi
+	if ! mcu_tx_ok; then
+		log "MCU TX simulation only; frame $_mcu_hex not sent"
+		echo "SIM 0x$_mcu_cmd" > "$LOGROOT/mcu-tx.result" 2>/dev/null || true
+		return 0
+	fi
+	_svc=$(helper_path zcd-mcu-svc)
+	if [ -z "$_svc" ]; then
+		log "MCU TX failed; service missing"
+		return 1
+	fi
+	stop_mcu_service
+	ZCD_MCU_TX=1 "$_svc" --tx-enable --device /dev/ttyS2 --baud 460800 --dir "$LOGROOT" --seconds 0 \
+		>> "$LOG" 2>&1 &
+	echo $! > "$LOGROOT/mcu-svc.pid"
+	sleep 1
+	if ! kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null; then
+		log "MCU TX failed; exclusive UART owner did not start"
+		return 1
+	fi
+	rm -f "$LOGROOT/mcu-tx.result"
+	echo "0x$_mcu_cmd" > "$LOGROOT/mcu-tx.cmd"
+	_wait=0
+	while [ "$_wait" -lt 20 ]; do
+		if [ -f "$LOGROOT/mcu-tx.result" ]; then
+			break
+		fi
+		_wait=$((_wait + 1))
+		if command -v usleep >/dev/null 2>&1; then
+			usleep 100000
+		else
+			sleep 1
+		fi
+	done
+	if [ "$_mcu_cmd" = 83 ] && ! grep -q 'OK 0x83' "$LOGROOT/mcu-tx.result" 2>/dev/null; then
+		log "MCU TX failed; mute write did not complete"
+		return 1
+	fi
+	if [ "$_mcu_cmd" = 84 ] && ! grep -q 'OK 0x84' "$LOGROOT/mcu-tx.result" 2>/dev/null; then
+		log "MCU TX failed; unmute write did not complete"
+		return 1
+	fi
+	log "MCU TX menu complete cmd=0x$_mcu_cmd"
+	echo "0x$_mcu_cmd $_mcu_hex" >> "$LOGROOT/mcu-tx-history.txt" 2>/dev/null || true
+	return 0
+}
+
 start_mcu_service() {
 	_svc=$(helper_path zcd-mcu-svc)
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
@@ -691,8 +834,13 @@ start_mcu_service() {
 	if [ -f "$LOGROOT/mcu-svc.pid" ] && kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null; then
 		return 0
 	fi
-	"$_svc" --device /dev/ttyS2 --baud 460800 --dir "$LOGROOT" --seconds 0 \
-		>> "$LOG" 2>&1 &
+	if mcu_tx_ok; then
+		ZCD_MCU_TX=1 "$_svc" --tx-enable --device /dev/ttyS2 --baud 460800 --dir "$LOGROOT" --seconds 0 \
+			>> "$LOG" 2>&1 &
+	else
+		"$_svc" --device /dev/ttyS2 --baud 460800 --dir "$LOGROOT" --seconds 0 \
+			>> "$LOG" 2>&1 &
+	fi
 	echo $! > "$LOGROOT/mcu-svc.pid"
 	sleep 1
 	if ! kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null; then
@@ -808,11 +956,11 @@ simulate_audio_run() {
 
 run_audio() {
 	log "MENU AUDIO START"
-	screen "AUDIO FULL DIAGNOSTIC
+	screen "AUDIO GUIDED TEST
 Two second tone at volume 20
 Listen on the car speakers
 Mark HEARD or NOT HEARD after
-MCU 0x83/0x84 unsent"
+MCU unmute on live package"
 	_audio_diag=PASS
 	_func=$(helper_path zcd-audio-func.sh)
 	if [ "${ZCD_AUDIO_SKIP_LISTEN:-0}" = 1 ]; then
@@ -842,20 +990,38 @@ MCU 0x83/0x84 unsent"
 			_audio_diag=FAIL
 		}
 		log "AUDIO FUNCTIONAL host-test unmuted vol=20"
-		log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
-		record_pair audio "$_audio_diag" UNKNOWN FUNCTIONAL "host-test unmuted playback; cabin UNKNOWN; 0x83/0x84 unsent"
+		mcu_tx_cmd 83 || true
+		mcu_tx_cmd 84 || true
+		log "FACTORY recovered MCU frames: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
+		record_pair audio "$_audio_diag" UNKNOWN FUNCTIONAL "host-test unmuted playback; cabin UNKNOWN; MCU mock 0x83/0x84"
 		log "STEP OK audio"
 		return 0
 	fi
+	live_stage_begin "LINUX AUDIO"
 	start_mcu_service || true
-	log "MCU before-audio rx=$(rx_count) transmit=gated"
+	log "MCU before-audio rx=$(rx_count)"
 	write_audio_vol 20 >/dev/null
 	echo 0 > "$LOGROOT/audio.mute"
-	if ! ZCD_AUDIO_TESTID="${ZCD_AUDIO_TESTID:-A0100-DAC2S}" ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" /bin/sh "$_func" prepare >> "$LOG" 2>&1; then
+	if ! mcu_tx_cmd 83; then
+		live_stage_end audio
+		record_pair audio FAIL UNKNOWN FUNCTIONAL "protective MCU mute failed; playback withheld"
+		log "STEP FAIL audio"
+		return 1
+	fi
+	if ! ZCD_AUDIO_TESTID="${ZCD_AUDIO_TESTID:-A0102-DAC2S}" ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" /bin/sh "$_func" prepare >> "$LOG" 2>&1; then
+		live_stage_end audio
 		record_pair audio FAIL UNKNOWN FUNCTIONAL "setup failed; playback withheld"
 		log "STEP FAIL audio"
 		return 1
 	fi
+	if ! mcu_tx_cmd 84; then
+		ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || true
+		live_stage_end audio
+		record_pair audio FAIL UNKNOWN FUNCTIONAL "MCU unmute failed; playback withheld"
+		log "STEP FAIL audio"
+		return 1
+	fi
+	log "AUDIO LIVE Linux digital path restored; MCU 0x84 applied; volume 20"
 	_watch=$(helper_path zcd-input-watch)
 	if [ -n "$_watch" ]; then
 		"$_watch" --seconds 40 --vol-start 20 --vol-max 30 --vol-file "$LOGROOT/audio.vol" \
@@ -872,8 +1038,8 @@ MCU 0x83/0x84 unsent"
 	_rundir="$LOGROOT/audio-run-${_run}"
 	mkdir -p "$_rundir"
 	: > "$_rundir/play.log"
-	log "AUDIO RUN id=$_run test=${ZCD_AUDIO_TESTID:-A0100-DAC2S} route=${ZCD_AUDIO_ROUTE:-dac} start=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date)"
-	ZCD_PLAY_CAPTURE=1 ZCD_AUDIO_TESTID="${ZCD_AUDIO_TESTID:-A0100-DAC2S}" ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play > "$_rundir/play.log" 2>&1 &
+	log "AUDIO RUN id=$_run test=${ZCD_AUDIO_TESTID:-A0102-DAC2S} route=${ZCD_AUDIO_ROUTE:-dac} start=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date)"
+	ZCD_PLAY_CAPTURE=1 ZCD_AUDIO_TESTID="${ZCD_AUDIO_TESTID:-A0102-DAC2S}" ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play > "$_rundir/play.log" 2>&1 &
 	_player=$!
 	echo "$_player" > "$LOGROOT/audio.player"
 	echo "$_player" > "$_rundir/player.pid"
@@ -983,9 +1149,10 @@ MCU 0x83/0x84 unsent"
 		fi
 	fi
 	ZCD_PLAYER_PID="$_player" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot after-playback >> "$LOG" 2>&1 || true
-	log "MCU after-audio rx=$(rx_count) transmit=gated"
+	log "MCU after-audio rx=$(rx_count)"
 	if [ "$_audio_diag" = STOP ]; then
 		ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || true
+		live_stage_end audio
 		record_pair audio PASS UNKNOWN FUNCTIONAL "playback stopped by user"
 		echo STOP > "$_rundir/hearing" 2>/dev/null || true
 		echo STOP > "$LOGROOT/audio-run-${_run}.heard" 2>/dev/null || true
@@ -993,16 +1160,18 @@ MCU 0x83/0x84 unsent"
 	fi
 	if [ "$_audio_diag" = FAIL ]; then
 		ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || true
+		live_stage_end audio
 		record_pair audio FAIL UNKNOWN FUNCTIONAL "setup, playback or shutdown failed; see audio-commands.log"
 		log "STEP FAIL audio"
 		return 1
 	fi
-	log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
+	log "FACTORY recovered MCU frames used when live: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
 	log "A5 not driven"
 	log "HEARING HOLD analog path stays unmuted until HEARD, NOT HEARD, SKIP or STOP"
 	_route=${ZCD_AUDIO_ROUTE:-dac}
 	_ans=$(ask_heard "ROUTE $_route")
 	ZCD_AUDIO_ROUTE="${ZCD_AUDIO_ROUTE:-dac}" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || _audio_diag=FAIL
+	live_stage_end audio
 	echo "$_ans" > "$_rundir/hearing" 2>/dev/null || true
 	echo "$_ans" > "$LOGROOT/audio-run-${_run}.heard" 2>/dev/null || true
 	echo "$_ans" > "$LOGROOT/audio-route-${_route}.heard" 2>/dev/null || true
@@ -1015,27 +1184,34 @@ MCU 0x83/0x84 unsent"
 		echo "pid=$_player"
 		echo "player_rc=$_play_rc"
 		echo "hearing=$_ans"
-		echo "intended_mcu=none"
-		echo "actual_tx=none"
+		echo "intended_mcu=0x84"
+		echo "actual_tx=$(tr '\n' ';' < "$LOGROOT/mcu-tx-history.txt" 2>/dev/null)"
 		echo "end=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date)"
 		cat "$_rundir/play.log" 2>/dev/null || true
 	} > "$_rundir/evidence.txt" 2>/dev/null || true
 	if [ "$_ans" = repeat ]; then
 		log "AUDIO REPEAT from hearing route=$_route"
 		echo repeat > "$LOGROOT/audio.repeat" 2>/dev/null || true
+		if [ "${ZCD_AUDIO_FULL:-0}" != 1 ]; then
+			rm -f "$LOGROOT/audio.repeat" 2>/dev/null || true
+			run_audio
+			return $?
+		fi
 		return 0
 	fi
 	rm -f "$LOGROOT/audio.repeat" 2>/dev/null || true
 	if [ "$_ans" = heard ]; then
 		echo "route=$_route run=$_run pid=$_player" > "$LOGROOT/audio-success.conf" 2>/dev/null || true
 		log "AUDIO SUCCESS preserved route=$_route run=$_run"
-		record_pair audio "$_audio_diag" PASS FUNCTIONAL "route $_route; cabin HEARD; 0x83/0x84 unsent"
+		record_pair audio "$_audio_diag" PASS FUNCTIONAL "route $_route; cabin HEARD; MCU 0x84"
+	elif [ "$_ans" = stop ]; then
+		record_pair audio "$_audio_diag" UNKNOWN FUNCTIONAL "route $_route; cabin STOP"
 	elif [ "$(cat "$LOGROOT/audio.hw" 2>/dev/null || echo "")" = PASS ]; then
-		record_pair audio "$_audio_diag" PASS FUNCTIONAL "route $_route; cabin $_ans; retained earlier HEARD; 0x83/0x84 unsent"
+		record_pair audio "$_audio_diag" PASS FUNCTIONAL "route $_route; cabin $_ans; retained earlier HEARD; MCU 0x84"
 	elif [ "$_ans" = notheard ]; then
-		record_pair audio "$_audio_diag" FAIL FUNCTIONAL "route $_route; cabin NOT HEARD; 0x83/0x84 unsent"
+		record_pair audio "$_audio_diag" FAIL FUNCTIONAL "route $_route; cabin NOT HEARD; MCU 0x84"
 	else
-		record_pair audio "$_audio_diag" UNKNOWN FUNCTIONAL "route $_route; cabin $_ans; 0x83/0x84 unsent"
+		record_pair audio "$_audio_diag" UNKNOWN FUNCTIONAL "route $_route; cabin $_ans; MCU 0x84"
 	fi
 	if [ "$_audio_diag" = FAIL ]; then
 		log "STEP FAIL audio"
@@ -1475,6 +1651,10 @@ bt_apply_stage() {
 	if bt_route_live_ok; then
 		# A partial mute also requires cleanup by the caller.
 		BT_ROUTE_APPLIED=1
+		mcu_tx_cmd 83 || {
+			log "BT SPEAKER protective MCU mute failed"
+			return 1
+		}
 		ZCD_AUX_EXECUTE=1 "$_aux" plan-mute --execute >> "$LOG" 2>&1 || {
 			log "BT SPEAKER protective mute failed"
 			return 1
@@ -1484,7 +1664,7 @@ bt_apply_stage() {
 			return 1
 		fi
 		log "BT SPEAKER live route applied stage=$_stage"
-		log "BT SPEAKER classification LIVE AUX ROUTE; MCU 0x84 still unsent"
+		log "BT SPEAKER classification LIVE AUX ROUTE"
 	else
 		log "SIMULATION ONLY — AUDIO ROUTE NOT APPLIED"
 		log "BT SPEAKER classification SIMULATION; not a live speaker test"
@@ -1494,10 +1674,17 @@ bt_apply_stage() {
 
 bt_speaker_cleanup() {
 	_cleanup_rc=0
+	if [ "${ZCD_LIVE_STAGE:-0}" = 1 ]; then
+		mcu_tx_cmd 83 || {
+			log "BT SPEAKER protective MCU mute failed"
+			_cleanup_rc=1
+		}
+	fi
 	if ! bt_restore_safe; then
 		log "BT SPEAKER cleanup failed"
 		_cleanup_rc=1
 	fi
+	live_stage_end bt-speaker
 	trap - INT TERM
 	return "$_cleanup_rc"
 }
@@ -1509,12 +1696,41 @@ bt_save_answer() {
 	log "BT SPEAKER ANSWER stage=$_stage result=$_ans"
 }
 
+bt_listen_answer() {
+	_listen_label=$1
+	_listen_prompt=$2
+	_listen_host=$3
+	while true; do
+		if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+			screen "$_listen_label
+25 SECONDS"
+			sleep 25
+		else
+			log "BT SPEAKER listen host-test $_listen_label 25s"
+		fi
+		_listen_ans=$(bt_ask btheard "$_listen_prompt" "$_listen_host")
+		if [ "$_listen_ans" = repeat ]; then
+			log "BT SPEAKER REPEAT listen $_listen_label"
+			continue
+		fi
+		echo "$_listen_ans"
+		return 0
+	done
+}
+
+bt_win() {
+	_win_stage=$1
+	echo "winner=$_win_stage" > "$LOGROOT/bluetooth-speaker-winner.txt" 2>/dev/null || true
+	log "BT SPEAKER winning configuration preserved stage=$_win_stage"
+}
+
 run_bt_speaker() {
 	log "MENU BLUETOOTH SPEAKER TEST START"
+	live_stage_begin "BLUETOOTH SPEAKER TEST"
 	screen "BLUETOOTH SPEAKER TEST
 Factory source 0x50
 Speaker restore prepared
-MCU 0x84 unsent"
+LIVE routing on hardware package"
 	BT_ROUTE_APPLIED=0
 	trap 'bt_speaker_cleanup' INT TERM
 	: > "$LOGROOT/bluetooth-speaker-answers.txt" 2>/dev/null || true
@@ -1522,12 +1738,24 @@ MCU 0x84 unsent"
 	_live=0
 	_factory_ans=none
 	_raw_ans=none
+	_mcu_factory_ans=none
+	_mcu_raw_ans=none
+	_winner=none
 	bt_route_live_ok && _live=1
 	if [ "$_live" = 0 ]; then
 		log "SIMULATION ONLY — AUDIO ROUTE NOT APPLIED"
 		screen "SIMULATION ONLY
 AUDIO ROUTE NOT APPLIED
-MCU 0x84 unsent"
+MCU frames logged only"
+	else
+		screen "LIVE HARDWARE OPERATION
+BLUETOOTH SPEAKER RESTORE
+MCU 0x83/0x84 ALLOWED"
+		mcu_tx_cmd 83 || {
+			bt_speaker_cleanup
+			record_pair bluetooth FAIL UNKNOWN LISTEN "protective MCU mute failed; no route attempted"
+			return 0
+		}
 	fi
 
 	log "STEP 1 INITIAL STATE"
@@ -1601,81 +1829,102 @@ Listen-only UART
 PLAY tap is not cabin proof" 25 "$_listen" || _bt_diag=FAIL
 	bt_classify_mcu
 
-	log "STEP 4 BLUETOOTH AUDIO ROUTING"
+	log "STEP 4 STAGE 1 FACTORY BLUETOOTH RESTORE ENDING 0x54"
 	if [ "$_live" = 0 ]; then
 		screen "SIMULATION ONLY
 AUDIO ROUTE NOT APPLIED"
+	else
+		screen "LIVE STAGE 1
+FACTORY RESTORE ENDING 0x54"
 	fi
 	if ! bt_apply_stage factory plan-bt-factory; then
 		bt_speaker_cleanup
 		record_pair bluetooth FAIL UNKNOWN LISTEN "factory setup failed; hearing unknown"
 		return 0
 	fi
-
-	log "STEP 5 LISTEN"
-	while true; do
-		if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
-			screen "LISTEN FOR PHONE MUSIC
-ON THE CAR SPEAKERS
-25 SECONDS"
-			sleep 25
-		else
-			log "BT SPEAKER listen host-test factory 25s"
-		fi
-		_ans=$(bt_ask btheard "DO YOU HEAR MUSIC THROUGH THE CAR SPEAKERS?" notheard)
-		if [ "$_ans" = repeat ]; then
-			log "BT SPEAKER REPEAT listen factory"
-			continue
-		fi
-		break
-	done
+	_ans=$(bt_listen_answer factory "DO YOU HEAR MUSIC THROUGH THE CAR SPEAKERS?" notheard)
 	_factory_ans=$_ans
 	bt_save_answer factory "$_ans"
 	if [ "$_live" = 0 ]; then
 		log "BT SPEAKER HEARING $_ans classification=SIMULATION cabin=$_ans"
 	else
-		log "BT SPEAKER HEARING $_ans classification=LIVE-AUX cabin=$_ans mcu84=unsent"
+		log "BT SPEAKER HEARING $_ans classification=LIVE-AUX cabin=$_ans"
+	fi
+	if [ "$_ans" = heard ]; then
+		_winner=factory
+		bt_win factory
 	fi
 
-	log "STEP 6 ADDITIONAL VERIFIED CONFIGURATION"
+	log "STEP 5 STAGE 2 ALTERNATE RESTORE ENDING 0x50"
 	if [ "$_ans" = notheard ]; then
 		if ! bt_apply_stage raw plan-bt-raw; then
 			bt_speaker_cleanup
 			record_pair bluetooth FAIL UNKNOWN LISTEN "raw setup failed; factory $_factory_ans"
 			return 0
 		fi
-		while true; do
-			if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
-				screen "RAW SOURCE 0x50 - LISTEN FOR PHONE MUSIC
-25 SECONDS"
-				sleep 25
-			else
-				log "BT SPEAKER listen host-test raw 25s"
-			fi
-			_ans2=$(bt_ask btheard "RAW SOURCE 0x50 WITHOUT MODIFIER" skip)
-			if [ "$_ans2" = repeat ]; then
-				log "BT SPEAKER REPEAT listen raw"
-				continue
-			fi
-			break
-		done
-		_raw_ans=$_ans2
-		bt_save_answer raw "$_ans2"
-		_ans=$_ans2
+		_ans=$(bt_listen_answer raw "RAW SOURCE 0x50 WITHOUT MODIFIER" skip)
+		_raw_ans=$_ans
+		bt_save_answer raw "$_ans"
+		if [ "$_ans" = heard ]; then
+			_winner=raw
+			bt_win raw
+		fi
 	fi
 
-	log "STEP 7 RESTORE AND SAVE"
+	log "STEP 6 STAGE 3 FACTORY ROUTE WITH MCU 0x84"
+	if [ "$_ans" = notheard ]; then
+		if ! bt_apply_stage factory-mcu plan-bt-factory; then
+			bt_speaker_cleanup
+			record_pair bluetooth FAIL UNKNOWN LISTEN "factory MCU setup failed; factory $_factory_ans; raw $_raw_ans"
+			return 0
+		fi
+		if ! mcu_tx_cmd 84; then
+			bt_speaker_cleanup
+			record_pair bluetooth FAIL UNKNOWN LISTEN "MCU unmute failed after factory restore"
+			return 0
+		fi
+		_ans=$(bt_listen_answer factory-mcu "FACTORY ROUTE WITH MCU UNMUTE" skip)
+		_mcu_factory_ans=$_ans
+		bt_save_answer factory-mcu "$_ans"
+		if [ "$_ans" = heard ]; then
+			_winner=factory-mcu
+			bt_win factory-mcu
+		fi
+	fi
+
+	log "STEP 7 STAGE 4 ALTERNATE ROUTE WITH MCU 0x84"
+	if [ "$_ans" = notheard ]; then
+		if ! bt_apply_stage raw-mcu plan-bt-raw; then
+			bt_speaker_cleanup
+			record_pair bluetooth FAIL UNKNOWN LISTEN "raw MCU setup failed; prior answers preserved"
+			return 0
+		fi
+		if ! mcu_tx_cmd 84; then
+			bt_speaker_cleanup
+			record_pair bluetooth FAIL UNKNOWN LISTEN "MCU unmute failed after alternate restore"
+			return 0
+		fi
+		_ans=$(bt_listen_answer raw-mcu "ALTERNATE ROUTE WITH MCU UNMUTE" skip)
+		_mcu_raw_ans=$_ans
+		bt_save_answer raw-mcu "$_ans"
+		if [ "$_ans" = heard ]; then
+			_winner=raw-mcu
+			bt_win raw-mcu
+		fi
+	fi
+
+	log "STEP 8 RESTORE AND SAVE"
 	bt_speaker_cleanup || _bt_diag=FAIL
-	log "MCU 0x84 stage DISABLED pending qualification"
 	log "PE2 stage DISABLED observe-only"
 	log "PE11 observe-only; not driven"
+	log "A5 undriven"
 	log "no Bluetooth UART bytes transmitted"
 	if [ "$_live" = 0 ]; then
-		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "SIMULATION ONLY; AUDIO ROUTE NOT APPLIED; factory $_factory_ans; raw $_raw_ans; cabin $_ans; not a live speaker test"
+		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "SIMULATION ONLY; AUDIO ROUTE NOT APPLIED; factory $_factory_ans; raw $_raw_ans; factory-mcu $_mcu_factory_ans; raw-mcu $_mcu_raw_ans; winner $_winner; cabin $_ans; not a live speaker test"
 	elif [ "$_ans" = heard ]; then
-		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "LIVE AUX ROUTE applied; MCU 0x84 unsent; factory $_factory_ans; raw $_raw_ans; cabin HEARD; amplifier still unproven"
+		record_pair bluetooth "$_bt_diag" PASS LISTEN "LIVE AUX ROUTE applied; MCU 0x84 used if needed; factory $_factory_ans; raw $_raw_ans; factory-mcu $_mcu_factory_ans; raw-mcu $_mcu_raw_ans; winner $_winner; cabin HEARD"
 	else
-		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "LIVE AUX ROUTE applied; MCU 0x84 unsent; factory $_factory_ans; raw $_raw_ans; cabin $_ans"
+		record_pair bluetooth "$_bt_diag" FAIL LISTEN "LIVE AUX ROUTE applied; MCU 0x84 used if needed; factory $_factory_ans; raw $_raw_ans; factory-mcu $_mcu_factory_ans; raw-mcu $_mcu_raw_ans; winner $_winner; cabin $_ans"
 	fi
 	if [ "$_bt_diag" = FAIL ]; then
 		log "STEP FAIL bt-speaker"
@@ -1760,7 +2009,7 @@ Listen-only UART" 20 "$_listen" || _bt_diag=FAIL
 	bt_window disconnect "DISCONNECT BLUETOOTH
 Listen-only UART" 20 "$_listen" || _bt_diag=FAIL
 	bt_classify_mcu
-	log "MCU 0x84 stage DISABLED pending qualification"
+	log "MCU observe screen does not transmit; speaker test is the live MCU path"
 	log "PE2 stage DISABLED observe-only"
 	log "FACTORY Bluetooth audio uses AuxDevice source 0x50 after CAR-KIT play"
 	log "FACTORY Bluetooth volume UART command remains unrecovered"
@@ -1787,7 +2036,7 @@ run_mcu() {
 UART2 ttyS2
 460800 verified
 Clock frames
-Transmit gated
+TX only in AUDIO FM BT
 No firmware update"
 	_map=$(helper_path zcd-uart-map)
 	if [ -n "$_map" ]; then
@@ -1828,11 +2077,11 @@ No firmware update"
 			log "mcu parse host-test 55AA clock"
 		fi
 	fi
-	log "FACTORY recovered MCU frames stay unsent: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
+	log "FACTORY recovered MCU frames reserved for AUDIO FM BT stages: 55 AA 01 83 00 7C and 55 AA 01 84 00 7B"
 	log "FACTORY recovered host ack stays unsent: 55 AA 01 0F 00 F0"
 	log "FACTORY recovered name frame stays unsent: 55 AA 07 95 43 41 52 2D 4B 49 54 79"
 	log "no MCU UART bytes transmitted"
-	record_pair mcu "$_mcu_diag" UNKNOWN SERVICE "UART2 460800 persistent receive; transmit gated"
+	record_pair mcu "$_mcu_diag" UNKNOWN SERVICE "UART2 460800 persistent receive; this screen does not transmit"
 	if [ "$_mcu_diag" = FAIL ]; then
 		log "STEP FAIL mcu"
 	else
@@ -2343,10 +2592,8 @@ run_choice() {
 	2|audio)
 		if [ "${ZCD_AUDIO_FULL:-0}" = 1 ]; then
 			run_audio_routes
-		elif [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-			run_test_screen audio "AUDIO AND VOLUME"
 		else
-			run_audio_routes
+			run_test_screen audio "AUDIO AND VOLUME"
 		fi
 		;;
 	3|bt) run_test_screen bt "BLUETOOTH SPEAKER TEST" ;;
@@ -2418,6 +2665,13 @@ FM write and guided Bluetooth stay on their screens"
 
 finish_menu() {
 	log "MENU FINISH"
+	if live_package; then
+		export ZCD_LIVE_STAGE=1
+		export ZCD_MCU_TX=1
+		mcu_tx_cmd 83 || log "FINISH protective MCU mute failed"
+		unset ZCD_LIVE_STAGE
+		unset ZCD_MCU_TX
+	fi
 	stop_mcu_service
 	_fb=$(fb_helper)
 	if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ] && fb_ready; then

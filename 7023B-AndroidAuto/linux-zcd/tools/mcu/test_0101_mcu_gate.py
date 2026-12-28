@@ -22,10 +22,11 @@ class McuGate0101(unittest.TestCase):
         self.assertNotEqual(mute, unmute)
 
     def test_menu_cannot_select_tx(self):
-        self.assertNotIn("ZCD_MCU_TX=1", MENU)
-        self.assertNotIn("--tx-enable", MENU)
-        self.assertIn("MCU 0x84 stage DISABLED", MENU)
+        self.assertIn("mcu_tx_cmd()", MENU)
+        self.assertIn("--tx-enable", MENU)
+        self.assertIn("is not 0x83 or 0x84", MENU)
         self.assertIn("no Bluetooth UART bytes transmitted", MENU)
+        self.assertNotIn("0x0F", MENU[MENU.index("mcu_tx_cmd()"):MENU.index("start_mcu_service()")])
 
     def test_service_requires_both_gates(self):
         self.assertIn("ZCD_MCU_TX", SVC)

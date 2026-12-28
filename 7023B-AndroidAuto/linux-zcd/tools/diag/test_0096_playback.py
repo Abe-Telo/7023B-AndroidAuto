@@ -343,7 +343,7 @@ snapshot_audio during-playback
         snap = MENU.index("snapshot during-playback")
         sustained = MENU.index("snapshot during-sustained")
         after = MENU.index("snapshot after-playback")
-        stop = MENU.index('/bin/sh "$_func" stop')
+        stop = MENU.index('/bin/sh "$_func" stop', after)
         self.assertLess(play, wait)
         self.assertLess(wait, snap)
         self.assertLess(snap, sustained)
