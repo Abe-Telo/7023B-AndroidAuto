@@ -71,6 +71,10 @@ static int ang_can_open(struct ang_can *can, int max, FILE *fp)
 	return n;
 }
 
+#ifdef __arm__
+/* The radio build reads only the real registers. */
+#define ang_map(env, base) map_ro(base)
+#else
 /* Mock registers for offline checks: a file of 32-bit words. */
 static const volatile uint32_t *ang_map(const char *env, off_t base)
 {
@@ -87,6 +91,7 @@ static const volatile uint32_t *ang_map(const char *env, off_t base)
 	close(fd);
 	return p == MAP_FAILED ? NULL : (const volatile uint32_t *)p;
 }
+#endif
 
 /* --angle-record LOGROOT CTRL */
 static int angle_record(const char *root, const char *ctrl)
@@ -111,7 +116,11 @@ static int angle_record(const char *root, const char *ctrl)
 		return 1;
 	signal(SIGTERM, on_quit);
 	signal(SIGINT, on_quit);
+#ifdef __arm__
+	if (access("/sys/bus/platform/devices/1c23400.lradc/driver", F_OK) == 0)
+#else
 	if (getenv("ZCD_ANGLE_ADC") || access("/sys/bus/platform/devices/1c23400.lradc/driver", F_OK) == 0)
+#endif
 		lradc = ang_map("ZCD_ANGLE_ADC", 0x01C23000);
 	n = open_events(fds, names, 16);
 	fprintf(fp, "I %lld start pio=%d lradc=%d inputs=%d writes=0\n", start, pio != NULL, lradc != NULL, n);

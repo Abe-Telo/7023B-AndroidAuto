@@ -5,8 +5,8 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD=${ZCD_BUILD_OUTPUT:-$ROOT/output}
 # The reviewed 0103 candidate stays in $BUILD/0103. 0103R2 stays in $BUILD/0103R2.
-OUT=${ZCD_0103_OUT:-$BUILD/0104}
-BUILD_ID=ZCD7106-20261228-0104
+OUT=${ZCD_0103_OUT:-$BUILD/0105}
+BUILD_ID=ZCD7106-20261228-0105
 ARM_CC=${ARM_CC:-$BUILD/host/bin/arm-buildroot-linux-gnueabi-gcc}
 BOOTCMD=${ZCD_BOOTCMD:-$ROOT/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd}
 if [ ! -f "$BOOTCMD" ] && [ -f /work/f1c200s-linux-zcd/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd ]; then
@@ -30,6 +30,7 @@ make -C "$ROOT/tools/diag" arm ARM_CC="$ARM_CC" \
 	TINYALSA_LIB="$BUILD/target/lib"
 make -C "$ROOT/tools/mcu" arm ARM_CC="$ARM_CC"
 make -C "$ROOT/tools/audio" arm ARM_CC="$ARM_CC"
+make -C "$ROOT/tools/fm" tuner-arm ARM_CC="$ARM_CC"
 
 cp "$ROOT/tools/ram/zcd-ram-init.arm" "$STAGE/init"
 chmod 755 "$STAGE/init"
@@ -66,6 +67,8 @@ cp "$ROOT/tools/diag/zcd-input-watch.arm" "$STAGE/usr/diag/zcd-input-watch"
 cp "$ROOT/tools/diag/zcd-cam-preview.arm" "$STAGE/usr/diag/zcd-cam-preview"
 cp "$ROOT/tools/diag/zcd-play.arm" "$STAGE/usr/diag/zcd-play"
 cp "$ROOT/tools/mcu/zcd-mcu-svc.arm" "$STAGE/usr/diag/zcd-mcu-svc"
+cp "$ROOT/tools/fm/zcd-fm-tuner.arm" "$STAGE/usr/diag/zcd-fm-tuner"
+chmod 755 "$STAGE/usr/diag/zcd-fm-tuner"
 
 # Every packaged text file is written with LF endings.
 text() {
@@ -78,6 +81,7 @@ done
 text "$ROOT/tools/diag/zcd-0103-coverage.csv" "$STAGE/usr/diag/zcd-0103-coverage.csv" 644
 text "$ROOT/tools/diag/zcd-menu.sh" "$STAGE/usr/bin/zcd-menu.sh" 755
 text "$ROOT/overlay/etc/zcd-0103" "$STAGE/etc/zcd-0103" 644
+text "$ROOT/overlay/etc/zcd-speaker-map.conf" "$STAGE/etc/zcd-speaker-map.conf" 644
 text "$BUILD/target-touch-cal.txt" "$STAGE/etc/zcd-touch.cal" 644
 # The 0103 marker is one exact line. The shared 0102 file keeps its comments.
 tr -d '\r' < "$ROOT/overlay/etc/zcd-live.conf" | grep -qx 'ZCD_LIVE_PACKAGE=1'
@@ -134,7 +138,7 @@ chmod -R a+rX "$STAGE"
 		fm:usr/diag/zcd-fm-test.sh fmbin:usr/diag/zcd-fm.bin play:usr/diag/zcd-play \
 		fb:usr/diag/zcd-fb-menu touch:usr/diag/zcd-touch-choice input:usr/diag/zcd-input-watch \
 		reg:usr/diag/zcd-reg camera:usr/diag/zcd-camera-preview.sh campreview:usr/diag/zcd-cam-preview \
-		live:etc/zcd-live.conf; do
+		live:etc/zcd-live.conf fmtuner:usr/diag/zcd-fm-tuner speakermap:etc/zcd-speaker-map.conf; do
 		echo "${pair%%:*} $(sha256sum "$STAGE/${pair#*:}" | awk '{print $1}')"
 	done
 } > "$STAGE/etc/zcd-0103-hashes"
@@ -205,7 +209,7 @@ if test -e mmc 0:2 /boot/zcd-0103.flag; then
 fi
 EOF
 
-"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0104" \
+"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0105" \
 	-d "$OUT/f1c-boot-0103.cmd" "$OUT/f1c-boot-0103.scr"
 
 echo "init_sha $(sha256sum "$STAGE/init" | awk '{print $1}')"

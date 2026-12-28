@@ -8,7 +8,8 @@
 # MCU 0x83/0x84 stay unsent. A5 stays undriven. PE2 is observe-only.
 # Playback snapshots wait for bounded ALSA PCM readiness.
 # Does not write SPI or MCU. Does not configure or drive PE2.
-# Does not increase DAC, headphone or AuxDevice gain.
+# The only gain change is the consented 0105 DAC comparison, which is
+# restored to the held value after every step. Headphone gain stays held.
 
 REV=${ZCD_AUDIO_REV:-ZCD7106-20261227-0100}
 ROUTE=${ZCD_AUDIO_ROUTE:-dac}
@@ -38,13 +39,25 @@ if [ -f /etc/zcd-0103 ]; then
 		echo "zcd-audio-func: 0103 live marker absent; no hardware write" >&2
 		exit 3
 	fi
+	# The packaged image uses only the radio's own devices.
+	unset ZCD_PCM_STATUS
+	BOOTMNT=/usr/diag
+	TONE=
+	VOLFILE=$LOGROOT/audio.vol
+	MUTEFILE=$LOGROOT/audio.mute
+	INITFILE=$LOGROOT/audio.auxinit
+	PLAYERFILE=$LOGROOT/audio.player
+	ASOUND=/proc/asound
+	READY_MS=1200
 	VOL_START=20
 	DAC_HOLD=20
 	# Codec gain is fixed. UI volume changes only the AuxDevice master.
 	HP_HOLD=20
-	# Factory range is 0..39. This diagnostic stays at or below 20.
-	VOL_CEILING=20
-	SRC=0x4D
+	# Factory AuxDevice range is 0..39. Playback starts at 20 and only a
+	# deliberate user change moves it higher.
+	VOL_CEILING=39
+	# Unmodified factory media source. Loudness is derived from it.
+	SRC=0x49
 	BAL=${ZCD_AUDIO_BAL:-15}
 	FAD=${ZCD_AUDIO_FAD:-15}
 	case "$BAL" in 0|15|30) ;; *) exit 2 ;; esac
@@ -54,9 +67,40 @@ fi
 mkdir -p "$LOGROOT"
 : >> "$CMDLOG" 2>/dev/null || true
 
+# 0105 optional DAC comparison. Factory audio.drv clears DVOL when PLAY
+# opens and its special setter writes multiples of four. This ladder
+# walks toward that factory value while HPVOL and AuxDevice stay at 20.
+# The step file exists from the first change until restoration is read back.
+GAINFILE=$LOGROOT/audio.gain
+if [ "$P0103" = 1 ] && [ -e "$GAINFILE" ]; then
+	_step=$(cat "$GAINFILE" 2>/dev/null)
+	case "${ZCD_AUDIO_TESTID:-none}:$_step" in
+	f_daconfm:40|f_daconfm:32|f_daconfm:24|f_daconfm:16|f_daconfm:8|f_daconfm:0)
+		DAC_HOLD=$(( 63 - _step )) ;;
+	esac
+fi
+
 log() {
 	echo "$*" >> "$CMDLOG"
 	[ "$P0103" = 1 ] || echo "$*" >> "$LOGROOT/menu.log"
+}
+
+# Read the digital attenuation field back from DAC_DPC.
+check_dvol() {
+	_rd=$(reg_read 0x01C23C00) || return 1
+	case "$_rd" in 0x????????) ;; *) return 1 ;; esac
+	[ $(( _rd >> 12 & 63 )) = "$1" ]
+}
+
+# Return DVOL to the held 43 and prove it by readback. The caller has
+# already applied the protective mute.
+restore_gain_0105() {
+	[ -e "$GAINFILE" ] || return 0
+	DAC_HOLD=20
+	codec_set "DAC Playback Volume" 20 || return 1
+	check_dvol 43 || { log "GAIN restore FAILED DAC_DPC=${_rd:-unread}"; return 1; }
+	rm -f "$GAINFILE" || return 1
+	log "GAIN restored dvol=43 dac_ctl=20 hpvol=$HP_HOLD"
 }
 
 stamp() {
@@ -350,6 +394,12 @@ protective_mute() {
 }
 
 hold_dac() {
+	if [ "$P0103" = 1 ] && [ "$DAC_HOLD" != 20 ]; then
+		log "GAIN comparison dvol=$((63 - DAC_HOLD)) dac_ctl=$DAC_HOLD hpvol=$HP_HOLD aux=$VOL_START"
+		codec_set "DAC Playback Volume" "$DAC_HOLD" || return 1
+		check_dvol $((63 - DAC_HOLD)) || { log "GAIN readback FAILED DAC_DPC=${_rd:-unread}"; return 1; }
+		return 0
+	fi
 	log "GAIN DAC hold $DAC_HOLD; UI volume does not drive DAC Playback Volume"
 	codec_set "DAC Playback Volume" "$DAC_HOLD"
 }
@@ -466,11 +516,49 @@ first_pcm_gain() {
 	log "PCM INTERVAL first-running classification=$_class state=$_begin_state->$_state hw_ptr=${_begin_hw:-unknown}->${_hw:-unknown} owner=${_begin_owner:-unknown}->${_owner:-unknown} pid=${_id:-unknown}"
 }
 
+# Require the actual stereo path while PCM is running. DAPM can change
+# power and mux fields on stream start. Do not infer this from I2C ACKs.
+check_mixer_sample() {
+	case "$1" in
+	f_daconfm) _want_mix=0xFF068600 ;;
+	a_mixer) _want_mix=0xFF028200 ;;
+	*) return 0 ;;
+	esac
+	for _sample in "$2" "$3"; do
+		case "$_sample" in 0x????????|0X????????) ;; *) return 1 ;; esac
+		case "${_sample#??}" in *[!a-fA-F0-9]*) return 1 ;; esac
+	done
+	# DAC_EN, both DACs, mixer power, HP switches, HP muxes, HPPA
+	# and both 5-bit source masks. Gain and common-mode are independent.
+	[ $(( $2 >> 31 & 1 )) = 1 ] &&
+		[ $(( ($3 ^ _want_mix) & 0xFF1F9F00 )) = 0 ]
+}
+
+# Every 0105 playback run checks its own route and the held codec gain.
+# The direct route expects both DACs, both HP switches, the DAC mux on
+# both sides and HPPA, as sampled during 0103R2 playback.
+check_running_sample() {
+	case "$1" in
+	f_daconfm|a_mixer) check_mixer_sample "$@" || return 1 ;;
+	*)
+		for _sample in "$2" "$3"; do
+			case "$_sample" in 0x????????|0X????????) ;; *) return 1 ;; esac
+			case "${_sample#??}" in *[!a-fA-F0-9]*) return 1 ;; esac
+		done
+		[ $(( $2 >> 31 & 1 )) = 1 ] &&
+			[ $(( ($3 ^ 0xCC008000) & 0xCF008000 )) = 0 ] || return 1
+		;;
+	esac
+	_dvol=$(( $2 >> 12 & 63 ))
+	_hpvol=$(( $3 & 63 ))
+	[ "$_dvol" = $(( 63 - DAC_HOLD )) ] && [ "$_hpvol" = "$HP_HOLD" ]
+}
+
 apply_fm_analog() {
-	# Same factory FM analog mask that 0103R2 used while FM 106.7 was HEARD.
+	# Used only for the FM + DAC experiment. FM-only uses its own helper.
 	log "factory FM analog restore for DAC mix"
 	if [ "$HOST" = 1 ]; then
-		log "REGISTER host-test FM analog 0x3F048414"
+		log "REGISTER host-test FM plus DAC selectors 0x00060600"
 		return 0
 	fi
 	_cur=$(reg_read 0x01C23C20) || return 1
@@ -481,7 +569,9 @@ apply_fm_analog() {
 	_val=$(printf '%d' "$_cur") || return 1
 	_val=$((_val & ~0x1f00))
 	_val=$((_val & ~0x1f0000))
-	_val=$((_val | (4 << 8) | (4 << 16)))
+	# FMIN (bit 2) plus same-side DAC (bit 1) in EACH mixer.
+	# Restoring just 4 here would clear both DAC switches set by tinymix.
+	_val=$((_val | (6 << 8) | (6 << 16)))
 	_val=$((_val | 0x01000000 | 0x02000000 | 0x04000000 | 0x08000000))
 	_val=$((_val | 0x10000000 | 0x20000000 | 0x00008000))
 	_hex=$(printf '0x%08X' "$_val")
@@ -504,6 +594,15 @@ apply_codec_analog() {
 	[ "$_rb" = 0xCC068614 ]
 }
 
+select_dac_mux() {
+	if [ "$P0103" = 1 ]; then
+		# Both mux items, as for the mixer route.
+		codec_set "Headphone Source Playback Route" 0 0
+	else
+		codec_set "Headphone Source Playback Route" DAC
+	fi
+}
+
 apply_route() {
 	# Verified suniv paths only. Both reach the same HP pins.
 	# Mixer is the alternate codec mux. DAC is the factory play-start mux.
@@ -518,11 +617,12 @@ apply_route() {
 		codec_set "Right Mixer FM In Playback Switch" 0 || return 1
 		codec_set "Left Mixer Line In Playback Switch" 0 || return 1
 		codec_set "Right Mixer Line In Playback Switch" 0 || return 1
-		codec_set "Headphone Source Playback Route" Mixer || return 1
+		# The TinyALSA string setter initializes item[0] only.
+		codec_set "Headphone Source Playback Route" 1 1 || return 1
 		;;
 	left|right|dac|mod9|bal0|bal30|fad0|fad30|*)
 		log "ROUTE ${ROUTE} Headphone Source Playback Route DAC"
-		codec_set "Headphone Source Playback Route" DAC || return 1
+		select_dac_mux || return 1
 		codec_set "Left Mixer Left DAC Playback Switch" 0 || return 1
 		codec_set "Right Mixer Right DAC Playback Switch" 0 || return 1
 		;;
@@ -531,7 +631,7 @@ apply_route() {
 
 restore_route() {
 	log "ROUTE restore Headphone Source Playback Route DAC"
-	codec_set "Headphone Source Playback Route" DAC || return 1
+	select_dac_mux || return 1
 	codec_set "Left Mixer Left DAC Playback Switch" 0 || return 1
 	codec_set "Right Mixer Right DAC Playback Switch" 0 || return 1
 }
@@ -577,6 +677,21 @@ wait_playback_ready() {
 			_probed=1
 			_saw_running=1
 			first_pcm_gain
+			if [ "$P0103" = 1 ]; then
+				_kind=${ZCD_AUDIO_TESTID:-none}
+				# The isolation test also plays the direct media route.
+				[ "$_kind" = f_daconfm ] && [ "$ROUTE" = dac ] && _kind=direct
+				if [ "$_kind" = direct ] && [ "$DAC_HOLD" != 20 ]; then
+					_kind=refused
+					_dpc=refused
+				fi
+				if ! check_running_sample "$_kind" "$_dpc" "$_om"; then
+					log "MIXER UNVERIFIED test=${ZCD_AUDIO_TESTID:-none} DAC_DPC=$_dpc OM_DACA=$_om pcm_playback=$_class"
+					echo "FAILED mixer_unverified" > "$PCMFILE"
+					return 1
+				fi
+				log "MIXER VERIFIED test=${ZCD_AUDIO_TESTID:-none} DAC_DPC=$_dpc OM_DACA=$_om dvol=$_dvol hpvol=$_hpvol"
+			fi
 			if [ "$_class" = ACTIVE ]; then
 				log "PLAY READY $_ts classification=ACTIVE state=RUNNING hw_ptr=$_begin_hw->$_hw"
 				echo "ACTIVE $_hw" > "$PCMFILE"
@@ -641,7 +756,7 @@ start_playback() {
 	echo 0 > "$INITFILE" || return 1
 	snapshot_audio before-prepare
 	protective_mute init || return 1
-	codec_set "Headphone Source Playback Route" DAC || return 1
+	select_dac_mux || return 1
 	apply_codec_analog || return 1
 	apply_route || return 1
 	log "ROUTE selected $ROUTE tone=$(tone_name)"
@@ -674,7 +789,8 @@ prepare_codec_0103() {
 	echo "$VOL_START" > "$VOLFILE" || return 1
 	snapshot_audio before-prepare
 	protective_mute init || return 1
-	codec_set "Headphone Source Playback Route" DAC || return 1
+	restore_gain_0105 || return 1
+	select_dac_mux || return 1
 	apply_codec_analog || return 1
 	apply_route || return 1
 	hold_dac || return 1
@@ -711,7 +827,7 @@ restore_media_0103() {
 	codec_set "Headphone Playback Switch" 1 1 || return 1
 	echo 0 > "$MUTEFILE" || return 1
 	echo 1 > "$INITFILE" || return 1
-	log "MEDIA RESTORED final_src=0x4D bal=$BAL fad=$FAD vol=$_v"
+	log "MEDIA RESTORED final_src=0x4D bal=$BAL fad=$FAD vol=$_v base_src=$SRC"
 }
 
 # Keep the heard FM mixer and AuxDevice source, then add the Linux DAC
@@ -723,7 +839,14 @@ prepare_fm_dac_0104() {
 	echo "$VOL_START" > "$VOLFILE" || return 1
 	snapshot_audio before-prepare
 	protective_mute init || return 1
-	codec_set "Headphone Source Playback Route" Mixer || return 1
+	restore_gain_0105 || return 1
+	if [ -n "${1:-}" ]; then
+		[ "${ZCD_GAIN_CONSENT:-0}" = 1 ] && [ "${ZCD_AUDIO_TESTID:-none}" = f_daconfm ] || return 1
+		case "$1" in 40|32|24|16|8|0) ;; *) return 1 ;; esac
+		echo "$1" > "$GAINFILE" || return 1
+		DAC_HOLD=$(( 63 - $1 ))
+	fi
+	codec_set "Headphone Source Playback Route" 1 1 || return 1
 	codec_set "Left Mixer FM In Playback Switch" 1 || return 1
 	codec_set "Right Mixer FM In Playback Switch" 1 || return 1
 	codec_set "Left Mixer Left DAC Playback Switch" 1 || return 1
@@ -752,7 +875,7 @@ restore_fm_dac_0104() {
 	apply_fm_analog || return 1
 	echo 0 > "$MUTEFILE" || return 1
 	echo 1 > "$INITFILE" || return 1
-	log "FM DAC MIX RESTORED final_src=0x46 bal=$BAL fad=$FAD vol=$_v"
+	log "FM DAC MIX RESTORED final_src=0x46 bal=$BAL fad=$FAD vol=$_v base_src=0x42"
 }
 
 apply_0103() {
@@ -779,12 +902,35 @@ if [ "${P0103:-0}" = 1 ]; then
 		exit 0
 		;;
 	restore-media)
+		[ ! -e "$GAINFILE" ] || { protective_mute failure; exit 1; }
 		restore_media_0103 || { protective_mute failure; exit 1; }
 		exit 0
 		;;
 	prepare-fm-dac)
 		prepare_fm_dac_0104 || { protective_mute failure; exit 1; }
 		restore_fm_dac_0104 || { protective_mute failure; exit 1; }
+		exit 0
+		;;
+	gain-fm-dac)
+		case "${2:-}" in 40|32|24|16|8|0) ;; *) exit 2 ;; esac
+		if ! prepare_fm_dac_0104 "$2" || ! restore_fm_dac_0104; then
+			protective_mute failure && restore_gain_0105
+			exit 1
+		fi
+		exit 0
+		;;
+	restore-gain)
+		protective_mute gain-restore || exit 1
+		restore_gain_0105 || exit 1
+		exit 0
+		;;
+	leave-fm-dac)
+		# Remove the Linux DAC from both mixers before FM is routed again.
+		protective_mute leave-fm-dac || exit 1
+		restore_gain_0105 || exit 1
+		codec_set "Left Mixer Left DAC Playback Switch" 0 || exit 1
+		codec_set "Right Mixer Right DAC Playback Switch" 0 || exit 1
+		log "FM DAC MIX released"
 		exit 0
 		;;
 	apply)
@@ -797,7 +943,11 @@ if [ "${P0103:-0}" = 1 ]; then
 		exit 0
 		;;
 	stop)
-		protective_mute shutdown || exit 1
+		if ! protective_mute shutdown; then
+			restore_gain_0105 || true
+			exit 1
+		fi
+		restore_gain_0105 || exit 1
 		restore_route || exit 1
 		snapshot_audio after-shutdown
 		log "AUDIO FUNCTIONAL playback stopped"

@@ -34,12 +34,26 @@ make -C "$ROOT/tools/audio" all
 python3 "$ROOT/tools/mcu/test_0102_mcu_tx.py"
 python3 "$ROOT/tools/diag/test_0103_offline.py"
 python3 -B "$ROOT/tools/diag/test_zcd_play.py"
+TINYALSA=${ZCD_TINYALSA_TARBALL:-$(dirname "$BUILD")/buildroot/dl/tinyalsa/tinyalsa-2.0.0.tar.gz}
+[ -f "$TINYALSA" ] || TINYALSA=/work/f1c200s-linux-zcd/buildroot/dl/tinyalsa/tinyalsa-2.0.0.tar.gz
+python3 -B "$ROOT/tools/diag/test_play_kernel.py" "$TINYALSA"
+TLIB=$(mktemp -d)
+tar xzf "$TINYALSA" -C "$TLIB"
+make -C "$ROOT/tools/diag" test-arm-sync TINYALSA_SRC="$TLIB/tinyalsa-2.0.0"
+rm -rf "$TLIB" "$ROOT/tools/diag/test-arm-sync"
+make -C "$ROOT/tools/diag" test-drain \
+	TINYALSA_INC="$BUILD/host/arm-buildroot-linux-gnueabi/sysroot/usr/include"
+rm -f "$ROOT/tools/diag/test-drain"
+python3 -B "$ROOT/tools/diag/test_suniv_mix.py"
+python3 -B "$ROOT/tools/diag/test_panel_windows.py"
+make -C "$ROOT/tools/fm" zcd-fm zcd-fm-tuner
+python3 -B "$ROOT/tools/diag/test_0105_offline.py" "$SPI"
 python3 -B "$ROOT/tools/audio/audit_steer_music.py" "$SPI"
 python3 -B "$ROOT/tools/audio/audit_0104_reverse.py" "$SPI"
 python3 -B "$ROOT/tools/audio/audit_0104_eq.py" "$SPI"
 python3 -B "$ROOT/tools/diag/test_0104_angle.py"
 
-echo "=== build 0104 ==="
+echo "=== build 0105 ==="
 bash "$ROOT/tools/build-0103-initramfs.sh"
 
 echo "=== host 0103 ==="

@@ -13,6 +13,14 @@ SYSFS=${ZCD_CAMERA_SYSFS:-/sys/class/video4linux}
 DEVROOT=${ZCD_CAMERA_DEVROOT:-/dev}
 LOG=$LOGROOT/camera-preview.log
 SELECT_ONLY=${ZCD_CAMERA_SELECT_ONLY:-0}
+if [ -f /etc/zcd-0103 ]; then
+	# The packaged image uses only the radio's own camera devices.
+	[ "$HOST" = 1 ] && { echo "zcd-camera-preview: host test refused" >&2; exit 3; }
+	MODDIR=/lib/modules/6.18.42
+	SYSFS=/sys/class/video4linux
+	DEVROOT=/dev
+	SELECT_ONLY=0
+fi
 
 mkdir -p "$LOGROOT"
 : >> "$LOG"

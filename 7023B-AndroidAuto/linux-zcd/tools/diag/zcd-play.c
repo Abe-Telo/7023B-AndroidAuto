@@ -4,7 +4,9 @@
  * PCM stream and feeds the next period before the buffer can underrun.
  * Does not raise gain. Does not transmit MCU, I2C, GPIO, PE2 or A5.
  */
+#ifndef _DEFAULT_SOURCE
 #define _DEFAULT_SOURCE
+#endif
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -208,21 +210,58 @@ static int mock_drain(struct mock_pcm *pcm, struct play_stats *st)
 	return 0;
 }
 #else
+/* This is a hardware PCM. On ARM TinyALSA 2.0.0 pcm_writei() calls
+ * pcm_state() before every transfer. Its SYNC_PTR(0) can push a stale
+ * appl_ptr into the kernel. Keep TinyALSA for negotiation and close,
+ * prepare once and use only WRITEI_FRAMES and read-only STATUS here. */
+static int real_prepare(struct pcm *pcm, struct play_stats *st)
+{
+	int fd = pcm_get_poll_fd(pcm);
+	if (fd < 0 || ioctl(fd, SNDRV_PCM_IOCTL_PREPARE, 0) < 0) {
+		perror("ZCD_PLAY prepare");
+		return -1;
+	}
+	st->prepares++;
+	return 0;
+}
+
 static int real_write_all(struct pcm *pcm, const unsigned char *data,
 			  unsigned int frames, unsigned int frame_bytes,
 			  struct play_stats *st)
 {
 	unsigned int done = 0;
+	int fd = pcm_get_poll_fd(pcm);
 
 	while (done < frames) {
+		struct snd_xferi x = {0};
 		int n;
 		if (g_stop) {
 			st->stop = 1;
 			st->discarded += frames - done;
 			return -1;
 		}
-		n = pcm_writei(pcm, data + done * frame_bytes, frames - done);
+		x.buf = (void *)(data + done * frame_bytes);
+		x.frames = frames - done;
+		n = ioctl(fd, SNDRV_PCM_IOCTL_WRITEI_FRAMES, &x);
 		st->writes++;
+		if (n < 0 && errno == EINTR && !g_stop) {
+			st->retried++;
+			continue;
+		}
+		if (n < 0 && g_stop) {
+			st->stop = 1;
+			st->discarded += frames - done;
+			return -1;
+		}
+		if (n >= 0) {
+			if (x.result > (snd_pcm_sframes_t)x.frames) {
+				fprintf(stderr, "ZCD_PLAY invalid_write_count=%ld\n", (long)x.result);
+				return -1;
+			}
+			n = (int)x.result;
+			if (n < 0)
+				errno = -n;
+		}
 		if (n < 0) {
 			if (n == -EPIPE || n == -ESTRPIPE || errno == EPIPE || errno == ESTRPIPE) {
 				st->xruns++;
@@ -243,6 +282,20 @@ static int real_write_all(struct pcm *pcm, const unsigned char *data,
 			st->partials++;
 		done += (unsigned int)n;
 		st->accepted += (unsigned int)n;
+		if (st->accepted - (unsigned int)n < PERIOD_SIZE * PERIOD_COUNT &&
+		    st->accepted >= PERIOD_SIZE * PERIOD_COUNT) {
+			struct snd_pcm_status s = {0};
+			if (ioctl(fd, SNDRV_PCM_IOCTL_STATUS, &s) < 0) {
+				perror("ZCD_PLAY start_status");
+				return -1;
+			}
+			printf("ZCD_PLAY threshold state=%d appl=%lu hw=%lu accepted=%u\n",
+			       s.state, (unsigned long)s.appl_ptr, (unsigned long)s.hw_ptr, st->accepted);
+			if (s.state == SNDRV_PCM_STATE_XRUN)
+				st->xruns++;
+			if (s.appl_ptr != st->accepted || s.state != SNDRV_PCM_STATE_RUNNING)
+				return -1;
+		}
 	}
 	return 0;
 }
@@ -298,8 +351,11 @@ static int real_drain(struct pcm *pcm, unsigned int accepted, struct play_stats 
 			st->xruns++;
 		if (requested && status.hw_ptr < last_hw)
 			st->regressions++;
-		if (st->xruns || st->regressions || status.appl_ptr != accepted)
+		if (st->xruns || st->regressions || status.appl_ptr != accepted) {
+			fprintf(stderr, "ZCD_PLAY pointer_error state=%d appl=%lu hw=%lu accepted=%u\n",
+				status.state, (unsigned long)status.appl_ptr, (unsigned long)status.hw_ptr, accepted);
 			break;
+		}
 		last_hw = status.hw_ptr;
 		if (!requested) {
 			if (status.state != SNDRV_PCM_STATE_RUNNING)
@@ -335,7 +391,7 @@ static int real_drain(struct pcm *pcm, unsigned int accepted, struct play_stats 
 		}
 		break;
 	}
-	fprintf(stderr, "ZCD_PLAY drain_unconfirmed requested=%d draining=%d hw=%lu\n",
+	fprintf(stderr, "ZCD_PLAY drain_unconfirmed requested=%d draining=%d last_verified_hw=%lu\n",
 		requested, draining, (unsigned long)last_hw);
 	return -1;
 }
@@ -462,7 +518,11 @@ int main(int argc, char **argv)
 			return 3;
 		}
 		got = pcm_get_config(pcm);
-		st.prepares = 1;
+		if (real_prepare(pcm, &st) < 0) {
+			pcm_close(pcm);
+			free(pcm_bytes);
+			return 3;
+		}
 		printf("ZCD_PLAY open norestart=1 prebuffer_frames=%u\n",
 		       PERIOD_SIZE * PERIOD_COUNT);
 		printf("ZCD_PLAY stream period=%u repeat=%u\n", PERIOD_SIZE, repeat);

@@ -23,6 +23,10 @@ if [ -f /etc/zcd-0103 ]; then
 		echo "zcd-fm-test: 0103 live marker absent; no hardware write" >&2
 		exit 3
 	fi
+	# The packaged image uses only the packaged device helpers.
+	FM=/usr/diag/zcd-fm.bin
+	AUX=/usr/diag/zcd-aux.bin
+	BOOTMNT=/usr/diag
 fi
 
 mkdir -p "$LOGROOT"
@@ -268,7 +272,7 @@ stop_0103() {
 	mix_0103 "Headphone Playback Switch" 0 0 || _bad=1
 	mix_0103 "Left Mixer FM In Playback Switch" 0 || _bad=1
 	mix_0103 "Right Mixer FM In Playback Switch" 0 || _bad=1
-	mix_0103 "Headphone Source Playback Route" DAC || _bad=1
+	mix_0103 "Headphone Source Playback Route" 0 0 || _bad=1
 	log "FM 0103 stopped rc=$_bad"
 	return $_bad
 }
@@ -296,7 +300,7 @@ if [ "$P0103" = 1 ]; then
 		aux_run plan-fm-factory --vol 20 || exit 1
 		aux_run plan-speakers --bal 15 --fad 15 || exit 1
 		aux_run plan-vol-only --vol 20 || exit 1
-		log "FM 0103 routed final_src=0x46 OM_DACA=$(devmem 0x01C23C20 32)"
+		log "FM 0103 routed final_src=0x46 OM_DACA=$(devmem 0x01C23C20 32) base_src=0x42"
 		exit 0
 		;;
 	status)

@@ -2914,7 +2914,7 @@ read_menu_choice() {
 }
 
 case "$REV" in
-*0103*|*0104*)
+*0103*|*0104*|*0105*)
 	_0103_src=$BOOTMNT/zcd-0103.sh
 	[ -f "$_0103_src" ] || _0103_src=${0%/*}/zcd-0103.sh
 	if [ ! -f "$_0103_src" ]; then
@@ -2947,7 +2947,12 @@ calibrate_touch
 start_mcu_service || true
 while true; do
 	show_menu
-	_choice=$(read_menu_choice menu)
+	if [ "${Z_AUTOCALL:-0}" = 1 ]; then
+		zcd_0103_menu_choice
+		_choice=$Z_CHOICE
+	else
+		_choice=$(read_menu_choice menu)
+	fi
 	if [ -z "$_choice" ]; then
 		if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 			break

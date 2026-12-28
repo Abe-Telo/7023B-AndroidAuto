@@ -96,12 +96,31 @@ def verify(spi):
              0x19700: 0xe5901628, 0x19704: 0xe3a00001})
     require(target(a, 0x1a728) == 0x1a4d4 and word(d, 0x628) == 0xe1f00000 + 0xd8fc, "call route")
 
+    # Automatic switching into a call and back to the previous application.
+    pins(a, {0xb60c: 0xe3500003, 0xb61c: 0xe3500007, 0xb64c: 0xe5910648, 0xb654: 0xe3500001,
+             0xb69c: 0xe590164c, 0xb6a0: 0xe3a00000, 0xb6ac: 0xe5901628, 0xb6b0: 0xe3a00001,
+             0xb6d0: 0xe5c4006c, 0xb550: 0xe3a00014, 0xc7f0: 0xe2400001, 0xc830: 0xe5992084,
+             0x1a53c: 0xe5901628, 0x1a540: 0xe3a00000, 0x1a54c: 0xe5901600, 0x1a550: 0xe3a00049,
+             0x1a7e0: 0xe59016e4, 0x1a7e4: 0xe3a00000, 0x1a7f0: 0xe59105e4, 0x1a800: 0xe5901604})
+    require(target(a, 0xb788) == 0xb4dc and target(a, 0xb6c8) == 0x3684 and target(a, 0xb6d8) == 0x364c
+            and target(a, 0xc834) == 0x3c10 and target(a, 0x1a7a4) == 0x1a524, "call switching")
+    require(word(d, 0x648) == 0xe1f00000 + 0xb5e0 and word(d, 0x64c) == 0xe1f00000 + 0xb5f8
+            and word(d, 0x6e4) == 0xe1f00000 + 0x8c6c, "mute and volume plane")
+    require(b"AUDIO\\REC" not in a.upper(), "host microphone route")
+
+    # The balance pad puts low balance on the left and high fade at the top.
+    pins(a, {0x3937c: 0xe248000f, 0x39388: 0xe3a01fcb, 0x39390: 0xe269000f, 0x393d8: 0xe5921614,
+             0x393ec: 0xe5921618, 0x39904: 0x32e})
+    pins(x, {0xdd4: 0xe281100f, 0xdd8: 0xe5c21000, 0xdf8: 0xe281100f, 0xdfc: 0xe5c21001})
+    require(word(d, 0x614) == 0xe1f00000 + 0x85e8 and word(d, 0x8608) == 0xe3a0100e
+            and word(d, 0x618) == 0xe1f00000 + 0x8634 and word(d, 0x8654) == 0xe3a0100f, "balance setters")
+
     # Speaker corners and pairs.
     for bal, fad, want in ((0, 0, "9f c0 bf ff"), (0, 30, "80 df bf ff"), (30, 0, "9f df bf e0"),
                            (30, 30, "9f df a0 ff"), (0, 15, "80 c0 bf ff"), (30, 15, "9f df a0 e0"),
                            (15, 0, "9f c0 bf e0"), (15, 30, "80 df a0 ff"), (15, 15, "80 c0 a0 e0")):
         require(plan("plan-speakers", "--bal", bal, "--fad", fad) == list(bytes.fromhex(want)), (bal, fad))
-    print("EQ_0104_OK volume=40 bass=15 treble=15 presets=4 loudness=5 call_route=0x50")
+    print("EQ_0104_OK volume=40 bass=15 treble=15 presets=4 loudness=5 call_route=0x50 auto_call=1")
 
 
 if __name__ == "__main__":
