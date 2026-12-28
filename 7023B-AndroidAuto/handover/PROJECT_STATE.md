@@ -510,3 +510,6 @@ See [0103R2 verified results and next tests](../linux-zcd/docs/0103R2-verified-s
 
 
 **Independent offline 0104 DAC review.** Branch codex/silent-dac-path commits ba0d7c0 and 2f84cd6. Both A2F18A6D and 5160D6DE helpers clear DAC inputs during FM mix restoration and request a split mixer enum. Check actual first-running OM_DACA with tools/audio/read_dac_return.py before interpreting hearing results. 0103R2 has 15 direct DAC samples and one split mux, all DVOL 43 and HPVOL 20. Extra DAC attenuation is a leading candidate. The branch changes mixer routing and validates it, with 59 passing host tests and targeted simulation. No package rebuild, SD access, hardware transmissions, gain increase or new physical result. See linux-zcd/docs/0104-dac-path-review.md.
+
+
+**Independent 0104 return replay.** Local codex/pcm-write-repair 402da3b and c707423. All ten Linux attempts failed before confirmed RUNNING. Actual TinyALSA 2.0.0 source with simulated ARM kernel fallback reproduces 94/282/564/752 writes and a stale application pointer. One prepare and direct ALSA writes passed all four lengths offline. BACK now exits FULL after checkpoint. See linux-zcd/docs/0104-pcm-reproduction.md. Physical Linux audio unresolved. No image built, card access, hardware transmission or gain change. Do not repeat 0104.
