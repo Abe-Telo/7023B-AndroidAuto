@@ -1,3 +1,7 @@
+## 2026-12-27 0101 listen-only speaker-test observe
+
+The revised 0101 speaker test still monitors UART2 receive only. It does not transmit Bluetooth, MCU `0x84`, or host start commands. `0x15` and `0x19` bodies stay redacted. Factory UART2 460800 cannot carry stereo PCM.
+
 ## 2026-12-27 0101 listen-only decode
 
 0100 UART2 capture replayed offline. Transmit stayed gated. `0x15` payloads stay unpublished. 0101 MCU logs redact `0x15` and `0x19` bodies. No UART bytes transmitted.

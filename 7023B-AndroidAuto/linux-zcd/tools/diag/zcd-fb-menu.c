@@ -610,6 +610,66 @@ static void ready_buttons(struct rect *out)
 	out[1].label = "SKIP";
 }
 
+static void btchoice_buttons(struct rect *out)
+{
+	confirm_buttons(out);
+	out[0].id = "speaker";
+	out[0].label = "SPEAKER TEST";
+	out[1].id = "observe";
+	out[1].label = "OBSERVE";
+}
+
+static void grid4_buttons(struct rect *out, const char **ids, const char **labels)
+{
+	int i;
+
+	for (i = 0; i < 4; i++) {
+		int col = i % 2;
+		int row = i / 2;
+
+		out[i].x0 = GAP + col * ((PANEL_W / 2));
+		out[i].y0 = 90 + row * 110;
+		out[i].x1 = out[i].x0 + (PANEL_W / 2) - GAP - GAP / 2;
+		out[i].y1 = out[i].y0 + 96;
+		out[i].id = ids[i];
+		out[i].label = labels[i];
+	}
+}
+
+static void connect_buttons(struct rect *out)
+{
+	static const char *ids[] = { "connected", "retry", "skip", "stop" };
+	static const char *labels[] = { "CONNECTED", "RETRY", "SKIP", "STOP" };
+
+	grid4_buttons(out, ids, labels);
+}
+
+static void playask_buttons(struct rect *out)
+{
+	static const char *ids[] = { "playing", "retry", "skip", "stop" };
+	static const char *labels[] = { "PLAYING", "RETRY", "SKIP", "STOP" };
+
+	grid4_buttons(out, ids, labels);
+}
+
+static void btheard_buttons(struct rect *out)
+{
+	static const char *ids[] = { "heard", "notheard", "repeat", "skip", "stop" };
+	int i;
+
+	heard_buttons(out);
+	for (i = 0; i < 4; i++) {
+		out[i].y0 = 80 + (i / 2) * 120;
+		out[i].y1 = out[i].y0 + 108;
+	}
+	out[4].x0 = 80;
+	out[4].y0 = 330;
+	out[4].x1 = 720;
+	out[4].y1 = 450;
+	out[4].id = ids[4];
+	out[4].label = "STOP";
+}
+
 static void volume_buttons(struct rect *out)
 {
 	confirm_buttons(out);
@@ -694,6 +754,60 @@ static void draw_ready(struct canvas *cv, const char *step)
 	draw_text(cv, 40, 110, "READY STARTS THE LISTEN WINDOW", 2,
 		  rgb(240, 240, 240, cv->bpp));
 	paint_buttons(cv, buttons, 2, fill, text);
+}
+
+static void draw_btchoice(struct canvas *cv)
+{
+	struct rect buttons[2];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	btchoice_buttons(buttons);
+	paint_title(cv, "BLUETOOTH");
+	draw_text(cv, 40, 70, "SPEAKER TEST OR OBSERVE ONLY", 3,
+		  rgb(255, 220, 80, cv->bpp));
+	draw_text(cv, 40, 110, "OBSERVE DOES NOT RESTORE SPEAKERS", 2,
+		  rgb(240, 240, 240, cv->bpp));
+	paint_buttons(cv, buttons, 2, fill, text);
+}
+
+static void draw_connect(struct canvas *cv, const char *step)
+{
+	struct rect buttons[4];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	connect_buttons(buttons);
+	paint_title(cv, "CONNECT YOUR PHONE TO CAR-KIT");
+	draw_text(cv, 40, 56, step && step[0] ? step : "USER TAP IS NOT MCU PROOF", 2,
+		  rgb(255, 220, 80, cv->bpp));
+	paint_buttons(cv, buttons, 4, fill, text);
+}
+
+static void draw_playask(struct canvas *cv, const char *step)
+{
+	struct rect buttons[4];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	playask_buttons(buttons);
+	paint_title(cv, "START MUSIC ON YOUR PHONE");
+	draw_text(cv, 40, 56, step && step[0] ? step : "USER TAP IS NOT MCU PROOF", 2,
+		  rgb(255, 220, 80, cv->bpp));
+	paint_buttons(cv, buttons, 4, fill, text);
+}
+
+static void draw_btheard(struct canvas *cv, const char *step)
+{
+	struct rect buttons[5];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	btheard_buttons(buttons);
+	paint_title(cv, "DO YOU HEAR MUSIC THROUGH THE CAR SPEAKERS?");
+	draw_text(cv, 40, 50, step && step[0] ? step : "BLUETOOTH SPEAKER TEST", 2,
+		  rgb(255, 220, 80, cv->bpp));
+	paint_buttons(cv, buttons, 5, fill, text);
 }
 
 static void draw_volume(struct canvas *cv, const char *step, const char *vol)
@@ -922,6 +1036,20 @@ int main(int argc, char **argv)
 			mode = "ready";
 			if (i + 1 < argc)
 				arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--btchoice") == 0)
+			mode = "btchoice";
+		else if (strcmp(argv[i], "--connect") == 0) {
+			mode = "connect";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--playask") == 0) {
+			mode = "playask";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--btheard") == 0) {
+			mode = "btheard";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
 		} else if (strcmp(argv[i], "--volume") == 0) {
 			mode = "volume";
 			if (i + 1 < argc)
@@ -1012,6 +1140,22 @@ int main(int argc, char **argv)
 			mode = "hit-ready";
 			x = atoi(argv[++i]);
 			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-btchoice") == 0 && i + 2 < argc) {
+			mode = "hit-btchoice";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-connect") == 0 && i + 2 < argc) {
+			mode = "hit-connect";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-playask") == 0 && i + 2 < argc) {
+			mode = "hit-playask";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-btheard") == 0 && i + 2 < argc) {
+			mode = "hit-btheard";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
 		} else if (strcmp(argv[i], "--hit-volume-live") == 0 && i + 2 < argc) {
 			mode = "hit-volume-live";
 			x = atoi(argv[++i]);
@@ -1068,6 +1212,18 @@ int main(int argc, char **argv)
 		} else if (strcmp(mode, "hit-ready") == 0) {
 			ready_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 2, x, y));
+		} else if (strcmp(mode, "hit-btchoice") == 0) {
+			btchoice_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 2, x, y));
+		} else if (strcmp(mode, "hit-connect") == 0) {
+			connect_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 4, x, y));
+		} else if (strcmp(mode, "hit-playask") == 0) {
+			playask_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 4, x, y));
+		} else if (strcmp(mode, "hit-btheard") == 0) {
+			btheard_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 5, x, y));
 		} else if (strcmp(mode, "hit-volume") == 0) {
 			volume_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 2, x, y));
@@ -1114,6 +1270,14 @@ int main(int argc, char **argv)
 		draw_seen(&cv, arg1);
 	else if (strcmp(mode, "ready") == 0)
 		draw_ready(&cv, arg1);
+	else if (strcmp(mode, "btchoice") == 0)
+		draw_btchoice(&cv);
+	else if (strcmp(mode, "connect") == 0)
+		draw_connect(&cv, arg1);
+	else if (strcmp(mode, "playask") == 0)
+		draw_playask(&cv, arg1);
+	else if (strcmp(mode, "btheard") == 0)
+		draw_btheard(&cv, arg1);
 	else if (strcmp(mode, "volume") == 0)
 		draw_volume(&cv, arg1, arg2);
 	else if (strcmp(mode, "volume-live") == 0)

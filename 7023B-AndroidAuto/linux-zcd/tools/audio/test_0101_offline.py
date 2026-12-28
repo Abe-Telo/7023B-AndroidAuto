@@ -25,6 +25,10 @@ class Offline0101(unittest.TestCase):
         self.assertIn("cmd 0x54", out)
         plan = subprocess.check_output([str(AUX), "plan-bt", "--vol", "20"], text=True)
         self.assertNotIn("cmd 0x54", plan)
+        factory = subprocess.check_output(
+            [str(AUX), "plan-bt-factory", "--vol", "20"], text=True)
+        self.assertIn("cmd 0x54", factory)
+        self.assertIn("dry-run", factory)
 
     def test_mute_plan(self):
         out = subprocess.check_output([str(AUX), "plan-mute"], text=True)
@@ -34,7 +38,10 @@ class Offline0101(unittest.TestCase):
     def test_menu_does_not_execute_aux(self):
         text = MENU.read_text(encoding="utf-8")
         self.assertIn("no I2C bytes sent", text)
-        self.assertNotIn("--execute", text[text.index("bt_prepare_route"):text.index("run_mcu")])
+        self.assertIn("bt_route_live_ok", text)
+        self.assertNotIn("--execute", text[text.index("bt_prepare_route"):text.index("bt_ask")])
+        self.assertIn("ZCD_BT_SPEAKER_EXECUTE", text)
+        self.assertNotIn("ZCD_BT_SPEAKER_EXECUTE=1", text)
 
     def test_branding_generic_default(self):
         out = subprocess.check_output(["sh", str(BRAND)], text=True)

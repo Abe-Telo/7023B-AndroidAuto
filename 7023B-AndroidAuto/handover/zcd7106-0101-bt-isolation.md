@@ -54,7 +54,7 @@ Do not confuse PE11 with PE2.
 
 ## Factory Bluetooth route and `plan-bt`
 
-Factory Bluetooth switch-in writes raw AuxDevice source `0x50` through ioctl 4 after reverse software 1. Desktop `0x8408` accepts `0x50`. Ordinary ioctl 9 with saved flag 0 would OR `0x44` and write `0x54`. The recovered Bluetooth switch-in snippet does not call ioctl 9. Whether a later modifier apply runs after Bluetooth `0x50` is not proven from that snippet.
+Factory Bluetooth switch-in writes source `0x50` through desktop slot `0x600` after reverse software 1. Slot `0x600` is desktop `0x8408`. That setter writes ioctl 4, then always reads record 10 byte 4 and applies ioctl 9. Both saved settings copies store flag 0, so factory Bluetooth writes raw `0x50` and then `0x54`. The earlier snippet-only reading that ioctl 9 was unproven after `0x50` is superseded by the setter itself. See `zcd7106-0101-bt-speaker.md`.
 
 `plan-bt --vol 20` dry-run is:
 

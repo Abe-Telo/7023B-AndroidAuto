@@ -12,7 +12,7 @@ class Bt0101(unittest.TestCase):
     def test_windows_and_gates(self):
         self.assertIn("MENU BLUETOOTH START", self.menu)
         self.assertIn("bt_prepare_route", self.menu)
-        self.assertIn("plan-bt --vol 20", self.menu)
+        self.assertIn("plan-bt-factory --vol 20", self.menu)
         self.assertIn("BT ROUTE live restore remains gated", self.menu)
         self.assertIn("MCU 0x84 stage DISABLED", self.menu)
         self.assertIn("PE2 stage DISABLED", self.menu)
@@ -20,7 +20,8 @@ class Bt0101(unittest.TestCase):
         self.assertIn("BT REPEAT music listen", self.menu)
         self.assertIn("PLAY tap is not cabin proof", self.menu)
         self.assertNotIn("plan-bt --vol 20 --execute", self.menu)
-        self.assertNotIn("ZCD_AUX_EXECUTE=1", self.menu)
+        self.assertNotIn("ZCD_BT_SPEAKER_EXECUTE=1", self.menu)
+        self.assertIn("bt_route_live_ok", self.menu)
         self.assertNotIn("tail -n 5", self.menu)
         self.assertNotIn("uniq -c", self.menu)
         self.assertIn("5 STOP", self.menu)

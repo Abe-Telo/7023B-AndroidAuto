@@ -19,6 +19,8 @@
 #define ZCD_AUX_FACTORY_FAD 15
 #define ZCD_AUX_TEST_VOL 5
 #define ZCD_AUX_MAX_CMDS 16
+#define ZCD_AUX_BT_SRC 0x50
+#define ZCD_AUX_BT_FACTORY_MOD 0x54
 
 uint8_t zcd_aux_clamp_vol(int ui);
 uint8_t zcd_aux_vol_byte(int ui);
@@ -44,5 +46,12 @@ int zcd_aux_speakers_only(int bal, int fad, uint8_t *out, int max);
 
 /* Controlled low-volume cabin test: mute, factory init at UI volume 5. */
 int zcd_aux_low_test(uint8_t *out, int max);
+
+/* Factory Bluetooth restore: first-open source 0x50, then ioctl 9 with
+ * saved flag 0, which writes 0x54. Does not send MCU bytes. */
+int zcd_aux_bt_factory(int ui_vol, uint8_t *out, int max);
+
+/* Same restore with raw source 0x50 and no modifier. One-variable stage. */
+int zcd_aux_bt_raw(int ui_vol, uint8_t *out, int max);
 
 #endif

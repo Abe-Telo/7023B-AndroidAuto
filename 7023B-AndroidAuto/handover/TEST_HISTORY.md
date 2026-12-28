@@ -1,3 +1,7 @@
+## 2026-12-27 0101 speaker-routing offline revision
+
+No new radio boot. Offline factory route audit, 0100 timeline replay, speaker-byte tests, guided menu tests, MCU gate fixtures, packaged qemu replay and `PREDEPLOY_0101_OK` passed. Revised initramfs `62BF1FE61B017D509D1CE0813CAE401ADAC671FF1528E855D52B6C4F6CCFB9F2` (5042966 bytes). Observer package `27782ABEE9458BCE2CFC5F92A8C270AE3D22FC2016C75905EA84A151FA72FE9D` preserved. Card not accessed. Repeat 0100: no. Do not deploy a muted observe-only Bluetooth trip.
+
 ## 2026-12-27 0101 offline isolation
 
 No new radio boot. 0100 Bluetooth observation is reclassified: processor left fully muted, no `0x50` write, not a Bluetooth hardware verdict. Offline 0101 audits, reverse checks, `plan-bt` dry-run, 0100 MCU replay, menu runtime and packaged qemu replay passed. Initramfs `27782ABEE9458BCE2CFC5F92A8C270AE3D22FC2016C75905EA84A151FA72FE9D` (5038628 bytes). Boot script `990CBED76BE9E6BD96977BAED9DFED7AC36EAB5089DDBD8BA7A72F1CEE31F05B`. Card not accessed. Repeat 0100: no.

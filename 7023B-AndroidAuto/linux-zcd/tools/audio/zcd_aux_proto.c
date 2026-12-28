@@ -171,3 +171,17 @@ int zcd_aux_low_test(uint8_t *out, int max)
 		n = put(out, max, n, init[i]);
 	return n;
 }
+
+int zcd_aux_bt_raw(int ui_vol, uint8_t *out, int max)
+{
+	return zcd_aux_factory_init(0x50, ui_vol, out, max);
+}
+
+int zcd_aux_bt_factory(int ui_vol, uint8_t *out, int max)
+{
+	int n = zcd_aux_bt_raw(ui_vol, out, max);
+
+	/* Desktop 0x8408 always follows ioctl 4 with record-10 byte 4 ioctl 9.
+	 * Both saved copies store flag 0, so the Bluetooth byte is 0x50|0x44. */
+	return put(out, max, n, zcd_aux_switch_byte(0, 0x50));
+}

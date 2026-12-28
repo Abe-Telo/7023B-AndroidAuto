@@ -41,6 +41,7 @@ fi
 	echo "FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED"
 	echo "AUDIO FULL DIAGNOSTIC two-second tones at volume 20; MCU 0x83/0x84 unsent"
 	echo "BLUETOOTH 0101 isolation; UART2 460800 listen-only; Aux restore gated; MCU 0x83/0x84 unsent"
+	echo "BLUETOOTH SPEAKER TEST; simulation unless separately approved; MCU 0x84 unsent; PE2 observe-only"
 	echo "MCU SERVICE UART2 ttyS2 460800; transmit gated"
 	echo "CONTROLS FUNCTIONAL knob cw increases, ccw decreases; touch mute; volume 20 unmuted"
 	echo "TOUCH OBSERVE event1; menu navigation FUNCTIONAL"
@@ -322,6 +323,10 @@ run_named_live() {
 	fi
 	if [ "$_live_name" = audio ]; then
 		run_named audio
+		return 0
+	fi
+	if [ "$_live_name" = bt ]; then
+		run_named bt
 		return 0
 	fi
 	if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
@@ -1343,13 +1348,22 @@ bt_last_aux() {
 	fi
 }
 
-bt_prepare_route() {
+bt_aux_helper() {
 	_aux=$(helper_path zcd-aux.bin)
 	[ -n "$_aux" ] || _aux=$(helper_path zcd-aux)
+	echo "$_aux"
+}
+
+bt_route_live_ok() {
+	[ "${ZCD_BT_SPEAKER_EXECUTE:-0}" = 1 ] && [ "${ZCD_AUX_EXECUTE:-0}" = 1 ]
+}
+
+bt_prepare_route() {
+	_aux=$(bt_aux_helper)
 	log "BT ROUTE prepare factory source 0x50; execute gated"
-	log "BT ROUTE factory switch-in writes raw 0x50 after reverse software 1"
-	log "BT ROUTE ioctl9 flag0 would write 0x54; factory BT window does not call ioctl9"
-	log "BT ROUTE plan-bt restores speakers and ordinary volume; bt_volume profile unproven"
+	log "BT ROUTE factory switch-in writes source 0x50 after reverse software 1"
+	log "BT ROUTE desktop 0x8408 then ioctl 9; saved flag 0 writes 0x54"
+	log "BT ROUTE plan-bt-factory restores speakers and ordinary volume 20"
 	if [ -z "$_aux" ]; then
 		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 			log "BT ROUTE host-test zcd-aux missing; dry-run skipped"
@@ -1359,10 +1373,281 @@ bt_prepare_route() {
 		log "BT ROUTE zcd-aux missing"
 		return 1
 	fi
-	"$_aux" plan-bt --vol 20 >> "$LOG" 2>&1 || return 1
+	"$_aux" plan-bt-factory --vol 20 >> "$LOG" 2>&1 || return 1
 	log "BT ROUTE dry-run complete; no I2C bytes sent"
 	log "BT ROUTE live restore remains gated until named approval"
 	return 0
+}
+
+bt_ask() {
+	_ask_mode=$1
+	_ask_step=$2
+	_ask_host=$3
+	_fb=$(fb_helper)
+	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+		echo "$_ask_host"
+		return 0
+	fi
+	if fb_ready; then
+		fb_draw "--$_ask_mode" "$_ask_step" || true
+	else
+		screen "$_ask_step
+1 first
+2 second
+3 third
+4 STOP"
+	fi
+	while true; do
+		_xy=$(read_touch_xy)
+		if [ -z "$_xy" ]; then
+			if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+				log "DISPATCH SCRIPT EMPTY during $_ask_mode"
+				echo stop
+				return 0
+			fi
+			continue
+		fi
+		set -- $_xy
+		_hit=
+		if [ -n "$_fb" ]; then
+			_hit=$("$_fb" --hit-"$_ask_mode" "$1" "$2" 2>>"$ERRDST" || true)
+		fi
+		case "$_hit" in
+		connected|retry|skip|stop|playing|heard|notheard|repeat|speaker|observe)
+			log "tap $_ask_mode x=$1 y=$2 hit=$_hit step=$_ask_step"
+			echo "$_hit"
+			return 0
+			;;
+		esac
+		if [ -z "$_fb" ]; then
+			case "$_xy" in
+			1) echo "$_ask_host"; return 0 ;;
+			4) echo stop; return 0 ;;
+			esac
+		fi
+		log "tap $_ask_mode x=$1 y=$2 missed button"
+	done
+}
+
+bt_pe2_observe() {
+	_func=$(helper_path zcd-audio-func.sh)
+	if [ -n "$_func" ]; then
+		ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot bt-speaker >> "$LOG" 2>&1 || \
+			log "PE2 bt-speaker snapshot failed; PE2 left unchanged"
+	else
+		log "PE2 observe-only helper missing; PE2 left unchanged"
+	fi
+}
+
+bt_restore_safe() {
+	_aux=$(bt_aux_helper)
+	log "BT SPEAKER restore safe mute begin"
+	if [ -z "$_aux" ]; then
+		log "BT SPEAKER restore helper missing"
+		return 1
+	fi
+	if bt_route_live_ok && [ "${BT_ROUTE_APPLIED:-0}" = 1 ]; then
+		ZCD_AUX_EXECUTE=1 "$_aux" plan-mute --execute >> "$LOG" 2>&1 || {
+			log "BT SPEAKER restore mute execute failed"
+			return 1
+		}
+		log "BT SPEAKER live mute restored"
+	else
+		"$_aux" plan-mute >> "$LOG" 2>&1 || return 1
+		log "SIMULATION ONLY — AUDIO ROUTE NOT APPLIED"
+		log "BT SPEAKER mute restore dry-run; no I2C bytes sent"
+	fi
+	BT_ROUTE_APPLIED=0
+	return 0
+}
+
+bt_apply_stage() {
+	_stage=$1
+	_plan=$2
+	_aux=$(bt_aux_helper)
+	log "BT SPEAKER stage $_stage plan $_plan"
+	if [ -z "$_aux" ]; then
+		log "BT SPEAKER zcd-aux missing"
+		return 1
+	fi
+	"$_aux" plan-mute >> "$LOG" 2>&1 || return 1
+	"$_aux" "$_plan" --vol 20 >> "$LOG" 2>&1 || return 1
+	if bt_route_live_ok; then
+		ZCD_AUX_EXECUTE=1 "$_aux" plan-mute --execute >> "$LOG" 2>&1 || {
+			log "BT SPEAKER protective mute failed"
+			bt_restore_safe || true
+			return 1
+		}
+		if ! ZCD_AUX_EXECUTE=1 "$_aux" "$_plan" --vol 20 --execute >> "$LOG" 2>&1; then
+			log "BT SPEAKER live restore failed; rolling back mute"
+			BT_ROUTE_APPLIED=1
+			bt_restore_safe || true
+			return 1
+		fi
+		BT_ROUTE_APPLIED=1
+		log "BT SPEAKER live route applied stage=$_stage"
+		log "BT SPEAKER classification LIVE AUX ROUTE; MCU 0x84 still unsent"
+	else
+		log "SIMULATION ONLY — AUDIO ROUTE NOT APPLIED"
+		log "BT SPEAKER classification SIMULATION; not a live speaker test"
+	fi
+	return 0
+}
+
+bt_save_answer() {
+	_stage=$1
+	_ans=$2
+	echo "$_stage $_ans" >> "$LOGROOT/bluetooth-speaker-answers.txt" 2>/dev/null || true
+	log "BT SPEAKER ANSWER stage=$_stage result=$_ans"
+}
+
+run_bt_speaker() {
+	log "MENU BLUETOOTH SPEAKER TEST START"
+	screen "BLUETOOTH SPEAKER TEST
+Factory source 0x50
+Speaker restore prepared
+MCU 0x84 unsent"
+	BT_ROUTE_APPLIED=0
+	: > "$LOGROOT/bluetooth-speaker-answers.txt" 2>/dev/null || true
+	_bt_diag=PASS
+	_live=0
+	bt_route_live_ok && _live=1
+	if [ "$_live" = 0 ]; then
+		log "SIMULATION ONLY — AUDIO ROUTE NOT APPLIED"
+		screen "SIMULATION ONLY
+AUDIO ROUTE NOT APPLIED
+MCU 0x84 unsent"
+	fi
+
+	log "STEP 1 INITIAL STATE"
+	bt_last_aux
+	bt_pe2_observe
+	_reverse=$(helper_path zcd-reverse-watch.sh)
+	if [ -n "$_reverse" ]; then
+		log "PE11 reverse observe-only before Bluetooth speaker test"
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			ZCD_HOST_TEST=1 /bin/sh "$_reverse" >> "$LOG" 2>&1 || true
+		else
+			/bin/sh "$_reverse" >> "$LOG" 2>&1 || log "PE11 watch failed"
+		fi
+	fi
+	_func=$(helper_path zcd-audio-func.sh)
+	if [ -n "$_func" ]; then
+		ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot bt-initial >> "$LOG" 2>&1 || true
+	fi
+
+	log "STEP 2 CONNECT PHONE"
+	_listen=$(helper_path zcd-uart-listen)
+	while true; do
+		bt_window connect "CONNECT YOUR PHONE TO CAR-KIT
+Listen-only UART" 30 "$_listen" || _bt_diag=FAIL
+		_conn=$(bt_ask connect "CONNECT YOUR PHONE TO CAR-KIT" connected)
+		log "BT SPEAKER CONNECT user=$_conn mcu=observe-only"
+		if [ "$_conn" = retry ]; then
+			continue
+		fi
+		if [ "$_conn" = stop ]; then
+			bt_save_answer connect stop
+			bt_restore_safe || true
+			record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "speaker test STOP; restore attempted; simulation or live recorded separately"
+			return 0
+		fi
+		break
+	done
+	bt_save_answer connect "$_conn"
+	bt_classify_mcu
+
+	log "STEP 3 PLAY MUSIC"
+	while true; do
+		_play=$(bt_ask playask "START MUSIC ON YOUR PHONE" playing)
+		log "BT SPEAKER PLAY user=$_play mcu=observe-only"
+		if [ "$_play" = retry ]; then
+			bt_window play "START MUSIC ON YOUR PHONE
+Listen-only UART" 25 "$_listen" || true
+			continue
+		fi
+		if [ "$_play" = stop ]; then
+			bt_save_answer play stop
+			bt_restore_safe || true
+			record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "speaker test STOP during play; restore attempted"
+			return 0
+		fi
+		break
+	done
+	bt_save_answer play "$_play"
+	bt_window play "START MUSIC ON YOUR PHONE
+Listen-only UART
+PLAY tap is not cabin proof" 25 "$_listen" || _bt_diag=FAIL
+	bt_classify_mcu
+
+	log "STEP 4 BLUETOOTH AUDIO ROUTING"
+	if [ "$_live" = 0 ]; then
+		screen "SIMULATION ONLY
+AUDIO ROUTE NOT APPLIED"
+	fi
+	bt_apply_stage factory plan-bt-factory || _bt_diag=FAIL
+
+	log "STEP 5 LISTEN"
+	while true; do
+		if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
+			screen "LISTEN FOR PHONE MUSIC
+ON THE CAR SPEAKERS
+25 SECONDS"
+			sleep 25
+		else
+			log "BT SPEAKER listen host-test"
+		fi
+		_ans=$(bt_ask btheard "DO YOU HEAR MUSIC THROUGH THE CAR SPEAKERS?" notheard)
+		if [ "$_ans" = repeat ]; then
+			log "BT SPEAKER REPEAT listen"
+			continue
+		fi
+		break
+	done
+	bt_save_answer factory "$_ans"
+	if [ "$_live" = 0 ]; then
+		log "BT SPEAKER HEARING $_ans classification=SIMULATION cabin=$_ans"
+	else
+		log "BT SPEAKER HEARING $_ans classification=LIVE-AUX cabin=$_ans mcu84=unsent"
+	fi
+
+	log "STEP 6 ADDITIONAL VERIFIED CONFIGURATION"
+	if [ "$_ans" != stop ] && [ "$_conn" != skip ]; then
+		bt_apply_stage raw plan-bt-raw || _bt_diag=FAIL
+		_ans2=$(bt_ask btheard "RAW SOURCE 0x50 WITHOUT MODIFIER" skip)
+		bt_save_answer raw "$_ans2"
+		if [ "$_ans2" = stop ]; then
+			_ans=stop
+		fi
+	fi
+
+	log "STEP 7 RESTORE AND SAVE"
+	bt_restore_safe || _bt_diag=FAIL
+	log "MCU 0x84 stage DISABLED pending qualification"
+	log "PE2 stage DISABLED observe-only"
+	log "PE11 observe-only; not driven"
+	log "no Bluetooth UART bytes transmitted"
+	if [ "$_live" = 0 ]; then
+		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "SIMULATION ONLY; AUDIO ROUTE NOT APPLIED; cabin $_ans; not a live speaker test"
+	elif [ "$_ans" = heard ]; then
+		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "LIVE AUX ROUTE applied; MCU 0x84 unsent; cabin HEARD; amplifier still unproven"
+	else
+		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "LIVE AUX ROUTE applied; MCU 0x84 unsent; cabin $_ans"
+	fi
+	if [ "$_bt_diag" = FAIL ]; then
+		log "STEP FAIL bt-speaker"
+	else
+		log "STEP OK bt-speaker"
+	fi
+}
+
+run_bt_entry() {
+	_choice=$(bt_ask btchoice "BLUETOOTH" speaker)
+	if [ "$_choice" = observe ]; then
+		run_bt
+	else
+		run_bt_speaker
+	fi
 }
 
 bt_classify_mcu() {
@@ -1959,7 +2244,17 @@ run_named() {
 	case "$1" in
 	fm) run_fm ;;
 	audio) run_audio ;;
-	bt|bluetooth) run_bt ;;
+	bt|bluetooth)
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			if [ "${ZCD_BT_SPEAKER_TEST:-0}" = 1 ]; then
+				run_bt_speaker
+			else
+				run_bt
+			fi
+		else
+			run_bt_entry
+		fi
+		;;
 	mcu) run_mcu ;;
 	controls) run_controls ;;
 	touch) run_touch ;;
@@ -2011,7 +2306,7 @@ run_choice() {
 			run_audio_routes
 		fi
 		;;
-	3|bt) run_test_screen bt "BLUETOOTH" ;;
+	3|bt) run_test_screen bt "BLUETOOTH SPEAKER TEST" ;;
 	4|mcu|uart) run_test_screen mcu "MCU AND UART" ;;
 	5|controls) run_test_screen controls "PHYSICAL CONTROLS" ;;
 	6|touch) run_test_screen touch "TOUCHSCREEN" ;;

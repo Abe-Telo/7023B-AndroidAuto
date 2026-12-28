@@ -1,3 +1,7 @@
+## 2026-12-27 0101 0x14 timeline and 0x84 matrix
+
+0100 replay: first `04 02` 00:05:01, first `04 04` 00:05:16 during FM, first `03 05` 00:05:45, search `05 05`, connect no `0x14`, play first `04 03` 00:07:30, pause `04 03` then `04 04`, disconnect `03 05` then `05 05`. Names stay unassigned. `0x15` remains 242 length-14 reports, payload unpublished. `0x84` is factory-software verified and not transport, hardware, prerequisite or recovery verified. Not ready for separate approval.
+
 ## 2026-12-27 0101 MCU 0x14 and 0x15 decode
 
 0100 `mcu-svc-rx.bin` SHA-256 `38A9BAB94A202090C2D01C92FD6A03D0D56D05C5A4A10959F6461D5F95E084D2`. 2798 frames. `0x14` pairs `03 05` 24, `04 02` 20, `04 03` 20, `04 04` 40, `05 05` 40. Connect window had no `0x14` or `0x15`. Play first `04 03` at 00:07:30. V7.33 `0x15` handler `0x16C4` requires length `payload[0]+2`. All 242 reports length 14, first byte `0x0C`. Last byte `01` 11 times and `00` 231 times. Payload bodies unpublished. `0x84` remains unqualified.

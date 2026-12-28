@@ -1,3 +1,7 @@
+## 2026-12-27 0101 speaker routing prepared offline
+
+Next objective remains audible Bluetooth music through the car speakers. Revised 0101 can apply factory-derived Aux restore only after named approval of both execute flags. MCU `0x84` and PE2 remain unqualified. Do not treat another muted Bluetooth connection test as success.
+
 ## 2026-12-27 0101 isolation prepared
 
 Next objective remains hearing Bluetooth music or speaker sound through a correctly initialized path. 0101 is the offline isolation diagnostic. Live speaker restore, Bluetooth source `0x50`, MCU `0x84` and PE2 stay gated until separately verified and approved. Do not repeat 0100.

@@ -112,6 +112,25 @@ int main(void)
 	if (seq[0] != 0x3f || seq[5] != 0x49 || seq[13] != 0x31)
 		return fail("low test bytes");
 
+	n = zcd_aux_bt_raw(20, seq, ZCD_AUX_MAX_CMDS);
+	if (n != 11 || seq[0] != 0x50 || seq[8] != 0x13)
+		return fail("bt raw");
+	n = zcd_aux_bt_factory(20, seq, ZCD_AUX_MAX_CMDS);
+	if (n != 12 || seq[0] != 0x50 || seq[1] != 0x50)
+		return fail("bt factory length");
+	if (seq[2] != 0x80 || seq[3] != 0xc0 || seq[4] != 0xa0 || seq[5] != 0xe0)
+		return fail("bt factory speakers");
+	if (seq[8] != 0x13 || seq[11] != 0x54)
+		return fail("bt factory modifier");
+	if (zcd_aux_switch_byte(0, 0x50) != 0x54)
+		return fail("saved flag 0 bluetooth modifier");
+	n = zcd_aux_vol_only(20, seq, ZCD_AUX_MAX_CMDS);
+	if (n != 1 || seq[0] != 0x13)
+		return fail("vol only cannot restore speakers");
+	n = zcd_aux_mute(seq, ZCD_AUX_MAX_CMDS);
+	if (n != 5 || seq[1] != 0x9f || seq[4] != 0xff)
+		return fail("mute leaves speakers max");
+
 	printf("all aux proto tests passed\n");
 	return 0;
 }

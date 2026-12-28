@@ -1,3 +1,7 @@
+## 2026-12-27 0101 speaker-routing references
+
+Factory Bluetooth source and modifier evidence is this radio's SPI backup and extracted `app_root`, desktop and AuxDevice images. Public AC6925C notes remain candidate-only: `https://www.szjixing.cn/r01/F99B7/p03/file/20240115/AC6925C_798.pdf`. No third-party firmware installed. Chip mark unread.
+
 ## 2026-12-27 0101 references
 
 Public AC6925C notes remain a candidate only: `https://www.szjixing.cn/r01/F99B7/p03/file/20240115/AC6925C_798.pdf`. Chip mark unread. Toyota emblem meaning: `https://global.toyota/en/mobility/toyota-brand/emblem/`. No trademark asset was copied into the image. No vendor firmware installed.

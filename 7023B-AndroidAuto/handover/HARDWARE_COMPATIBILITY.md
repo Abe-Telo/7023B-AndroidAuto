@@ -1,3 +1,7 @@
+## 2026-12-27 0101 Bluetooth processor still unconfirmed
+
+Platform `ZCD7106-6925C-V2.0` and JieLi `0x05D6` remain confirmed. AC6925C public notes remain a candidate only. Chip mark unread. Independent Bluetooth advertisement does not prove the analog speaker path.
+
 ## 2026-12-27 0101 Bluetooth processor identity
 
 Platform `ZCD7106-6925C-V2.0` and JieLi company id `0x05D6` remain confirmed. AC6925C is not identified as installed. Bluetooth advertisement without Linux does not prove the analog route. Chip marks remain unread.

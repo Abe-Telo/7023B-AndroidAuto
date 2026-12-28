@@ -48,6 +48,20 @@ A technically verified test needs all of the following, and none is complete:
 
 Until then, keep transmit gated. Do not treat owner approval alone as technical verification.
 
+## Qualification matrix
+
+| Category | Status | Missing evidence |
+|---|---|---|
+| FACTORY SOFTWARE VERIFIED | yes | Desktop `0xD8FC` selects `0x83`/`0x84`. Frames `55 AA 01 83 00 7C` and `55 AA 01 84 00 7B`. Bluetooth switch-in requests ON before source `0x50`. |
+| TRANSPORT VERIFIED | no | No listen-only factory capture shows host TX of those bytes around audible playback. Linux captures contain no host `0x83` or `0x84`. |
+| HARDWARE EFFECT VERIFIED | no | MCU V129.49 firmware is unread. Electrical unmute is unmeasured. |
+| PREREQUISITES VERIFIED | no | Factory boot sends PE2 high, `0x82` and mute before later ON. Whether Linux cold boot needs `0x82`, `0x99`, reverse software 1, or a Bluetooth state is unproven. |
+| RECOVERY VERIFIED | no | Factory shutdown requests mute before PE2 low and `0x9A`. No Linux recovery after a mistaken unmute is proven. |
+| READY FOR SEPARATE APPROVAL | no | Transport, hardware effect, prerequisites and recovery remain open. |
+| UNRESOLVED | yes | Whether `0x84` is amplifier unmute, Bluetooth audio enable, or both. |
+
+Offline fixtures construct the mute and unmute frames and confirm the menu cannot select transmit. Transmit stays gated.
+
 ## 0101 Bluetooth relationship
 
 Factory Bluetooth switch-in at `0x12380` requests ON through slot `0x628` only after reverse software result 1. That ON request is the same desktop helper that selects `0x84` when inhibit is clear and the selected level is nonzero. 0100 never ran that factory path. Linux 0101 keeps `0x84` disabled. A later controlled test still needs MCU-side meaning or a listen-only factory capture of host `0x83`/`0x84` around audible playback, proof the bytes do not enter update mode, named approval of those exact frames, and a recovery plan.

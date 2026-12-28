@@ -28,7 +28,9 @@ strip_cr \
 	tools/audio/audit_0098_windows.py tools/audio/audit_0100_gain.py \
 	tools/audio/make_0100_tones.py tools/mcu/review_rx_history.py \
 	tools/audio/audit_bt_reverse.py tools/audio/audit_0101_independent.py \
-	tools/audio/test_0101_offline.py tools/mcu/replay_0100_bt.py
+	tools/audio/audit_0101_bt_route.py tools/audio/test_0101_speaker.py \
+	tools/audio/test_0101_offline.py tools/mcu/replay_0100_bt.py \
+	tools/mcu/test_0101_mcu_gate.py tools/diag/test_0101_speaker_menu.py
 
 echo "=== SPI hashes ==="
 sha256sum /fw/original/spi-original.bin /work/wt-gh-linux-da59/7023B-AndroidAuto/backups/spi-original.bin
@@ -58,7 +60,10 @@ python3 "$ROOT/tools/audio/make_0100_tones.py"
 python3 "$ROOT/tools/diag/test_0100_routes.py"
 python3 "$ROOT/tools/diag/test_0100_menu_workflow.py"
 python3 "$ROOT/tools/diag/test_0101_bt.py"
+python3 "$ROOT/tools/diag/test_0101_speaker_menu.py"
 python3 "$ROOT/tools/audio/test_0101_offline.py"
+python3 "$ROOT/tools/audio/test_0101_speaker.py"
+python3 "$ROOT/tools/mcu/test_0101_mcu_gate.py"
 python3 "$ROOT/tools/diag/test_live_route.py"
 python3 "$ROOT/tools/diag/replay_0099_gate.py" "$ROOT/output/card-read/extract-0099-return/ZCD7106-20261227-0099"
 python3 "$ROOT/tools/diag/audit_packaged_commands.py"
@@ -71,6 +76,7 @@ python3 -B "$ROOT/tools/audio/audit_0098_windows.py" "$ROOT/output/card-read/ext
 python3 -B "$ROOT/tools/audio/audit_0100_gain.py" "$ROOT/overlay/usr/share/sounds/zcd-tone-low.wav"
 python3 -B "$ROOT/tools/audio/audit_bt_reverse.py" /fw/original/spi-original.bin "$ROOT/output/card-read/extract-0100-return/ZCD7106-20261227-0100"
 python3 -B "$ROOT/tools/audio/audit_0101_independent.py" /fw/original/spi-original.bin "$ROOT/output/card-read/extract-0100-return/ZCD7106-20261227-0100"
+python3 -B "$ROOT/tools/audio/audit_0101_bt_route.py" /fw/original/spi-original.bin "$ROOT/output/card-read/extract-0100-return/ZCD7106-20261227-0100"
 python3 "$ROOT/tools/mcu/replay_0100_bt.py" "$ROOT/output/card-read/extract-0100-return/ZCD7106-20261227-0100/mcu-svc-rx.bin"
 python3 "$ROOT/tools/audio/test_amp_trace.py"
 python3 "$ROOT/tools/audio/test_mute_enable.py"

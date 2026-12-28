@@ -1,3 +1,7 @@
+## 2026-12-27 0101 PE11 and PE2 stay observe-only
+
+Factory Bluetooth switch-in still requires PE11 reverse software 1. Electrical polarity is unmeasured. Revised 0101 records PE11 and PE2 without configuring or driving them. PE2 load remains unknown. No new voltage measurement.
+
 ## 2026-12-27 0101 PE11 reverse mapping
 
 Factory `key_ic_para/reverse_det` is GPIO port 5, pin 11, mux 0. That is PE11, not PE2. Software maps GPIO 0 to result 1. Electrical polarity is unmeasured. PE2 stayed observe-only. No new voltage measurement.

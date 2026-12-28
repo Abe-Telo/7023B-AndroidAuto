@@ -1,3 +1,7 @@
+## 2026-12-27 0101 speaker-routing package is offline only
+
+Revised 0101 is not installed. Default packaged boot is simulation and would leave the processor muted. Do not send Abe to the car for that simulation. A later approved write plus separately approved live Aux apply could restore speakers and select factory Bluetooth `0x54`, but MCU `0x84` and PE2 may still prevent cabin sound. Do not rewrite the card until Abe approves that write. Do not repeat 0100.
+
 ## 2026-12-27 0101 offline only
 
 0101 is prepared offline and is not installed. Do not rewrite the card until Abe approves that write. Do not send Abe to repeat 0100. A later approved 0101 boot would observe CAR-KIT, classify MCU receive reports, log mute acknowledgements, and dry-run Bluetooth restore. Live `0x50`, `0x84` and PE2 stay disabled. Cabin FAIL stands.

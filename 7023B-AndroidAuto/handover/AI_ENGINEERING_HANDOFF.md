@@ -1,3 +1,8 @@
+## 2026-12-27 0101 Bluetooth speaker-routing revision
+
+0100 Bluetooth left the processor muted. Factory Bluetooth switch-in requests ON, then desktop `0x8408` writes `0x50` and applies ioctl 9, which becomes `0x54` with saved flag 0. Keep packaged execute flags unset. The revised menu can simulate or, after named approval, apply `plan-bt-factory`. MCU `0x84`, PE2, PE11 and A5 stay off. Do not recommend a muted observe-only car trip. Revised package `62BF1FE61B017D509D1CE0813CAE401ADAC671FF1528E855D52B6C4F6CCFB9F2`. Card not written. See `linux-zcd/docs/zcd7106-0101-bt-speaker.md`.
+
+
 ## 2026-12-27 0101 Bluetooth, MCU and amplifier isolation
 
 Treat 0100 Bluetooth as a listen-only observer after full Aux mute. Do not classify Bluetooth hardware defective from that screen. Factory Bluetooth switch-in needs reverse software 1 from PE11, then source `0x50`. Keep live `plan-bt`, `0x50`, `0x84` and PE2 gated. 0101 observes mute acknowledgements, dry-runs `plan-bt`, redacts `0x15`/`0x19` payloads, and leaves MCU unmute and PE2 disabled. Offline package `27782ABEE9458BCE2CFC5F92A8C270AE3D22FC2016C75905EA84A151FA72FE9D`. Card not written. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0101-bt-isolation.md`.

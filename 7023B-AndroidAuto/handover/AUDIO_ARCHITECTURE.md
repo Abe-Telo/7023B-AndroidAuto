@@ -1,3 +1,7 @@
+## 2026-12-27 0101 factory Bluetooth modifier
+
+Desktop `0x8408` accepts Bluetooth `0x50`, writes ioctl 4, then always applies ioctl 9. Saved flag 0 ORs `0x44`, producing `0x54`. `plan-bt-factory --vol 20` is `50 50 80 C0 A0 E0 67 77 13 67 77 54`. `plan-bt` omits `0x54`. Volume-only restore leaves speaker channels muted. Factory `bt_volume=25` and alternate level 23 remain unused. Allwinner PCM is not shown as required if Bluetooth has an independent DAC. UART2 cannot carry stereo PCM. Live apply stays gated.
+
 ## 2026-12-27 0101 Bluetooth route isolation
 
 0100 never restored speakers after FM mute and never wrote AuxDevice `0x50`. Factory Bluetooth switch-in writes raw `0x50` after PE11 reverse software 1. ioctl 9 flag 0 would write `0x54`. `plan-bt` restores speakers and ordinary volume 20; it does not send `0x84`, drive PE2, or apply `bt_volume=25`. A Bluetooth DAC into AuxDevice remains a hypothesis. UART2 cannot carry stereo PCM.
