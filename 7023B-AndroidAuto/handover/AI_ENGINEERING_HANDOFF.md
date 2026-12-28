@@ -1,3 +1,7 @@
+## 2026-12-27 independent MCU UART inventory
+
+Independent review of Codex `95b8bb6` confirmed UART_COM V7.33 host `0xB9`: ioctl 17 builder `0x2908`, length 14, each unsigned byte at most 20, string `eq gain err@%d`. No recovered UART_COM ioctl 17 caller was found. Desktop ioctl 17 at `0x2AD0` is `dsk_radio_send.c`. orange.mod ioctl 17 opens `b:\DISP\DISPLAY`. Neutral and default 14-byte values remain unrecovered. Do not guess gains. Do not send `0xB9`. Six saved captures: 23265 valid frames, 0 skipped. Authoritative table: `linux-zcd/docs/MCU_UART_V733.md`. 0102 Bluetooth baseline stands. AUDIO blip FAIL stands. Offline only. Do not repeat 0102.
+
 ## 2026-12-27 0102 return
 
 Read-only return after the 0102 radio boot. Disk 0 and Disk 1 confirmed. Card not written. p2 unchanged `D50916AD144CD98FB74B04955E8AB9F475ED396B90A5C85B9C7EF8E4D04F0083`. p3 `20F7CB9A830048C1154B28D515887CDCFD1DA630FF6BEB0B78B35E33F7A81507`. Boot magic unread. FAT script `5EBA95B113C0FC5F2812C984076AB050FDCE1465F5E4999AE9DF438A531334EE`. SPI hashes unchanged.
