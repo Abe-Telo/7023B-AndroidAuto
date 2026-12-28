@@ -15,7 +15,7 @@ Saved sequence:
 5. Snapshots before that test show PCM closed, `DAC_DPC=0`, headphone switch Off, `OM_DACA=0x33048400`.
 6. PE2 stayed observe-only, mux 7, data 0.
 
-Factory software selects Bluetooth source `0x50` at `app_root` `A12390` through desktop slot `0x600`. That setter writes ioctl 4, then always applies ioctl 9. Saved settings flag 0 turns `0x50` into `0x54`.
+Factory software selects Bluetooth source `0x50` at `app_root` `A12390` through desktop slot `0x600`. That setter writes ioctl 4, then attempts ioctl 9 if the initial handle opened. Saved settings flag 0 turns `0x50` into `0x54`.
 
 Bluetooth music was heard while the Allwinner DAC path was off. That is evidence that Bluetooth analog can reach the cabin without Linux PCM. It is not a voltage measurement.
 
@@ -30,7 +30,7 @@ After Bluetooth cleanup the menu muted again, then:
 5. The player accepted 96,000 frames, recorded `drain=OK`, and first-running showed PCM ACTIVE with `OM_DACA=0xCCE48414`.
 6. Abe later reported only a blip.
 
-Factory media start at `A94610` selects `0x49` through the same slot `0x600`, so factory media would also apply ioctl 9. With saved flag 0 that modifier is `0x4D`. Linux 0102 AUDIO skipped that factory modifier. 0100 had already written `0x4D` on the MOD9 route without MCU `0x84`, and both `0x49` and `0x4D` stayed silent. The missing modifier is therefore a real factory difference, and it is not by itself a proven cause of the 0102 blip.
+[Music message 0](MCU_STEERING_MUSIC.md) at `A65A0C` selects `0x49` through the same slot `0x600`, so factory media would also apply ioctl 9. With saved flag 0 that modifier is `0x4D`. Linux 0102 AUDIO skipped that factory modifier. 0100 had already written `0x4D` on the MOD9 route without MCU `0x84`, and both `0x49` and `0x4D` stayed silent. The missing modifier is therefore a real factory difference, and it is not by itself a proven cause of the 0102 blip.
 
 ## What the comparison supports
 
@@ -38,7 +38,7 @@ Factory media start at `A94610` selects `0x49` through the same slot `0x600`, so
 |---|---|---|---|---|
 | AuxDevice source | `0x50` then ioctl 9 `0x54` | same restore, acknowledged | `0x49` then ioctl 9 `0x4D` | raw `0x49` twice, no `0x4D` |
 | SoC DAC / headphone | not required by the heard path | PCM closed, headphone Off | PLAY path uses the SoC codec | DAC RUNNING, headphone On |
-| MCU mute/unmute | factory `0x83`/`0x84` sequences | `0x84` required for hearing | startup/restore requests exist | `0x84` completed, still only a blip |
+| MCU mute/unmute | factory `0x83`/`0x84` sequences | heard in the `0x84` stage only | startup/restore requests exist | `0x84` completed, still only a blip |
 | PE2 | factory software high at init | observe-only data 0 | same factory init | observe-only data 0 |
 | UART PCM | unsupported by baud and captures | music heard with MCU status traffic only | same | no PCM frames |
 
