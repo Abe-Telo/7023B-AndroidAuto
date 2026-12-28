@@ -20,8 +20,9 @@ static int fake_time(clockid_t id, struct timespec *ts)
 	return 0;
 }
 
-static int fake_ioctl(int fd, unsigned long cmd, struct snd_pcm_status *s)
+static int fake_ioctl(int fd, unsigned long cmd, void *arg)
 {
+	struct snd_pcm_status *s = arg;
 	assert(fd == 42);
 	if (cmd == SNDRV_PCM_IOCTL_DRAIN) {
 		assert(++drains == 1 && reads >= 1);

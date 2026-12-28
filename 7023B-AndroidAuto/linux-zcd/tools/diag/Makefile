@@ -4,7 +4,14 @@
 CC ?= gcc
 CFLAGS ?= -std=c99 -Wall -Wextra -Werror -O2
 
-.PHONY: all arm clean test-drain
+.DEFAULT_GOAL := all
+.PHONY: all arm clean test-drain test-arm-sync
+
+# Point TINYALSA_SRC at an unpacked TinyALSA 2.0.0 tree.
+test-arm-sync: test_arm_sync_ptr.c zcd-play.c
+	test -f "$(TINYALSA_SRC)/src/pcm.c"
+	$(CC) -std=gnu99 -O2 -ffunction-sections -Wl,--gc-sections -Itinyalsa-compat -I$(TINYALSA_SRC)/src -I$(TINYALSA_SRC)/include -o $@ test_arm_sync_ptr.c
+	./test-arm-sync
 
 TINYALSA_INC ?= ../../output/host/arm-buildroot-linux-gnueabi/sysroot/usr/include
 TINYALSA_LIB ?= ../../output/target/lib
@@ -54,4 +61,4 @@ clean:
 		zcd-fb-menu zcd-fb-menu.arm zcd-reg zcd-reg.arm \
 		zcd-input-watch zcd-input-watch.arm \
 		zcd-cam-preview zcd-cam-preview.arm \
-		zcd-pcm-snap zcd-pcm-snap.arm zcd-play zcd-play.arm test-drain
+		zcd-pcm-snap zcd-pcm-snap.arm zcd-play zcd-play.arm test-drain test-arm-sync
