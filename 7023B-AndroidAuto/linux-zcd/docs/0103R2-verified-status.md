@@ -50,3 +50,16 @@ Eleven individual player logs show 96,000 frames accepted with successful drain.
 Run [the offline replay](../tools/diag/replay_0103r2_summary.py) with Python 3.9+ and the extracted session folder as the only argument. It reads attempts.tsv, commands.log, mcu-events.log and play-*.log. The additional RX counts above came from mcu-svc.log. Keep raw captures and identifying data private. Sensitive capture was enabled on this boot. No card or radio access is required.
 
 Installed initramfs 4C61E85F261C41110EAD0DEAA8C843373A4478950AAE2BF0DB9A18A859814436 (4,022,452 bytes). Boot script A14DD4DB0F888853AB0F950B9CDFD39D57640AA0FD96E53302FFE15B9F3C5AEF (19,295 bytes). Boot magic not re-read on return. No deployment or new commands authorized by this report.
+
+## Bluetooth control sweep for 0104
+
+The compiled zcd_aux_proto.c helpers matched all 40 packed volume entries, all 15 bass and 15 treble entries against the decoded factory tone table, and the expected four channel selectors and attenuation model for 961 balance/fade pairs. This establishes byte generation only. The four extreme pairs each leave one selector unattenuated. Use neutral channel labels until the listener identifies the physical location.
+
+| Balance | Fade | Processor bytes in hex | Unattenuated selector |
+|---|---|---|---|
+| 0 | 0 | 9F C0 BF FF | C0 |
+| 0 | 30 | 80 DF BF FF | 80 |
+| 30 | 0 | 9F DF BF E0 | E0 |
+| 30 | 30 | 9F DF A0 FF | A0 |
+
+Keep the original Bluetooth source 0x50 separately from the modified 0x54. Offline tests of zcd_aux_switch_byte with base 0x50 produced 0x54 for off and 0x50 for on. Reusing 0x54 as the input produced 0x54 for both choices because bit 2 was already set and the helper uses OR. Check both transitions in the next implementation. No evidence that 0103R2 attempted this toggle. The packaged phone audio step calls z_bt_setup phone, which restores the Bluetooth route and centers the speakers. The observed call outside that step did not exercise it.
