@@ -1,3 +1,7 @@
+## 2026-12-27 independent MCU UART inventory
+
+Independent review of Codex `95b8bb6` confirmed UART_COM V7.33 host `0xB9` as an ioctl 17 builder. No recovered UART_COM caller issues ioctl 17. Desktop ioctl 17 is radio send. orange.mod ioctl 17 is display. Do not guess EQ gains. Do not send `0xB9`. Authoritative table: `linux-zcd/docs/MCU_UART_V733.md`. Offline only. Do not repeat 0102. Do not rewrite the card.
+
 ## 2026-12-27 0102 return
 
 Read-only return after the 0102 radio boot. Disk 0 and Disk 1 confirmed. Card not written. p2 unchanged `D50916AD144CD98FB74B04955E8AB9F475ED396B90A5C85B9C7EF8E4D04F0083`. p3 `20F7CB9A830048C1154B28D515887CDCFD1DA630FF6BEB0B78B35E33F7A81507`. Boot magic unread. FAT script `5EBA95B113C0FC5F2812C984076AB050FDCE1465F5E4999AE9DF438A531334EE`. SPI hashes unchanged.

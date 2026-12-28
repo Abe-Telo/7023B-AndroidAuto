@@ -1,3 +1,7 @@
+## 2026-12-27 independent MCU UART inventory
+
+MCU UART `0xB9`, AuxDevice I2C tone/balance/fade, and the SoC codec remain separate. Factory language strings name EQ modes and Loud. Those strings do not prove a `0xB9` send or recover the 14 values. 0102 Bluetooth restore plus `0x84` remains the working heard path. Linux AUDIO still only blipped. Do not treat `0xB9` as the blip fix. See `linux-zcd/docs/MCU_UART_V733.md`.
+
 ## 2026-12-27 0102 return
 
 Read-only return after the 0102 radio boot. Disk 0 and Disk 1 confirmed. Card not written. p2 unchanged `D50916AD144CD98FB74B04955E8AB9F475ED396B90A5C85B9C7EF8E4D04F0083`. p3 `20F7CB9A830048C1154B28D515887CDCFD1DA630FF6BEB0B78B35E33F7A81507`. Boot magic unread. FAT script `5EBA95B113C0FC5F2812C984076AB050FDCE1465F5E4999AE9DF438A531334EE`. SPI hashes unchanged.
