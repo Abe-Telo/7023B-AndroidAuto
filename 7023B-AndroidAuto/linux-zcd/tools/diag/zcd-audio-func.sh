@@ -468,11 +468,29 @@ first_pcm_gain() {
 	log "PCM INTERVAL first-running classification=$_class state=$_begin_state->$_state hw_ptr=${_begin_hw:-unknown}->${_hw:-unknown} owner=${_begin_owner:-unknown}->${_owner:-unknown} pid=${_id:-unknown}"
 }
 
+# Require the actual stereo path while PCM is running. DAPM can change
+# power and mux fields on stream start. Do not infer this from I2C ACKs.
+check_mixer_sample() {
+	case "$1" in
+	f_daconfm) _want_mix=0xFF068600 ;;
+	a_mixer) _want_mix=0xFF028200 ;;
+	*) return 0 ;;
+	esac
+	for _sample in "$2" "$3"; do
+		case "$_sample" in 0x????????|0X????????) ;; *) return 1 ;; esac
+		case "${_sample#??}" in *[!a-fA-F0-9]*) return 1 ;; esac
+	done
+	# DAC_EN, both DACs, mixer power, HP switches, HP muxes, HPPA
+	# and both 5-bit source masks. Gain and common-mode are independent.
+	[ $(( $2 >> 31 & 1 )) = 1 ] &&
+		[ $(( ($3 ^ _want_mix) & 0xFF1F9F00 )) = 0 ]
+}
+
 apply_fm_analog() {
-	# Same factory FM analog mask that 0103R2 used while FM 106.7 was HEARD.
+	# Used only for the FM + DAC experiment. FM-only uses its own helper.
 	log "factory FM analog restore for DAC mix"
 	if [ "$HOST" = 1 ]; then
-		log "REGISTER host-test FM analog 0x3F048414"
+		log "REGISTER host-test FM plus DAC selectors 0x00060600"
 		return 0
 	fi
 	_cur=$(reg_read 0x01C23C20) || return 1
@@ -483,7 +501,9 @@ apply_fm_analog() {
 	_val=$(printf '%d' "$_cur") || return 1
 	_val=$((_val & ~0x1f00))
 	_val=$((_val & ~0x1f0000))
-	_val=$((_val | (4 << 8) | (4 << 16)))
+	# FMIN (bit 2) plus same-side DAC (bit 1) in EACH mixer.
+	# Restoring just 4 here would clear both DAC switches set by tinymix.
+	_val=$((_val | (6 << 8) | (6 << 16)))
 	_val=$((_val | 0x01000000 | 0x02000000 | 0x04000000 | 0x08000000))
 	_val=$((_val | 0x10000000 | 0x20000000 | 0x00008000))
 	_hex=$(printf '0x%08X' "$_val")
@@ -520,7 +540,8 @@ apply_route() {
 		codec_set "Right Mixer FM In Playback Switch" 0 || return 1
 		codec_set "Left Mixer Line In Playback Switch" 0 || return 1
 		codec_set "Right Mixer Line In Playback Switch" 0 || return 1
-		codec_set "Headphone Source Playback Route" Mixer || return 1
+		# The TinyALSA string setter initializes item[0] only.
+		codec_set "Headphone Source Playback Route" 1 1 || return 1
 		;;
 	left|right|dac|mod9|bal0|bal30|fad0|fad30|*)
 		log "ROUTE ${ROUTE} Headphone Source Playback Route DAC"
@@ -579,6 +600,11 @@ wait_playback_ready() {
 			_probed=1
 			_saw_running=1
 			first_pcm_gain
+			if ! check_mixer_sample "${ZCD_AUDIO_TESTID:-}" "$_dpc" "$_om"; then
+				log "MIXER UNVERIFIED test=$ZCD_AUDIO_TESTID DAC_DPC=$_dpc OM_DACA=$_om"
+				echo "FAILED mixer_unverified" > "$PCMFILE"
+				return 1
+			fi
 			if [ "$_class" = ACTIVE ]; then
 				log "PLAY READY $_ts classification=ACTIVE state=RUNNING hw_ptr=$_begin_hw->$_hw"
 				echo "ACTIVE $_hw" > "$PCMFILE"
@@ -725,7 +751,7 @@ prepare_fm_dac_0104() {
 	echo "$VOL_START" > "$VOLFILE" || return 1
 	snapshot_audio before-prepare
 	protective_mute init || return 1
-	codec_set "Headphone Source Playback Route" Mixer || return 1
+	codec_set "Headphone Source Playback Route" 1 1 || return 1
 	codec_set "Left Mixer FM In Playback Switch" 1 || return 1
 	codec_set "Right Mixer FM In Playback Switch" 1 || return 1
 	codec_set "Left Mixer Left DAC Playback Switch" 1 || return 1

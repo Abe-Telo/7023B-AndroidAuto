@@ -1002,7 +1002,7 @@ z_play_start() {
 		/bin/sh "$_f" play > "$Z_PLOG" 2>&1 &
 	Z_PLAYER=$!
 	z_cmd "PLAY start pid=$Z_PLAYER repeat=$_rep route=$Z_ROUTE"
-	ZCD_FIRST_PCM=1 ZCD_PLAYER_PID="$Z_PLAYER" /bin/sh "$_f" wait-ready "$Z_PLAYER" >> "$ERRDST" 2>&1 &
+	ZCD_AUDIO_TESTID="$Z_ID" ZCD_FIRST_PCM=1 ZCD_PLAYER_PID="$Z_PLAYER" /bin/sh "$_f" wait-ready "$Z_PLAYER" >> "$ERRDST" 2>&1 &
 	if ! z_wait_helper $! finish; then
 		_pcm=$(cat "$LOGROOT/audio.pcm" 2>/dev/null)
 		case "$_pcm" in
@@ -2662,7 +2662,7 @@ f_daconfm() {
 	z_play_start 1 || { z_fail "playback did not become active"; return 1; }
 	z_play_end || { z_fail "playback or drain not verified"; return 1; }
 	z_fm status || { z_fail "FM tuner stopped during DAC mix"; return 1; }
-	Z_NOTE="$Z_NOTE fm_src=0x46 dac_mix=1"
+	Z_NOTE="$Z_NOTE fm_src=0x46 dac_mix=stereo_registers_checked"
 	z_result heard "!DID YOU HEAR THE LINUX TONE WITH FM STILL SELECTED?
 $Z_NOTE"
 }

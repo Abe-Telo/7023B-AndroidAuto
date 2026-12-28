@@ -37,8 +37,8 @@ class Routes0099(unittest.TestCase):
     def test_verified_routes_only(self):
         self.assertIn("run_audio_routes", MENU)
         self.assertIn("ROUTE mixer", AUDIO)
-        self.assertIn("zcd-tone-left.wav", AUDIO)
-        self.assertIn("zcd-tone-right.wav", AUDIO)
+        self.assertIn("zcd-tone-left-2s.wav", AUDIO)
+        self.assertIn("zcd-tone-right-2s.wav", AUDIO)
         self.assertIn("restore_route", AUDIO)
         self.assertNotIn("0x43", AUDIO.split("apply_route")[1].split("restore_route")[0])
         self.assertIn("0x43 IS SHUTDOWN", MENU)
@@ -55,7 +55,7 @@ class Routes0099(unittest.TestCase):
             log = Path(tmp, "audio-commands.log").read_text()
             self.assertIn("ROUTE mixer", log)
             self.assertIn("ROUTE restore", log)
-            self.assertIn("host-test codec Headphone Source Playback Route Mixer", log)
+            self.assertIn("host-test codec Headphone Source Playback Route 1 1", log)
             self.assertNotIn("tinymix -D 0 set Headphone Source", log.replace("COMMAND tinymix", ""))
 
     def test_left_right_wavs_keep_peak(self):

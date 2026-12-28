@@ -160,12 +160,34 @@ esac
 ''',
     "usr/bin/tinymix": r'''#!/bin/sh
 if [ "$3" = set ]; then echo "MIX $4 $5" >> /mock/hw; else echo 20; fi
+# Minimal suniv switch model. A string enum sets only item[0].
+[ "$3" = set ] || exit 0
+r=/mock/reg0x01C23C20
+om=$(cat "$r" 2>/dev/null || echo 0)
+case "$4" in
+"Headphone Source Playback Route")
+    case "$5" in Mixer) sel=1 ;; DAC) sel=0 ;; *) sel=$(( $5 + 2 * ${6:-0} )) ;; esac
+    om=$(( (om & ~0x03000000) | (sel << 24) )) ;;
+"Left Mixer Left DAC Playback Switch") om=$(( (om & ~512) | ($5 << 9) )) ;;
+"Right Mixer Right DAC Playback Switch") om=$(( (om & ~131072) | ($5 << 17) )) ;;
+"Left Mixer FM In Playback Switch") om=$(( (om & ~1024) | ($5 << 10) )) ;;
+"Right Mixer FM In Playback Switch") om=$(( (om & ~262144) | ($5 << 18) )) ;;
+*) exit 0 ;;
+esac
+printf '0x%08X\n' "$om" > "$r"
 ''',
     "usr/diag/zcd-play": r'''#!/bin/sh
 st=/proc/asound/card0/pcm0p/sub0/status
 rep=${ZCD_PLAY_REPEAT:-1}
 [ -f /mock/noplay ] && { echo "ZCD_PLAY open_failed"; exit 3; }
 echo "PLAY $$ $1 rep=$rep" >> /mock/hw
+if [ "$ZCD_AUDIO_ROUTE" = mixer ]; then
+    # Power the DACs and mixers at start. Do not synthesize input selection.
+    r=/mock/reg0x01C23C20
+    om=$(cat "$r")
+    echo 0x8002B000 >/mock/reg0x01C23C00
+    printf '0x%08X\n' "$((om | 0xF0000000))" > "$r"
+fi
 trap 'echo closed > $st; echo "ZCD_PLAY result=FAIL"; exit 7' TERM
 hw=0; pass=0
 while [ $pass -lt $rep ]; do
@@ -660,6 +682,9 @@ def main():
 
     media = full.cmds("a_media")
     check("fm dac mix packaged", "f_daconfm" in res and "prepare-fm-dac" in (img / "usr/diag/zcd-audio-func.sh").read_text())
+    samples = re.findall(r"REGISTER first-running .*? OM_DACA=(0x[0-9A-Fa-f]+)", full.read("audio-commands.log"))
+    for name, mask in (("stereo DAC mixer", 0xff028200), ("FM and stereo DAC", 0xff068600)):
+        check(name, any(int(v, 16) & 0xff1f9f00 == mask for v in samples), samples)
     check("media order", order(media, ["ARM audio", "TX 0x83 OK", "AUDIO prepare-codec rc=0",
                                        "AUDIO restore-media rc=0", "TX 0x84 OK", "PLAY start", "PLAY ready",
                                        "PLAY verify OK frames=96000 drain=OK", "DISARM audio", "TX 0x83 OK",
