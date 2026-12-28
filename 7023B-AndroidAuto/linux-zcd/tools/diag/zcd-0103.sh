@@ -33,6 +33,9 @@ Z_PCM=/proc/asound/card0/pcm0p/sub0/status
 Z_INACT=0
 Z_SENS=0
 Z_BTCONF=
+# Unmodified factory Bluetooth source. Loudness is always derived from it.
+Z_BT_SRC=0x50
+Z_TONE=0
 
 zcd_0103_active() { [ -n "$Z_MODE" ]; }
 
@@ -92,6 +95,7 @@ POWER OFF THE RADIO"
 		echo "mode $Z_MODE"
 		echo "MCU TX only inside an armed stage; optional commands need one-shot consent"
 		echo "PE2 observe-only; A5 undriven; volume ceiling 20"
+		echo "AuxDevice volume range 0..39; codec gain held at 20"
 	} > "$LOGROOT/test-classes.txt"
 	: >> "$Z_ATT"
 	: >> "$Z_CMD"
@@ -304,6 +308,8 @@ z_record() {
 z_cat_of() {
 	case "$1" in
 	heard) echo HEARD ;;
+	fl|fr|rl|rr|left|right|front|rear) echo OBSERVED ;;
+	multi|all|unknown) echo PARTIAL ;;
 	notheard) echo NOT_HEARD ;;
 	blip) echo BLIP_ONLY ;;
 	wrong) echo WRONG_SPEAKER ;;
@@ -606,6 +612,10 @@ z_cleanup() {
 	if [ "$Z_FM" = 1 ]; then
 		z_fm stop || _ok=1
 	fi
+	if [ "$Z_TONE" = 1 ] && [ "$Z_AUXON" = 1 ]; then
+		z_aux plan-eq --preset 0 || _ok=1
+	fi
+	Z_TONE=0
 	if [ "$Z_AUDIO" = 1 ]; then
 		z_audio stop || _ok=1
 	elif [ "$Z_AUXON" = 1 ]; then
@@ -910,7 +920,7 @@ $Z_NOTE"
 }
 
 z_bt_setup() {
-	z_busy "PREPARING BLUETOOTH AUDIO"
+	z_busy "${2:-PREPARING BLUETOOTH AUDIO}"
 	z_arm "${1:-bt}" || return 1
 	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
 	z_aux plan-mute || { z_fail "AuxDevice mute failed"; return 1; }
@@ -918,6 +928,45 @@ z_bt_setup() {
 	z_aux plan-speakers --bal 15 --fad 15 || { z_fail "speaker restore failed"; return 1; }
 	z_aux plan-vol-only --vol 20 || { z_fail "volume restore failed"; return 1; }
 	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	z_cmd "ROUTE base=$Z_BT_SRC final=0x54 loudness=off bal=15 fad=15 bass=0 treble=0 aux_vol=20 mute=0"
+}
+
+# Ask one question inside a test. STOP and REPEAT end the test.
+z_part() {
+	z_ask "$1" "$Z_TITLE" "$2"
+	case "$Z_HIT" in
+	stop|back) Z_RES=STOPPED; Z_AFTER=$Z_HIT; Z_ASKED=1; return 1 ;;
+	repeat) Z_RES=OBSERVED; Z_AFTER=repeat; Z_ASKED=1; return 1 ;;
+	esac
+	return 0
+}
+
+# Record one answer of a multi-question test.
+z_answer() {
+	echo "$(z_now) $Z_ID try=$Z_TRY answer $1=$Z_HIT" >> "$Z_OBS" || note_log_fail
+	Z_NOTE="$Z_NOTE $1=$Z_HIT"
+}
+
+# Combine yes/no answers into one result.
+z_combine() {
+	Z_ASKED=1
+	_yes=0
+	_all=0
+	for _x in "$@"; do
+		_all=$((_all + 1))
+		[ "$_x" = yes ] && _yes=$((_yes + 1))
+	done
+	if [ "$_yes" = "$_all" ]; then
+		Z_RES=PASS
+	elif [ "$_yes" -gt 0 ]; then
+		Z_RES=PARTIAL
+	else
+		case " $* " in
+		*" no "*) Z_RES=FAILED ;;
+		*" partial "*) Z_RES=PARTIAL ;;
+		*) Z_RES=OBSERVED ;;
+		esac
+	fi
 }
 
 a_btbase() {
@@ -928,12 +977,6 @@ BLUETOOTH: $(z_bt_name)"
 }
 a_media() { z_media dac; }
 a_mixer() { z_media mixer; }
-a_left() { z_media left; }
-a_right() { z_media right; }
-a_fad0() { z_media dac 15 0; }
-a_fad30() { z_media dac 15 30; }
-a_bal0() { z_media dac 0 15; }
-a_bal30() { z_media dac 30 15; }
 
 a_pre() {
 	z_media_setup dac || return 1
@@ -1060,16 +1103,161 @@ run_0103_audio() {
 	z_step a_media "AUDIO: LINUX MEDIA" "A two second tone plays on the factory media route 0x49 then 0x4D." a_media
 	z_step a_pre "AUDIO: PLAY BEFORE UNMUTE" "The tone starts while muted and is unmuted during playback." a_pre
 	z_step a_mixer "AUDIO: MIXER ROUTE" "A two second tone plays through the codec mixer route." a_mixer
-	z_step a_left "AUDIO: LEFT CHANNEL" "A tone plays on the left channel only." a_left
-	z_step a_right "AUDIO: RIGHT CHANNEL" "A tone plays on the right channel only." a_right
-	z_step a_fad0 "AUDIO: FADE 0" "A tone plays with factory fade 0. Note which speakers sound." a_fad0
-	z_step a_fad30 "AUDIO: FADE 30" "A tone plays with factory fade 30. Note which speakers sound." a_fad30
-	z_step a_bal0 "AUDIO: BALANCE 0" "A tone plays with factory balance 0. Note which speakers sound." a_bal0
-	z_step a_bal30 "AUDIO: BALANCE 30" "A tone plays with factory balance 30. Note which speakers sound." a_bal30
 	z_step a_mute "AUDIO: MUTE AND UNMUTE" "A continuous tone is muted and then unmuted." a_mute
-	z_step a_vol "AUDIO: VOLUME STEPS" "A continuous tone goes from volume 20 to 12 and back to 20." a_vol
+	z_step a_vol "AUDIO: VOLUME STEPS" "A continuous tone goes from volume 20 to 12 and back to 20. Only the AuxDevice volume changes." a_vol
 	z_step a_knob "AUDIO: VOLUME KNOB" "Turn the volume knob while a continuous tone plays." a_knob
 	z_step a_long "AUDIO: SUSTAINED" "A continuous tone plays for several seconds." a_long
+}
+
+# ---------- speakers and EQ over Bluetooth music ----------
+
+k_up() {
+	if z_live; then
+		case "$(z_st bt)" in
+		3|5|-1) ;;
+		*) z_na "Bluetooth music unavailable: $(z_bt_name)"; return 1 ;;
+		esac
+	fi
+	z_bt_setup audio
+}
+
+k_center() {
+	z_aux plan-speakers --bal 15 --fad 15 || { z_fail "speaker center restore failed"; return 1; }
+	z_cmd "SPEAKERS restored bal=15 fad=15"
+}
+
+k_where() {
+	k_up || return 1
+	z_aux plan-speakers --bal "$K_BAL" --fad "$K_FAD" || { z_fail "speaker setting failed"; return 1; }
+	z_cmd "SPEAKERS bal=$K_BAL fad=$K_FAD open=$K_OPEN"
+	z_part "$K_LAY" "!WHERE DO YOU HEAR THE MUSIC?
+>PROCESSOR CHANNELS: $K_OPEN
+>BALANCE $K_BAL  FADE $K_FAD
+>BLUETOOTH: $(z_bt_name)" || return 1
+	Z_RES=$(z_cat_of "$Z_HIT")
+	Z_ASKED=1
+	Z_NOTE="open=$K_OPEN bal=$K_BAL fad=$K_FAD heard=$Z_HIT"
+	echo "$(z_now) $Z_ID try=$Z_TRY $Z_NOTE" >> "$LOGROOT/speaker-map.log" || note_log_fail
+	k_center
+}
+
+# k_spot id title layout bal fad open
+k_spot() {
+	K_LAY=$3
+	K_BAL=$4
+	K_FAD=$5
+	K_OPEN=$6
+	z_step "$1" "$2" "Bluetooth music plays on processor channels $6. Identify where you hear it. The speakers return to center afterward." k_where
+}
+
+k_base() {
+	k_up || return 1
+	Z_NOTE="BT base=$Z_BT_SRC final=0x54 centered neutral aux_vol=20 bt=$(z_bt_name)"
+	z_result heard "!IS PHONE MUSIC AUDIBLE FROM THE CABIN SPEAKERS?
+BLUETOOTH: $(z_bt_name)"
+}
+
+# Hold one setting while the listener compares it.
+k_listen() {
+	z_part watch "$1
+>BLUETOOTH: $(z_bt_name)
+Tap DONE when you have listened." || return 1
+	if [ "$Z_HIT" = skip ]; then
+		Z_RES=SKIPPED
+		Z_NOTE="skipped while listening"
+		Z_ASKED=1
+		return 1
+	fi
+	return 0
+}
+
+k_tone() {
+	k_up || return 1
+	Z_TONE=1
+	k_listen "!$K_NAME NEUTRAL (0)" || return 1
+	z_aux "plan-$K_PLAN" --step 4 || { z_fail "$K_PLAN change failed"; return 1; }
+	z_cmd "TONE $K_PLAN=+4"
+	k_listen "!$K_NAME RAISED (+4)" || return 1
+	z_aux "plan-$K_PLAN" --step -4 || { z_fail "$K_PLAN change failed"; return 1; }
+	z_cmd "TONE $K_PLAN=-4"
+	k_listen "!$K_NAME LOWERED (-4)" || return 1
+	z_aux "plan-$K_PLAN" --step 0 || { z_fail "$K_PLAN restore failed"; return 1; }
+	Z_TONE=0
+	z_cmd "TONE restored $K_PLAN=0"
+	Z_NOTE="$K_PLAN 0 +4 -4 0"
+	z_result ask "!DID THE $K_NAME CHANGE WITH EACH SETTING?
+$K_NAME is back at neutral."
+}
+
+k_bass() { K_PLAN=bass; K_NAME=BASS; k_tone; }
+k_treble() { K_PLAN=treble; K_NAME=TREBLE; k_tone; }
+
+k_loud() {
+	k_up || return 1
+	k_listen "!LOUDNESS OFF" || return 1
+	z_aux plan-mod --src "$Z_BT_SRC" --loudness 1 || { z_fail "loudness on failed"; return 1; }
+	z_cmd "LOUDNESS on base=$Z_BT_SRC final=0x50"
+	k_listen "!LOUDNESS ON" || return 1
+	z_aux plan-mod --src "$Z_BT_SRC" --loudness 0 || { z_fail "loudness off failed"; return 1; }
+	z_cmd "LOUDNESS off base=$Z_BT_SRC final=0x54"
+	Z_NOTE="loudness off on off from base=$Z_BT_SRC"
+	z_result ask "!DID LOUDNESS ON SOUND DIFFERENT FROM OFF?
+Loudness is off again."
+}
+
+k_eq() {
+	k_up || return 1
+	k_listen "!EQ NEUTRAL" || return 1
+	Z_TONE=1
+	z_aux plan-eq --preset "$K_EQ" || { z_fail "EQ preset failed"; return 1; }
+	z_cmd "EQ preset=$K_EQ $K_EQV"
+	k_listen "!EQ $K_EQN
+>$K_EQV" || return 1
+	z_aux plan-eq --preset 0 || { z_fail "EQ restore failed"; return 1; }
+	Z_TONE=0
+	z_cmd "EQ restored preset=0 bass=0 treble=0"
+	Z_NOTE="eq=$K_EQN preset=$K_EQ $K_EQV restored neutral"
+	z_result ask "!DID $K_EQN SOUND DIFFERENT FROM NEUTRAL?
+EQ is back at neutral."
+}
+
+k_preset() {
+	K_EQ=$2
+	K_EQN=$3
+	K_EQV=$4
+	z_step "$1" "EQ: $3" "Bluetooth music plays with the factory $3 preset, then returns to neutral." k_eq
+}
+
+k_vol() {
+	k_up || return 1
+	k_listen "!VOLUME 20" || return 1
+	z_aux plan-vol-only --vol 12 || { z_fail "volume change failed"; return 1; }
+	z_cmd "VOLUME aux=12"
+	k_listen "!VOLUME 12" || return 1
+	z_aux plan-vol-only --vol 20 || { z_fail "volume restore failed"; return 1; }
+	z_cmd "VOLUME restored aux=20"
+	Z_NOTE="aux volume 20 12 20"
+	z_result ask "!DID THE MUSIC GET QUIETER AND THEN RETURN?"
+}
+
+run_0103_speakers() {
+	z_step k_base "SPEAKERS: BLUETOOTH BASELINE" "Play music on the connected phone. All speaker and EQ tests use this music." k_base
+	k_spot k_c80 "SPEAKER: CHANNEL 80" where 0 30 80
+	k_spot k_ca0 "SPEAKER: CHANNEL A0" where 30 30 A0
+	k_spot k_cc0 "SPEAKER: CHANNEL C0" where 0 0 C0
+	k_spot k_ce0 "SPEAKER: CHANNEL E0" where 30 0 E0
+	k_spot k_bal0 "SPEAKERS: BALANCE 0" side 0 15 "80+C0"
+	k_spot k_bal30 "SPEAKERS: BALANCE 30" side 30 15 "A0+E0"
+	k_spot k_fad0 "SPEAKERS: FADE 0" side 15 0 "C0+E0"
+	k_spot k_fad30 "SPEAKERS: FADE 30" side 15 30 "80+A0"
+	z_step k_vol "SPEAKERS: VOLUME" "Bluetooth music volume goes from 20 to 12 and back to 20." k_vol
+	z_step k_bass "EQ: BASS" "Bass goes from neutral to +4, then -4, then back to neutral." k_bass
+	z_step k_treble "EQ: TREBLE" "Treble goes from neutral to +4, then -4, then back to neutral." k_treble
+	z_step k_loud "EQ: LOUDNESS" "Loudness is turned on and then off again." k_loud
+	k_preset k_classic 1 CLASSIC "bass=+3 treble=+1"
+	k_preset k_rock 2 ROCK "bass=+4 treble=+6"
+	k_preset k_pop 3 POP "bass=0 treble=+4"
+	z_absent k_rca "RCA and subwoofer outputs need separately connected equipment"
 }
 
 # ---------- bluetooth ----------
@@ -1141,14 +1329,34 @@ b_resume() { z_bt_cmd 88 "DID THE MUSIC RESUME?"; }
 b_next() { z_bt_cmd 8a "DID THE NEXT TRACK START?"; }
 b_prev() { z_bt_cmd 8b "DID THE PREVIOUS TRACK START?"; }
 
+b_nav() {
+	z_bt_setup bt || return 1
+	z_watch "Keep music playing and start a navigation voice sample on the phone. Tap DONE after the prompt ends." "$Z_WATCH_S" z_bt_feed || return 1
+	Z_NOTE="bt=$(z_bt_name) events=$Z_COUNT"
+	z_part yesno "!WAS THE NAVIGATION VOICE AUDIBLE?" || return 1
+	z_answer prompt
+	_np=$Z_HIT
+	z_part yesno "!DID THE MUSIC GET QUIETER DURING THE PROMPT?" || return 1
+	z_answer duck
+	_nd=$Z_HIT
+	z_part yesno "!DID THE MUSIC RETURN TO ITS EARLIER LEVEL?" || return 1
+	z_answer recover
+	z_combine "$_np" "$_nd" "$Z_HIT"
+}
+
 run_0103_bt() {
 	z_step b_connect "BLUETOOTH: CONNECT" "Observe the phone connecting to CAR-KIT." b_connect
 	z_step b_play "BLUETOOTH: MUSIC" "Start music on the phone. The cabin Bluetooth route is then opened." b_play
+	z_step b_nav "BLUETOOTH: NAVIGATION VOICE" "While parked, play a phone navigation voice sample over Bluetooth music." b_nav
+	if [ "${Z_FULL:-0}" = 1 ]; then
+		log "0104 Bluetooth controls passed on 0103R2; available from the BLUETOOTH menu"
+		return 0
+	fi
 	z_step b_pause "BLUETOOTH: PAUSE" "Sends the factory play/pause command 0x88." b_pause
 	z_step b_resume "BLUETOOTH: RESUME" "Sends the factory play/pause command 0x88 again." b_resume
 	z_step b_next "BLUETOOTH: NEXT" "Sends the factory next track command 0x8A." b_next
 	z_step b_prev "BLUETOOTH: PREVIOUS" "Sends the factory previous track command 0x8B." b_prev
-	z_step b_meta "BLUETOOTH: METADATA" "Shows received track metadata. $(z_privacy)" b_meta
+	z_step b_meta "BLUETOOTH: METADATA" "Shows received track metadata. Use a known track to identify each field. $(z_privacy)" b_meta
 	z_step b_seek "BLUETOOTH: SEEK" "Observe the time reports while seeking on the phone." b_seek
 	z_step b_manual "BLUETOOTH: PHONE TRACK CHANGE" "Observe a track change made on the phone." b_manual
 	z_step b_disc "BLUETOOTH: DISCONNECT" "Observe a Bluetooth disconnect." b_disc
@@ -1189,6 +1397,21 @@ z_call_wait() {
 	done
 }
 
+z_call_log() {
+	z_cmd "CALLROUTE $1 base=$Z_BT_SRC final=0x54 aux_vol=20 mute=$Z_MUTED bt=$(z_st bt) call=$(z_st call)"
+}
+
+# Factory app_bt opens source 0x50 and unmutes for every call state.
+z_call_route() {
+	z_cmd "CALLROUTE before mute=$Z_MUTED bt=$(z_st bt) call=$(z_st call)"
+	z_bt_setup phone "OPENING THE TELEPHONE CALL ROUTE" || return 1
+	if [ "$Z_MUTED" != 0 ]; then
+		z_fail "call route still muted"
+		return 1
+	fi
+	z_call_log open
+}
+
 # Require a deliberate tap before each call command.
 z_call_cmd() {
 	_cc=$1
@@ -1204,7 +1427,7 @@ Send command 0x$_cc once?"
 	esac
 	z_call_is "$_want" || { z_na "call state changed before send"; return 1; }
 	if [ -n "${6:-}" ]; then
-		z_bt_setup phone || return 1
+		z_call_route || return 1
 		z_call_is "$_want" || { z_na "call state changed before send"; return 1; }
 	else
 		z_arm phone || return 1
@@ -1218,6 +1441,7 @@ Send command 0x$_cc once?"
 		z_pause 100000
 	done
 	z_capture
+	[ -n "${6:-}" ] && z_call_log "after-0x$_cc"
 	Z_NOTE="TX 0x$_cc after=$(z_bt_name) events=$Z_COUNT"
 }
 
@@ -1237,9 +1461,23 @@ p_answer() { z_call_cmd 87 "2" call "" "Start another incoming call." audio && z
 NOW: $(z_bt_name)"; }
 p_audio() {
 	z_call_wait 4 "Keep the call active." || return 1
-	z_bt_setup phone || return 1
-	Z_NOTE="call audio on BT route; $(z_bt_name)"
-	z_result ask "!CAN YOU HEAR THE CALLER AND CAN THE CALLER HEAR YOU?"
+	z_call_route || return 1
+	z_call_is 4 || { z_na "call ended while opening the call route"; return 1; }
+	Z_NOTE="call route base=$Z_BT_SRC final=0x54 aux_vol=20 unmute=0x84"
+	z_part yesno "!IS CAR-KIT SELECTED AS THE CALL AUDIO OUTPUT ON THE PHONE?
+>CALL ROUTE OPEN, VOLUME 20, UNMUTED
+>CALL: $(z_bt_name)" || return 1
+	z_answer output
+	z_call_log output-checked
+	z_part yesno "!CAN YOU HEAR THE CALLER IN THE CABIN?
+>CALL: $(z_bt_name)" || return 1
+	z_answer heard_caller
+	_ph=$Z_HIT
+	z_part yesno "!CAN THE CALLER HEAR YOU?
+>CALL: $(z_bt_name)" || return 1
+	z_answer caller_heard
+	z_call_log answered
+	z_combine "$_ph" "$Z_HIT"
 }
 p_key() { z_call_cmd 8c "4" keypad 1 "Keep the call active." audio && z_result ask "!WAS KEYPAD DIGIT 1 SENT?
 NOW: $(z_bt_name)"; }
@@ -1279,13 +1517,17 @@ run_0103_phone() {
 	z_step p_in "PHONE: INCOMING CALL" "Needs a consenting caller. Skip if nobody is available. $(z_privacy)" p_in
 	z_step p_reject "PHONE: REJECT" "Reject an incoming call with 0x86 after confirmation." p_reject
 	z_step p_answer "PHONE: ANSWER" "Answer an incoming call with 0x87 after confirmation." p_answer
-	z_step p_audio "PHONE: CALL AUDIO" "Opens the Bluetooth audio route during the call." p_audio
-	z_step p_key "PHONE: KEYPAD" "Optional. Sends keypad digit 1 during the call." p_key
+	z_step p_audio "PHONE: CALL AUDIO" "Opens and unmutes the factory telephone route during an active call. Select CAR-KIT as the call output on the phone." p_audio
+	if [ "${Z_FULL:-0}" != 1 ]; then
+		z_step p_key "PHONE: KEYPAD" "Optional. Sends keypad digit 1 during the call." p_key
+	fi
 	z_step p_xfer "PHONE: TRANSFER" "Sends the call audio transfer command 0x93." p_xfer
 	z_step p_end "PHONE: END CALL" "Ends the call with 0x85 after confirmation." p_end
 	z_step p_return "PHONE: MUSIC RETURN" "Reopens Bluetooth music after the call." p_return
-	z_step p_book "PHONE: PHONEBOOK" "Optional. Requests the phonebook once. $(z_privacy)" p_book consent
-	z_step p_hist "PHONE: CALL HISTORY" "Optional. Requests call history once. $(z_privacy)" p_hist consent
+	if [ "${Z_FULL:-0}" != 1 ]; then
+		z_step p_book "PHONE: PHONEBOOK" "Optional. Requests the phonebook once. $(z_privacy)" p_book consent
+		z_step p_hist "PHONE: CALL HISTORY" "Optional. Requests call history once. $(z_privacy)" p_hist consent
+	fi
 	z_absent p_dial "dial 0x8D and redial 0x8F are excluded"
 	z_absent p_clear "record deletion 0x92 is excluded"
 }
@@ -1488,10 +1730,10 @@ run_0103_steer() {
 	for _s in PREV:0x215 MUTE:0x224 NEXT:0x216 VOLDOWN:0x20D POWER:0x26D VOLUP:0x20C HANGUP:0x218 ANSWER:0x217; do
 		_sn=${_s%:*}
 		_sk=${_s#*:}
-		z_control "s_${_si}_$_sn" "STEERING: $_sn" "Factory index $_si $_sn key $_sk. Press the matching wheel button briefly three times. Do not hold it."
+		z_control "s_${_si}_$_sn" "REMOTE: $_sn" "Optional remote accessory. Factory index $_si $_sn key $_sk. Press the matching remote button briefly three times. Do not hold it."
 		_si=$((_si + 1))
 	done
-	z_control s_other "STEERING: OTHER BUTTONS" "Press any remaining wheel button briefly."
+	z_control s_other "REMOTE: OTHER BUTTONS" "Press any remaining remote button briefly."
 	z_absent s_learn "steering learning and reset are excluded; assignments preserved"
 }
 
@@ -2048,7 +2290,7 @@ z_report() {
 		if (!($2 in last)) order[++k]=$2; last[$2]=$4; next }
 	FILENAME == ARGV[3] { cmd[++cn]=$0; next }
 	END {
-		printf "{\n  \"build\": %s,\n  \"mode\": %s,\n  \"time\": %s,\n  \"volume_ceiling\": 20,\n  \"pe2\": \"observe-only\",\n", q(b), q(md), q(now)
+		printf "{\n  \"build\": %s,\n  \"mode\": %s,\n  \"time\": %s,\n  \"volume_ceiling\": 20,\n  \"aux_volume_range\": \"0-39\",\n  \"codec_gain_hold\": 20,\n  \"pe2\": \"observe-only\",\n", q(b), q(md), q(now)
 		printf "  \"safe_state\": %s,\n  \"hashes\": {", (sf == 1 ? "true" : "false")
 		for (i=1; i<=hn; i++) printf "%s\n    %s: %s", (i>1?",":""), q(hk[i]), q(hv[i])
 		printf "\n  },\n  \"results\": {"
@@ -2181,7 +2423,7 @@ z_section() {
 
 run_0103_full() {
 	Z_FULL=1
-	for _sec in mcu bt audio fm panel angle camera vehicle usb phone; do
+	for _sec in mcu bt speakers audio fm panel angle camera vehicle usb phone; do
 		z_section "$_sec" || break
 	done
 	Z_FULL=0
@@ -2217,7 +2459,7 @@ run_choice_0103() {
 	fi
 	case "$1" in
 	full) run_0103_full ;;
-	audio|bt|phone|fm|panel|angle|steer|camera|vehicle|usb|mcu) z_section "$1" ;;
+	audio|speakers|bt|phone|fm|panel|angle|steer|camera|vehicle|usb|mcu) z_section "$1" ;;
 	review) run_0103_review ;;
 	keyoff) run_0103_keyoff ;;
 	finish)

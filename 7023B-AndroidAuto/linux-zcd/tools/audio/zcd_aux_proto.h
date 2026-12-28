@@ -21,13 +21,21 @@
 #define ZCD_AUX_MAX_CMDS 16
 #define ZCD_AUX_BT_SRC 0x50
 #define ZCD_AUX_BT_FACTORY_MOD 0x54
+#define ZCD_AUX_EQ_COUNT 4
 
 uint8_t zcd_aux_clamp_vol(int ui);
 uint8_t zcd_aux_vol_byte(int ui);
 uint8_t zcd_aux_bass_byte(int step);
 uint8_t zcd_aux_treble_byte(int step);
 void zcd_aux_speaker_bytes(int bal, int fad, uint8_t out[4]);
+/* True for the five unmodified factory source bytes. */
+int zcd_aux_base_source(uint8_t src);
 uint8_t zcd_aux_switch_byte(int loudness_on, uint8_t src);
+
+/* Factory ioctl 7 bass, ioctl 8 treble and ioctl 6 EQ preset. */
+int zcd_aux_bass_only(int step, uint8_t *out, int max);
+int zcd_aux_treble_only(int step, uint8_t *out, int max);
+int zcd_aux_eq_only(int preset, uint8_t *out, int max);
 
 /* Factory open/init from AuxDevice.drv 0xf20 with packed defaults. */
 int zcd_aux_factory_init(uint8_t src, int ui_vol, uint8_t *out, int max);

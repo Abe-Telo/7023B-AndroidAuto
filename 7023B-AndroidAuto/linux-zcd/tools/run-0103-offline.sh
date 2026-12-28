@@ -36,6 +36,7 @@ python3 "$ROOT/tools/diag/test_0103_offline.py"
 python3 -B "$ROOT/tools/diag/test_zcd_play.py"
 python3 -B "$ROOT/tools/audio/audit_steer_music.py" "$SPI"
 python3 -B "$ROOT/tools/audio/audit_0104_reverse.py" "$SPI"
+python3 -B "$ROOT/tools/audio/audit_0104_eq.py" "$SPI"
 python3 -B "$ROOT/tools/diag/test_0104_angle.py"
 
 echo "=== build 0104 ==="

@@ -450,13 +450,13 @@ static void menu_0103_buttons(struct rect *out)
 		"full", "audio", "bt", "phone",
 		"fm", "panel", "angle", "camera",
 		"vehicle", "usb", "mcu", "review",
-		"keyoff", "finish", "steer", ""
+		"keyoff", "finish", "steer", "speakers"
 	};
 	static const char *labels[] = {
 		"START FULL TEST", "AUDIO", "BLUETOOTH", "TELEPHONE",
 		"FM RADIO", "FRONT PANEL", "STEERING ANGLE", "CAMERA",
 		"VEHICLE", "USB AND AA", "MCU MONITOR", "REVIEW",
-		"KEY OFF", "FINISH", "WHEEL BUTTONS", ""
+		"KEY OFF", "FINISH", "REMOTE BUTTONS", "SPEAKERS AND EQ"
 	};
 	int bw = (PANEL_W - GAP * 5) / 4;
 	int bh = (PANEL_H - TITLE_H - GAP * 5) / 4;
@@ -504,6 +504,14 @@ static int page_0103_buttons(const char *layout, struct rect *out)
 	static const char *yesno_l[] = { "YES", "NO", "PARTIAL", "UNKNOWN", "REPEAT", "SKIP", "STOP" };
 	static const char *motion_ids[] = { "fixed", "moving", "partial", "unknown", "repeat", "skip", "stop" };
 	static const char *motion_l[] = { "FIXED", "MOVING", "PARTIAL", "UNKNOWN", "REPEAT", "SKIP", "STOP" };
+	static const char *where_ids[] = { "fl", "fr", "rl", "rr", "multi",
+					   "notheard", "unknown", "repeat", "skip", "stop" };
+	static const char *where_l[] = { "FRONT LEFT", "FRONT RIGHT", "REAR LEFT", "REAR RIGHT", "MULTIPLE",
+					 "SILENT", "UNSURE", "REPEAT", "SKIP", "STOP" };
+	static const char *side_ids[] = { "left", "right", "front", "rear", "all",
+					  "notheard", "unknown", "repeat", "skip", "stop" };
+	static const char *side_l[] = { "LEFT SIDE", "RIGHT SIDE", "FRONT PAIR", "REAR PAIR", "ALL OR MIXED",
+					"SILENT", "UNSURE", "REPEAT", "SKIP", "STOP" };
 	const char **ids = info_ids, **labels = info_l;
 	int n = 1, cols = 1, i, rows, w, h = 62;
 
@@ -525,6 +533,10 @@ static int page_0103_buttons(const char *layout, struct rect *out)
 		ids = yesno_ids; labels = yesno_l; n = 7; cols = 4;
 	} else if (!strcmp(layout, "motion")) {
 		ids = motion_ids; labels = motion_l; n = 7; cols = 4;
+	} else if (!strcmp(layout, "where")) {
+		ids = where_ids; labels = where_l; n = 10; cols = 5;
+	} else if (!strcmp(layout, "side")) {
+		ids = side_ids; labels = side_l; n = 10; cols = 5;
 	} else if (!strcmp(layout, "run")) {
 		ids = run_ids; labels = run_l; n = cols = 4;
 	} else if (!strcmp(layout, "consent")) {
