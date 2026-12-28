@@ -34,10 +34,31 @@ static const char *g_sddir = "/var/log/ZCD7106-20261227-0102";
 static void select_build(void)
 {
 	if (access("/etc/zcd-0103", F_OK) == 0) {
+		static char rev[40];
+		FILE *fp = fopen("/etc/zcd-0103", "r");
+
 		g_0103 = 1;
-		g_rev = "ZCD7106-20261228-0103R2";
-		g_ramdir = "/ram/ZCD7106-20261228-0103R2";
-		g_sddir = "/var/log/ZCD7106-20261228-0103R2";
+		g_rev = "ZCD7106-20261228-0104";
+		if (fp && fgets(rev, sizeof rev, fp)) {
+			char *nl = strchr(rev, '\n');
+			if (nl)
+				*nl = 0;
+			if (!strncmp(rev, "ZCD7106-", 8) && strlen(rev) < sizeof rev) {
+				g_rev = rev;
+			}
+		}
+		if (fp)
+			fclose(fp);
+		if (g_rev == NULL || strncmp(g_rev, "ZCD7106-", 8))
+			g_rev = "ZCD7106-20261228-0104";
+		{
+			static char ramdir[64];
+			static char sddir[72];
+			snprintf(ramdir, sizeof ramdir, "/ram/%s", g_rev);
+			snprintf(sddir, sizeof sddir, "/var/log/%s", g_rev);
+			g_ramdir = ramdir;
+			g_sddir = sddir;
+		}
 	}
 }
 

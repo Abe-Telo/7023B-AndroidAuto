@@ -1147,7 +1147,7 @@ static void draw_message(struct canvas *cv, const char *text)
 	int y = 70;
 	int n = 0;
 
-	paint_title(cv, access("/etc/zcd-0103", F_OK) == 0 ? "ZCD7106 0103R2" : "ZCD7106 0100");
+	paint_title(cv, access("/etc/zcd-0103", F_OK) == 0 ? "ZCD7106 0104" : "ZCD7106 0100");
 	while (*text && y < PANEL_H - 20) {
 		if (*text == '\n' || n == 40) {
 			line[n] = 0;
@@ -1467,7 +1467,7 @@ int main(int argc, char **argv)
 		struct rect buttons[16];
 
 		menu_0103_buttons(buttons);
-		paint_title(&cv, arg1[0] ? arg1 : "ZCD7106 0103R2 HARDWARE TEST");
+		paint_title(&cv, arg1[0] ? arg1 : "ZCD7106 0104 HARDWARE TEST");
 		paint_buttons(&cv, buttons, 16, rgb(28, 92, 156, cv.bpp), rgb(255, 255, 255, cv.bpp));
 	} else if (strcmp(mode, "page-0103") == 0)
 		draw_page_0103(&cv, arg1);

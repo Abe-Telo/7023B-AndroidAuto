@@ -1,10 +1,10 @@
 #!/bin/sh
-# 0103R2 comprehensive parked-vehicle hardware diagnostic.
+# 0104 comprehensive parked-vehicle hardware diagnostic.
 # Sourced by zcd-menu.sh. Every test goes through z_step, which owns
 # RUN, SKIP, BACK, STOP and REPEAT. Hardware writes need the exact live
 # marker and an armed stage. PE2 and A5 stay undriven.
 
-Z_BUILD=ZCD7106-20261228-0103R2
+Z_BUILD=ZCD7106-20261228-0104
 Z_TMP=/tmp/zcd0103
 Z_ATT=$LOGROOT/attempts.tsv
 Z_CMD=$LOGROOT/commands.log
@@ -813,7 +813,17 @@ z_play_start() {
 	z_cmd "PLAY start pid=$Z_PLAYER repeat=$_rep route=$Z_ROUTE"
 	ZCD_FIRST_PCM=1 ZCD_PLAYER_PID="$Z_PLAYER" /bin/sh "$_f" wait-ready "$Z_PLAYER" >> "$ERRDST" 2>&1 &
 	if ! z_wait_helper $! finish; then
-		z_cmd "PLAY not ready $(cat "$LOGROOT/audio.pcm" 2>/dev/null)"
+		_pcm=$(cat "$LOGROOT/audio.pcm" 2>/dev/null)
+		case "$_pcm" in
+		ACTIVE*)
+			if [ "$Z_STOP" = 1 ]; then
+				z_cmd "PLAY ready before STOP $_pcm"
+				z_audio snapshot during-playback
+				return 0
+			fi
+			;;
+		esac
+		z_cmd "PLAY not ready $_pcm"
 		return 1
 	fi
 	z_cmd "PLAY ready $(cat "$LOGROOT/audio.pcm")"
@@ -1259,6 +1269,7 @@ p_book() { z_records 90 phonebook; }
 p_hist() { z_records 91 history; }
 
 run_0103_phone() {
+	log "0104 telephone tests were not completed during 0103R2"
 	z_step p_in "PHONE: INCOMING CALL" "Needs a consenting caller. Skip if nobody is available. $(z_privacy)" p_in
 	z_step p_reject "PHONE: REJECT" "Reject an incoming call with 0x86 after confirmation." p_reject
 	z_step p_answer "PHONE: ANSWER" "Answer an incoming call with 0x87 after confirmation." p_answer
@@ -1347,6 +1358,26 @@ z_fm_leave() {
 	Z_FM=0
 }
 
+f_daconfm() {
+	z_fm_up || return 1
+	z_busy "FM PLAYING BEFORE LINUX DAC MIX"
+	z_fm_hold || { z_fail "FM tuner not active"; return 1; }
+	Z_ROUTE=mixer
+	Z_BAL=15
+	Z_FAD=15
+	z_arm fm || return 1
+	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
+	z_audio prepare-fm-dac || { z_fail "FM DAC mix preparation failed"; return 1; }
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	z_busy "LINUX TONE ON THE HEARD FM PATH"
+	z_play_start 1 || { z_fail "playback did not become active"; return 1; }
+	z_play_end || { z_fail "playback or drain not verified"; return 1; }
+	z_fm status || { z_fail "FM tuner stopped during DAC mix"; return 1; }
+	Z_NOTE="$Z_NOTE fm_src=0x46 dac_mix=1"
+	z_result heard "!DID YOU HEAR THE LINUX TONE WITH FM STILL SELECTED?
+$Z_NOTE"
+}
+
 f_media() {
 	z_fm_leave || return 1
 	z_media dac 15 15 fm
@@ -1364,6 +1395,7 @@ run_0103_fm() {
 	z_step f_vol "FM: VOLUME" "Lowers and restores FM volume while the tuner stays on." f_vol
 	z_step f_mute "FM: MUTE" "Mutes and unmutes FM while the tuner stays on." f_mute
 	z_absent f_station "only the verified 106.7 MHz tuning path exists"
+	z_step f_daconfm "FM PATH LINUX DAC" "Keeps the heard FM source and mixer, then plays the Linux tone into that path." f_daconfm
 	z_step f_media "FM TO LINUX MEDIA" "Plays FM, then switches to the Linux media tone." f_media
 	z_step f_bt "FM TO BLUETOOTH" "Plays FM, then switches to phone music." f_bt
 }
@@ -1430,6 +1462,7 @@ c_touch() {
 }
 
 run_0103_panel() {
+	log "0104 front-panel tests were not completed during 0103R2"
 	z_control c_knob_cw "PANEL: KNOB CLOCKWISE" "Turn the volume knob clockwise three clicks."
 	z_control c_knob_ccw "PANEL: KNOB COUNTERCLOCKWISE" "Turn the volume knob counterclockwise three clicks."
 	z_control c_knob_push "PANEL: KNOB PUSH" "Press the volume knob briefly three times. Do not hold it."
@@ -1826,8 +1859,8 @@ run_0103_full() {
 }
 
 show_menu_0103() {
-	_t="ZCD7106 0103R2 HARDWARE TEST"
-	z_live || _t="ZCD7106 0103R2 SIMULATION"
+	_t="ZCD7106 0104 HARDWARE TEST"
+	z_live || _t="ZCD7106 0104 SIMULATION"
 	if [ -n "$Z_FB" ] && [ -e /dev/fb0 ]; then
 		"$Z_FB" --menu-0103 "$_t" 2>>"$ERRDST" && return 0
 	fi

@@ -1,4 +1,4 @@
-"""End-to-end control-flow tests over the extracted 0103R2 package.
+"""End-to-end control-flow tests over the extracted 0104 package.
 
 The extracted initramfs runs in a chroot. Packaged scripts and configs are
 used byte for byte. ARM binaries are replaced by host builds of the same
@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = "ZCD7106-20261228-0103R2"
+BUILD = "ZCD7106-20261228-0104"
 IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
@@ -518,6 +518,7 @@ def main():
     img = h.img
 
     # Package bytes.
+    check("build id exact", (img / "etc/zcd-0103").read_text().strip() == BUILD)
     check("live marker exact", (img / "etc/zcd-live.conf").read_bytes() == b"ZCD_LIVE_PACKAGE=1\n")
     check("busybox grep live marker", subprocess.run([str(BUSYBOX), "grep", "-qx", "ZCD_LIVE_PACKAGE=1",
                                                       str(img / "etc/zcd-live.conf")]).returncode == 0)
@@ -562,6 +563,7 @@ def main():
     print("FULL STAGES", len(stages), " ".join(stages))
 
     media = full.cmds("a_media")
+    check("fm dac mix packaged", "f_daconfm" in res and "prepare-fm-dac" in (img / "usr/diag/zcd-audio-func.sh").read_text())
     check("media order", order(media, ["ARM audio", "TX 0x83 OK", "AUDIO prepare-codec rc=0",
                                        "AUDIO restore-media rc=0", "TX 0x84 OK", "PLAY start", "PLAY ready",
                                        "PLAY verify OK frames=96000 drain=OK", "DISARM audio", "TX 0x83 OK",

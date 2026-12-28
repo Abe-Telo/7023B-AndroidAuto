@@ -1,7 +1,8 @@
-/* 0098 diagnostic WAV player.
+/* 0104 diagnostic WAV player.
  * Counts every accepted PCM frame, refuses silent XRUN recovery,
- * and reports drain success or timeout. Does not raise gain.
- * Does not transmit MCU, I2C, GPIO, PE2 or A5 commands.
+ * and reports drain success or timeout. Repeated playback keeps one
+ * PCM stream and feeds the next period before the buffer can underrun.
+ * Does not raise gain. Does not transmit MCU, I2C, GPIO, PE2 or A5.
  */
 #define _DEFAULT_SOURCE
 #include <errno.h>
@@ -401,6 +402,7 @@ int main(int argc, char **argv)
 		mp.mode = mock ? mock : "ok";
 		mp.prepared = 1;
 		st.prepares = 1;
+		printf("ZCD_PLAY stream period=%u repeat=%u\n", PERIOD_SIZE, repeat);
 		while (left) {
 			unsigned int chunk = left > PERIOD_SIZE ? PERIOD_SIZE : left;
 			int n = mock_write(&mp, chunk, &st);
@@ -463,20 +465,40 @@ int main(int argc, char **argv)
 		st.prepares = 1;
 		printf("ZCD_PLAY open norestart=1 prebuffer_frames=%u\n",
 		       PERIOD_SIZE * PERIOD_COUNT);
+		printf("ZCD_PLAY stream period=%u repeat=%u\n", PERIOD_SIZE, repeat);
 		{
 			const char *end = getenv("ZCD_PLAY_END");
-			unsigned int r;
+			unsigned int produced = 0;
 
-			for (r = 0; r < repeat; r++) {
-				if (r > 0 && end && end[0] && access(end, F_OK) == 0) {
-					st.requested = st.accepted;
-					printf("ZCD_PLAY repeat_end passes=%u\n", r);
-					break;
-				}
-				if (real_write_all(pcm, pcm_bytes, wav.frames, frame_bytes, &st) != 0) {
+			while (produced < st.requested) {
+				unsigned int idx;
+				unsigned int chunk;
+
+				if (g_stop) {
+					st.stop = 1;
+					st.discarded += st.requested - produced;
 					failed = 1;
 					break;
 				}
+				if (produced >= wav.frames && end && end[0] &&
+				    access(end, F_OK) == 0) {
+					st.requested = st.accepted;
+					printf("ZCD_PLAY repeat_end passes=%u\n",
+					       produced / wav.frames);
+					break;
+				}
+				idx = produced % wav.frames;
+				chunk = PERIOD_SIZE;
+				if (chunk > wav.frames - idx)
+					chunk = wav.frames - idx;
+				if (chunk > st.requested - produced)
+					chunk = st.requested - produced;
+				if (real_write_all(pcm, pcm_bytes + idx * frame_bytes,
+						   chunk, frame_bytes, &st) != 0) {
+					failed = 1;
+					break;
+				}
+				produced = st.accepted;
 			}
 		}
 		if (failed ||

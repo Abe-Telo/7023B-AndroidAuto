@@ -1,5 +1,6 @@
-"""Host fixtures for the 0098 player. No hardware access."""
+"""Host fixtures for the 0104 player. No hardware access."""
 from pathlib import Path
+import os
 import subprocess
 import tempfile
 import unittest
@@ -18,13 +19,16 @@ def write_wav(path, frames=48000, rate=48000, channels=2, width=2):
 
 
 class PlayTest(unittest.TestCase):
-    def run_play(self, mode, frames=2048, **wav):
+    def run_play(self, mode, frames=2048, repeat=None, **wav):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "tone.wav"
             write_wav(path, frames=frames, **wav)
+            env = os.environ.copy()
+            if repeat:
+                env["ZCD_PLAY_REPEAT"] = str(repeat)
             return subprocess.run(
                 [str(PLAYER), str(path), "--mock", mode],
-                capture_output=True, text=True, timeout=5)
+                capture_output=True, text=True, timeout=8, env=env)
 
     def test_complete_write_and_drain(self):
         run = self.run_play("ok")
@@ -75,6 +79,31 @@ class PlayTest(unittest.TestCase):
         self.assertIn("requested=96000", run.stdout)
         self.assertIn("accepted=96000", run.stdout)
         self.assertIn("drain=OK", run.stdout)
+
+    def test_repeat_counts_every_frame(self):
+        run = self.run_play("ok", frames=96000, repeat=3)
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        self.assertIn("stream period=1024 repeat=3", run.stdout)
+        self.assertIn("requested=288000", run.stdout)
+        self.assertIn("accepted=288000", run.stdout)
+        self.assertIn("drain=OK", run.stdout)
+        self.assertIn("xruns=0", run.stdout)
+        self.assertIn("restarts=0", run.stdout)
+
+    def test_repeat_short_writes_continue(self):
+        run = self.run_play("short", frames=4096, repeat=2)
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        self.assertIn("accepted=8192", run.stdout)
+        self.assertRegex(run.stdout, r"partials=[1-9]")
+        self.assertIn("drain=OK", run.stdout)
+
+    def test_repeat_xrun_fails_without_restart(self):
+        run = self.run_play("xrun", frames=96000, repeat=3)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("result=FAIL", run.stdout)
+        self.assertIn("xruns=1", run.stdout)
+        self.assertIn("restarts=0", run.stdout)
+        self.assertNotIn("accepted=288000", run.stdout)
 
     def test_rejects_wrong_wav(self):
         run = self.run_play("ok", rate=44100)

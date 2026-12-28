@@ -33,9 +33,10 @@ make -C "$ROOT/tools/diag" all
 make -C "$ROOT/tools/audio" all
 python3 "$ROOT/tools/mcu/test_0102_mcu_tx.py"
 python3 "$ROOT/tools/diag/test_0103_offline.py"
+python3 -B "$ROOT/tools/diag/test_zcd_play.py"
 python3 -B "$ROOT/tools/audio/audit_steer_music.py" "$SPI"
 
-echo "=== build 0103 ==="
+echo "=== build 0104 ==="
 bash "$ROOT/tools/build-0103-initramfs.sh"
 
 echo "=== host 0103 ==="
