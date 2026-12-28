@@ -26,6 +26,20 @@ static FILE *g_ramlog;
 static FILE *g_sdlog;
 static char g_fail_op[96];
 static int g_fail_errno;
+static int g_0103;
+static const char *g_rev = "ZCD7106-20261227-0102";
+static const char *g_ramdir = "/ram/ZCD7106-20261227-0102";
+static const char *g_sddir = "/var/log/ZCD7106-20261227-0102";
+
+static void select_build(void)
+{
+	if (access("/etc/zcd-0103", F_OK) == 0) {
+		g_0103 = 1;
+		g_rev = "ZCD7106-20261228-0103";
+		g_ramdir = "/ram/ZCD7106-20261228-0103";
+		g_sddir = "/var/log/ZCD7106-20261228-0103";
+	}
+}
 
 static void set_fail(const char *op, int err)
 {
@@ -422,9 +436,10 @@ int main(int argc, char **argv)
 	try_mount("sysfs", "/sys", "sysfs", 0, NULL);
 	try_mount("devtmpfs", "/dev", "devtmpfs", 0, NULL);
 	try_mount("tmpfs", "/tmp", "tmpfs", 0, "size=4M,mode=0755");
-	try_mount("tmpfs", "/ram", "tmpfs", 0, "size=8M,mode=0755");
+	try_mount("tmpfs", "/ram", "tmpfs", 0, "size=16M,mode=0755");
 	g_ramlog = fopen("/ram/zcd-ram-init.log", "a");
-	logmsg("STAGE pid1 start pid=%d", getpid());
+	select_build();
+	logmsg("STAGE pid1 start pid=%d rev=%s", getpid(), g_rev);
 	logmsg("root is initramfs; SD is data storage");
 	{
 		FILE *cmd = fopen("/proc/cmdline", "r");
@@ -434,7 +449,9 @@ int main(int argc, char **argv)
 			logmsg("STAGE cmdline %s", line);
 			if (!strstr(line, "rdinit=/init")) {
 				logmsg("FAIL STAGE cmdline missing rdinit=/init");
-				screen_text("0102 FAIL\nCMDLINE MISSING RDINIT\nPOWER OFF THE RADIO");
+				screen_text(g_0103 ?
+					    "0103 FAIL\nCMDLINE MISSING RDINIT\nPOWER OFF THE RADIO" :
+					    "0102 FAIL\nCMDLINE MISSING RDINIT\nPOWER OFF THE RADIO");
 				if (cmd)
 					fclose(cmd);
 				for (;;)
@@ -446,15 +463,22 @@ int main(int argc, char **argv)
 		if (cmd)
 			fclose(cmd);
 	}
-	screen_text("ZCD7106 0102\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
+	screen_text(g_0103 ?
+		    "ZCD7106 0103\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY" :
+		    "ZCD7106 0102\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
 
 	if (mount("/dev/mmcblk0p3", "/var/log", "ext4", 0, NULL) != 0) {
 		logmsg("FAIL mount p3 errno=%d", errno);
 		set_fail("mount /dev/mmcblk0p3", errno);
 	} else {
-		mkdir("/var/log/ZCD7106-20261227-0102", 0755);
-		mkdir("/ram/ZCD7106-20261227-0102", 0755);
-		g_sdlog = fopen("/var/log/ZCD7106-20261227-0102/ram-init.log", "a");
+		mkdir(g_sddir, 0755);
+		mkdir(g_ramdir, 0755);
+		{
+			char path[128];
+
+			snprintf(path, sizeof(path), "%s/ram-init.log", g_sddir);
+			g_sdlog = fopen(path, "a");
+		}
 		logmsg("STAGE p3 mounted for diagnostic results");
 		logmsg("STAGE results stay in RAM until SD save");
 	}
@@ -463,11 +487,17 @@ int main(int argc, char **argv)
 
 	setenv("ZCD_RAM_ROOT", "1", 1);
 	setenv("ZCD_BOOTMNT", "/usr/diag", 1);
-	setenv("ZCD_LOGROOT", "/ram/ZCD7106-20261227-0102", 1);
-	setenv("ZCD_SDLOG", "/var/log/ZCD7106-20261227-0102", 1);
-	setenv("ZCD_MENU_REV", "ZCD7106-20261227-0102", 1);
+	setenv("ZCD_LOGROOT", g_ramdir, 1);
+	setenv("ZCD_SDLOG", g_sddir, 1);
+	setenv("ZCD_MENU_REV", g_rev, 1);
+	if (g_0103) {
+		setenv("ZCD_MCU_TX_PROFILE", "0103", 1);
+		setenv("ZCD_MCU_REDACT", "1", 1);
+	}
 	setenv("PATH", "/bin:/usr/bin:/usr/sbin:/usr/diag:/sbin", 1);
-	screen_text("ZCD7106 0102\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY");
+	screen_text(g_0103 ?
+		    "ZCD7106 0103\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY" :
+		    "ZCD7106 0102\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY");
 	run_menu();
 	sync();
 	if (g_fail_op[0] && strcmp(g_fail_op, "mount /dev/mmcblk0p3") == 0) {
@@ -475,7 +505,7 @@ int main(int argc, char **argv)
 		for (;;)
 			sleep(30);
 	}
-	if (access("/ram/ZCD7106-20261227-0102", F_OK) != 0 ||
+	if (access(g_ramdir, F_OK) != 0 ||
 	    access("/var/log", W_OK) != 0) {
 		set_fail("access RAM results or destination", errno);
 		fail_screen();
@@ -484,14 +514,14 @@ int main(int argc, char **argv)
 	} else {
 		pid_t save_pid;
 		int save_error;
+		char src[160];
 
-		mkdir("/var/log/ZCD7106-20261227-0102", 0755);
+		mkdir(g_sddir, 0755);
 		save_pid = fork();
 
 		if (save_pid == 0) {
-			execl("/bin/busybox", "cp", "-R",
-			      "/ram/ZCD7106-20261227-0102/.",
-			      "/var/log/ZCD7106-20261227-0102", (char *)NULL);
+			snprintf(src, sizeof(src), "%s/.", g_ramdir);
+			execl("/bin/busybox", "cp", "-R", src, g_sddir, (char *)NULL);
 			_exit(127);
 		}
 		save_error = save_child_error(save_pid);

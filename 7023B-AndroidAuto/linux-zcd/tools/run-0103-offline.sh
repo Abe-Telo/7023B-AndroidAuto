@@ -1,0 +1,46 @@
+#!/bin/bash
+# Offline 0103 compile, firmware hash check, build and host validation.
+# Does not access or write the SD card.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+BUILD=${ZCD_BUILD_OUTPUT:-$ROOT/output}
+SPI=${ZCD_SPI:-/fw/original/spi-original.bin}
+BACKUP=${ZCD_SPI_BACKUP:-/work/wt-gh-linux-da59/7023B-AndroidAuto/backups/spi-original.bin}
+
+strip_cr() {
+	for f in "$@"; do
+		[ -f "$f" ] || continue
+		sed -i 's/\r$//' "$f"
+	done
+}
+
+strip_cr \
+	"$ROOT/tools/diag/zcd-menu.sh" "$ROOT/tools/diag/zcd-0103.sh" \
+	"$ROOT/tools/diag/zcd-0103-collect.sh" "$ROOT/tools/diag/zcd-audio-func.sh" \
+	"$ROOT/tools/build-0103-initramfs.sh" "$ROOT/tools/host-0103-ram.sh" \
+	"$ROOT/tools/run-0103-offline.sh"
+
+echo "=== SPI hashes ==="
+sha256sum "$SPI" "$BACKUP"
+test "$(sha256sum "$SPI" | awk '{print $1}')" = "0d7c0ed946a45433d37e6fbcc2268e76f07bda5f5859cd3f7415b1dc61121498"
+test "$(sha256sum "$BACKUP" | awk '{print $1}')" = "0d7c0ed946a45433d37e6fbcc2268e76f07bda5f5859cd3f7415b1dc61121498"
+
+echo "=== compile and tests ==="
+make -C "$ROOT/tools/ram" all
+make -C "$ROOT/tools/mcu" all
+make -C "$ROOT/tools/diag" all
+make -C "$ROOT/tools/audio" all
+python3 "$ROOT/tools/mcu/test_0102_mcu_tx.py"
+python3 "$ROOT/tools/diag/test_0103_offline.py"
+python3 -B "$ROOT/tools/audio/audit_steer_music.py" "$SPI"
+
+echo "=== build 0103 ==="
+bash "$ROOT/tools/build-0103-initramfs.sh"
+
+echo "=== host 0103 ==="
+bash "$ROOT/tools/host-0103-ram.sh"
+
+echo "=== SPI hashes after ==="
+test "$(sha256sum "$SPI" | awk '{print $1}')" = "0d7c0ed946a45433d37e6fbcc2268e76f07bda5f5859cd3f7415b1dc61121498"
+test "$(sha256sum "$BACKUP" | awk '{print $1}')" = "0d7c0ed946a45433d37e6fbcc2268e76f07bda5f5859cd3f7415b1dc61121498"
+echo RUN_0103_OFFLINE_OK

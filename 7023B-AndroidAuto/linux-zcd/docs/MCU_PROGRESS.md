@@ -1,5 +1,9 @@
 # 7023B MCU evidence tracker
 
+## 0103 offline comprehensive diagnostic
+
+0103 packages a guided parked-session diagnostic. All 64 direction-specific entries are classified in [zcd-0103-coverage.csv](zcd-0103-coverage.csv). Ordinary runtime TX proposed for later live review: `0x83`, `0x84`, `0x85`, `0x86`, `0x87`, `0x88`, `0x8A`, `0x8B`, `0x93`. Optional only if Abe selects: `0x8C`, `0x8D`, `0x8F`, `0x90`, `0x91`. Closed: firmware, reset, identity, guessed and unverified commands, including `0x9F`, `0x9C`, `0x9D` and `0x9E`. Factory media now has a packaged `0x49` then `0x4D` plan. Combined modifier plus `0x84` remains untested on the radio. Offline hashes and the Codex review package are in [zcd7106-0103-offline.md](zcd7106-0103-offline.md). Card not written. Do not repeat 0102.
+
 [Steering key indices, reset order and music routing corrections](MCU_STEERING_MUSIC.md)
 
 ZCD7106-6925C-V2.0 • MCU display V129.49 • factory host UART_COM V7.33 • UART2 460800
@@ -105,7 +109,7 @@ The recovered `app_root` slot-`0x620` send list is 19 sites and does not include
 2. Application callers of `0xD0`, `0xD2` and `0xAA` remain unrecovered after the slot-`0x620` and `D00C` closeout. Require a UART_COM ioctl 2 site before treating a later immediate as UART.
 3. Keep RX `0x30`–`0x32` order unassigned until a known-track capture exists. Keep personal text out of Git. No UART_COM ioctl returns those buffers.
 4. Trace `0x9C`/`0x9E` payloads beyond the recovered 0/1 and 00 bytes. Do not send them.
-5. Combined factory media `0x49` then `0x4D` together with qualified `0x84` remains untested. Do not send Abe to the car until a later write is approved.
+5. Combined factory media `0x49` then `0x4D` together with qualified `0x84` is packaged in 0103 and remains untested on the radio. Do not send Abe to the car until Codex reviews 0103 and a later write is approved.
 
 ## Updating this list
 
@@ -128,3 +132,4 @@ python3 tools/audio/audit_uart_semantics.py "$SPI" "$SAVED"
 - Commit 95ff11e resolved 12 factory control paths and separated panel ID from call status. Earlier guesses assigning 8A/8B to telephone controls are superseded.
 - Independent review after PR 19 confirmed those twelve actions, added the omitted `0x8C` keypad path, and recovered steering-settings sends `0x9C` and `0x9E`. Inventory coverage is now 64 direction-specific entries.
 - Remaining-research pass closed the slot-`0x620` and `D00C` caller lists, kept leftover `0xD0`/`0xD2`/`0xAA`/`0xB9` immediates classified as non-UART, confirmed factory EQ/Loud as AuxDevice rather than MCU `0xB9`, and recounted the AuxDevice jump with ARM PC+8. Public sources still do not assign this radio's opcodes.
+- 0103 offline comprehensive diagnostic classified all 64 entries, packaged factory media `0x49`/`0x4D` and FM `0x42`/`0x46`, and kept guessed, reset, identity and firmware commands closed. Card not written.

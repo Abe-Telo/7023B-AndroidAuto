@@ -185,3 +185,19 @@ int zcd_aux_bt_factory(int ui_vol, uint8_t *out, int max)
 	 * Both saved copies store flag 0, so the Bluetooth byte is 0x50|0x44. */
 	return put(out, max, n, zcd_aux_switch_byte(0, 0x50));
 }
+
+int zcd_aux_media_factory(int ui_vol, uint8_t *out, int max)
+{
+	int n = zcd_aux_factory_init(ZCD_AUX_FACTORY_SRC, ui_vol, out, max);
+
+	/* A65A0C selects 0x49. D8408 then D8484 ioctl 9. Saved flag 0
+	 * writes 0x49|0x44 = 0x4D. A94610 is the optional boot-logo path. */
+	return put(out, max, n, zcd_aux_switch_byte(0, ZCD_AUX_FACTORY_SRC));
+}
+
+int zcd_aux_fm_factory(int ui_vol, uint8_t *out, int max)
+{
+	int n = zcd_aux_factory_init(0x42, ui_vol, out, max);
+
+	return put(out, max, n, zcd_aux_switch_byte(0, 0x42));
+}

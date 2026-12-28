@@ -2,7 +2,9 @@
  * Default receive path: /dev/ttyS2 at 460800.
  * Validates factory 55 AA frames, dispatches receive commands, and logs.
  * Transmit stays disabled unless --tx-enable and ZCD_MCU_TX=1.
- * The only allowed transmit commands are factory mute 0x83 and unmute 0x84.
+ * Default allowed transmit commands are factory mute 0x83 and unmute 0x84.
+ * ZCD_MCU_TX_PROFILE=0103 also allows verified ordinary Bluetooth runtime
+ * commands. Firmware update, steering reset and guessed commands stay closed.
  * The running service owns the UART exclusively. Command files are the
  * only menu path. There is no startup transmit, retry loop, or update mode.
  */
@@ -34,6 +36,9 @@ static int g_keys;
 static int g_routes;
 static int g_source = -1, g_mode = -1, g_app_state = -1;
 static int g_unknown;
+
+static int profile_0103(void);
+static int redact_rx(uint8_t command);
 
 /* One app_root 0x1249C evaluation. -2 means unresolved, not a named mode. */
 static int map_app_state(int source, int mode, int previous)
@@ -147,7 +152,7 @@ static void dispatch_frame(const struct zcd_mcu_frame *frame)
 	printf("MCU RX time=%s cmd=0x%02x name=%s len=%u frame_len=%zu",
 	       when, frame->command, zcd_mcu_rx_name(frame->command),
 	       frame->length, frame->frame_len);
-	if (frame->command == 0x15 || frame->command == 0x19) {
+	if (redact_rx(frame->command)) {
 		if (frame->length > 0)
 			printf(" redacted first=0x%02x last=0x%02x",
 			       frame->payload[0], frame->payload[frame->length - 1]);
@@ -162,7 +167,7 @@ static void dispatch_frame(const struct zcd_mcu_frame *frame)
 		fprintf(g_log, "MCU RX time=%s cmd=0x%02x name=%s len=%u frame_len=%zu",
 			when, frame->command, zcd_mcu_rx_name(frame->command),
 			frame->length, frame->frame_len);
-		if (frame->command == 0x15 || frame->command == 0x19) {
+		if (redact_rx(frame->command)) {
 			if (frame->length > 0)
 				fprintf(g_log, " redacted first=0x%02x last=0x%02x",
 					frame->payload[0], frame->payload[frame->length - 1]);
@@ -284,21 +289,99 @@ static int tx_allowed(int tx_enable)
 	return tx_enable && env && strcmp(env, "1") == 0;
 }
 
+static int profile_0103(void)
+{
+	const char *env = getenv("ZCD_MCU_TX_PROFILE");
+
+	return env && strcmp(env, "0103") == 0;
+}
+
+static int optional_tx(void)
+{
+	const char *env = getenv("ZCD_MCU_TX_OPTIONAL");
+
+	return env && strcmp(env, "1") == 0;
+}
+
 static int allowed_tx(int command)
 {
-	return command == 0x83 || command == 0x84;
+	if (command == 0x83 || command == 0x84)
+		return 1;
+	if (!profile_0103())
+		return 0;
+	switch (command) {
+	case 0x85:
+	case 0x86:
+	case 0x87:
+	case 0x88:
+	case 0x8A:
+	case 0x8B:
+	case 0x93:
+		return 1;
+	case 0x8C:
+	case 0x8D:
+	case 0x8F:
+	case 0x90:
+	case 0x91:
+		return optional_tx();
+	default:
+		return 0;
+	}
+}
+
+static int payload_ok(int command, const uint8_t *payload, uint8_t length)
+{
+	uint8_t i;
+
+	if (!payload && length != 0)
+		return 0;
+	if (command == 0x8C) {
+		if (length != 1)
+			return 0;
+		return (payload[0] >= '0' && payload[0] <= '9') ||
+		       payload[0] == '*' || payload[0] == '#';
+	}
+	if (command == 0x8D) {
+		if (length < 1 || length > 30)
+			return 0;
+		for (i = 0; i < length; i++) {
+			if (!((payload[i] >= '0' && payload[i] <= '9') ||
+			      payload[i] == '*' || payload[i] == '#' ||
+			      payload[i] == '+'))
+				return 0;
+		}
+		return 1;
+	}
+	return length == 1 && payload && payload[0] == 0;
 }
 
 static int expected_frame(uint8_t command, const uint8_t *frame, size_t n)
 {
 	static const uint8_t mute[] = { 0x55, 0xAA, 0x01, 0x83, 0x00, 0x7C };
 	static const uint8_t unmute[] = { 0x55, 0xAA, 0x01, 0x84, 0x00, 0x7B };
+	uint8_t rebuilt[ZCD_MCU_MAX_FRAME];
+	size_t built;
 
 	if (command == 0x83)
 		return n == sizeof(mute) && memcmp(frame, mute, n) == 0;
 	if (command == 0x84)
 		return n == sizeof(unmute) && memcmp(frame, unmute, n) == 0;
-	return 0;
+	if (n < 5 || frame[0] != 0x55 || frame[1] != 0xAA || frame[3] != command)
+		return 0;
+	built = zcd_mcu_build(command, frame + 4, frame[2], rebuilt, sizeof(rebuilt));
+	return built == n && memcmp(frame, rebuilt, n) == 0;
+}
+
+static int redact_rx(uint8_t command)
+{
+	if (command == 0x15 || command == 0x19)
+		return 1;
+	if (!profile_0103() && !(getenv("ZCD_MCU_REDACT") &&
+				 strcmp(getenv("ZCD_MCU_REDACT"), "1") == 0))
+		return 0;
+	return command == 0x16 || command == 0x17 || command == 0x1E ||
+	       command == 0x1F || command == 0x30 || command == 0x31 ||
+	       command == 0x32;
 }
 
 static void hex_frame(const uint8_t *frame, size_t n, char *out, size_t max)
@@ -321,14 +404,18 @@ static int send_frame(int fd, uint8_t command, const uint8_t *payload,
 {
 	uint8_t frame[ZCD_MCU_MAX_FRAME];
 	char when[32];
-	char hex[64];
+	char hex[160];
 	size_t n;
 	ssize_t wrote;
 
 	stamp(when, sizeof(when));
-	if (!allowed_tx(command) || length != 1 || !payload || payload[0] != 0) {
-		logmsg("MCU TX refused time=%s cmd=0x%02x; only 0x83 and 0x84 payload 0 are allowed",
-		       when, command);
+	if (!allowed_tx(command) || !payload_ok(command, payload, length)) {
+		if (profile_0103())
+			logmsg("MCU TX refused time=%s cmd=0x%02x; command or payload is outside the 0103 ordinary runtime set",
+			       when, command);
+		else
+			logmsg("MCU TX refused time=%s cmd=0x%02x; only 0x83 and 0x84 payload 0 are allowed",
+			       when, command);
 		return 1;
 	}
 	n = zcd_mcu_build(command, payload, length, frame, sizeof(frame));
@@ -372,11 +459,13 @@ static int write_result(const char *dir, const char *status, int command)
 static int poll_tx_cmd(int fd, const char *dir, int tx_on)
 {
 	char path[256];
-	char line[32];
+	char line[64];
 	FILE *fp;
 	int command;
-	uint8_t payload0 = 0;
+	uint8_t payload[32];
+	uint8_t length = 1;
 	char when[32];
+	char *rest;
 
 	snprintf(path, sizeof(path), "%s/mcu-tx.cmd", dir);
 	fp = fopen(path, "r");
@@ -389,7 +478,20 @@ static int poll_tx_cmd(int fd, const char *dir, int tx_on)
 	}
 	fclose(fp);
 	unlink(path);
-	command = (int)strtol(line, NULL, 0);
+	command = (int)strtol(line, &rest, 0);
+	payload[0] = 0;
+	while (rest && (*rest == ' ' || *rest == '\t'))
+		rest++;
+	if (rest && *rest && *rest != '\n' && *rest != '\r') {
+		if (command == 0x8C) {
+			payload[0] = (uint8_t)*rest;
+			length = 1;
+		} else if (command == 0x8D) {
+			length = 0;
+			while (*rest && *rest != '\n' && *rest != '\r' && length < sizeof(payload))
+				payload[length++] = (uint8_t)*rest++;
+		}
+	}
 	stamp(when, sizeof(when));
 	if (!tx_on) {
 		logmsg("MCU TX refused time=%s cmd=0x%02x; transmit stays gated",
@@ -398,12 +500,16 @@ static int poll_tx_cmd(int fd, const char *dir, int tx_on)
 		return 1;
 	}
 	if (!allowed_tx(command)) {
-		logmsg("MCU TX refused time=%s cmd=0x%02x; command is not in the authorized mute/unmute set",
-		       when, command);
+		if (profile_0103())
+			logmsg("MCU TX refused time=%s cmd=0x%02x; command is not in the 0103 ordinary runtime set",
+			       when, command);
+		else
+			logmsg("MCU TX refused time=%s cmd=0x%02x; command is not in the authorized mute/unmute set",
+			       when, command);
 		write_result(dir, "FAIL", command);
 		return 1;
 	}
-	if (send_frame(fd, (uint8_t)command, &payload0, 1) != 0) {
+	if (send_frame(fd, (uint8_t)command, payload, length) != 0) {
 		write_result(dir, "FAIL", command);
 		return 1;
 	}
@@ -501,8 +607,12 @@ int main(int argc, char **argv)
 		return 3;
 	}
 	if (tx_cmd >= 0 && !allowed_tx(tx_cmd)) {
-		logmsg("MCU TX refused; command 0x%02x is not in the authorized mute/unmute set",
-		       tx_cmd);
+		if (profile_0103())
+			logmsg("MCU TX refused; command 0x%02x is not in the 0103 ordinary runtime set",
+			       tx_cmd);
+		else
+			logmsg("MCU TX refused; command 0x%02x is not in the authorized mute/unmute set",
+			       tx_cmd);
 		if (g_log)
 			fclose(g_log);
 		if (g_raw)
@@ -538,6 +648,8 @@ int main(int argc, char **argv)
 			return 1;
 		}
 	}
+	if (profile_0103())
+		logmsg("MCU SERVICE 0103 persistent UART owner; command files are the only menu path");
 
 	start = time(NULL);
 	while (!g_stop && (seconds <= 0 || (time(NULL) - start) < seconds)) {

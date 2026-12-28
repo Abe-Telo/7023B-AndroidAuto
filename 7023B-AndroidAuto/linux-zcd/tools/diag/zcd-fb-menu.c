@@ -444,6 +444,156 @@ static void draw_menu(struct canvas *cv)
 	paint_buttons(cv, buttons, 12, fill, text);
 }
 
+static void menu_0103_buttons(struct rect *out)
+{
+	static const char *ids[] = {
+		"full", "audio", "bt", "phone",
+		"fm", "panel", "steer", "camera",
+		"vehicle", "usb", "mcu", "review",
+		"finish", "", "", ""
+	};
+	static const char *labels[] = {
+		"START FULL TEST", "AUDIO", "BLUETOOTH", "TELEPHONE",
+		"FM RADIO", "FRONT PANEL", "STEERING", "CAMERA",
+		"VEHICLE", "USB AND AA", "MCU MONITOR", "REVIEW",
+		"FINISH", "", "", ""
+	};
+	int cols = 4;
+	int rows = 4;
+	int bw = (PANEL_W - GAP * (cols + 1)) / cols;
+	int bh = (PANEL_H - TITLE_H - GAP * (rows + 1)) / rows;
+	int i;
+
+	for (i = 0; i < cols * rows; i++) {
+		int col = i % cols;
+		int row = i / cols;
+
+		out[i].x0 = GAP + col * (bw + GAP);
+		out[i].y0 = TITLE_H + GAP + row * (bh + GAP);
+		out[i].x1 = out[i].x0 + bw;
+		out[i].y1 = out[i].y0 + bh;
+		out[i].id = ids[i];
+		out[i].label = labels[i];
+	}
+}
+
+static void draw_menu_0103(struct canvas *cv)
+{
+	struct rect buttons[16];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	menu_0103_buttons(buttons);
+	paint_title(cv, "ZCD7106 0103 HARDWARE TEST");
+	paint_buttons(cv, buttons, 16, fill, text);
+}
+
+static void heard_0103_buttons(struct rect *out)
+{
+	static const char *ids[] = { "heard", "notheard", "blip", "wrong", "repeat", "skip" };
+	static const char *labels[] = { "HEARD", "NOT HEARD", "BLIP ONLY", "WRONG SPEAKER", "REPEAT", "SKIP" };
+	int i;
+
+	for (i = 0; i < 6; i++) {
+		int col = i % 3;
+		int row = i / 3;
+
+		out[i].x0 = GAP + col * ((PANEL_W - GAP) / 3);
+		out[i].y0 = 150 + row * 140;
+		out[i].x1 = out[i].x0 + ((PANEL_W - GAP) / 3) - GAP;
+		out[i].y1 = out[i].y0 + 125;
+		out[i].id = ids[i];
+		out[i].label = labels[i];
+	}
+}
+
+static void draw_heard_0103(struct canvas *cv, const char *step)
+{
+	struct rect buttons[6];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	heard_0103_buttons(buttons);
+	paint_title(cv, "DID YOU HEAR THAT?");
+	draw_text(cv, 24, 70, step && step[0] ? step : "AUDIO STEP", 2,
+		  rgb(255, 220, 80, cv->bpp));
+	draw_text(cv, 24, 100, "A SOFTWARE RETURN IS NOT CABIN PROOF", 2,
+		  rgb(240, 240, 240, cv->bpp));
+	paint_buttons(cv, buttons, 6, fill, text);
+}
+
+static void ask_0103_buttons(struct rect *out)
+{
+	static const char *ids[] = { "pass", "fail", "partial", "na", "repeat", "skip" };
+	static const char *labels[] = { "PASS", "FAIL", "PARTIAL", "NOT AVAILABLE", "REPEAT", "SKIP" };
+	int i;
+
+	for (i = 0; i < 6; i++) {
+		int col = i % 3;
+		int row = i / 3;
+
+		out[i].x0 = GAP + col * ((PANEL_W - GAP) / 3);
+		out[i].y0 = 150 + row * 140;
+		out[i].x1 = out[i].x0 + ((PANEL_W - GAP) / 3) - GAP;
+		out[i].y1 = out[i].y0 + 125;
+		out[i].id = ids[i];
+		out[i].label = labels[i];
+	}
+}
+
+static void draw_ask_0103(struct canvas *cv, const char *step)
+{
+	struct rect buttons[6];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	ask_0103_buttons(buttons);
+	paint_title(cv, "MARK THIS TEST");
+	draw_text(cv, 24, 70, step && step[0] ? step : "TEST", 2,
+		  rgb(255, 220, 80, cv->bpp));
+	draw_text(cv, 24, 100, "A SOFTWARE RETURN IS NOT PHYSICAL PROOF", 2,
+		  rgb(240, 240, 240, cv->bpp));
+	paint_buttons(cv, buttons, 6, fill, text);
+}
+
+static void guide_0103_buttons(struct rect *out)
+{
+	static const char *ids[] = { "next", "repeat", "skip", "stop", "back" };
+	static const char *labels[] = { "NEXT", "REPEAT", "SKIP", "STOP", "BACK" };
+	int i;
+
+	for (i = 0; i < 5; i++) {
+		out[i].x0 = GAP + i * ((PANEL_W - GAP) / 5);
+		out[i].y0 = 360;
+		out[i].x1 = out[i].x0 + ((PANEL_W - GAP) / 5) - GAP;
+		out[i].y1 = 460;
+		out[i].id = ids[i];
+		out[i].label = labels[i];
+	}
+}
+
+static void draw_guide_0103(struct canvas *cv, const char *title, const char *progress,
+			    const char *instruction, const char *detected)
+{
+	struct rect buttons[5];
+	unsigned fill = rgb(28, 92, 156, cv->bpp);
+	unsigned text = rgb(255, 255, 255, cv->bpp);
+
+	guide_0103_buttons(buttons);
+	paint_title(cv, title && title[0] ? title : "0103 GUIDE");
+	draw_text(cv, 24, 60, progress && progress[0] ? progress : "TEST", 2,
+		  rgb(255, 220, 80, cv->bpp));
+	draw_text(cv, 24, 100, instruction && instruction[0] ? instruction : "FOLLOW THE PROMPT", 2,
+		  rgb(240, 240, 240, cv->bpp));
+	draw_text(cv, 24, 140, "WAITING FOR THE NAMED ACTION", 2,
+		  rgb(255, 220, 80, cv->bpp));
+	draw_text(cv, 24, 180, detected && detected[0] ? detected : "DETECTED NONE YET", 2,
+		  rgb(180, 220, 255, cv->bpp));
+	draw_text(cv, 24, 220, "SOFTWARE RETURN IS NOT PHYSICAL PROOF", 2,
+		  rgb(240, 240, 240, cv->bpp));
+	paint_buttons(cv, buttons, 5, fill, text);
+}
+
 static void route_buttons(struct rect *out)
 {
 	static const char *ids[] = {
@@ -1016,6 +1166,28 @@ int main(int argc, char **argv)
 			host = 1;
 		else if (strcmp(argv[i], "--menu") == 0)
 			mode = "menu";
+		else if (strcmp(argv[i], "--menu-0103") == 0)
+			mode = "menu-0103";
+		else if (strcmp(argv[i], "--heard-0103") == 0) {
+			mode = "heard-0103";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--ask-0103") == 0) {
+			mode = "ask-0103";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--guide-0103") == 0) {
+			mode = "guide-0103";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+			if (i + 1 < argc)
+				arg2 = argv[++i];
+			if (i + 1 < argc)
+				arg3 = argv[++i];
+			if (i + 1 < argc)
+				arg4 = argv[++i];
+		} else if (strcmp(argv[i], "--summary-0103") == 0)
+			mode = "summary-0103";
 		else if (strcmp(argv[i], "--actions") == 0) {
 			mode = "actions";
 			if (i + 1 < argc)
@@ -1114,6 +1286,22 @@ int main(int argc, char **argv)
 			mode = "hit-menu";
 			x = atoi(argv[++i]);
 			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-menu-0103") == 0 && i + 2 < argc) {
+			mode = "hit-menu-0103";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-heard-0103") == 0 && i + 2 < argc) {
+			mode = "hit-heard-0103";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-ask-0103") == 0 && i + 2 < argc) {
+			mode = "hit-ask-0103";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-guide-0103") == 0 && i + 2 < argc) {
+			mode = "hit-guide-0103";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
 		} else if (strcmp(argv[i], "--hit-actions") == 0 && i + 2 < argc) {
 			mode = "hit-actions";
 			x = atoi(argv[++i]);
@@ -1186,11 +1374,23 @@ int main(int argc, char **argv)
 	}
 
 	if (mode && strncmp(mode, "hit-", 4) == 0) {
-		struct rect buttons[12];
+		struct rect buttons[16];
 
 		if (strcmp(mode, "hit-menu") == 0) {
 			menu_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 12, x, y));
+		} else if (strcmp(mode, "hit-menu-0103") == 0) {
+			menu_0103_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 16, x, y));
+		} else if (strcmp(mode, "hit-heard-0103") == 0) {
+			heard_0103_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 6, x, y));
+		} else if (strcmp(mode, "hit-ask-0103") == 0) {
+			ask_0103_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 6, x, y));
+		} else if (strcmp(mode, "hit-guide-0103") == 0) {
+			guide_0103_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 5, x, y));
 		} else if (strcmp(mode, "hit-actions") == 0) {
 			action_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 6, x, y));
@@ -1247,7 +1447,7 @@ int main(int argc, char **argv)
 	}
 
 	if (!mode) {
-		fprintf(stderr, "usage: zcd-fb-menu --menu|--actions|--confirm|--cal-corner|--cal-center|--cal-result|--text|--hit-*\n");
+		fprintf(stderr, "usage: zcd-fb-menu --menu|--menu-0103|--actions|--confirm|--cal-corner|--cal-center|--cal-result|--text|--hit-*\n");
 		return 1;
 	}
 
@@ -1260,6 +1460,16 @@ int main(int argc, char **argv)
 
 	if (strcmp(mode, "menu") == 0)
 		draw_menu(&cv);
+	else if (strcmp(mode, "menu-0103") == 0)
+		draw_menu_0103(&cv);
+	else if (strcmp(mode, "heard-0103") == 0)
+		draw_heard_0103(&cv, arg1);
+	else if (strcmp(mode, "ask-0103") == 0)
+		draw_ask_0103(&cv, arg1);
+	else if (strcmp(mode, "guide-0103") == 0)
+		draw_guide_0103(&cv, arg1, arg2, arg3, arg4);
+	else if (strcmp(mode, "summary-0103") == 0)
+		draw_message(&cv, arg1[0] ? arg1 : "0103 SUMMARY");
 	else if (strcmp(mode, "actions") == 0)
 		draw_actions(&cv, arg1);
 	else if (strcmp(mode, "routes") == 0)
