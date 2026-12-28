@@ -2,7 +2,7 @@
 
 This folder is the Linux/Buildroot work for the 7023B radio, board `ZCD7106-6925C-V2.0`, Allwinner F1C100s/F1C200s.
 
-Current handover documents are in `../handover/`. The latest completed physical test is the 0095 return in `logs/0095-return/ANALYSIS.md`. Camera hardware PASS. Knob direction is reversed. Cabin sound FAIL stands. UART2 at 460800 captured 33 factory clock frames. Repaired 0096 is prepared offline and is not installed. 0086 remains the verified hardware baseline. 0081R1 remains the known-working diagnostic fallback.
+Current handover documents are in `../handover/`. The authoritative factory MCU UART inventory is [docs/MCU_UART_V733.md](docs/MCU_UART_V733.md). The latest completed physical test is the 0102 return. Bluetooth factory restore plus MCU `0x84` was heard. Linux AUDIO produced only a blip. Sustained cabin sound FAIL stands. 0086 remains the verified hardware baseline. 0081R1 remains the known-working diagnostic fallback. Do not repeat 0102. Do not send `0xB9`.
 
 Earlier returns stay in `logs/0081-ext/`, `logs/0081r1/`, `logs/0082/`, `logs/0083/`, `logs/0084-return/`, `logs/0085-return/`, `logs/0086-return/`, `logs/0087-return/` through `logs/0093-return/`, and `logs/0095-return/`.
 

@@ -8,4 +8,4 @@ The radio's front USB-A port stays disconnected from the PC. That port is a USB 
 
 ## Current engineering documents
 
-Current handover documents are in [7023B-AndroidAuto/handover](7023B-AndroidAuto/handover/). The latest completed physical test is the 0095 return on 2026-12-25. Camera hardware PASS. Knob direction is reversed. Cabin sound FAIL stands. UART2 `ttyS2` at 460800 captured factory `55 AA` clock frames. Repaired 0096 is prepared offline and is not installed. MCU `0x83`/`0x84`/`0x0F` stay unsent. A5 stays undriven. Do not write the card until that write is approved.
+Current handover documents are in [7023B-AndroidAuto/handover](7023B-AndroidAuto/handover/). The authoritative factory MCU UART inventory is [MCU_UART_V733.md](7023B-AndroidAuto/linux-zcd/docs/MCU_UART_V733.md) and [MCU_UART_V733.csv](7023B-AndroidAuto/linux-zcd/docs/MCU_UART_V733.csv). The latest completed physical test is the 0102 return. Bluetooth factory restore plus MCU `0x84` was heard. Linux AUDIO produced only a blip. Sustained cabin sound FAIL stands. Do not repeat 0102. Do not send `0xB9`. A5 stays undriven. Do not write the card until a later write is approved.
