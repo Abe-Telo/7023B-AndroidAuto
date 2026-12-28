@@ -1,5 +1,7 @@
 # 7023B MCU UART protocol reference
 
+See the [PR 16 follow-up](MCU_UART_V733_DEEP.md) for the corrected ioctl map, callback sizes, clock and mirroring traces, privacy precautions and six-boot validation. Linux labels describe the source tree. They do not expand the 0102 transmit allowlist.
+
 Authoritative host-side inventory for this radio, platform `ZCD7106-6925C-V2.0`, MCU reported `V129.49`. Independent review of Codex `95b8bb6` on `codex/bt-order`, 2026-12-27. Offline only. MCU V129.49 firmware is unread. This table is the factory host protocol recovered from UART_COM V7.33 and the factory applications. It may be a subset of what the MCU supports.
 
 Do not transmit any command from this table unless Abe names those exact bytes and the bytes are technically verified. 0102 already used allowlisted `0x83` and `0x84`. Do not repeat 0102. Do not send `0xB9`.
@@ -44,16 +46,18 @@ UART_COM `MIoctrl` accepts ioctl numbers through 17 (`U003C` compares `#17`). Ju
 | Ioctl | V7.33 stub | Recovered caller | Role |
 |---|---|---|---|
 | 2 | `U00BC` | desktop `D00C`; key_ic `1EC` | generic or special host command send; key_ic sends `0x9D` |
+| 4 / 5 | `U019C` / `U01A8` | unresolved | read / set cached date, 4 bytes. Setter falls through to clock builder |
+| 6 | `U01B8` | unresolved | read cached time, 3 bytes |
 | 7 | `U01C4` | none recovered on UART_COM | builds host `0x80`. Desktop ioctl 7 at `D8578` opens `b:\USER\AUX`. |
 | 8 | `U01DC` | desktop `D873C` | Bluetooth state read |
 | 9 | `U01E4` | desktop `D87B4` | Bluetooth mode read |
 | 10 | `U01F0` | desktop `D8830` | counted `0x15` buffer |
 | 11 | `U0218` | desktop `D88AC` | phone-name buffer |
-| 12 | `U0248` | desktop `D8D0C` | stores two caller words; not a recovered `55 AA` send |
-| 13 | `U0260` | desktop `D8D4C` | copies 6 bytes to the caller |
-| 14 | `U0268` | desktop `D08C` | copies the six-byte `0x1D` buffer |
+| 12 | `U0248` | desktop `D8D0C` | stores two caller words and returns the joined RX 16/17 buffer pointer |
+| 13 | `U0260` | desktop `D8D4C` | returns pointer 0xE2805F18 via r4 at U02A4 |
+| 14 | `U0268` | desktop `D08C` | copies V7.33 and NUL from U02F4 |
 | 15 | `U0288` | desktop `D8D64` | reprints baud and reapplies 460800 |
-| 16 | `U0290` | app_root `A44` | builds host `0xA8` |
+| 16 | `U0290` | app_root `A44` | mirroring UI `0xA8` subject to U0FE4 |
 | 17 | `U02BC` | none recovered on UART_COM | builds host `0xB9` |
 
 Recovered UART_COM opens are desktop `D86F8`/`D8770`/`D87EC`/`D8868`/`D8CE8`/`D8D28`/`D8D68`/`D018`/`D068`, app_root `A04`, and key_ic `1AC`/`18D8`. Those recovered opens then use ioctls 2, 8–15 or 16. key_ic ioctl 2 at `1EC` passes command `0x9D`. key_ic ioctl 1 at `18F4` is not the EQ builder. init uses desktop slots and does not open the path itself. orange.mod and update.mod have no recovered UART_COM open. app_root ioctl 19 at `BA80` opens KEY_IC, not UART_COM.
@@ -92,7 +96,7 @@ Factory `lang.bin` contains a `BAL.FAD.EQ.LOUD` label group, EQ modes `User`/`Cl
 
 - Cursor's earlier host list missed `0xB9`. Codex found the V7.33 builder. That software finding stands.
 - Codex and the ChatGPT summary treated ioctl 17 as the EQ discovery. The driver path is correct. Recovered ioctl 17 calls in desktop, orange.mod and willow are radio send, display or photo paths, not UART_COM.
-- V7.33 RX `0x0F` keyed processing starts at `U1C84`. The handler reads payload bytes 2, 3, 5, 6 and 7. Codex's note that `U1D00` reads index 5 is incomplete. No packet-length guarantee is inferred.
+- V7.33 RX `0x0F` keyed processing starts at `U1C84`. The handler reads offsets 2, 3, 5, 6 and 7 from the length field, equivalent to payload indices 0, 1, 3, 4 and 5. Codex's note that `U1D00` reads index 5 is incomplete. No packet-length guarantee is inferred.
 - Desktop `0x91` wrappers at `D8AC4`, `D8AE4` and `D8B04` all load command `0x91` and payload 0. Function starts are `D8AB4`, `D8AD4` and `D8AF4`.
 - `0x9F` uses update path `U2A18`. One branch uses a 12-byte raw transfer at `U29F8`. Exclude firmware update from the ordinary MCU driver.
 - `0x80` payload is 8 bytes: big-endian 16-bit field, two bytes, a zero, then three bytes. Calling the first field a 32-bit word overstates the builder.
@@ -106,7 +110,7 @@ Confidence: software = factory code path recovered; sequence = 0102 Bluetooth he
 | ID | Payload | Factory offset | Caller | Preconditions | Response | Physical observation | Confidence | Linux | Tested |
 |---|---|---|---|---|---|---|---|---|---|
 | `0x0F` | 1 byte `00` | `U14CC` | UART_COM after RX `0x12` timing checks | clock path | none established | not seen as a host capture; do not send | software | named, not sent | no |
-| `0x80` | 8 bytes | `U21A4` ioctl 7 | no UART_COM caller recovered | ioctl 7 | none established | none | software builder only | named, not sent | no |
+| `0x80` | date, 00, time (8 bytes) | `U21A4` ioctl 7 | no UART_COM caller recovered | ioctl 7 | none established | none | software builder only | named, not sent | no |
 | `0x81` | 1 byte, value modulo 9 | `U2318` | ioctl 2 special | V7.33 writer exists | none established | none | software | named, not sent | no |
 | `0x82` | `00` | init / app_root | startup after PE2 high in init | PE2 software sequence | none established | Linux never sent it | unresolved load | named, not sent | no |
 | `0x83` | `00` | desktop `D8FC` / `D00C` | OFF, volume 0, or inhibit | mute helper | none established | 0102 wrote 11 times | sequence for mute request | live allowlist | 0102 TX only |
@@ -126,21 +130,21 @@ Confidence: software = factory code path recovered; sequence = 0102 Bluetooth he
 | `0x93` | `00` | desktop `D8A44` / `D8A64` | two wrappers | Bluetooth UI | none established | none | unresolved action | named, not sent | no |
 | `0x94` | `00` | `U1680` | RX `0x14` transition from below 3 to at least 3 | stored BT state | none established | none | software automatic send | named, not sent | no |
 | `0x95` | counted, max 20 | desktop `D8C0C` / `U2498` | Bluetooth name | name string | none established | none | software name send | named, not sent | no |
-| `0x96` | `00` | app_root LINE IN start | LINE IN entry | `b:\AUDIO\FM` open | none established | none | unresolved action | unnamed, not sent | no |
-| `0x97` | `00` | app_root LINE IN stop | between mute requests | LINE IN exit | none established | none | unresolved action | unnamed, not sent | no |
+| `0x96` | `00` | app_root LINE IN start | LINE IN entry | `b:\AUDIO\FM` open | none established | none | unresolved action | named, not sent | no |
+| `0x97` | `00` | app_root LINE IN stop | between mute requests | LINE IN exit | none established | none | unresolved action | named, not sent | no |
 | `0x98` | `00` | init | shutdown after PE2 low and `0x9A` | shutdown sequence | none established | none | unresolved load | named, not sent | no |
 | `0x99` | `00` | app_root | startup and conditional restore | cached source `0x43` skips restore | none established | none | unresolved load | named, not sent | no |
 | `0x9A` | `00` | app_root | standby or shutdown after PE2 low | PE2 software sequence | none established | none | unresolved load | named, not sent | no |
 | `0x9B` | `0B 01` | `U267C` | app_root message 0 | window create success | none established | none | unresolved action | named, not sent | no |
 | `0x9D` | 3 bytes | `U2704` | KEY_IC ioctl 20 | index 0–8 | none established | none | software key data | named, not sent | no |
 | `0x9F` | special update | init `A4C8` / `U2A18` | update selector | update path only | none established | none | update | named, excluded | no |
-| `0xA4` | `00` | app_root `C7C4` | cached MCU version 0 | message 13 gates | none established | none | query hypothesis only | unnamed, not sent | no |
-| `0xA8` | 5 bytes | `U28A8` ioctl 16 | app_root `A04` | UART_COM open | none established | none | software builder | named, not sent | no |
-| `0xA9` | 8 bytes, four BE words | `U1C24` / `U2298` | RX `0x41` | calibration report | host reply builder | RX `0x41` unseen | software | unnamed, not sent | no |
-| `0xAA` | 91 bytes | `U2788` / `U2798` | ioctl 2 special | table copy | none established | none | unresolved action | unnamed, not sent | no |
-| `0xB9` | 14 bytes, each 0–20 | `U2908` ioctl 17 | no UART_COM caller recovered | each byte `<= 20` | none established | not sent; not captured | software builder only | unnamed, not sent | no |
-| `0xD0` | 2 bytes | `U256C` | ioctl 2 special | clears shared status | RX `0x50` relationship only | RX `0x50` unseen | unresolved action | unnamed, not sent | no |
-| `0xD2` | 2 bytes | `U25F4` | ioctl 2 special | separate from `0xD0` reset | none established | none | unresolved action | unnamed, not sent | no |
+| `0xA4` | `00` | app_root `C7C4` | cached MCU version 0 | message 13 gates | none established | none | query hypothesis only | named, not sent | no |
+| `0xA8` | mirroring touch (state + LE16 x + LE16 y) or UI action + four bytes | `U28A8` ioctl 16 | app_root `A04` | UART_COM open | none established | none | software builder | named, not sent | no |
+| `0xA9` | 8 bytes, four BE words | `U1C24` / `U2298` | RX `0x41` | calibration report | host reply builder | RX `0x41` unseen | software | named, not sent | no |
+| `0xAA` | 91 bytes | `U2788` / `U2798` | ioctl 2 special | table copy | none established | none | unresolved action | named, not sent | no |
+| `0xB9` | 14 bytes, each 0–20 | `U2908` ioctl 17 | no UART_COM caller recovered | each byte `<= 20` | none established | not sent; not captured | software builder only | named, not sent | no |
+| `0xD0` | 2 bytes | `U256C` | ioctl 2 special | clears shared status | RX `0x50` relationship only | RX `0x50` unseen | unresolved action | named, not sent | no |
+| `0xD2` | 2 bytes | `U25F4` | ioctl 2 special | separate from `0xD0` reset | none established | none | unresolved action | named, not sent | no |
 
 36 host entries. `0x0F` also exists as a receive command.
 
@@ -150,31 +154,31 @@ Receive entry is `U1244`. Commands `0x0F` through `0x1B` use the jump table at `
 
 | ID | Offset | Payload / handler | Response | 0096 | 0097 | 0098 | 0099 | 0100 | 0102 | Linux | Confidence |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `0x0F` | `U1C84` | keyed check; payload bytes 2,3,5,6,7 | none inferred | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
-| `0x10` | `U13CC` | 7-byte copy and notify | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
-| `0x11` | `U1460` | 7-byte copy and notify | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
+| `0x0F` | `U1C84` | check using zero-based payload indices 0,1,3,4,5 | none inferred | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
+| `0x10` | `U13CC` | ID plus 6 payload bytes to KEY_IC | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
+| `0x11` | `U1460` | ID plus 6 payload bytes to KEY_IC | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 | `0x12` | `U1484` | clock/calendar, 8 bytes | may trigger host `0x0F` | 1548 | 2339 | 990 | 972 | 1717 | 3074 | named | observed |
 | `0x13` | `U1518` | key/status; paired bitmap at payload 3–4 | none established | 1541 | 0 | 648 | 0 | 350 | 2931 | named | observed |
 | `0x14` | `U1608` | BT state and call state | may trigger host `0x94` | 75 | 0 | 31 | 0 | 144 | 224 | named | observed |
-| `0x15` | `U16C4` | counted status, length `count+2` | ioctl 10 buffer | 0 | 0 | 0 | 0 | 242 | 87 | named | observed |
-| `0x16` | `U17F4` | counted copy and notify | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
-| `0x17` | `U18A8` | counted copy and notify | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
+| `0x15` | `U16C4` | count + phone-number-like text + trailer | ioctl 10 buffer | 0 | 0 | 0 | 0 | 242 | 87 | named | observed |
+| `0x16` | `U17F4` | type + BE16 index + count + up to 64 bytes, paired by type/index | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
+| `0x17` | `U18A8` | type + BE16 index + count + up to 64 bytes, paired by type/index | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 | `0x18` | `U128C` | ignored | none | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 | `0x19` | `U19AC` | phone-name buffer, max 30 | ioctl 11 | 2 | 0 | 1 | 0 | 0 | 0 | named | observed |
 | `0x1A` | `U1294` | ignored | none | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 | `0x1B` | `U15B8` | version-related word to KEY_IC ioctl 19 | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
-| `0x1C` | `U1A08` | 12-byte copy and notify | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
-| `0x1D` | `U1A3C` | 6 bytes, later ioctl 14 | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
+| `0x1C` | `U1A08` | ID plus 11 payload bytes to KEY_IC | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
+| `0x1D` | `U1A3C` | 6 bytes at state +0x26, separate from ioctl 14 | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 | `0x1E` | `U1A70` | copy up to 20 bytes | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 | `0x1F` | `U12CC` | 6-byte Bluetooth MAC | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
-| `0x30` | `U1AE4` | counted buffer, max 200 | none established | 0 | 0 | 1 | 0 | 1 | 4 | named | observed |
-| `0x31` | `U1B28` | counted buffer, max 200 | none established | 0 | 0 | 1 | 0 | 1 | 4 | named | observed |
-| `0x32` | `U12E4` | counted buffer, max 200 | none established | 0 | 0 | 0 | 0 | 0 | 13 | named | observed |
-| `0x33` | `U1B6C` | big-endian word | none established | 894 | 0 | 387 | 0 | 172 | 1713 | named | observed; media-timing hypothesis |
-| `0x34` | `U1B98` | big-endian word | none established | 895 | 0 | 387 | 0 | 171 | 1705 | named | observed; media-timing hypothesis |
+| `0x30` | `U1AE4` | text-like bytes from offset zero, driver copy capped at 200 | none established | 0 | 0 | 1 | 0 | 1 | 4 | named | observed |
+| `0x31` | `U1B28` | text-like bytes from offset zero, driver copy capped at 200 | none established | 0 | 0 | 1 | 0 | 1 | 4 | named | observed |
+| `0x32` | `U12E4` | text-like bytes from offset zero, driver copy capped at 200 | none established | 0 | 0 | 0 | 0 | 0 | 13 | named | observed |
+| `0x33` | `U1B6C` | raw BE16 / candidate duration MM:SS | none established | 894 | 0 | 387 | 0 | 172 | 1713 | named | observed; media-timing hypothesis |
+| `0x34` | `U1B98` | raw BE16 / candidate position MM:SS | none established | 895 | 0 | 387 | 0 | 171 | 1705 | named | observed; media-timing hypothesis |
 | `0x40` | `U1344` | four words and event | KEY_IC ignores the event | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 | `0x41` | `U1BC4` | four `kadc_max` words | calls `0xA9` builder | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
-| `0x42` | `U1C2C` | prefix and 30 triples | compare host `0xAA` | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
+| `0x42` | `U1C2C` | prefix and 30 triples (tag / mod 24 / mod 60) | compare host `0xAA` | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 | `0x50` | `U13A0` | word and flag shared with host `0xD0` | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 
 26 receive entries. 61 distinct command numbers because `0x0F` is both directions. Observed receive commands across the six boots: `0x12`, `0x13`, `0x14`, `0x15`, `0x19`, `0x30`, `0x31`, `0x32`, `0x33`, `0x34`.

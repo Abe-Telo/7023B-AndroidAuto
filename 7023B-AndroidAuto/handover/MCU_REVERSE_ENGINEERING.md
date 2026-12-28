@@ -1,5 +1,7 @@
 ## 2026-12-27 independent MCU UART inventory
 
+**PR 16 review against a349b10, codex/uart-deep.** See linux-zcd/docs/MCU_UART_V733_DEEP.md. V7.33 ioctl 13 returns a pointer, ioctl 14 copies the driver version. RX 1D is separate. TX 80 uses calendar/time caches, A8 carries mirroring UI data. Six saved boots yielded 25 text-like metadata frames, 329 phone-number-shaped records and 6324 candidate duration/position records. Parser labels corrected. No new TX capability, diagnostic image, hardware test, card access or change to the 0102 Bluetooth result.
+
 Independent review of Codex `95b8bb6` confirmed the missing host command `0xB9` in UART_COM V7.33. Ioctl max is 17. Stub `0x2BC` calls builder `0x2908`, which writes `55 AA 0E B9` plus 14 bytes and rejects any unsigned byte above 20. The error string is `eq gain err@%d`. V7.33 RX `0x0F` starts at `0x1C84`. Desktop `0x91` wrappers pass payload 0. `0x9F` stays on the update path. Recovered UART_COM callers use ioctls 2, 8–15 and 16. No recovered caller uses UART_COM ioctl 17. Desktop ioctl 17 is radio send. orange.mod ioctl 17 opens display. key_ic opens UART_COM and uses ioctl 2 for `0x9D`. MCU firmware remains unread. Do not send `0xB9`. See `linux-zcd/docs/MCU_UART_V733.md`.
 
 ## 2026-12-27 0102 return
