@@ -1,6 +1,6 @@
 # 0103R2 comprehensive factory hardware diagnostic
 
-Offline package only. The SD card was not accessed or written. The radio was not accessed. No MCU, amplifier, codec or AuxDevice command was transmitted to hardware during development. SPI and MCU firmware were not modified.
+Installed on the diagnostic card on 2026-12-28. See `zcd7106-0103-live.md`. The radio was not accessed. No MCU, amplifier, codec or AuxDevice command was transmitted to hardware during development. SPI and MCU firmware were not modified.
 
 Build `ZCD7106-20261228-0103R2` keeps the 0103R1 repairs that Codex accepted and corrects the issues from Codex's recheck (`codex/recheck103`, `1302a57`). It remains one comprehensive parked-vehicle session covering MCU, Bluetooth, audio, FM, front panel, steering, camera, vehicle inputs, USB and telephone. Output is in `output/0103R2`. The earlier candidates stay preserved: 0103 `B26FCB0B186A152064276A081900945DD66109889C3DE440058312B9087C7405` in `output/0103` and 0103R1 `B6973B2991256F3E990DEC978D20FBC6C7CA6545127EDE8BF885D6B275EC1D85` in `output/0103R1`.
 
@@ -35,7 +35,7 @@ Packaged `/etc/zcd-0103-hashes`:
 | campreview | `/usr/diag/zcd-cam-preview` | `402AECF4800409B490151D90DB8AAA20EB97AD7FE352AA7848B94D518E3243E8` |
 | live | `/etc/zcd-live.conf` | `9FC80E29A94558D05645D626F50D4EB3B68129F083117F1CD920BC0BB8669DE8` |
 
-Unpacked initramfs 9594868 bytes. SPI backups stayed `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. Preserved 0102 initramfs stayed `8FFDA77DEE2A28B3319B3B6887D4228188ABC234ED1182BB9566524484C51F35`. Boot magic was not read because the card was not accessed.
+Unpacked initramfs 9594868 bytes. SPI backups stayed `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. Preserved 0102 initramfs stayed `8FFDA77DEE2A28B3319B3B6887D4228188ABC234ED1182BB9566524484C51F35`. Installed boot magic `eGON.BT0`. Live p2 `CFD62501621261AFC88E36840B45447D4621AA91F9F70DE6E48D4E5959A92BE0`.
 
 ## 0103R2 corrections
 
@@ -138,4 +138,4 @@ To rerun: `ZCD_TEST_BUSYBOX=/path/to/busybox bash tools/run-0103-offline.sh`.
 - Physical speaker assignments, steering event mapping and metadata field order are unverified.
 - Combined media `0x49`/`0x4D` with `0x84` has not been tested on the radio. Linux AUDIO blip FAIL stands.
 
-Codex reviews 0103R2 before any card write. Do not write the card. Do not send Abe to the car. Do not repeat 0102.
+The reviewed package is installed. The parked session is authorized. Do not repeat 0102. Do not rewrite the card until a later write is approved. See `zcd7106-0103-live.md`.

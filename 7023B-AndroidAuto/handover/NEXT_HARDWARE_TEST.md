@@ -1,3 +1,25 @@
+## 2026-12-28 0103R2 parked session
+
+The card holds verified 0103R2 and is ready for the authorized parked session. Park, set the brake, keep a consenting caller available, and leave the front USB port empty until the USB step.
+
+1. Insert the card, turn the ignition on, and tap START FULL TEST.
+2. MCU: wait for the frame count to rise, then tap DONE. Skip the sensitive raw capture.
+3. Bluetooth: connect the phone to CAR-KIT and start music. Check pause, resume, next and previous. Compare track text, seek, and change a track on the phone. Disconnect and reconnect. Confirm the connection if asked.
+4. Audio: keep phone music playing for the Bluetooth baseline. Listen to each tone and note which speakers sound during fade and balance. Turn the volume knob when asked.
+5. FM: listen to 106.7, then check volume, mute, and the switch to the Linux tone. Start phone music again for the switch to Bluetooth.
+6. Front panel: turn the knobs and briefly press each named button three times. Do not hold POWER. Tap the five touch targets.
+7. Steering: briefly press each named wheel button three times. Skip a button the car does not have.
+8. Camera: watch the eight-second preview. Tap the bottom of the screen only to stop it. For reverse, keep the brake pressed, shift to reverse, tap DONE, then return to park. Listen for the tone before and after the camera.
+9. Vehicle: turn the headlights on and off. Optionally operate one other input. Let the SD read check finish.
+10. USB: plug only the phone into the front USB port, tap DONE, then unplug it.
+11. Telephone: start the first incoming call and tap DONE while it rings. Keep it ringing for reject. Start a second call for answer and keep that call active through call audio, keypad, transfer and end. Confirm each command promptly. Restart music afterward. Phonebook and history are optional.
+12. Review the results.
+13. Key-off is optional and runs only after a verified save. If skipped, tap FINISH and wait for the save before turning the ignition off.
+
+STOP ends the session. Ten minutes without input also stops it. Do not repeat 0102.
+## 2026-12-28 authorized 0103R2 install
+
+Abe authorized installation of the reviewed ZCD7106-20261228-0103R2 build. The reviewed artifacts were unchanged. Initramfs `4C61E85F261C41110EAD0DEAA8C843373A4478950AAE2BF0DB9A18A859814436` (4022452 bytes). Boot script `A14DD4DB0F888853AB0F950B9CDFD39D57640AA0FD96E53302FFE15B9F3C5AEF` (19295 bytes). Disk 0 stayed the NVMe boot drive. Disk 1 stayed the Realtek reader, 127865454592 bytes, SCSI, not boot and not system. Precheck p2 `D50916AD144CD98FB74B04955E8AB9F475ED396B90A5C85B9C7EF8E4D04F0083`, p3 `20F7CB9A830048C1154B28D515887CDCFD1DA630FF6BEB0B78B35E33F7A81507`. A first elevated attempt wrote nothing because the install log was locked. The completed write was at 12:08 PM ET. Wrote p2 at offset 8912896, size 536870912, and FAT `f1c-boot.scr`. Readback and live p2 `CFD62501621261AFC88E36840B45447D4621AA91F9F70DE6E48D4E5959A92BE0`. p3 unchanged. Boot magic `eGON.BT0`. Live flag `ZCD7106-20261228-0103R2`. All 18 packaged hashes matched. START FULL TEST includes MCU, Bluetooth, audio, FM, front panel, steering, camera, vehicle inputs, USB, telephone, review and optional key-off. Approved MCU commands remain `0x83` `0x84` `0x85` `0x86` `0x87` `0x88` `0x8A` `0x8B` `0x8C` `0x90` `0x91` `0x93` with the existing stage, call-state, consent and STOP checks. Earlier 0089 through 0102 packages and p3 logs were preserved. Kernel, 12 MHz DTB and recovery DTBs unchanged. Gain stayed at volume 20. PE2 stayed observe-only. SPI and MCU firmware were not written. SPI hashes unchanged. Card safely ejected. Radio test not run. 0102 Bluetooth restore plus `0x84` remains the heard baseline. Linux AUDIO blip FAIL stands. Do not repeat 0102. Do not rewrite the card until a later write is approved. See `linux-zcd/docs/zcd7106-0103-live.md`.
 ## 2026-12-28 0103R2 offline repair
 
 Codex `1302a57` accepted the main 0103R1 repairs and found four more issues. 0103R2 honors STOP during camera preview and other helpers, validates the `0x15` call heartbeat, separates Bluetooth confidence from UART liveness, and blanks sensitive raw UART payloads unless `m_raw` is allowed. Saved 0100 has 20 incoming-call `04 02` reports and 52 `0x15` reports under that state. Build `ZCD7106-20261228-0103R2` in `output/0103R2`. Initramfs `4C61E85F261C41110EAD0DEAA8C843373A4478950AAE2BF0DB9A18A859814436` (4022452 bytes). Boot script `A14DD4DB0F888853AB0F950B9CDFD39D57640AA0FD96E53302FFE15B9F3C5AEF` (19295 bytes). Boot command `43F4E31E19B17F5E80C7B77BB9491EE6B6A61BD8E6D323D515F59FFE6E78A4D6` (19223 bytes). Init `129278BAB9A44C4A6CAFEB7A969B7060ED293FE170021DDB5F6CACD5CF821976`. `PACKAGE_TESTS passed=174 failed=0`. SPI hashes unchanged. Card not accessed, so boot magic was not read. Abe has not seen this build. Do not write the card until Codex reviews 0103R2 and Abe approves that write. Do not send Abe to the car. Do not repeat 0102. See `linux-zcd/docs/zcd7106-0103-offline.md`.
