@@ -1,5 +1,7 @@
 ## 2026-12-27 independent MCU UART inventory
 
+**MCU source comparison after PR 17.** See linux-zcd/docs/MCU_SOURCE_COMPARISON.md. The four references match individual identifiers or features only. Factory app_root 0x90018 displays the KEY_IC ioctl 19 bytes in decimal. RX 1B prefix 81 31 would show V129.49, synthetic only. Linux C frame checks matched 65536 one-byte arithmetic cases, 23265 RX and 14 TX history records. No new opcode, hardware test, SD access, TX permission or deployment. The 0102 Bluetooth result stands.
+
 Authoritative host protocol reference: `linux-zcd/docs/MCU_UART_V733.md` and `linux-zcd/docs/MCU_UART_V733.csv`. Codex source commit `95b8bb6` on `codex/bt-order` was independently checked and corrected.
 
 ## 2026-12-27 0102 return

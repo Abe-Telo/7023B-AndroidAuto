@@ -1,5 +1,7 @@
 ## 2026-12-27 independent MCU UART inventory
 
+**MCU source comparison after PR 17.** See linux-zcd/docs/MCU_SOURCE_COMPARISON.md. The four references match individual identifiers or features only. Factory app_root 0x90018 displays the KEY_IC ioctl 19 bytes in decimal. RX 1B prefix 81 31 would show V129.49, synthetic only. Linux C frame checks matched 65536 one-byte arithmetic cases, 23265 RX and 14 TX history records. No new opcode, hardware test, SD access, TX permission or deployment. The 0102 Bluetooth result stands.
+
 **PR 16 review against a349b10, codex/uart-deep.** See linux-zcd/docs/MCU_UART_V733_DEEP.md. V7.33 ioctl 13 returns a pointer, ioctl 14 copies the driver version. RX 1D is separate. TX 80 uses calendar/time caches, A8 carries mirroring UI data. Six saved boots yielded 25 text-like metadata frames, 329 phone-number-shaped records and 6324 candidate duration/position records. Parser labels corrected. No new TX capability, diagnostic image, hardware test, card access or change to the 0102 Bluetooth result.
 
 Independent replay of the six saved boots matched Codex: 0096 4955, 0097 2339, 0098 2446, 0099 972, 0100 2798, 0102 9755, total 23265, skipped 0. 0102 TX history is 11 `0x83` and 3 `0x84`. Observed receive commands remain `0x12`, `0x13`, `0x14`, `0x15`, `0x19`, `0x30`, `0x31`, `0x32`, `0x33` and `0x34`. Host `0xB9` is a V7.33 builder only. Linux did not send it. UART stays listen-only except the already completed 0102 allowlist. Do not send `0xB9`. See `linux-zcd/docs/MCU_UART_V733.md`.

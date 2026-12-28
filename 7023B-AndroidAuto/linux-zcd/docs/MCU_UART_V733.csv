@@ -47,7 +47,7 @@
 "RX","0x18","ignored","U128C","UART_COM receive","dispatch slot","none","unseen","software","parser named","listen only"
 "RX","0x19","phone-name buffer max 30","U19AC","UART_COM receive","valid frame","ioctl 11","observed on 0096 and 0098","observed","parser named","listen only"
 "RX","0x1A","ignored","U1294","UART_COM receive","dispatch slot","none","unseen","software","parser named","listen only"
-"RX","0x1B","version-related word","U15B8","UART_COM receive","valid frame","KEY_IC ioctl 19 later","unseen","software","parser named","listen only"
+"RX","0x1B","first two bytes as decimal V%02d.%02d","U15B8 / K1320 / A90018","UART_COM receive","valid frame","KEY_IC ioctl 19 later","unseen","factory display path","raw and display","synthetic only"
 "RX","0x1C","ID plus 11 payload bytes to KEY_IC","U1A08","UART_COM receive","valid frame","none established","unseen","software","parser named","listen only"
 "RX","0x1D","6 bytes at state +0x26","U1A3C","UART_COM receive","valid frame","distinct from ioctl 14","unseen","software","parser named","listen only"
 "RX","0x1E","copy up to 20 bytes","U1A70","UART_COM receive","valid frame","none established","unseen","software","parser named","listen only"

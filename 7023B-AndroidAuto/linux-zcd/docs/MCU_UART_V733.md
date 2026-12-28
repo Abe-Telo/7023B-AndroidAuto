@@ -1,5 +1,7 @@
 # 7023B MCU UART protocol reference
 
+[Source compatibility and factory version display](MCU_SOURCE_COMPARISON.md) covers the external references, RX 1B and the Linux frame-library comparison.
+
 See the [PR 16 follow-up](MCU_UART_V733_DEEP.md) for the corrected ioctl map, callback sizes, clock and mirroring traces, privacy precautions and six-boot validation. Linux labels describe the source tree. They do not expand the 0102 transmit allowlist.
 
 Authoritative host-side inventory for this radio, platform `ZCD7106-6925C-V2.0`, MCU reported `V129.49`. Independent review of Codex `95b8bb6` on `codex/bt-order`, 2026-12-27. Offline only. MCU V129.49 firmware is unread. This table is the factory host protocol recovered from UART_COM V7.33 and the factory applications. It may be a subset of what the MCU supports.
@@ -166,7 +168,7 @@ Receive entry is `U1244`. Commands `0x0F` through `0x1B` use the jump table at `
 | `0x18` | `U128C` | ignored | none | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 | `0x19` | `U19AC` | phone-name buffer, max 30 | ioctl 11 | 2 | 0 | 1 | 0 | 0 | 0 | named | observed |
 | `0x1A` | `U1294` | ignored | none | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
-| `0x1B` | `U15B8` | version-related word to KEY_IC ioctl 19 | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
+| `0x1B` | `U15B8` | KEY_IC ioctl 19, first two bytes as decimal V%02d.%02d | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software, synthetic display test |
 | `0x1C` | `U1A08` | ID plus 11 payload bytes to KEY_IC | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 | `0x1D` | `U1A3C` | 6 bytes at state +0x26, separate from ioctl 14 | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 | `0x1E` | `U1A70` | copy up to 20 bytes | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |

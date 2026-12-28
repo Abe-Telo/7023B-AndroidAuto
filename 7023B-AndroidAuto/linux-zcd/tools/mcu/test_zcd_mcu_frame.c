@@ -105,8 +105,19 @@ int main(void)
 		n = zcd_mcu_build(0x1B, payload_ver, 2, ver, sizeof(ver));
 		expect(n == 7 && zcd_mcu_parse(ver, n, &frame), "parse_1b");
 		expect(zcd_mcu_format_status(&frame, status, sizeof(status)) &&
-			       strcmp(status, "MCU VERSION mcu_ver_raw=0x1234") == 0,
+			       strcmp(status, "MCU VERSION mcu_ver_raw=0x1234 display=V18.52") == 0,
 		       "format_1b");
+		/* Synthetic prefixes. None of the six saved boots contains RX 1B. */
+		frame.payload[0] = 0x81;
+		frame.payload[1] = 0x31;
+		expect(zcd_mcu_format_status(&frame, status, sizeof(status)) &&
+		       strstr(status, "display=V129.49"), "version_decimal");
+		frame.payload[0] = 4;
+		frame.payload[1] = 9;
+		expect(zcd_mcu_format_status(&frame, status, sizeof(status)) &&
+		       strstr(status, "display=V04.09"), "version_padding");
+		frame.length = 1;
+		expect(!zcd_mcu_format_status(&frame, status, sizeof(status)), "version_short");
 		n = zcd_mcu_build(0x13, payload_key, 5, keyst, sizeof(keyst));
 		expect(n == 10 && zcd_mcu_parse(keyst, n, &frame), "parse_13");
 		expect(zcd_mcu_format_status(&frame, status, sizeof(status)) &&
