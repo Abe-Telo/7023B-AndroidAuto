@@ -20,8 +20,9 @@ int zcd_mcu_format_status(const struct zcd_mcu_frame *frame, char *buf, size_t s
 	if (frame->command == 0x1b) {
 		if (frame->length < 2)
 			return 0;
-		/* KEY_IC ioctl 19 returns a word. Display encoding is unresolved. */
-		n = snprintf(buf, size, "MCU VERSION mcu_ver_raw=0x%02x%02x", p[0], p[1]);
+		/* app_root 0x90018 formats KEY_IC ioctl 19 high/low bytes in decimal. */
+		n = snprintf(buf, size, "MCU VERSION mcu_ver_raw=0x%02x%02x display=V%02u.%02u",
+			     (unsigned)p[0], (unsigned)p[1], (unsigned)p[0], (unsigned)p[1]);
 	} else if (frame->command == 0x13) {
 		if (frame->length < 1)
 			return 0;

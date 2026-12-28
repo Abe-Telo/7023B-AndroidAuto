@@ -1,5 +1,7 @@
 ## 2026-12-27 independent MCU UART inventory
 
+**MCU source comparison after PR 17.** See linux-zcd/docs/MCU_SOURCE_COMPARISON.md. The four references match individual identifiers or features only. Factory app_root 0x90018 displays the KEY_IC ioctl 19 bytes in decimal. RX 1B prefix 81 31 would show V129.49, synthetic only. Linux C frame checks matched 65536 one-byte arithmetic cases, 23265 RX and 14 TX history records. No new opcode, hardware test, SD access, TX permission or deployment. The 0102 Bluetooth result stands.
+
 **PR 16 review against a349b10, codex/uart-deep.** See linux-zcd/docs/MCU_UART_V733_DEEP.md. V7.33 ioctl 13 returns a pointer, ioctl 14 copies the driver version. RX 1D is separate. TX 80 uses calendar/time caches, A8 carries mirroring UI data. Six saved boots yielded 25 text-like metadata frames, 329 phone-number-shaped records and 6324 candidate duration/position records. Parser labels corrected. No new TX capability, diagnostic image, hardware test, card access or change to the 0102 Bluetooth result.
 
 Offline review only. No new build, card write, or hardware test. Codex `95b8bb6` inventory was checked against this radio's firmware and the saved 0096–0102 captures. `0xB9` is a factory UART_COM builder. It was not transmitted and was not shown to explain the Linux AUDIO blip. 0102 remains complete. Do not repeat 0102. See `linux-zcd/docs/MCU_UART_V733.md`.
