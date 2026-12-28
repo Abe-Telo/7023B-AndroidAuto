@@ -1,8 +1,8 @@
 # 7023B MCU evidence tracker
 
-## 0103R1 offline comprehensive diagnostic
+## 0103R2 offline comprehensive diagnostic
 
-0103R1 repairs the guided parked-session diagnostic after Codex's review. All 64 direction-specific entries are classified in [zcd-0103-coverage.csv](zcd-0103-coverage.csv). TX is limited to an active stage. Ordinary runtime TX proposed for later live review: `0x83`, `0x84`, `0x85`, `0x86`, `0x87`, `0x88`, `0x8A`, `0x8B`, `0x93`. Call commands need a fresh call state and one-shot consent. Optional with one-shot consent: `0x8C`, `0x90`, `0x91`. `0x8D` and `0x8F` are closed. Closed: firmware, reset, identity, guessed and unverified commands, including `0x9F`, `0x9C`, `0x9D` and `0x9E`. Factory media now has a packaged `0x49` then `0x4D` plan. Combined modifier plus `0x84` remains untested on the radio. Offline hashes and the Codex review package are in [zcd7106-0103-offline.md](zcd7106-0103-offline.md). Card not written. Do not repeat 0102.
+0103R2 is the guided parked-session diagnostic after two Codex reviews. Call freshness requires a validated `0x15` heartbeat, and Bluetooth confidence is separate from UART liveness. All 64 direction-specific entries are classified in [zcd-0103-coverage.csv](zcd-0103-coverage.csv). TX is limited to an active stage. Ordinary runtime TX proposed for later live review: `0x83`, `0x84`, `0x85`, `0x86`, `0x87`, `0x88`, `0x8A`, `0x8B`, `0x93`. Call commands need a fresh call state and one-shot consent. Optional with one-shot consent: `0x8C`, `0x90`, `0x91`. `0x8D` and `0x8F` are closed. Closed: firmware, reset, identity, guessed and unverified commands, including `0x9F`, `0x9C`, `0x9D` and `0x9E`. Factory media now has a packaged `0x49` then `0x4D` plan. Combined modifier plus `0x84` remains untested on the radio. Offline hashes and the Codex review package are in [zcd7106-0103-offline.md](zcd7106-0103-offline.md). Card not written. Do not repeat 0102.
 
 [Steering key indices, reset order and music routing corrections](MCU_STEERING_MUSIC.md)
 
@@ -134,3 +134,4 @@ python3 tools/audio/audit_uart_semantics.py "$SPI" "$SAVED"
 - Remaining-research pass closed the slot-`0x620` and `D00C` caller lists, kept leftover `0xD0`/`0xD2`/`0xAA`/`0xB9` immediates classified as non-UART, confirmed factory EQ/Loud as AuxDevice rather than MCU `0xB9`, and recounted the AuxDevice jump with ARM PC+8. Public sources still do not assign this radio's opcodes.
 - 0103 offline comprehensive diagnostic classified all 64 entries, packaged factory media `0x49`/`0x4D` and FM `0x42`/`0x46`, and kept guessed, reset, identity and firmware commands closed. Card not written.
 - 0103R1 replaced the global optional-TX flag with staged one-shot authorization and closed dial and redial. Card not written.
+- 0103R2 validated call heartbeats against the 329 saved `0x15` reports, separated Bluetooth confidence from UART liveness and blanked sensitive raw payloads by default. Card not written.

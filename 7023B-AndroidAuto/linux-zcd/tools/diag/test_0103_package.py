@@ -1,4 +1,4 @@
-"""End-to-end control-flow tests over the extracted 0103R1 package.
+"""End-to-end control-flow tests over the extracted 0103R2 package.
 
 The extracted initramfs runs in a chroot. Packaged scripts and configs are
 used byte for byte. ARM binaries are replaced by host builds of the same
@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = "ZCD7106-20261228-0103R1"
+BUILD = "ZCD7106-20261228-0103R2"
 IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
@@ -64,6 +64,9 @@ def frame(cmd, payload):
     return b"\x55\xaa" + body + bytes([(-sum(body)) & 0xFF])
 
 
+HEARTBEAT = [10] + list(b"5550100123") + [0]
+
+
 STANDINS = {
     "usr/diag/zcd-fb-menu": r'''#!/bin/sh
 case "$1" in
@@ -103,6 +106,11 @@ exit 0
 exec /mock/svc "$@" --mock-uart
 ''',
     "usr/diag/zcd-aux.bin": r'''#!/bin/sh
+if [ -f /mock/auxstop ] && [ "$1" = "$(cat /mock/auxstop)" ]; then
+	rm /mock/auxstop
+	echo "900 30 430" > /tmp/zcd0103/tap.c; mv /tmp/zcd0103/tap.c /tmp/zcd0103/tap
+	usleep 300000
+fi
 if [ -f /mock/auxfail ] && [ "$1" = "$(cat /mock/auxfail)" ]; then
 	/mock/aux "$1" --vol 20
 	echo "nack i2c 0x44 cmd 0x49" >&2
@@ -160,6 +168,11 @@ echo "ZCD_PLAY result=OK"
 ''',
     "usr/diag/zcd-fm.bin": r'''#!/bin/sh
 echo "FM $1" >> /mock/hw
+if [ -f /mock/fmstop ]; then
+	rm /mock/fmstop
+	echo "900 30 430" > /tmp/zcd0103/tap.c; mv /tmp/zcd0103/tap.c /tmp/zcd0103/tap
+	usleep 300000
+fi
 case "$1" in
 rx|phase2) echo on > /mock/fm ;;
 standby) echo off > /mock/fm ;;
@@ -172,6 +185,13 @@ exit 0
     "sbin/insmod": "#!/bin/sh\nexit 0\n",
     "usr/diag/zcd-cam-preview": r'''#!/bin/sh
 echo "CAMERA $*" >> /mock/hw
+if [ -f /mock/camhold ]; then
+	echo $$ > /mock/campid
+	trap 'echo term > /mock/camterm; exit 143' TERM
+	echo "900 30 430" > /tmp/zcd0103/tap.c; mv /tmp/zcd0103/tap.c /tmp/zcd0103/tap
+	i=0; while [ $i -lt 200 ]; do usleep 50000; i=$((i+1)); done
+	echo late > /mock/camterm
+fi
 echo "cam-preview frames=50"
 ''',
     "usr/diag/zcd-input-watch": r'''#!/bin/sh
@@ -213,17 +233,19 @@ class Harness:
     def session(self, name, menu=("full",), rules=None, setup=None, calls=True, bt=(5, 5),
                 sd=True, timeout=240):
         root = self.work / name
-        shutil.copytree(self.img, root, symlinks=True, copy_function=os.link)
-        for rel in ("bin/busybox", "etc/zcd-live.conf"):
-            (root / rel).unlink()
-            shutil.copy(self.img / rel, root / rel)
+        # Every session owns its files so concurrent sessions cannot
+        # overwrite a library another session has mapped.
+        shutil.copytree(self.img, root, symlinks=True, copy_function=shutil.copy2)
         mock = root / "mock"
         mock.mkdir()
         for b in ("svc", "aux", "fb"):
             shutil.copy(self.bins / b, mock / b)
+        (root / "bin/busybox").unlink()
         shutil.copy(BUSYBOX, root / "bin/busybox")
         for lib in self.libs:
-            shutil.copy(lib, root / "lib" / lib.name)
+            dst = root / "lib" / lib.name
+            dst.unlink(missing_ok=True)
+            shutil.copy(lib, dst)
         for rel, body in STANDINS.items():
             p = root / rel
             p.unlink()
@@ -354,6 +376,8 @@ class Session:
             if k in self.rules:
                 v = self.rules[k]
                 return v(self) if callable(v) else v
+        if tid == "m_raw" and layout == "consent":
+            return "skip"
         return DEFAULT.get(layout)
 
     def sync_feed(self, tid):
@@ -384,11 +408,18 @@ class Session:
         state = CALLS.get(tid, self.bt) if self.calls else self.bt
         data = frame(0x12, [7, 0xE4, 1, 4, 0, 0, 0x32, 0x32])
         data += frame(0x13, [0, 1, 0, 0, 0])
+        if (self.mock / "sparse").exists():
+            # One 0x14 report, then only clock and key traffic.
+            if not (self.mock / "sparsed").exists():
+                (self.mock / "sparsed").touch()
+                data += frame(0x14, [3, 5])
+            state = None
         if state:
             data += frame(0x14, list(state))
             if state[0] == 4:
-                data += frame(0x15, [0x0A, 0x31, 0x32])
-        data += frame(0x30, list(b"SONG"))
+                data += frame(0x15, HEARTBEAT)
+        if not (self.mock / "sparse").exists():
+            data += frame(0x30, list(b"SONG"))
         if tid in ("p_book", "p_hist"):
             data += frame(0x16 if tid == "p_book" else 0x17, [0, 0, 1, 2, 0x41, 0x42])
         tmp = self.logs / "rx.t"
@@ -482,7 +513,7 @@ def after_tap(s, tid, hit):
 
 
 def main():
-    work = tempfile.mkdtemp(prefix="zcd0103r1-")
+    work = tempfile.mkdtemp(prefix="zcd0103r2-")
     h = Harness(work)
     img = h.img
 
@@ -593,6 +624,14 @@ def main():
     check("metadata shown but not saved", any("30: SONG" in p for p in full.pages) and
           "SONG" not in full.read("mcu-svc.log") + full.read("mcu-events.log") + obs)
     check("raw uart private", (full.logs / "private/mcu-svc-rx.bin").exists() and not (full.logs / "mcu-svc-rx.bin").exists())
+    # The harness injects mock UART input through these two files.
+    leaks = [p.name for base in (full.logs, full.root / "var/log") for p in base.rglob("*")
+             if p.is_file() and p.name not in ("mcu-mock-rx.bin", "rx.t")
+             and any(x in p.read_bytes() for x in (b"SONG", b"5550100123"))]
+    check("default capture holds no private text", not leaks
+          and not list((full.logs / "private").glob("mcu-svc-sensitive*")), leaks)
+    check("privacy prompts are accurate", any("blanked in the saved logs" in p for p in full.pages)
+          and not any("Only record counts are saved" in p or "SENSITIVE CAPTURE IS ON" in p for p in full.pages))
     rep = full.report()
     check("json report hashes", rep["hashes"] == manifest)
     check("json report results", rep["results"] == res)
@@ -650,6 +689,61 @@ def main():
         shutil.rmtree(r / "sys/bus/usb")
         (r / "usr/diag/zcd-fm.bin").unlink()
     run("missing", menu=["camera", "usb", "fm"], setup=missing)
+    run("camstop", menu=["camera"], setup=lambda r: (r / "mock/camhold").touch())
+    run("camaudio", menu=["camera"], setup=lambda r: (r / "mock/camhold").touch(),
+        rules={("r_preview", "run"): "skip", ("r_reverse", "run"): "skip"})
+    run("fmstop", menu=["fm"], setup=lambda r: (r / "mock/fmstop").touch())
+    run("audiostop", menu=["audio"], setup=lambda r: (r / "mock/auxstop").write_text("plan-media-factory"))
+    run("auxstop", menu=["audio"], setup=lambda r: (r / "mock/auxstop").write_text("plan-bt-factory"))
+
+    def age(s):
+        end = time.monotonic() + 5.6
+        while time.monotonic() < end:
+            s.feed("b_pause")
+            time.sleep(0.2)
+        return "run"
+    sparse = {("*", "run"): "skip", ("b_pause", "run"): age}
+    run("btconfirm", menu=["bt"], setup=lambda r: (r / "mock/sparse").touch(), rules=dict(sparse))
+    run("btdeny", menu=["bt"], setup=lambda r: (r / "mock/sparse").touch(),
+        rules={**sparse, ("b_pause", "consent"): "skip"})
+    run("sensitive", menu=["mcu", "bt"], rules={("*", "run"): "skip", ("m_raw", "consent"): "run"})
+
+    s = get("camstop")
+    check("stop during camera preview", s.results().get("r_preview") == "STOPPED" and "r_reverse" not in s.results()
+          and not any(t == "r_preview" and l == "ask" for t, l, *_ in s.taps), s.results())
+    term = s.mock / "camterm"
+    check("camera helper terminated and reaped", term.exists() and term.read_text().strip() == "term"
+          and "CAMERA preview cancelled" in s.read("camera-preview.log")
+          and any(c.startswith("CAMERA closed rc=143") for c in s.cmds("r_preview")), s.cmds("r_preview"))
+    s = get("camaudio")
+    c = s.cmds("r_audio")
+    i = c.index("CAMERA open") if "CAMERA open" in c else len(c)
+    check("stop during camera audio restore", s.results().get("r_audio") == "STOPPED"
+          and not any(x.startswith(("AUDIO restore-media", "TX 0x84", "PLAY start")) for x in c[i:])
+          and "CLEANUP done rc=0" in c, c)
+    s = get("fmstop")
+    c = s.cmds("f_listen")
+    check("stop during fm helper", s.results().get("f_listen") == "STOPPED" and 0x84 not in s.tx_bytes()
+          and not any(x.startswith("FM route") for x in c) and "CLEANUP done rc=0" in c, c)
+    s = get("audiostop")
+    c = s.cmds("a_media")
+    check("stop during audio helper", s.results().get("a_media") == "STOPPED"
+          and not any(x.startswith(("TX 0x84", "PLAY start")) for x in c) and "CLEANUP done rc=0" in c, c)
+    s = get("auxstop")
+    c = s.cmds("a_btbase")
+    check("stop during aux helper", s.results().get("a_btbase") == "STOPPED" and 0x84 not in s.tx_bytes()
+          and "CLEANUP done rc=0" in c, c)
+    s = get("btconfirm")
+    check("uncertain bt asks and sends once confirmed",
+          any(x.startswith("TX 0x88 OK") and "bt_confirmed=" in x for x in s.cmds("b_pause")), s.cmds("b_pause"))
+    s = get("btdeny")
+    check("declined bt confirmation sends nothing", s.results().get("b_pause") == "SKIPPED"
+          and not s.tx_bytes(), s.cmds("b_pause"))
+    s = get("sensitive")
+    sens = s.logs / "private/mcu-svc-sensitive.bin"
+    check("sensitive capture needs its own permission", sens.exists() and b"SONG" in sens.read_bytes()
+          and b"SONG" not in (s.logs / "private/mcu-svc-rx.bin").read_bytes()
+          and any("SENSITIVE CAPTURE IS ON" in p for p in s.pages) and not (s.logs / "mcu-sensitive").exists())
 
     s = get("sim")
     check("simulation mode", s.read("mode").strip() == "simulation")
@@ -739,7 +833,7 @@ def main():
     for sec, ids in by_sec.items():
         run(f"skip-{sec}", menu=[sec], rules={("*", "run"): "skip", ("*", "consent"): "skip"})
         for t in ids:
-            lay = "consent" if t in ("p_book", "p_hist") else "run"
+            lay = "consent" if t in ("p_book", "p_hist", "m_raw") else "run"
             rules = {("*", "run"): "skip", ("*", "consent"): "skip", (t, lay): "stop"}
             run(f"stop-{t}", menu=[sec], rules=rules)
             inner = {("*", "run"): "skip", ("*", "consent"): "skip", (t, lay, 0): "run"}
@@ -859,7 +953,16 @@ def service_tests(h):
     time.sleep(4.2)
     check("svc stale call refused", tx("85", "phone", "call", "call")[-1] == "call_state")
     rx(frame(0x15, [0x0A, 0x31]))
+    check("svc malformed heartbeat refused", tx("85", "phone", "call", "call")[-1] == "call_state")
+    rx(frame(0x15, HEARTBEAT))
+    check("svc heartbeat cannot revive expired call", tx("85", "phone", "call", "call")[-1] == "call_state")
+    rx(frame(0x14, [4, 4]) + frame(0x15, HEARTBEAT))
+    for _ in range(3):
+        time.sleep(1.5)
+        rx(frame(0x15, HEARTBEAT))
     check("svc call heartbeat keeps state", tx("85", "phone", "call", "call")[0] == "OK")
+    rx(frame(0x15, HEARTBEAT))
+    check("svc phase change needs new state", tx("85", "phone", "call", "call")[-1] == "call_state")
     for i in range(120):
         while (d / "mcu-mock-rx.bin").exists():
             time.sleep(0.005)
@@ -870,7 +973,177 @@ def service_tests(h):
     p.terminate()
     out, _ = p.communicate(timeout=5)
     check("svc does not duplicate to stdout", out == b"")
+    edge_tests(h)
     long_session(h)
+
+
+class Svc:
+    def __init__(self, h):
+        self.d = Path(tempfile.mkdtemp(dir=h.work))
+        env = dict(os.environ, ZCD_MCU_TX="1", ZCD_MCU_TX_PROFILE="0103")
+        self.p = subprocess.Popen([str(h.bins / "svc"), "--tx-enable", "--dir", str(self.d), "--mock-uart"],
+                                  env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.seq = 0
+        time.sleep(0.2)
+
+    def put(self, name, data):
+        (self.d / "t").write_bytes(data)
+        os.replace(self.d / "t", self.d / name)
+
+    def rx(self, data, settle=0.15):
+        r = self.d / "mcu-mock-rx.bin"
+        for i in range(0, len(data), 128):
+            while r.exists():
+                time.sleep(0.002)
+            self.put("mcu-mock-rx.bin", data[i:i + 128])
+        while r.exists():
+            time.sleep(0.002)
+        time.sleep(settle)
+
+    def state(self):
+        return dict(l.split("=") for l in (self.d / "mcu-state").read_text().split())
+
+    def tx(self, cmd, stage, consent="none", confirm=None):
+        self.seq += 1
+        r = self.d / "mcu-tx.result"
+        r.unlink(missing_ok=True)
+        self.put("mcu-stage", f"{stage} n1\n".encode())
+        if consent != "none":
+            self.put("mcu-consent", f"{self.seq} {consent}\n".encode())
+        if confirm is not None:
+            self.put("mcu-btconfirm", f"{self.seq} {confirm}\n".encode())
+        self.put("mcu-tx.cmd", f"{self.seq} {cmd} {stage} n1 {consent}\n".encode())
+        for _ in range(200):
+            if r.exists():
+                return r.read_text().split()[-1]
+            time.sleep(0.01)
+        return "timeout"
+
+    def close(self):
+        self.p.terminate()
+        self.p.wait(timeout=5)
+
+
+def frames(data):
+    out, i = [], 0
+    while i + 5 <= len(data):
+        if data[i] == 0x55 and data[i + 1] == 0xAA:
+            e = i + 5 + data[i + 2]
+            if e <= len(data) and sum(data[i + 2:e]) % 256 == 0:
+                out.append((data[i + 3], data[i + 4:e - 1]))
+                i = e
+                continue
+        i += 1
+    return out
+
+
+def capture(rev):
+    p = ROOT / f"output/card-read/extract-0102-return/ZCD7106-20261227-{rev}/mcu-svc-rx.bin"
+    return p.read_bytes() if p.exists() else None
+
+
+def edge_tests(h):
+    clock = frame(0x12, [7, 0xE4, 1, 4, 0, 0, 0, 1])
+
+    def call_edges():
+        s = Svc(h)
+        s.rx(frame(0x14, [4, 2]) + frame(0x15, HEARTBEAT))
+        time.sleep(2.5)
+        for bad in ([10, 49], [0, 0], [1, 0x01, 0], [1, 0x31, 7], [1, 0x31, 0, 0], [0x31]):
+            s.rx(frame(0x15, bad), 0.05)
+        s.rx(clock + frame(0x13, [0, 1, 0, 0, 0]) + frame(0x33, [1, 2]) + frame(0x30, list(b"X")))
+        time.sleep(1.6)
+        check("svc malformed and unrelated traffic do not extend call",
+              s.tx("87", "phone", "call") == "call_state" and s.state()["hb_bad"] == "6", s.state())
+        s.rx(frame(0x14, [4, 2]) + frame(0x15, HEARTBEAT))
+        s.rx(frame(0x15, [10] + list(b"5550100999") + [0]))
+        check("svc different number drops call", s.tx("87", "phone", "call") == "call_state")
+        s.rx(frame(0x14, [4, 2]) + frame(0x14, [4, 2, 0]))
+        check("svc malformed state drops call", s.tx("87", "phone", "call") == "call_state")
+        s.close()
+
+    def bt_edges():
+        s = Svc(h)
+        s.rx(frame(0x14, [5, 5]))
+        time.sleep(5.2)
+        s.rx(clock + frame(0x13, [0, 1, 0, 0, 0]) + frame(0x33, [1]))
+        check("svc clock does not refresh bt", s.tx("88", "bt") == "bt_state")
+        gen = int(s.state()["bt_gen"])
+        check("svc bt confirmation is bound to state", s.tx("88", "bt", confirm=gen + 1) == "bt_state")
+        check("svc bt confirmation sends once", s.tx("88", "bt", confirm=gen) == "sent"
+              and s.tx("88", "bt") == "bt_state")
+        s.rx(frame(0x33, [3, 10]) + frame(0x34, [0, 20]))
+        check("svc media reports refresh bt", s.tx("88", "bt") == "sent")
+        s.rx(frame(0x14, [1, 0]) + frame(0x33, [3, 10]))
+        gen = int(s.state()["bt_gen"])
+        check("svc disconnected bt cannot be confirmed", s.tx("88", "bt", confirm=gen) == "bt_state")
+        s.close()
+
+    def privacy():
+        s = Svc(h)
+        secret = b"SYNTHETIC_METADATA"
+        data = b"".join(frame(c, list(secret)) for c in (0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1E, 0x1F,
+                                                          0x30, 0x31, 0x32))
+        data += frame(0x15, [len(secret)] + list(secret) + [0])
+        data += frame(0x16, [1, 0, 2, len(secret)] + list(secret))
+        broken = bytearray(frame(0x30, list(secret)))
+        broken[-1] ^= 0xFF
+        data += bytes(broken) + clock
+        s.rx(data)
+        s.close()
+        raw = (s.d / "private/mcu-svc-rx.bin").read_bytes()
+        kept = frames(raw)
+        check("svc scrubs sensitive and corrupt bytes", len(raw) == len(data) and secret not in raw
+              and len(kept) == 14 and kept[-1][0] == 0x12 and kept[-2][1][:4] == bytes([1, 0, 2, len(secret)]),
+              len(kept))
+
+    def saved():
+        caps = {r: capture(r) for r in ("0100", "0102")}
+        if not all(caps.values()):
+            print("SKIP saved capture replay: captures are not present")
+            return
+        total = incoming = under = 0
+        for r, data in caps.items():
+            st = None
+            for c, p in frames(data):
+                if c == 0x14:
+                    st = tuple(p)
+                    incoming += r == "0100" and st == (4, 2)
+                elif c == 0x15:
+                    total += 1
+                    under += r == "0100" and st == (4, 2)
+            s = Svc(h)
+            s.rx(data, 0.3)
+            state = s.state()
+            s.close()
+            n15 = sum(c == 0x15 for c, _ in frames(data))
+            check(f"saved {r} heartbeats validate", state.get("hb_ok") == str(n15) and state.get("hb_bad") == "0",
+                  (state.get("hb_ok"), state.get("hb_bad")))
+            raw = (s.d / "private/mcu-svc-rx.bin").read_bytes()
+            before, after = frames(data), frames(raw)
+            private = {p[1:-1] for c, p in before if c == 0x15} | {p for c, p in before if c in (0x30, 0x31, 0x32)}
+            check(f"saved {r} replay is scrubbed", len(raw) == len(data) and len(before) == len(after)
+                  and all(a[0] == b[0] and len(a[1]) == len(b[1]) for a, b in zip(before, after))
+                  and not any(x in raw for x in private))
+        check("saved capture counts", (total, incoming, under) == (329, 20, 52), (total, incoming, under))
+
+        # Replay the 0100 incoming call at its recorded pace.
+        seq = frames(caps["0100"])
+        start = next(i for i, (c, p) in enumerate(seq) if c == 0x14 and tuple(p) == (4, 2))
+        end = next(i for i, (c, p) in enumerate(seq) if c == 0x14 and tuple(p) == (4, 4))
+        ring = [(c, p) for c, p in seq[start:end] if c in (0x14, 0x15)]
+        last14 = max(i for i, (c, _) in enumerate(ring) if c == 0x14)
+        s = Svc(h)
+        s.rx(b"".join(frame(c, p) for c, p in ring[:last14 + 1]))
+        tail = [frame(c, p) for c, p in ring[last14 + 1:]]
+        for f in tail[:20]:
+            s.rx(f, 0.25)
+        check("saved 0100 incoming call stays fresh", s.tx("87", "phone", "call") == "sent")
+        s.close()
+
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        for f in [pool.submit(x) for x in (call_edges, bt_edges, privacy, saved)]:
+            f.result()
 
 
 def long_session(h):

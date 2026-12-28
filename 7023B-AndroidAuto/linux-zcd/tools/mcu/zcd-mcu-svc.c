@@ -68,6 +68,22 @@ static char g_display[4][64];
 static int g_state_dirty;
 static long long g_state_ms;
 static int g_authorized = -1;
+#define CALL_FRESH_MS 4000
+#define BT_FRESH_MS 5000
+#define LINK_FRESH_MS 5000
+static long long g_call_ms = -1;
+static long long g_bt_ms = -1;
+static int g_bt_gen;
+static int g_call_bound;
+static int g_call_hold;
+static uint8_t g_call_num[256];
+static int g_call_len;
+static int g_hb_ok, g_hb_bad;
+static int g_bt_confirm;
+static FILE *g_sens;
+static int g_sens_seg;
+static int g_sens_on;
+static int g_scrubbed;
 
 /* One app_root 0x1249C evaluation. -2 means unresolved, not a named mode. */
 static int map_app_state(int source, int mode, int previous)
@@ -190,6 +206,109 @@ static void bound_logs(void)
 		rotate_file(&g_raw, "private/mcu-svc-rx.bin", &g_raw_seg, "ab");
 		logmsg("MCU RAW rotated segment=%d", g_raw_seg);
 	}
+	if (g_sens && ftell(g_sens) > g_raw_max) {
+		rotate_file(&g_sens, "private/mcu-svc-sensitive.bin", &g_sens_seg, "ab");
+		logmsg("MCU SENSITIVE rotated segment=%d", g_sens_seg);
+	}
+}
+
+/* Bytes of a sensitive payload that carry only structure. */
+static int sensitive_keep(uint8_t cmd)
+{
+	switch (cmd) {
+	case 0x15: return 1;
+	case 0x16: case 0x17: return 4;
+	case 0x18: case 0x19: case 0x1A: case 0x1E: case 0x1F:
+	case 0x30: case 0x31: case 0x32: return 0;
+	default: return -1;
+	}
+}
+
+static void raw_write(const void *data, size_t n)
+{
+	if (n && fwrite(data, 1, n, g_raw) != n) {
+		perror("MCU raw capture");
+		exit(1);
+	}
+}
+
+static void raw_blank(size_t n)
+{
+	static const uint8_t zero[256];
+
+	while (n) {
+		size_t k = n > sizeof(zero) ? sizeof(zero) : n;
+
+		raw_write(zero, k);
+		n -= k;
+	}
+}
+
+/* The default capture keeps every frame position and length. Sensitive
+ * payload bytes and unparsed bytes are replaced with zeros. */
+static void raw_frame(const uint8_t *wire, const struct zcd_mcu_frame *frame)
+{
+	uint8_t out[ZCD_MCU_MAX_FRAME];
+	int keep = sensitive_keep(frame->command);
+	int end = frame->length;
+
+	if (keep < 0) {
+		raw_write(wire, frame->frame_len);
+		return;
+	}
+	memcpy(out, wire, frame->frame_len);
+	if (frame->command == 0x15) {
+		if (end >= 2 && frame->payload[0] + 2 == end && frame->payload[end - 1] <= 1)
+			end--;
+		else
+			keep = 0;
+	} else if (frame->command == 0x16 || frame->command == 0x17) {
+		if (end < 4 || frame->payload[3] + 4 != end)
+			keep = 0;
+	}
+	if (end > keep)
+		memset(out + 4 + keep, 0, (size_t)(end - keep));
+	out[frame->frame_len - 1] = zcd_mcu_checksum(out + 2, (size_t)frame->length + 2);
+	g_scrubbed++;
+	raw_write(out, frame->frame_len);
+}
+
+/* Unredacted capture exists only while the menu holds explicit permission. */
+static void sensitive_write(const uint8_t *data, size_t n)
+{
+	char path[300], word[16] = "";
+	FILE *fp;
+	int want;
+
+	snprintf(path, sizeof(path), "%s/mcu-sensitive", g_dir);
+	fp = fopen(path, "r");
+	if (fp) {
+		if (fscanf(fp, "%15s", word) != 1)
+			word[0] = 0;
+		fclose(fp);
+	}
+	want = !strcmp(word, "allow");
+	if (want != g_sens_on) {
+		g_sens_on = want;
+		g_state_dirty = 1;
+		logmsg("MCU SENSITIVE capture %s", want ? "allowed" : "off");
+		if (!want && g_sens) {
+			fclose(g_sens);
+			g_sens = NULL;
+		}
+	}
+	if (!want)
+		return;
+	if (!g_sens) {
+		snprintf(path, sizeof(path), "%s/private/mcu-svc-sensitive.bin", g_dir);
+		g_sens = fopen(path, "ab");
+		if (!g_sens)
+			return;
+	}
+	if (fwrite(data, 1, n, g_sens) != n || fflush(g_sens)) {
+		perror("MCU sensitive capture");
+		exit(1);
+	}
 }
 
 static void event_0103(const char *fmt, ...)
@@ -257,6 +376,14 @@ static void write_state(void)
 		g_frames, g_bad, g_unknown, g_source, g_mode, g_app_state, g_rx14_seq,
 		g_rx14_ms, g_rx15_ms, g_link_ms, g_key, g_flags, g_map,
 		g_word33, g_word34, g_rec16, g_rec17, g_event_seq, g_last_tx);
+	/* The menu compares these deadlines with its clock, so both sides
+	 * apply the same freshness rules. */
+	fprintf(fp, "call_until=%lld\nbt_until=%lld\nlink_until=%lld\nbt_gen=%d\n"
+		"hb_ok=%d\nhb_bad=%d\nsensitive=%d\nscrubbed=%d\n",
+		g_call_ms < 0 ? -1 : g_call_ms + CALL_FRESH_MS,
+		g_bt_ms < 0 ? -1 : g_bt_ms + BT_FRESH_MS,
+		g_link_ms < 0 ? -1 : g_link_ms + LINK_FRESH_MS,
+		g_bt_gen, g_hb_ok, g_hb_bad, g_sens_on, g_scrubbed);
 	for (i = 0; i < 256; i++)
 		if (g_counts[i])
 			fprintf(fp, "n%02x=%u\n", i, g_counts[i]);
@@ -283,6 +410,79 @@ static void write_display(void)
 		rename(tmp, path);
 }
 
+static int call_live(long long now)
+{
+	return g_source == 4 && g_call_ms >= 0 && now - g_call_ms <= CALL_FRESH_MS;
+}
+
+static void call_drop(void)
+{
+	g_call_ms = -1;
+	g_call_bound = 0;
+	g_call_len = 0;
+	memset(g_call_num, 0, sizeof(g_call_num));
+}
+
+static void state_drop(void)
+{
+	call_drop();
+	g_bt_ms = -1;
+	g_bt_gen++;
+}
+
+/* V7.33 0x16C4: count, counted text, trailer. All 329 saved 0100 and 0102
+ * reports have length count + 2, printable text and trailer 0 or 1. */
+static int heartbeat_ok(const struct zcd_mcu_frame *frame)
+{
+	const uint8_t *p = frame->payload;
+	int i, n;
+
+	if (frame->length < 3)
+		return 0;
+	n = p[0];
+	if (n < 1 || frame->length != n + 2 || p[n + 1] > 1)
+		return 0;
+	for (i = 1; i <= n; i++)
+		if (p[i] < 0x20 || p[i] > 0x7e)
+			return 0;
+	return 1;
+}
+
+/* A heartbeat can only continue a call phase that is still fresh and that
+ * was paired with this same number inside the RX 0x14 burst. */
+static void heartbeat(const struct zcd_mcu_frame *frame, long long now)
+{
+	const uint8_t *p = frame->payload;
+
+	if (!heartbeat_ok(frame)) {
+		g_hb_bad++;
+		return;
+	}
+	g_hb_ok++;
+	g_rx15_ms = now;
+	if (!call_live(now) || g_call_hold)
+		return;
+	if (!g_call_bound) {
+		if (now - g_rx14_ms > CALL_FRESH_MS)
+			return;
+		g_call_len = p[0];
+		memcpy(g_call_num, p + 1, (size_t)g_call_len);
+		g_call_bound = 1;
+	} else if (p[0] != g_call_len || memcmp(g_call_num, p + 1, (size_t)g_call_len)) {
+		call_drop();
+		return;
+	}
+	g_call_ms = now;
+}
+
+/* Media reports arrive about twice a second while music plays, long after
+ * the RX 0x14 burst. They are Bluetooth evidence. Clock and key are not. */
+static void bt_media(long long now)
+{
+	if (g_rx14_ms >= 0 && (g_source == 3 || g_source == 5))
+		g_bt_ms = now;
+}
+
 static void dispatch_0103(const struct zcd_mcu_frame *frame)
 {
 	char when[32], hex[3 * 64 + 1], status[128];
@@ -297,7 +497,7 @@ static void dispatch_0103(const struct zcd_mcu_frame *frame)
 	g_link_ms = now;
 	g_state_dirty = 1;
 	hex[0] = 0;
-	if (redact_rx(cmd)) {
+	if (redact_rx(cmd) || sensitive_keep(cmd) >= 0) {
 		snprintf(hex, sizeof(hex), "redacted");
 	} else {
 		for (i = 0; i < frame->length && i < 64; i++)
@@ -328,21 +528,36 @@ static void dispatch_0103(const struct zcd_mcu_frame *frame)
 		}
 		break;
 	case 0x14:
-		if (frame->length >= 2) {
-			if (p[0] != g_source || p[1] != g_mode)
+		if (frame->length == 2) {
+			int changed = p[0] != g_source || p[1] != g_mode;
+
+			if (changed)
 				event_0103("cmd=0x14 bt=%u call=%u", p[0], p[1]);
 			else
 				quiet = 1;
+			if (changed || !call_live(now))
+				call_drop();
+			if (changed)
+				g_bt_gen++;
+			g_call_hold = 0;
 			g_routes++;
 			g_app_state = map_app_state(p[0], p[1], g_app_state);
 			g_source = p[0];
 			g_mode = p[1];
 			g_rx14_ms = now;
 			g_rx14_seq++;
+			if (p[0] == 4)
+				g_call_ms = now;
+			g_bt_ms = p[0] == 3 || p[0] == 5 ? now : -1;
+		} else {
+			state_drop();
+			g_source = g_mode = -2;
+			g_rx14_ms = -1;
+			event_0103("cmd=0x14 malformed len=%u", frame->length);
 		}
 		break;
 	case 0x15:
-		g_rx15_ms = now;
+		heartbeat(frame, now);
 		quiet = 1;
 		break;
 	case 0x16:
@@ -363,12 +578,16 @@ static void dispatch_0103(const struct zcd_mcu_frame *frame)
 	case 0x30:
 	case 0x31:
 	case 0x32:
+		if (frame->length > 0)
+			bt_media(now);
 		display_text(cmd - 0x2f, frame);
 		write_display();
 		event_0103("cmd=0x%02x len=%u", cmd, frame->length);
 		break;
 	case 0x33:
 	case 0x34:
+		if (frame->length == 2)
+			bt_media(now);
 		if (frame->length >= 2) {
 			int w = (p[0] << 8) | p[1];
 			int *slot = cmd == 0x33 ? &g_word33 : &g_word34;
@@ -560,19 +779,40 @@ static int consume(uint8_t *buf, size_t *used)
 
 		if (found >= *used)
 			break;
-		if (checksum_ok)
+		if (g_0103)
+			raw_blank(found - off);
+		if (checksum_ok) {
+			if (g_0103)
+				raw_frame(buf + found, &frame);
 			dispatch_frame(&frame);
-		else {
+		} else {
 			g_bad++;
 			g_state_dirty = 1;
+			if (g_0103) {
+				raw_blank(1);
+				if (frame.command == 0x14) {
+					state_drop();
+					g_source = g_mode = -2;
+					g_rx14_ms = -1;
+				}
+			}
 			logmsg("MCU RX bad checksum cmd=0x%02x", frame.command);
 		}
 		off = found + (checksum_ok ? frame.frame_len : 1);
 	}
 	/* Only an incomplete frame can need more bytes. Bound noise retention
 	 * so a subsequent read never forces a partial frame to be discarded. */
-	if (*used - off >= ZCD_MCU_MAX_FRAME)
-		off = *used - (ZCD_MCU_MAX_FRAME - 1);
+	if (*used - off >= ZCD_MCU_MAX_FRAME) {
+		size_t keep = *used - (ZCD_MCU_MAX_FRAME - 1);
+
+		if (g_0103)
+			raw_blank(keep - off);
+		off = keep;
+	}
+	if (g_0103 && fflush(g_raw)) {
+		perror("MCU raw capture");
+		exit(1);
+	}
 	if (off > 0 && off < *used)
 		memmove(buf, buf + off, *used - off);
 	if (off > 0)
@@ -643,22 +883,26 @@ static int payload_ok(int command, const uint8_t *payload, uint8_t length)
 }
 
 /* RX 0x14 repeats for about six seconds after each change. During a call
- * RX 0x15 keeps arriving about once a second. Both were seen on 0100/0102. */
+ * RX 0x15 keeps arriving about three times a second on 0100 and 0102. */
 static int call_fresh(void)
+{
+	return call_live(mono_ms());
+}
+
+/* UART liveness and Bluetooth confidence are separate. A paused phone can
+ * stay silent, so a stale connected or unseen state needs a one-shot
+ * confirmation from the user for that request. */
+static int bt_connected(void)
 {
 	long long now = mono_ms();
 
-	if (g_rx14_ms < 0 || g_source != 4)
+	if (g_link_ms < 0 || now - g_link_ms > LINK_FRESH_MS)
 		return 0;
-	if (now - g_rx14_ms <= 4000)
+	if (g_source != 3 && g_source != 5 && g_source != -1)
+		return 0;
+	if (g_bt_ms >= 0 && now - g_bt_ms <= BT_FRESH_MS)
 		return 1;
-	return g_rx15_ms >= g_rx14_ms && now - g_rx15_ms <= 4000;
-}
-
-static int bt_connected(void)
-{
-	return g_rx14_ms >= 0 && (g_source == 3 || g_source == 5) &&
-	       g_link_ms >= 0 && mono_ms() - g_link_ms <= 5000;
+	return g_bt_confirm;
 }
 
 static const char *stage_refusal(const char *stage, int cmd, const char *consent)
@@ -834,7 +1078,8 @@ static void poll_tx_0103(int fd, const char *dir, int tx_on)
 	char stage[24], nonce[40], consent[24], arg[8] = "";
 	char live_stage[24] = "", live_nonce[40] = "", granted[24] = "";
 	const char *why = NULL;
-	unsigned seq = 0, cseq = 0;
+	unsigned seq = 0, cseq = 0, bseq = 0;
+	int bgen = -1;
 	int cmd = -1, fields;
 	uint8_t payload = 0;
 	FILE *fp;
@@ -869,6 +1114,14 @@ static void poll_tx_0103(int fd, const char *dir, int tx_on)
 			fclose(fp);
 			unlink(path);
 		}
+		snprintf(path, sizeof(path), "%s/mcu-btconfirm", dir);
+		fp = fopen(path, "r");
+		if (fp) {
+			if (fscanf(fp, "%u %d", &bseq, &bgen) == 2)
+				g_bt_confirm = bseq == seq && bgen == g_bt_gen;
+			fclose(fp);
+			unlink(path);
+		}
 		if (strcmp(live_stage, stage) || strcmp(live_nonce, nonce))
 			why = "inactive";
 		else if (strcmp(consent, "none") && (cseq != seq || strcmp(granted, consent)))
@@ -885,7 +1138,15 @@ static void poll_tx_0103(int fd, const char *dir, int tx_on)
 		if (send_frame(fd, (uint8_t)cmd, &payload, 1) != 0)
 			why = "write";
 		g_authorized = -1;
+		/* After a phase-changing request only a new RX 0x14 can vouch
+		 * for the call phase. */
+		if (!why && (cmd == 0x85 || cmd == 0x86 || cmd == 0x87)) {
+			call_drop();
+			g_call_hold = 1;
+			g_state_dirty = 1;
+		}
 	}
+	g_bt_confirm = 0;
 	if (why)
 		logmsg("MCU TX refused time=%s seq=%u cmd=0x%02x reason=%s", when, seq, cmd & 0xff, why);
 	snprintf(path, sizeof(path), "%s/mcu-tx.result", dir);
@@ -1142,7 +1403,9 @@ int main(int argc, char **argv)
 		if (n > 0) {
 			/* The menu stops us with SIGTERM. Persist each read before
 			 * reporting it so even short sessions have raw evidence. */
-			if (fwrite(tmp, 1, (size_t)n, g_raw) != (size_t)n ||
+			if (g_0103)
+				sensitive_write(tmp, (size_t)n);
+			else if (fwrite(tmp, 1, (size_t)n, g_raw) != (size_t)n ||
 			    fflush(g_raw) != 0) {
 				perror("MCU raw capture");
 				close(fd);
@@ -1175,7 +1438,9 @@ int main(int argc, char **argv)
 		n = read(fd, tmp, sizeof(tmp));
 		if (n <= 0)
 			break;
-		if (fwrite(tmp, 1, (size_t)n, g_raw) != (size_t)n ||
+		if (g_0103)
+			sensitive_write(tmp, (size_t)n);
+		else if (fwrite(tmp, 1, (size_t)n, g_raw) != (size_t)n ||
 		    fflush(g_raw) != 0) {
 			perror("MCU raw capture");
 			close(fd);
@@ -1190,6 +1455,12 @@ int main(int argc, char **argv)
 		consume(buf, &used);
 	}
 	close(fd);
+	if (g_0103) {
+		raw_blank(used);
+		fflush(g_raw);
+		if (g_sens)
+			fclose(g_sens);
+	}
 	g_state_ms = 0;
 	write_state();
 	logmsg("MCU SERVICE stop frames=%d checksum_ok=%d clock=%d keys=%d unknown=%d",
