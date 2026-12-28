@@ -41,10 +41,18 @@ LAYOUTS = {
     "motion": (["fixed", "moving", "partial", "unknown", "repeat", "skip", "stop"], 4),
     "where": (["fl", "fr", "rl", "rr", "multi", "notheard", "unknown", "repeat", "skip", "stop"], 5),
     "side": (["left", "right", "front", "rear", "all", "notheard", "unknown", "repeat", "skip", "stop"], 5),
+    "spk": (["correct", "wrong", "multi", "notheard", "repeat", "skip", "back", "stop"], 4),
+    "adjust": (["down5", "down", "up", "up5", "reset", "done", "repeat", "skip", "back", "stop"], 5),
+    "call": (["answer", "hangup", "transfer", "mute", "voldown", "volup", "done", "repeat", "skip", "stop"], 5),
+    "source": (["voldown", "volup", "mute", "skip", "back", "stop"], 3),
+    "resume": (["resume", "restart", "back", "stop"], 4),
 }
 DEFAULT = {"run": "run", "consent": "run", "watch": "done", "heard": "heard",
            "ask": "pass", "after": "next", "review": "back", "info": "next",
-           "yesno": "yes", "motion": "moving", "where": "fl", "side": "left"}
+           "yesno": "yes", "motion": "moving", "where": "fl", "side": "left",
+           "spk": "correct", "adjust": "done", "resume": "restart"}
+CYCLES = {"p_frombt": ("bt", 2), "p_fromfm": ("fm", 2), "p_fromlinux": ("linux", 2), "p_frommenu": ("menu", 2),
+          "p_out": ("bt", 3), "p_muted": ("bt", 2)}
 SECTIONS = {"m": "mcu", "b": "bt", "k": "speakers", "a": "audio", "f": "fm", "c": "panel",
             "g": "angle", "r": "camera", "v": "vehicle", "u": "usb", "p": "phone"}
 CALLS = {"p_in": (4, 2), "p_reject": (4, 2), "p_answer": (4, 2), "p_audio": (4, 4), "p_key": (4, 4),
@@ -104,6 +112,11 @@ case "$1" in
 	continue) echo "400 400" ;;
 	confirm) echo "100 200" ;;
 	menu)
+		if [ -f /mock/menuwait ]; then
+			rm /mock/menuwait
+			echo 1 > /mock/menuheld
+			i=0; while [ ! -f /mock/menugo ] && [ $i -lt 2400 ]; do usleep 50000; i=$((i+1)); done
+		fi
 		l=$(head -n 1 /mock/menuq); sed -i 1d /mock/menuq
 		echo "$l" ;;
 	esac ;;
@@ -271,7 +284,7 @@ class Harness:
         subprocess.run(cc + ["-o", str(self.bins / "iw"), str(t / "diag/zcd-input-watch.c")], check=True)
 
     def session(self, name, menu=("full",), rules=None, setup=None, calls=True, bt=(5, 5),
-                sd=True, timeout=240):
+                sd=True, timeout=400):
         root = self.work / name
         # Every session owns its files so concurrent sessions cannot
         # overwrite a library another session has mapped.
@@ -374,6 +387,7 @@ class Session:
         self.tapn = 0
         self.evn = 0
         self.fed = None
+        self.cycle = None
 
     def read(self, rel):
         p = self.logs / rel
@@ -452,6 +466,8 @@ class Session:
         if not self.logs.exists() or rx.exists() or not (self.logs / "mcu-svc.pid").exists():
             return
         state = CALLS.get(tid, self.bt) if self.calls else self.bt
+        if self.cycle:
+            state = self.cycle
         data = frame(0x12, [7, 0xE4, 1, 4, 0, 0, 0x32, 0x32])
         data += frame(0x13, [0, 1, 0, 0, 0])
         if (self.mock / "sparse").exists():
@@ -465,7 +481,8 @@ class Session:
             if state[0] == 4:
                 data += frame(0x15, HEARTBEAT)
         if not (self.mock / "sparse").exists():
-            data += frame(0x30, list(b"SONG"))
+            data += frame(0x30, list(b"SONG")) + frame(0x31, list(b"BAND")) + frame(0x32, list(b"DISC"))
+            data += frame(0x33, [3, 25]) + frame(0x34, [1, 5])
         if tid == "g_angle":
             try:
                 _, _, phase, gear, wheel = (self.root / "tmp/zcd0103/angle/stage").read_text().split()
@@ -483,6 +500,10 @@ class Session:
         tmp.write_bytes(data)
         os.replace(tmp, rx)
 
+    def set_cycle(self, state, tid):
+        self.cycle = state
+        self.sync_feed(tid)
+
     def drive(self, stop):
         last = None
         nextfeed = 0
@@ -496,6 +517,9 @@ class Session:
             except OSError:
                 pass
             now = time.monotonic()
+            if (self.mock / "menuheld").exists() and not (self.mock / "menucalled").exists():
+                (self.mock / "menucalled").touch()
+                self.cycle = (4, 2)
             if now >= nextfeed:
                 self.feed(tid)
                 nextfeed = now + 0.15
@@ -530,6 +554,21 @@ class Session:
                     self.feed(tid)
                 elif layout == "watch" and tid == "c_home" and not self.seen.get((tid, layout)):
                     self.seen[(tid, layout)] = 1
+                elif layout == "source" and tid in CYCLES and self.calls and (tid, "source") not in self.rules:
+                    if self.cycle is None:
+                        self.set_cycle((4, CYCLES[tid][1]), tid)
+                elif layout == "call" and (tid, "call") not in self.rules and self.cycle:
+                    if self.cycle[1] != 4:
+                        self.set_cycle((4, 4), tid)
+                    else:
+                        self.set_cycle(None, tid)
+                        (self.mock / "menugo").touch()
+                elif layout == "call" and not self.cycle and (self.logs / "mcu-svc.pid").exists() and \
+                        (tid, "call") not in self.rules:
+                    pass
+                elif layout == "call" and not (self.logs / "mcu-svc.pid").exists() and (tid, "call") not in self.rules:
+                    self.taps.append((tid, layout, "done", len(self.cmds())))
+                    self.tap(*button_xy(layout, "done"))
                 elif layout != "none":
                     hit = self.choose(tid, layout)
                     if hit:
@@ -654,23 +693,46 @@ def main():
              "k_bal0": (0, 15, "80+C0"), "k_bal30": (30, 15, "A0+E0"), "k_fad0": (15, 0, "C0+E0"),
              "k_fad30": (15, 30, "80+A0")}
     smap = full.read("speaker-map.log")
+    check("speaker section opens bluetooth once", order(full.cmds("k_base"), ["AUX plan-bt-factory --vol 20 OK",
+                                                                              "TX 0x84 OK", "KEEP bluetooth music"]))
     for k, (b, f, o) in spots.items():
         c = full.cmds(k)
-        check(f"speaker {k} over bluetooth", order(c, ["AUX plan-bt-factory --vol 20 OK", "TX 0x84 OK",
+        check(f"speaker {k} over bluetooth", order(c, ["KEEP reused bluetooth route base=0x50",
                                                        f"AUX plan-speakers --bal {b} --fad {f} OK",
                                                        "AUX plan-speakers --bal 15 --fad 15 OK",
-                                                       "SPEAKERS restored", "TX 0x83 OK"])
-              and not any(x.startswith(("PLAY", "AUDIO")) for x in c)
-              and res.get(k) == "OBSERVED" and f"{k} try=1 open={o} bal={b} fad={f} heard=" in smap, c)
+                                                       "SPEAKERS restored"])
+              and not any(x.startswith(("PLAY", "AUDIO", "TX ")) for x in c)
+              and res.get(k) == "PASS" and f"{k} try=1 open={o} bal={b} fad={f} expected=" in smap, c)
+    chans = full.read("speaker-channels.conf")
+    check("speaker channel mapping saved", all(x in chans for x in (
+        "channel_80=fl", "channel_A0=fr", "channel_C0=rl", "channel_E0=rr", "verified=1"))
+        and (full.root / f"var/log/{BUILD}/speaker-channels.conf").exists(), chans)
+    check("restore all speakers", order(full.cmds("k_restore"), ["AUX plan-speakers --bal 0 --fad 30 OK",
+                                                                 "AUX plan-speakers --bal 15 --fad 15 OK"]))
+    check("speaker section ends muted", order(full.cmds("k_pop"), ["EQ restored", "TX 0x83 OK", "CLEANUP done rc=0"]),
+          full.cmds("k_pop"))
     for t in ("bass", "treble"):
         c = full.cmds(f"k_{t}")
-        check(f"{t} around neutral", order(c, [f"AUX plan-{t} --step 4 OK", f"AUX plan-{t} --step -4 OK",
-                                               f"AUX plan-{t} --step 0 OK", f"TONE restored {t}=0"])
+        check(f"{t} full range", order(c, [f"AUX plan-{t} --step 7 OK", f"AUX plan-{t} --step -7 OK",
+                                           f"AUX plan-{t} --step 0 OK", f"TONE restored {t}=0"])
               and res.get(f"k_{t}") == "PASS", c)
+    for k in ("k_balance", "k_fade"):
+        check(f"{k} recentered", "SPEAKERS restored bal=15 fad=15" in full.cmds(k) and res.get(k) == "PASS")
     c = full.cmds("k_loud")
-    check("loudness from base source", order(c, ["AUX plan-mod --src 0x50 --loudness 1 OK",
-                                                 "AUX plan-mod --src 0x50 --loudness 0 OK"])
+    check("loudness both directions from base source", order(c, [
+        "AUX plan-mod --src 0x50 --loudness 1 OK", "AUX plan-mod --src 0x50 --loudness 0 OK",
+        "AUX plan-mod --src 0x50 --loudness 1 OK", "AUX plan-mod --src 0x50 --loudness 0 OK"])
           and "LOUDNESS on base=0x50 final=0x50" in c and "LOUDNESS off base=0x50 final=0x54" in c, c)
+    for k, b, off in (("a_loud", "0x49", "0x4D"), ("f_loud", "0x42", "0x46")):
+        c = full.cmds(k)
+        check(f"{k} loudness base source", order(c, [f"AUX plan-mod --src {b} --loudness 1 OK",
+                                                     f"LOUDNESS on base={b} final={b}",
+                                                     f"AUX plan-mod --src {b} --loudness 0 OK",
+                                                     f"LOUDNESS off base={b} final={off}"]), c)
+    check("flat and user eq", order(full.cmds("k_flat"), ["AUX plan-eq --preset 2 OK", "AUX plan-eq --preset 0 OK"])
+          and order(full.cmds("k_user"), ["EQ user bass=0 treble=0", "AUX plan-eq --preset 1 OK",
+                                          "AUX plan-bass --step 0 OK", "AUX plan-treble --step 0 OK",
+                                          "AUX plan-eq --preset 0 OK"]))
     for k, n in (("k_classic", 1), ("k_rock", 2), ("k_pop", 3)):
         c = full.cmds(k)
         check(f"eq preset {k}", order(c, [f"AUX plan-eq --preset {n} OK", "AUX plan-eq --preset 0 OK",
@@ -689,10 +751,49 @@ def main():
           and all(x in note for x in ("output=yes", "heard_caller=yes", "caller_heard=yes")), note)
     check("answer opens call route", order(full.cmds("p_answer"), ["CALLROUTE open", "TX 0x87 OK",
                                                                    "CALLROUTE after-0x87"]))
-    check("navigation voice", res.get("b_nav") == "PASS" and "b_nav try=1 answer recover=yes" in
-          full.read("observations.log"))
+    notes = {a[1]: a[5] for a in full.attempts()}
+    check("navigation voice", res.get("b_nav") == "PASS" and all(f"{k}=yes" in notes.get("b_nav", "") for k in (
+        "prompt", "duck", "paused", "clear", "returned", "recover")), notes.get("b_nav"))
+    check("automatic reconnect recorded", res.get("b_auto") == "PASS" and "first_state=5" in notes.get("b_auto", ""),
+          notes.get("b_auto"))
+    check("metadata fields confirmed", res.get("b_meta") == "PASS" and all(f"{k}=yes" in notes.get("b_meta", "")
+          for k in ("title", "artist", "album", "duration", "position")), notes.get("b_meta"))
+    check("metadata fields labeled", any("TITLE: SONG" in p and "ARTIST: BAND" in p and "ALBUM: DISC" in p
+                                         and "TIME: 1:05 / 3:25" in p for p in full.pages))
     check("passed bluetooth controls left to menu", not any(k in res for k in (
-        "b_pause", "b_resume", "b_next", "b_prev", "b_meta", "b_seek", "b_manual", "b_disc", "b_reconn")))
+        "b_connect", "b_pause", "b_resume", "b_next", "b_prev", "b_seek", "b_manual", "b_disc", "b_reconn")))
+    check("call transfer both ways", sum(c.startswith("TX 0x93 OK") for c in full.cmds("p_xfer")) == 2
+          and res.get("p_xfer") == "PASS", full.cmds("p_xfer"))
+    for k, (src, first) in CYCLES.items():
+        c = full.cmds(k)
+        mute = 1 if k == "p_muted" else 0
+        end = 1 if mute or src == "menu" else 0
+        check(f"call cycle {k}", order(c, [f"SOURCE open {src} vol=16", f"CALLCYCLE begin source={src} vol=16 user_mute={mute}",
+                                           "TX 0x83 OK", f"SOURCE closed {src}",
+                                           "CALLROUTE open base=0x50 final=0x54 aux_vol=20 mute=0",
+                                           "MICROUTE host=none", "CALLCYCLE ended", "SOURCE closed call",
+                                           f"CALLCYCLE restored source={src} vol=16 user_mute={mute} mute={end}"])
+              and res.get(k) == "PASS" and f"first_call={first}" in notes.get(k, ""), (c, notes.get(k)))
+        check(f"call cycle answers {k}", all(f"{q}=yes" in notes.get(k, "") for q in (
+            "heard_caller", "caller_heard", "music_paused", "music_resumed", "caller_number", "caller_name",
+            "restored")) and "number_len=10" in notes.get(k, ""), notes.get(k))
+    c = full.cmds("p_muted")
+    check("user mute preserved around call", sum(x.startswith("TX 0x84 OK") for x in c) == 1, c)
+    check("fm call cycle restores fm", order(full.cmds("p_fromfm"), ["FM route rc=0", "AUX plan-vol-only --vol 16 OK",
+                                                                    "FM stop rc=0", "CALLROUTE open", "FM route rc=0",
+                                                                    "AUX plan-vol-only --vol 16 OK", "TX 0x84 OK"]))
+    check("linux call cycle restores linux", order(full.cmds("p_fromlinux"), [
+        "PLAY ready", "SOURCE player stopped", "AUDIO stop rc=0", "CALLROUTE open", "AUDIO restore-media rc=0",
+        "AUDIO apply rc=0", "TX 0x84 OK", "PLAY ready"]), full.cmds("p_fromlinux"))
+    check("caller number shown", any("CALLER NUMBER: 5550100123" in p for p in full.pages))
+    ev = {l.split("\t")[0]: l.split("\t") for l in full.read("evidence.tsv").splitlines()[1:]}
+    check("evidence classes", ev["a_media"][6] == "user_confirmed" and "pcm_running=1" in ev["a_media"][4]
+          and ev["a_media"][3].startswith("completed") and ev["m_link"][6] == "hardware_observed"
+          and ev["m_raw"][6] == "skipped" and ev["k_rca"][6] == "unknown", ev.get("a_media"))
+    check("progress saved", (full.root / f"var/log/{BUILD}/progress.txt").exists()
+          and (full.root / f"var/log/{BUILD}/evidence.tsv").exists())
+    check("cleanup mute reason", any(c.startswith("MUTE reason=cleanup user_mute=0") for c in full.cmds("a_media")))
+    check("automatic call handling offered", "AUTOCALL on" in full.cmds("p_autoon"))
     check("optional phone tests left to menu", not any(k in res for k in ("p_key", "p_book", "p_hist")))
     fseg = full.read("fm-commands.log").split("FM 0103 route")[1].split("FM 0103 status")[0]
     acks = [l.split()[-1] for l in fseg.splitlines() if l.startswith("ack i2c")]
@@ -758,7 +859,7 @@ def main():
     check("no power hold prompt", not any("THEN HOLD" in p.upper() for p in full.pages))
     check("touch targets", res.get("c_touch") == "PASS")
     check("missing sd device unavailable", res.get("v_sd") == "NOT_AVAILABLE")
-    check("metadata shown but not saved", any("30: SONG" in p for p in full.pages) and
+    check("metadata shown but not saved", any("TITLE: SONG" in p for p in full.pages) and
           "SONG" not in full.read("mcu-svc.log") + full.read("mcu-events.log") + obs)
     check("raw uart private", (full.logs / "private/mcu-svc-rx.bin").exists() and not (full.logs / "mcu-svc-rx.bin").exists())
     # The harness injects mock UART input through these two files.
@@ -771,6 +872,7 @@ def main():
           and not any("Only record counts are saved" in p or "SENSITIVE CAPTURE IS ON" in p for p in full.pages))
     rep = full.report()
     check("json report hashes", rep["hashes"] == manifest)
+    check("json report volume", rep["volume_ceiling"] == 39 and rep["start_volume"] == 20)
     check("json report results", rep["results"] == res)
     check("final cleanup in history", bool(rep["commands"]) and rep["commands"][-1].endswith("FINISH services stopped"))
     check("review shows results", any(p.startswith("[review] REVIEW PAGE") and "PASS:" in p for p in full.pages))
@@ -801,9 +903,77 @@ def main():
     run("cats", menu=["audio", "review"], rules={**{(k, "heard"): v for k, v in cats.items()},
                                                  ("a_mute", "ask"): "skip", ("a_vol", "ask"): "fail"})
     run("optional", menu=["bt", "phone"], rules={("p_audio", "yesno", 2): "no"})
-    run("spk", menu=["speakers"], rules={("k_c80", "where"): "multi", ("k_ca0", "where"): "notheard",
-                                         ("k_cc0", "where"): "skip", ("k_ce0", "where", 0): "repeat",
-                                         ("k_bass", "watch", 1): "skip", ("k_rock", "watch", 1): "stop"})
+    run("spk", menu=["speakers"], rules={("k_c80", "spk"): "multi", ("k_ca0", "spk"): "notheard",
+                                         ("k_cc0", "spk"): "skip", ("k_ce0", "spk", 0): "repeat",
+                                         ("k_ce0", "spk", 1): "wrong", ("k_ce0", "where"): "rl",
+                                         ("k_vol", "adjust", 0): "up5", ("k_vol", "adjust", 1): "up5",
+                                         ("k_vol", "adjust", 2): "up5", ("k_vol", "adjust", 3): "up5",
+                                         ("k_bass", "watch", 1): "skip", ("k_loud", "watch", 1): "skip",
+                                         ("k_rock", "watch", 1): "stop"})
+
+    def only(*ids):
+        rules = {("*", "run"): "skip", ("*", "consent"): "skip"}
+        for i in ids:
+            rules[(i, "consent" if i == "p_autoon" else "run")] = "run"
+        return rules
+
+    def cycle_buttons(s):
+        n = s.seen[("p_frombt", "call")] - 1
+        if n == 0:
+            return "answer"
+        if n == 1:
+            s.set_cycle((4, 4), "p_frombt")
+            return None
+        if n == 2:
+            return "transfer"
+        if n == 3:
+            return "volup"
+        if n == 4:
+            return "hangup"
+        s.set_cycle(None, "p_frombt")
+        return None
+
+    def source_buttons(s):
+        n = s.seen[("p_frombt", "source")] - 1
+        if n == 0:
+            return "volup"
+        if n == 1:
+            return "mute"
+        s.set_cycle((4, 2), "p_frombt")
+        return None
+
+    def reject_button(s):
+        n = s.seen[("p_frommenu", "call")] - 1
+        if n == 0:
+            return "hangup"
+        s.set_cycle(None, "p_frommenu")
+        return None
+
+    run("callbtn", menu=["phone"], rules={**only("p_frombt", "p_frommenu"), ("p_frombt", "source"): source_buttons,
+                                          ("p_frombt", "call"): cycle_buttons, ("p_frombt", "consent"): "run",
+                                          ("p_frommenu", "call"): reject_button, ("p_frommenu", "consent"): "run"})
+    run("keepmute", menu=["phone"], rules={**only("p_muted", "p_audio"), ("p_muted", "consent"): "skip",
+                                           ("p_audio", "yesno", 1): "skip"})
+
+    def ring_between(s):
+        if not (s.mock / "rang").exists():
+            (s.mock / "rang").touch()
+            s.set_cycle((4, 2), "a_media")
+            return None
+        return "skip"
+    run("autocall", menu=["phone", "audio"], rules={**only("p_autoon"), ("a_media", "run"): ring_between})
+    def hold_menu(s):
+        (s.mock / "menuwait").touch()
+        return "next"
+    run("menucall", menu=["phone", "review"], rules={**only("p_autoon"), ("p_autoon", "after"): hold_menu})
+
+    def prev(r):
+        d = r / f"var/log/{BUILD}"
+        d.mkdir(parents=True)
+        (d / "attempts.tsv").write_text("t\ta_btbase\t1\tHEARD\thardware\tearlier\n"
+                                        "t\ta_media\t1\tSTOPPED\thardware\tearlier\n")
+        (d / "ram-init.log").write_text("init\n")
+    run("resume", menu=["audio"], setup=prev, rules={("resume", "resume"): "resume", ("a_pre", "run"): "back"})
     run("spknobt", menu=["speakers"], bt=(1, 0))
     run("nav", menu=["audio"], rules={("a_btbase", "heard", 0): "repeat", ("a_media", "run"): "back"})
     run("uartfail", menu=["audio"], setup=lambda r: (r / "mock/nosvc").touch())
@@ -855,6 +1025,39 @@ def main():
         rules={("g_angle", "stage", 0): "skip"})
     run("anglestop", menu=["angle"], rules={("g_angle", "strip", 3): "stop"})
     run("anglerepeat", menu=["angle"], rules={("g_angle", "yesno", 0): "repeat"})
+
+    s = get("callbtn")
+    c = s.cmds("p_frombt")
+    check("call buttons", order(c, ["AUX plan-vol-only --vol 17 OK", "MUTE user on",
+                                    "CALLCYCLE begin source=bt vol=17 user_mute=1", "CALLROUTE open",
+                                    "TX 0x87 OK", "TX 0x93 OK", "AUX plan-vol-only --vol 21 OK", "TX 0x85 OK",
+                                    "CALLCYCLE restored source=bt vol=17 user_mute=1 mute=1"]), c)
+    note = next((a[5] for a in s.attempts() if a[1] == "p_frommenu"), "")
+    check("rejected call is not two-way audio", any(x.startswith("TX 0x86 OK") for x in s.cmds("p_frommenu"))
+          and s.results().get("p_frommenu") == "PARTIAL" and "heard_caller=no_conversation" in note, note)
+    s = get("keepmute")
+    c = s.cmds("p_muted")
+    check("declined call keeps user mute", "CALLCYCLE user mute kept" in c
+          and not any(x.startswith("TX 0x84") for x in c), c)
+    note = next((a[5] for a in s.attempts() if a[1] == "p_audio"), "")
+    check("skip ends question sequence", s.results().get("p_audio") == "SKIPPED" and "output=yes" in note
+          and "caller_heard" not in note and "CLEANUP done rc=0" in s.cmds("p_audio"), note)
+    s = get("autocall")
+    c = s.cmds("p_auto")
+    check("automatic call between tests", order(c, ["AUTOCALL from=a_media", "CALLROUTE open",
+                                                    "CALLCYCLE restored source=menu", "CLEANUP done rc=0"])
+          and s.results().get("p_auto") == "PASS" and s.results().get("a_media") == "SKIPPED", (c, s.results()))
+    s = get("menucall")
+    c = s.cmds("p_auto")
+    check("automatic call on main menu", order(c, ["AUTOCALL from=menu", "CALLROUTE open",
+                                                   "CALLCYCLE restored source=menu", "CLEANUP done rc=0"])
+          and s.results().get("p_auto") == "PASS" and any(p.startswith("[review]") for p in s.pages), (c, s.results()))
+    s = get("resume")
+    old = s.root / f"var/log/{BUILD}-prev-1/attempts.tsv"
+    check("earlier boot results preserved", old.exists() and "earlier" in old.read_text()
+          and (s.root / f"var/log/{BUILD}/ram-init.log").exists())
+    check("resume skips completed tests", "a_btbase" not in s.results() and s.results().get("a_media") == "HEARD",
+          s.results())
 
     s = get("wheel")
     steer = [k for k in s.results() if k.startswith("s_") and k[2].isdigit()]
@@ -927,7 +1130,7 @@ def main():
             "a_long": "NOT_AVAILABLE", "a_mute": "SKIPPED", "a_vol": "FAILED"}
     check("exclusive categories", all(s.results().get(k) == v for k, v in want.items()), s.results())
     summary = s.read("zcd-0103-summary.txt")
-    listed = [l.split()[0] for l in summary.splitlines() if l.startswith("  ")]
+    listed = [l.split()[0] for l in summary.split("EVIDENCE:")[0].splitlines() if l.startswith("  ")]
     check("summary lists each once", len(listed) == len(set(listed)) == len(s.results()))
     heard_block = summary.split("\nHEARD:")[1].split("\nOBSERVED:")[0]
     check("not heard not under heard", "a_btbase" not in heard_block)
@@ -942,12 +1145,22 @@ def main():
     s = get("spk")
     r = s.results()
     check("speaker answers", r.get("k_c80") == "PARTIAL" and r.get("k_ca0") == "NOT_HEARD"
-          and r.get("k_cc0") == "SKIPPED" and r.get("k_ce0") == "OBSERVED", r)
+          and r.get("k_cc0") == "SKIPPED" and r.get("k_ce0") == "WRONG_SPEAKER", r)
+    chans = s.read("speaker-channels.conf")
+    check("corrected speaker location recorded", "channel_E0=rl" in chans and "channel_80=unverified_multi" in chans
+          and "channel_C0=unverified\n" in chans and "verified=0" in chans, chans)
+    c = s.cmds("k_vol")
+    check("manual volume reaches factory maximum and returns", order(c, [
+        "AUX plan-vol-only --vol 25 OK", "AUX plan-vol-only --vol 30 OK", "AUX plan-vol-only --vol 35 OK",
+        "AUX plan-vol-only --vol 39 OK", "AUX plan-vol-only --vol 20 OK", "VOLUME restored aux=20"]), c)
+    c = s.cmds("k_loud")
+    check("skipped loudness restored in cleanup", r.get("k_loud") == "SKIPPED" and order(c, [
+        "AUX plan-mod --src 0x50 --loudness 1 OK", "TX 0x83 OK", "AUX plan-mod --src 0x50 --loudness 0 OK"]), c)
     check("speaker skip recenters", "SPEAKERS restored bal=15 fad=15" in s.cmds("k_cc0"))
     check("speaker repeat", len([a for a in s.attempts() if a[1] == "k_ce0"]) == 2)
     c = s.cmds("k_bass")
     check("skipped bass restored in cleanup", r.get("k_bass") == "SKIPPED"
-          and order(c, ["AUX plan-bass --step 4 OK", "TX 0x83 OK", "AUX plan-eq --preset 0 OK", "AUX plan-mute OK"]), c)
+          and order(c, ["AUX plan-bass --step 7 OK", "TX 0x83 OK", "AUX plan-eq --preset 0 OK", "AUX plan-mute OK"]), c)
     c = s.cmds("k_rock")
     check("stopped eq restored in cleanup", r.get("k_rock") == "STOPPED" and "k_pop" not in r
           and order(c, ["AUX plan-eq --preset 2 OK", "TX 0x83 OK", "AUX plan-eq --preset 0 OK", "CLEANUP done rc=0"]), c)
@@ -972,7 +1185,8 @@ def main():
     check("missing playback fails", s.results().get("a_media") == "FAILED")
     s = get("nocall")
     check("no call commands without call", not ({0x85, 0x86, 0x87, 0x8C, 0x93} & set(s.tx_bytes())))
-    check("no call is unavailable", s.results().get("p_reject") == "NOT_AVAILABLE")
+    check("no call is unavailable", s.results().get("p_reject") == "NOT_AVAILABLE"
+          and s.results().get("p_frombt") == "NOT_AVAILABLE", s.results())
     s = get("nobt")
     check("no bt controls when disconnected", not ({0x88, 0x8A, 0x8B} & set(s.tx_bytes())))
     s = get("deny")
@@ -1023,11 +1237,12 @@ def main():
     for sec, ids in by_sec.items():
         run(f"skip-{sec}", menu=[sec], rules={("*", "run"): "skip", ("*", "consent"): "skip"})
         for t in ids:
-            lay = "consent" if t in ("p_book", "p_hist", "m_raw") else "run"
+            lay = "consent" if t in ("p_book", "p_hist", "m_raw", "p_autoon") else "run"
             rules = {("*", "run"): "skip", ("*", "consent"): "skip", (t, lay): "stop"}
             run(f"stop-{t}", menu=[sec], rules=rules)
             inner = {("*", "run"): "skip", ("*", "consent"): "skip", (t, lay, 0): "run"}
-            for l2 in ("watch", "heard", "ask", "after", "yesno", "motion", "stage", "strip", "where", "side"):
+            for l2 in ("watch", "heard", "ask", "after", "yesno", "motion", "stage", "strip", "where", "side",
+                       "spk", "adjust", "call", "source"):
                 inner[(t, l2)] = "stop"
             if lay == "run":
                 inner[(t, "consent")] = "stop"
@@ -1122,6 +1337,7 @@ def service_tests(h):
     check("svc bt needs connection", tx("88", "bt")[-1] == "bt_state")
     rx(frame(0x14, [5, 5]))
     check("svc bt control", tx("88", "bt")[0] == "OK")
+    check("svc first connection recorded", "bt_first=5\n" in (d / "mcu-state").read_text())
     stage("phone")
     check("svc optional env ignored", tx("90", "phone")[-1] == "consent")
     check("svc consent must be granted", tx("90", "phone", "phonebook")[-1] == "consent")
@@ -1238,6 +1454,7 @@ def edge_tests(h):
     def call_edges():
         s = Svc(h)
         s.rx(frame(0x14, [4, 2]) + frame(0x15, HEARTBEAT))
+        check("svc caller number length", s.state().get("call_num_len") == "10" and s.state().get("call_trail") == "0")
         time.sleep(2.5)
         for bad in ([10, 49], [0, 0], [1, 0x01, 0], [1, 0x31, 7], [1, 0x31, 0, 0], [0x31]):
             s.rx(frame(0x15, bad), 0.05)

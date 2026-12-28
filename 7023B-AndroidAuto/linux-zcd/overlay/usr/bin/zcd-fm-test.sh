@@ -296,7 +296,7 @@ if [ "$P0103" = 1 ]; then
 		aux_run plan-fm-factory --vol 20 || exit 1
 		aux_run plan-speakers --bal 15 --fad 15 || exit 1
 		aux_run plan-vol-only --vol 20 || exit 1
-		log "FM 0103 routed final_src=0x46 OM_DACA=$(devmem 0x01C23C20 32)"
+		log "FM 0103 routed final_src=0x46 OM_DACA=$(devmem 0x01C23C20 32) base_src=0x42"
 		exit 0
 		;;
 	status)

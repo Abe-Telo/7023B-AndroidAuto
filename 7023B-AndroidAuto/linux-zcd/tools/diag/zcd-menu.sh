@@ -2947,7 +2947,12 @@ calibrate_touch
 start_mcu_service || true
 while true; do
 	show_menu
-	_choice=$(read_menu_choice menu)
+	if [ "${Z_AUTOCALL:-0}" = 1 ]; then
+		zcd_0103_menu_choice
+		_choice=$Z_CHOICE
+	else
+		_choice=$(read_menu_choice menu)
+	fi
 	if [ -z "$_choice" ]; then
 		if [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 			break

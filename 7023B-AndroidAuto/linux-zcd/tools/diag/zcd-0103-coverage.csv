@@ -43,7 +43,7 @@ RX,0x11,Receive-only observation,Steering/key observe,U1460,observe
 RX,0x12,Already physically verified,Clock reports observed every saved boot,U1484,observe
 RX,0x13,Already physically verified,Key/status and paired bitmap observed,U1518,observe
 RX,0x14,Already physically verified,BT and call state observed,U1608,observe
-RX,0x15,Receive-only observation,Redacted phone-number-like status,U16C4,observe
+RX,0x15,Receive-only observation,Caller number shown on screen and redacted in logs,U16C4,observe
 RX,0x16,Receive-only observation,History records; optional after Abe selects,U17F4,observe
 RX,0x17,Receive-only observation,History records; optional after Abe selects,U18A8,observe
 RX,0x18,Receive-only observation,Ignored slot,U128C,observe
@@ -54,11 +54,11 @@ RX,0x1C,Receive-only observation,Steering/key observe,U1A08,observe
 RX,0x1D,Receive-only observation,Unseen state copy,U1A3C,observe
 RX,0x1E,Receive-only observation,Unseen copy,U1A70,observe
 RX,0x1F,Receive-only observation,Bluetooth MAC redacted,U12CC,observe
-RX,0x30,Receive-only observation,Metadata; title mapping unassigned,U1AE4,observe
-RX,0x31,Receive-only observation,Metadata; artist mapping unassigned,U1B28,observe
-RX,0x32,Receive-only observation,Metadata; album mapping unassigned,U12E4,observe
-RX,0x33,Receive-only observation,Candidate duration word,U1B6C,observe
-RX,0x34,Receive-only observation,Candidate position word,U1B98,observe
+RX,0x30,Receive-only observation,Candidate title; confirmed per field in b_meta,U1AE4,observe
+RX,0x31,Receive-only observation,Candidate artist; confirmed per field in b_meta,U1B28,observe
+RX,0x32,Receive-only observation,Candidate album; confirmed per field in b_meta,U12E4,observe
+RX,0x33,Receive-only observation,Candidate duration minutes:seconds,U1B6C,observe
+RX,0x34,Receive-only observation,Candidate position minutes:seconds,U1B98,observe
 RX,0x40,Receive-only observation,Steering observe; KEY_IC ignores event,U1344,observe
 RX,0x41,Receive-only observation,kadc_max; unseen,U1BC4,observe
 RX,0x42,Receive-only observation,Steering triples; unseen,U1C2C,observe
