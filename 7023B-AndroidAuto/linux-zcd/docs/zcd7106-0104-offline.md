@@ -309,11 +309,13 @@ After the sequence the user answers whether the image was visible and in color, 
 
 `zcd-input-watch --angle-report` writes `angle-report.txt`. A steering candidate needs matching centers and distinct left and right values within a cycle, and is marked reproduced when park and reverse agree. A reverse candidate is stable in each gear, differs between gears and returns in stage 12. Clock, Bluetooth, telephone and media commands are excluded. Candidates are correlations and receive no steering-angle meaning. The report covers embedded guidelines, MCU steering, vehicle-electronics steering, whether Linux must draw guidelines, automatic reverse, steering outside reverse and what remains unverified.
 
-## Vehicle and known RESUME issue
+## Vehicle and RESUME history
 
 The head unit is installed in a 2007 Toyota Highlander.
 
-In this package, RESUME after a reboot skips earlier completed tests but does not copy their records into the new boot's history. After another reboot those tests are offered again. The earlier records remain in the `-prev-N` directories. A correction is kept separately in `output/0104-resume-fix` for review.
+Accepting RESUME after a reboot copies the earlier boot's attempts, evidence and speaker answers in front of the current history. Attempt numbers continue, and imported notes name the `-prev-N` directory they came from. If the last boot saved no results, RESUME offers the most recent preserved directory.
+
+Revised package in `output/0104-resume-fix`: initramfs `5160D6DE16F236433B16A19D7F8156DD88BF8137362F458B7D346A9A172274CB` (4098458 bytes), boot script `B8ADD4DF69A98FED3B98BFA97DE24CEAA5A2D00A208F55D71CF689F50AF287C3` (19295 bytes), guide `2802D6D967ED991F3B041278E61F767BB0CF5A69377845CD4357E4DDAF614206`. `PACKAGE_TESTS passed=280 failed=0`. The hashes at the top of this document describe the approved package. This revision needs Codex review before installation.
 
 ## Safety
 
