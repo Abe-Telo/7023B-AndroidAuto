@@ -66,6 +66,10 @@ def check(spi):
         require(word(a, site) == 0xe5901690 and word(a, site+8) == 0xe12fff31, "dial")
     require(word(d, 0x690) == 0xe1f089f4 and word(d, 0x8a04) == 0x13a0008d, "dial wrapper")
     branch(d, 0x8a08, 0xd00c, 0x1a)
+    require(word(a, 0x12864) == 0xe5901694 and word(d, 0x694) == 0xe1f08a14, "keypad slot")
+    require(word(d, 0x8a24) == 0x13a0008c, "keypad command")
+    branch(d, 0x8a28, 0xd00c, 0x1a)
+    require(word(a, 0x1646c) == 0xe3500007 and word(a, 0x16930) == 0x000c9f54, "keypad panel")
     for i, label in enumerate(("No Connection", "Sleep", "Connection", "Play", "Call In",
                                "Call Out", "Speaking", "NO.", "Mute", "Mute Off")):
         require(labels[word(a, word(a, 0x15828)+4*i)] == label.encode(), label)

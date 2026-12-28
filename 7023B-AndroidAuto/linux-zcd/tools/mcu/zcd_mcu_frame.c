@@ -291,8 +291,12 @@ const char *zcd_mcu_tx_name(uint8_t command)
 		return "tx_9a_host_request";
 	case 0x9B:
 		return "tx_9b";
+	case 0x9C:
+		return "tx_9c_steer";
 	case 0x9D:
 		return "tx_9d_key_ic";
+	case 0x9E:
+		return "tx_9e_steer";
 	case 0x9F:
 		return "tx_9f";
 	case 0xA8:

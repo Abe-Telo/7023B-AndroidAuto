@@ -1,6 +1,6 @@
 # Which outside sources match this 7023B?
 
-The reference is our original 8 MiB SPI host backup and the saved Linux-boot UART2 captures. The backup contains the factory host code. No separate MCU image has been read. See the [register of commands](MCU_UART_V733.md) and [six-boot review](MCU_UART_V733_DEEP.md).
+The reference is our original 8 MiB SPI host backup and the saved Linux-boot UART2 captures. The backup contains the factory host code. No separate MCU image has been read. See the [progress tracker](MCU_PROGRESS.md), [register of commands](MCU_UART_V733.md) and [six-boot review](MCU_UART_V733_DEEP.md). Inventory coverage after the independent PR 19 review is 64 direction-specific entries.
 
 | Source | Match | Limit for protocol work |
 |---|---|---|

@@ -26,7 +26,7 @@ Review of [PR 16](https://github.com/Abe-Telo/7023B-AndroidAuto/pull/16) at a349
 
 - 81 and 9D both have a nine-value domain. No proof they form one protocol. 13 carries key status, 40/41 carry words and A9 follows 41. Physical control assignments remain open.
 - 82, 98, 99 and 9A remain startup/standby/shutdown requests. 96 and 97 bracket LINE IN. 9B has a fixed observed application argument. A4 is conditional on cached version. D0 and D2 have separate builders, only D0 clears shared RX 50 status. None has an established amplifier role.
-- 8C, 8D and 95 carry character/string data. 8F, 90, 92, 93 and 94 have known calling conditions but incomplete effects. No new evidence for a PIN, dedicated Bluetooth volume or reverse command. 18/1A have default exits. 19, 1E and 1F remain buffer operations. No newly verified B9 application caller or EQ defaults. 9F remains outside the ordinary protocol.
+- 8C, 8D and 95 carry character/string data. 8C is the keypad character send while panel ID is 7. 8F, 90, 92, 93 and 94 have known calling conditions but incomplete effects. Steering settings send `0x9C` with a stack byte and `0x9E` after the kpad table save. No new evidence for a PIN, dedicated Bluetooth volume or reverse command. 18/1A have default exits. 19, 1E and 1F remain buffer operations. No newly verified B9 application caller or EQ defaults. 9F remains outside the ordinary protocol. Local ID3 labels Title/Artist/Album do not assign RX 30/31/32 order.
 - The working 0102 Bluetooth sequence used Aux restoration plus 84. This does not isolate amplifier wiring. Media audio blipped. FM hearing was skipped. No new TX operations or car test are indicated by this decode.
 
 ## Public cross-check and reproduction

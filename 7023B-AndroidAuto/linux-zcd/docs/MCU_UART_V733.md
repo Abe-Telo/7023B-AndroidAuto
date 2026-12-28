@@ -8,9 +8,9 @@ See [factory button traces](MCU_BT_UI_TRACE.md) for Bluetooth actions, status va
 
 See the [PR 16 follow-up](MCU_UART_V733_DEEP.md) for the corrected ioctl map, callback sizes, clock and mirroring traces, privacy precautions and six-boot validation. Linux labels describe the source tree. They do not expand the 0102 transmit allowlist.
 
-Authoritative host-side inventory for this radio, platform `ZCD7106-6925C-V2.0`, MCU reported `V129.49`. Independent review of Codex `95b8bb6` on `codex/bt-order`, 2026-12-27. Offline only. MCU V129.49 firmware is unread. This table is the factory host protocol recovered from UART_COM V7.33 and the factory applications. It may be a subset of what the MCU supports.
+Authoritative host-side inventory for this radio, platform `ZCD7106-6925C-V2.0`, MCU reported `V129.49`. Independent review after PR 19, 2026-12-27. Offline only. MCU V129.49 firmware is unread. This table is the factory host protocol recovered from UART_COM V7.33 and the factory applications. It may be a subset of what the MCU supports. Coverage is 64 direction-specific entries after adding steering-settings `0x9C` and `0x9E`.
 
-Do not transmit any command from this table unless Abe names those exact bytes and the bytes are technically verified. 0102 already used allowlisted `0x83` and `0x84`. Do not repeat 0102. Do not send `0xB9`.
+Do not transmit any command from this table unless Abe names those exact bytes and the bytes are technically verified. 0102 already used allowlisted `0x83` and `0x84`. Do not repeat 0102. Do not send `0x9C`, `0x9E` or `0xB9`.
 
 ## Evidence
 
@@ -127,7 +127,7 @@ Confidence: software = factory code path recovered; sequence = 0102 Bluetooth he
 | `0x88` | `00` | desktop `D8B54` / `D8B94` | opposite BT state 5 guards | Bluetooth UI - Play/pause | none established | none | factory UI intent only | named, not sent | no |
 | `0x8A` | `00` | desktop `D8BD8` | music panel | Bluetooth UI - Next track | none established | none | factory UI intent only | named, not sent | no |
 | `0x8B` | `00` | desktop `D8BB8` | music panel | Bluetooth UI - Previous track | none established | none | factory UI intent only | named, not sent | no |
-| `0x8C` | 1 character | desktop `D8A24` | keypad | mode 7 | none established | none | software keypad send | named, not sent | no |
+| `0x8C` | 1 character | desktop `D8A24` | keypad digit, `*` or `#` | panel ID 7 | none established | none | factory UI intent only | named, not sent | no |
 | `0x8D` | counted, max 30 | desktop `D8A04` / `U23E8` | nonempty dial input | Bluetooth UI - Dial string | none established | none | factory UI intent only | named, not sent | no |
 | `0x8F` | `00` | desktop `D89E4` | both lengths zero, redial uncertain | Bluetooth UI - Empty dial request | none established | none | factory UI intent only | named, not sent | no |
 | `0x90` | `00` | desktop `D8A84` | phonebook retrieval | Bluetooth UI - Get book | none established | none | factory UI intent only | named, not sent | no |
@@ -135,14 +135,16 @@ Confidence: software = factory code path recovered; sequence = 0102 Bluetooth he
 | `0x92` | `00` | desktop `D8AA4` | book or history confirmation, scope unknown | Bluetooth UI - Clear workflow | none established | none | factory UI intent only | named, not sent | no |
 | `0x93` | `00` | desktop `D8A44` / `D8A64` | speaking, direction unknown | Bluetooth UI - Call switch | none established | none | factory UI intent only | named, not sent | no |
 | `0x94` | `00` | `U1680` | RX `0x14` transition from below 3 to at least 3 | stored BT state | none established | none | software automatic send | named, not sent | no |
-| `0x95` | counted, max 20 | desktop `D8C0C` / `U2498` | Bluetooth name | name string | none established | none | software name send | named, not sent | no |
+| `0x95` | counted, max 20 | desktop `D8C0C` / `U2498` | Bluetooth name | fallback `CAR-KIT` | none established | none | software name send | named, not sent | no |
 | `0x96` | `00` | app_root LINE IN start | LINE IN entry | `b:\AUDIO\FM` open | none established | none | unresolved action | named, not sent | no |
 | `0x97` | `00` | app_root LINE IN stop | between mute requests | LINE IN exit | none established | none | unresolved action | named, not sent | no |
 | `0x98` | `00` | init | shutdown after PE2 low and `0x9A` | shutdown sequence | none established | none | unresolved load | named, not sent | no |
 | `0x99` | `00` | app_root | startup and conditional restore | cached source `0x43` skips restore | none established | none | unresolved load | named, not sent | no |
 | `0x9A` | `00` | app_root | standby or shutdown after PE2 low | PE2 software sequence | none established | none | unresolved load | named, not sent | no |
 | `0x9B` | `0B 01` | `U267C` | app_root message 0 | window create success | none established | none | unresolved action | named, not sent | no |
+| `0x9C` | 1 byte, recovered values 0 or 1 | app_root slot `0x620` | `setting_steer.c` | stack payload 0 or 1 | none established | none | factory software verified, MCU effect unknown | named, not sent | no |
 | `0x9D` | 3 bytes | `U2704` | KEY_IC ioctl 20 | index 0–8 | none established | none | software key data | named, not sent | no |
+| `0x9E` | `00` | app_root `8B368` / slot `0x620` | steering settings after kpad table save | `__save_and_send_kpad_tbl` | none established | none | factory software verified, MCU effect unknown | named, not sent | no |
 | `0x9F` | special update | init `A4C8` / `U2A18` | update selector | update path only | none established | none | update | named, excluded | no |
 | `0xA4` | `00` | app_root `C7C4` | cached MCU version 0 | message 13 gates | none established | none | query hypothesis only | named, not sent | no |
 | `0xA8` | mirroring touch (state + LE16 x + LE16 y) or UI action + four bytes | `U28A8` ioctl 16 | app_root `A04` | UART_COM open | none established | none | software builder | named, not sent | no |
@@ -152,7 +154,7 @@ Confidence: software = factory code path recovered; sequence = 0102 Bluetooth he
 | `0xD0` | 2 bytes | `U256C` | ioctl 2 special | clears shared status | RX `0x50` relationship only | RX `0x50` unseen | unresolved action | named, not sent | no |
 | `0xD2` | 2 bytes | `U25F4` | ioctl 2 special | separate from `0xD0` reset | none established | none | unresolved action | named, not sent | no |
 
-36 host entries. `0x0F` also exists as a receive command.
+38 host entries. `0x0F` also exists as a receive command. Desktop and init immediates `0x9C`/`0x9E` beside printf line numbers are not UART sends.
 
 ## MCU to host
 
@@ -187,7 +189,7 @@ Receive entry is `U1244`. Commands `0x0F` through `0x1B` use the jump table at `
 | `0x42` | `U1C2C` | prefix and 30 triples (tag / mod 24 / mod 60) | compare host `0xAA` | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 | `0x50` | `U13A0` | word and flag shared with host `0xD0` | none established | 0 | 0 | 0 | 0 | 0 | 0 | named | software |
 
-26 receive entries. 61 distinct command numbers because `0x0F` is both directions. Observed receive commands across the six boots: `0x12`, `0x13`, `0x14`, `0x15`, `0x19`, `0x30`, `0x31`, `0x32`, `0x33`, `0x34`.
+26 receive entries. 63 distinct command numbers because `0x0F` is both directions. Observed receive commands across the six boots: `0x12`, `0x13`, `0x14`, `0x15`, `0x19`, `0x30`, `0x31`, `0x32`, `0x33`, `0x34`.
 
 | Revision | Valid frames | Skipped bytes | RX SHA-256 |
 |---|---:|---:|---|
@@ -204,7 +206,7 @@ Total 23265 valid frames, 0 skipped bytes.
 
 0102 remains the working audio baseline: Bluetooth factory restore plus MCU `0x84` was heard. Linux AUDIO produced only a blip. Continue offline comparison of that Bluetooth path with the Linux DAC path. Do not raise gain. PE2 and A5 stay undriven.
 
-Linux `zcd_mcu_tx_name()` names most host commands and still omits `0x96`, `0x97`, `0xA4`, `0xA9`, `0xAA`, `0xB9`, `0xD0` and `0xD2`. The receive parser names all 26 dispatch commands. Naming is not transmission.
+Linux `zcd_mcu_tx_name()` names the recovered host commands, including `0x9C` and `0x9E`. The receive parser names all 26 dispatch commands. Naming is not transmission.
 
 Run the offline audit from `linux-zcd`:
 
