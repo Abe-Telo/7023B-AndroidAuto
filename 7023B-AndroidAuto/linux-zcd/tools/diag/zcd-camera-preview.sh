@@ -108,6 +108,38 @@ if [ "$HOST" = 1 ]; then
 	exit 0
 fi
 
+# 0103 can cancel the preview. Stop and reap the running child first.
+CHILD=
+CANCEL=0
+cancel_preview() {
+	CANCEL=1
+	[ -n "$CHILD" ] && kill "$CHILD" 2>/dev/null
+}
+check_cancel() {
+	[ "$CANCEL" = 1 ] || return 0
+	log "CAMERA preview cancelled"
+	exit 143
+}
+run_child() {
+	check_cancel
+	"$@" >> "$LOG" 2>&1 &
+	CHILD=$!
+	[ "$CANCEL" = 1 ] && kill "$CHILD" 2>/dev/null
+	wait "$CHILD"
+	_crc=$?
+	if [ "$CANCEL" = 1 ]; then
+		kill "$CHILD" 2>/dev/null
+		wait "$CHILD" 2>/dev/null
+		CHILD=
+		check_cancel
+	fi
+	CHILD=
+	return "$_crc"
+}
+if [ "${ZCD_CAMERA_CANCEL:-0}" = 1 ]; then
+	trap cancel_preview TERM INT
+fi
+
 log "CAMERA preview start factory cvbs channel 1"
 ls "$SYSFS" >> "$LOG" 2>/dev/null || log "no video4linux class"
 ls "$DEVROOT"/video* >> "$LOG" 2>/dev/null || log "no $DEVROOT/video nodes before load"
@@ -118,7 +150,11 @@ if ! load_mod sun4i_tvd "$MODDIR/kernel/drivers/media/platform/sunxi/sun4i-tvd/s
 	exit 1
 fi
 
-sleep 1
+if [ "${ZCD_CAMERA_CANCEL:-0}" = 1 ]; then
+	run_child sleep 1
+else
+	sleep 1
+fi
 if ! discover_tvd; then
 	exit 1
 fi
@@ -140,8 +176,21 @@ if [ -z "$PREVIEW" ]; then
 	exit 1
 fi
 
-log "COMMAND $PREVIEW --device $DEV --input 1 --seconds 8"
-"$PREVIEW" --device "$DEV" --input 1 --seconds 8 >> "$LOG" 2>&1
-_rc=$?
+set -- --device "$DEV" --input 1 --seconds 8
+if [ -n "${ZCD_CAMERA_SESSION:-}" ]; then
+	set -- --device "$DEV" --input 1 --seconds "${ZCD_CAMERA_SECONDS:-600}" --session "$ZCD_CAMERA_SESSION"
+	if [ -n "${ZCD_CAMERA_SNAPDIR:-}" ] && [ "${ZCD_CAMERA_SNAP_ALLOW:-0}" = 1 ]; then
+		set -- "$@" --snap-dir "$ZCD_CAMERA_SNAPDIR" --allow-snap
+	fi
+fi
+[ "${ZCD_CAMERA_GRAY:-0}" = 1 ] && set -- "$@" --gray
+log "COMMAND $PREVIEW $*"
+if [ "${ZCD_CAMERA_CANCEL:-0}" = 1 ]; then
+	run_child "$PREVIEW" "$@"
+	_rc=$?
+else
+	"$PREVIEW" "$@" >> "$LOG" 2>&1
+	_rc=$?
+fi
 log "COMMAND cam-preview result rc=$_rc device=$DEV input=1"
 exit $_rc

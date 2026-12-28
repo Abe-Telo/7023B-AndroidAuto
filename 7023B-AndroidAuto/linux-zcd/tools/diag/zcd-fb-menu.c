@@ -444,6 +444,216 @@ static void draw_menu(struct canvas *cv)
 	paint_buttons(cv, buttons, 12, fill, text);
 }
 
+static void menu_0103_buttons(struct rect *out)
+{
+	static const char *ids[] = {
+		"full", "audio", "bt", "phone",
+		"fm", "panel", "angle", "camera",
+		"vehicle", "usb", "mcu", "review",
+		"keyoff", "finish", "steer", ""
+	};
+	static const char *labels[] = {
+		"START FULL TEST", "AUDIO", "BLUETOOTH", "TELEPHONE",
+		"FM RADIO", "FRONT PANEL", "STEERING ANGLE", "CAMERA",
+		"VEHICLE", "USB AND AA", "MCU MONITOR", "REVIEW",
+		"KEY OFF", "FINISH", "WHEEL BUTTONS", ""
+	};
+	int bw = (PANEL_W - GAP * 5) / 4;
+	int bh = (PANEL_H - TITLE_H - GAP * 5) / 4;
+	int i;
+
+	for (i = 0; i < 16; i++) {
+		out[i].x0 = GAP + (i % 4) * (bw + GAP);
+		out[i].y0 = TITLE_H + GAP + (i / 4) * (bh + GAP);
+		out[i].x1 = out[i].x0 + bw;
+		out[i].y1 = out[i].y0 + bh;
+		out[i].id = ids[i];
+		out[i].label = labels[i];
+	}
+}
+
+/* One file-driven 0103 page. Line 1 is the title, line 2 the layout,
+ * and the remaining lines are body text. */
+static int page_0103_buttons(const char *layout, struct rect *out)
+{
+	static const char *run_ids[] = { "run", "skip", "back", "stop" };
+	static const char *run_l[] = { "RUN", "SKIP", "BACK", "STOP" };
+	static const char *consent_ids[] = { "run", "skip", "back", "stop" };
+	static const char *consent_l[] = { "ALLOW ONCE", "SKIP", "BACK", "STOP" };
+	static const char *watch_ids[] = { "done", "skip", "back", "stop" };
+	static const char *watch_l[] = { "DONE", "SKIP", "BACK", "STOP" };
+	static const char *heard_ids[] = { "heard", "notheard", "blip", "wrong", "partial",
+					   "na", "repeat", "skip", "back", "stop" };
+	static const char *heard_l[] = { "HEARD", "NOT HEARD", "BLIP ONLY", "WRONG SPEAKER", "PARTIAL",
+					 "NOT AVAILABLE", "REPEAT", "SKIP", "BACK", "STOP" };
+	static const char *ask_ids[] = { "pass", "fail", "partial", "na",
+					 "repeat", "skip", "back", "stop" };
+	static const char *ask_l[] = { "PASS", "FAILED", "PARTIAL", "NOT AVAILABLE",
+				       "REPEAT", "SKIP", "BACK", "STOP" };
+	static const char *after_ids[] = { "next", "repeat", "back", "stop" };
+	static const char *after_l[] = { "NEXT", "REPEAT", "BACK", "STOP" };
+	static const char *review_ids[] = { "next", "prev", "back" };
+	static const char *review_l[] = { "NEXT PAGE", "PREV PAGE", "BACK" };
+	static const char *info_ids[] = { "next" };
+	static const char *info_l[] = { "CONTINUE" };
+	static const char *stop_ids[] = { "stop" };
+	static const char *stop_l[] = { "STOP" };
+	static const char *stage_ids[] = { "done", "skip", "stop" };
+	static const char *stage_l[] = { "DONE", "SKIP", "STOP" };
+	static const char *yesno_ids[] = { "yes", "no", "partial", "unknown", "repeat", "skip", "stop" };
+	static const char *yesno_l[] = { "YES", "NO", "PARTIAL", "UNKNOWN", "REPEAT", "SKIP", "STOP" };
+	static const char *motion_ids[] = { "fixed", "moving", "partial", "unknown", "repeat", "skip", "stop" };
+	static const char *motion_l[] = { "FIXED", "MOVING", "PARTIAL", "UNKNOWN", "REPEAT", "SKIP", "STOP" };
+	const char **ids = info_ids, **labels = info_l;
+	int n = 1, cols = 1, i, rows, w, h = 62;
+
+	if (!strcmp(layout, "strip")) {
+		w = (PANEL_W - GAP) / 3;
+		for (i = 0; i < 3; i++) {
+			out[i].x0 = GAP + i * w;
+			out[i].x1 = out[i].x0 + w - GAP;
+			out[i].y0 = 418;
+			out[i].y1 = PANEL_H - 4;
+			out[i].id = stage_ids[i];
+			out[i].label = stage_l[i];
+		}
+		return 3;
+	}
+	if (!strcmp(layout, "stage")) {
+		ids = stage_ids; labels = stage_l; n = cols = 3;
+	} else if (!strcmp(layout, "yesno")) {
+		ids = yesno_ids; labels = yesno_l; n = 7; cols = 4;
+	} else if (!strcmp(layout, "motion")) {
+		ids = motion_ids; labels = motion_l; n = 7; cols = 4;
+	} else if (!strcmp(layout, "run")) {
+		ids = run_ids; labels = run_l; n = cols = 4;
+	} else if (!strcmp(layout, "consent")) {
+		ids = consent_ids; labels = consent_l; n = cols = 4;
+	} else if (!strcmp(layout, "watch")) {
+		ids = watch_ids; labels = watch_l; n = cols = 4;
+	} else if (!strcmp(layout, "heard")) {
+		ids = heard_ids; labels = heard_l; n = 10; cols = 5;
+	} else if (!strcmp(layout, "ask")) {
+		ids = ask_ids; labels = ask_l; n = 8; cols = 4;
+	} else if (!strcmp(layout, "after")) {
+		ids = after_ids; labels = after_l; n = cols = 4;
+	} else if (!strcmp(layout, "review")) {
+		ids = review_ids; labels = review_l; n = cols = 3;
+	} else if (!strcmp(layout, "busy") || !strncmp(layout, "target:", 7)) {
+		ids = stop_ids; labels = stop_l; n = cols = 1;
+	} else if (!strcmp(layout, "none")) {
+		return 0;
+	}
+	rows = (n + cols - 1) / cols;
+	w = (PANEL_W - GAP) / cols;
+	for (i = 0; i < n; i++) {
+		out[i].x0 = GAP + (i % cols) * w;
+		out[i].x1 = out[i].x0 + w - GAP;
+		out[i].y0 = PANEL_H - (rows - i / cols) * (h + GAP);
+		out[i].y1 = out[i].y0 + h;
+		out[i].id = ids[i];
+		out[i].label = labels[i];
+	}
+	return n;
+}
+
+static void chomp(char *s)
+{
+	s[strcspn(s, "\r\n")] = 0;
+}
+
+static void draw_page_0103(struct canvas *cv, const char *path)
+{
+	struct rect buttons[10];
+	char title[128] = "0103", layout[32] = "none", line[512], row[80];
+	FILE *fp = fopen(path, "r");
+	int n, y = 50, bottom, cols = 64;
+
+	if (fp) {
+		if (!fgets(title, sizeof(title), fp))
+			title[0] = 0;
+		if (!fgets(layout, sizeof(layout), fp))
+			strcpy(layout, "none");
+	}
+	chomp(title);
+	chomp(layout);
+	n = page_0103_buttons(layout, buttons);
+	bottom = n ? buttons[0].y0 - 6 : PANEL_H - 6;
+	if (!strcmp(layout, "strip")) {
+		/* The camera owns rows 0-391. Only the control strip is painted. */
+		fill_rect(cv, 0, 392, cv->w, cv->h, rgb(12, 28, 48, cv->bpp));
+		title[64] = 0;
+		draw_text(cv, 14, 398, title, 2, rgb(255, 220, 80, cv->bpp));
+	} else {
+		paint_title(cv, title);
+	}
+	while (fp && strcmp(layout, "strip") && fgets(line, sizeof(line), fp)) {
+		char *p = line;
+		unsigned color = rgb(240, 240, 240, cv->bpp);
+
+		chomp(line);
+		for (char *u = line; *u; u++)
+			if (*u == '_')
+				*u = '-';
+		if (*p == '!') {
+			color = rgb(255, 220, 80, cv->bpp);
+			p++;
+		} else if (*p == '>') {
+			color = rgb(150, 230, 160, cv->bpp);
+			p++;
+		}
+		while (*p && y + 14 <= bottom) {
+			int len = (int)strlen(p), cut = len;
+
+			if (len > cols) {
+				cut = cols;
+				while (cut > 20 && p[cut] != ' ')
+					cut--;
+				if (cut == 20)
+					cut = cols;
+			}
+			memcpy(row, p, (size_t)cut);
+			row[cut] = 0;
+			draw_text(cv, 14, y, row, 2, color);
+			y += 19;
+			p += cut;
+			while (*p == ' ')
+				p++;
+		}
+	}
+	if (fp)
+		fclose(fp);
+	{
+		int tx, ty;
+
+		if (sscanf(layout, "target:%d:%d", &tx, &ty) == 2)
+			fill_rect(cv, tx - 25, ty - 25, tx + 25, ty + 25, rgb(255, 220, 80, cv->bpp));
+	}
+	for (int i = 0; i < n; i++) {
+		unsigned fill = !strcmp(buttons[i].id, "stop") ? rgb(170, 40, 40, cv->bpp) :
+				rgb(28, 92, 156, cv->bpp);
+
+		const char *sp = strchr(buttons[i].label, ' ');
+		unsigned white = rgb(255, 255, 255, cv->bpp);
+
+		if (sp && text_width(buttons[i].label, 2) >= buttons[i].x1 - buttons[i].x0 - 8) {
+			struct rect half = buttons[i];
+			char first[32];
+			int mid = (half.y0 + half.y1) / 2;
+
+			fill_rect(cv, half.x0, half.y0, half.x1, half.y1, fill);
+			snprintf(first, sizeof(first), "%.*s", (int)(sp - buttons[i].label), buttons[i].label);
+			half.y1 = mid;
+			draw_centered(cv, &half, first, 2, white);
+			half.y0 = mid;
+			half.y1 = buttons[i].y1;
+			draw_centered(cv, &half, sp + 1, 2, white);
+			continue;
+		}
+		paint_buttons(cv, &buttons[i], 1, fill, white);
+	}
+}
+
 static void route_buttons(struct rect *out)
 {
 	static const char *ids[] = {
@@ -968,7 +1178,7 @@ static void draw_message(struct canvas *cv, const char *text)
 	int y = 70;
 	int n = 0;
 
-	paint_title(cv, "ZCD7106 0100");
+	paint_title(cv, access("/etc/zcd-0103", F_OK) == 0 ? "ZCD7106 0104" : "ZCD7106 0100");
 	while (*text && y < PANEL_H - 20) {
 		if (*text == '\n' || n == 40) {
 			line[n] = 0;
@@ -1016,6 +1226,23 @@ int main(int argc, char **argv)
 			host = 1;
 		else if (strcmp(argv[i], "--menu") == 0)
 			mode = "menu";
+		else if (strcmp(argv[i], "--menu-0103") == 0) {
+			mode = "menu-0103";
+			if (i + 1 < argc)
+				arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--page-0103") == 0 && i + 1 < argc) {
+			mode = "page-0103";
+			arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--hit-menu-0103") == 0 && i + 2 < argc) {
+			mode = "hit-menu-0103";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-page-0103") == 0 && i + 3 < argc) {
+			mode = "hit-page-0103";
+			arg1 = argv[++i];
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		}
 		else if (strcmp(argv[i], "--actions") == 0) {
 			mode = "actions";
 			if (i + 1 < argc)
@@ -1186,11 +1413,18 @@ int main(int argc, char **argv)
 	}
 
 	if (mode && strncmp(mode, "hit-", 4) == 0) {
-		struct rect buttons[12];
+		struct rect buttons[16];
 
 		if (strcmp(mode, "hit-menu") == 0) {
 			menu_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 12, x, y));
+		} else if (strcmp(mode, "hit-menu-0103") == 0) {
+			menu_0103_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, 16, x, y));
+		} else if (strcmp(mode, "hit-page-0103") == 0) {
+			int n = page_0103_buttons(arg1, buttons);
+
+			printf("%s\n", hit_rects(buttons, n, x, y));
 		} else if (strcmp(mode, "hit-actions") == 0) {
 			action_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 6, x, y));
@@ -1260,6 +1494,14 @@ int main(int argc, char **argv)
 
 	if (strcmp(mode, "menu") == 0)
 		draw_menu(&cv);
+	else if (strcmp(mode, "menu-0103") == 0) {
+		struct rect buttons[16];
+
+		menu_0103_buttons(buttons);
+		paint_title(&cv, arg1[0] ? arg1 : "ZCD7106 0104 HARDWARE TEST");
+		paint_buttons(&cv, buttons, 16, rgb(28, 92, 156, cv.bpp), rgb(255, 255, 255, cv.bpp));
+	} else if (strcmp(mode, "page-0103") == 0)
+		draw_page_0103(&cv, arg1);
 	else if (strcmp(mode, "actions") == 0)
 		draw_actions(&cv, arg1);
 	else if (strcmp(mode, "routes") == 0)

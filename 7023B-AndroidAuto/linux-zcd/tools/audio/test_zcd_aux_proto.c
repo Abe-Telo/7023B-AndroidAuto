@@ -124,6 +124,16 @@ int main(void)
 		return fail("bt factory modifier");
 	if (zcd_aux_switch_byte(0, 0x50) != 0x54)
 		return fail("saved flag 0 bluetooth modifier");
+	n = zcd_aux_media_factory(20, seq, ZCD_AUX_MAX_CMDS);
+	if (n != 12 || seq[0] != 0x49 || seq[1] != 0x49)
+		return fail("media factory length");
+	if (seq[8] != 0x13 || seq[11] != 0x4d)
+		return fail("media factory modifier");
+	n = zcd_aux_fm_factory(20, seq, ZCD_AUX_MAX_CMDS);
+	if (n != 12 || seq[0] != 0x42 || seq[11] != 0x46)
+		return fail("fm factory modifier");
+	if (zcd_aux_switch_byte(0, 0x49) != 0x4d)
+		return fail("saved flag 0 media modifier");
 	n = zcd_aux_vol_only(20, seq, ZCD_AUX_MAX_CMDS);
 	if (n != 1 || seq[0] != 0x13)
 		return fail("vol only cannot restore speakers");

@@ -10,7 +10,12 @@
 #include <linux/input.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <signal.h>
+#include <stdint.h>
 #include <string.h>
+#include <sys/ioctl.h>
+#include <sys/mman.h>
+#include <time.h>
 #include <unistd.h>
 
 static int open_events(int *fds, char names[][64], int max)
@@ -72,8 +77,164 @@ static int is_touch_code(unsigned code)
 	return code == BTN_TOUCH || code == BTN_TOOL_FINGER || code == BTN_TOOL_PEN;
 }
 
+static volatile sig_atomic_t g_quit;
+
+static void on_quit(int sig)
+{
+	(void)sig;
+	g_quit = 1;
+}
+
+static long long now_ms(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+static const volatile uint32_t *map_ro(off_t base)
+{
+	int fd = open("/dev/mem", O_RDONLY | O_SYNC);
+	void *p;
+
+	if (fd < 0)
+		return NULL;
+	p = mmap(NULL, 4096, PROT_READ, MAP_SHARED, fd, base);
+	close(fd);
+	return p == MAP_FAILED ? NULL : (const volatile uint32_t *)p;
+}
+
+/* 0103 background observer. Read-only. Runs until SIGTERM. */
+static int observe(const char *path)
+{
+	int fds[16], n, i, seq = 0, lines = 0, adc = -1;
+	char names[16][64], prev[300];
+	const volatile uint32_t *pio = map_ro(0x01C20000);
+	const volatile uint32_t *lradc = NULL;
+	/* PE0-PE12 except UART2 PE7/PE8; PF4/PF5 knob. SD and touch pins are masked. */
+	static const unsigned gpio[2] = { 0x8A0, 0x8C4 };
+	static const uint32_t mask[2] = { 0x1E7F, 0x30 };
+	static const char *gname[2] = { "PE", "PF" };
+	uint32_t last[2] = { 0, 0 };
+	FILE *fp = fopen(path, "a");
+
+	if (!fp)
+		return 1;
+	signal(SIGTERM, on_quit);
+	signal(SIGINT, on_quit);
+	if (access("/sys/bus/platform/devices/1c23400.lradc/driver", F_OK) == 0)
+		lradc = map_ro(0x01C23000);
+	n = open_events(fds, names, 16);
+	fprintf(fp, "OBS start devices=%d pio=%d lradc=%d\n", n, pio != NULL, lradc != NULL);
+	for (i = 0; i < n; i++) {
+		char dev[64] = "?";
+
+		ioctl(fds[i], EVIOCGNAME(sizeof(dev) - 1), dev);
+		fprintf(fp, "OBS device %s %s\n", names[i], dev);
+	}
+	if (pio) {
+		for (i = 0; i < 2; i++)
+			last[i] = pio[gpio[i] / 4] & mask[i];
+		fprintf(fp, "OBS gpio PE=0x%08x PF=0x%08x\n", last[0], last[1]);
+	}
+	if (lradc) {
+		adc = (int)(lradc[0x40C / 4] & 0x3f);
+		fprintf(fp, "OBS adc ctrl=0x%08x data0=%d\n", lradc[0x400 / 4], adc);
+	}
+	fflush(fp);
+	while (!g_quit) {
+		long long t = now_ms();
+		time_t wall = time(NULL);
+		char when[32] = "unknown";
+		struct tm *tm = localtime(&wall);
+
+		if (tm)
+			strftime(when, sizeof(when), "%H:%M:%S", tm);
+		if (lradc) {
+			int v = (int)(lradc[0x40C / 4] & 0x3f);
+
+			if (v > adc + 2 || v < adc - 2) {
+				fprintf(fp, "EV %d t=%lld time=%s ADC data0=%d prev=%d\n", ++seq, t, when, v, adc);
+				lines++;
+				adc = v;
+			}
+		}
+		if (pio) {
+			for (i = 0; i < 2; i++) {
+				uint32_t v = pio[gpio[i] / 4] & mask[i];
+
+				if (v != last[i]) {
+					fprintf(fp, "EV %d t=%lld time=%s GPIO %s=0x%08x changed=0x%08x\n",
+						++seq, t, when, gname[i], v, v ^ last[i]);
+					lines++;
+					last[i] = v;
+				}
+			}
+		}
+		for (i = 0; i < n; i++) {
+			struct input_event ev;
+
+			while (read(fds[i], &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
+				const char *kind;
+
+				if (ev.type == EV_REL)
+					kind = "KNOB";
+				else if (ev.type == EV_KEY && ev.value != 2 && !is_touch_code(ev.code))
+					kind = "KEY";
+				else
+					continue;
+				fprintf(fp, "EV %d t=%lld time=%s %s dev=%s code=%u value=%d adc=%d\n",
+					++seq, t, when, kind, names[i], ev.code, ev.value, adc);
+				lines++;
+			}
+		}
+		fflush(fp);
+		if (lines > 1500) {
+			const char *spill = getenv("ZCD_MCU_SPILL");
+
+			fclose(fp);
+			snprintf(prev, sizeof(prev), "%s.prev", path);
+			if (spill && spill[0]) {
+				char dst[300], buf[2048];
+				FILE *in = fopen(path, "r"), *out;
+				size_t got;
+
+				snprintf(dst, sizeof(dst), "%s/input-events.log.%d", spill, seq);
+				out = in ? fopen(dst, "w") : NULL;
+				if (out) {
+					while ((got = fread(buf, 1, sizeof(buf), in)) > 0)
+						fwrite(buf, 1, got, out);
+					fflush(out);
+					fsync(fileno(out));
+					fclose(out);
+				}
+				if (in)
+					fclose(in);
+			}
+			rename(path, prev);
+			fp = fopen(path, "a");
+			if (!fp)
+				return 1;
+			lines = 0;
+		}
+		usleep(20000);
+	}
+	fprintf(fp, "OBS stop events=%d\n", seq);
+	fclose(fp);
+	return 0;
+}
+
+#include "zcd_angle.h"
+
 int main(int argc, char **argv)
 {
+	if (argc == 3 && strcmp(argv[1], "--observe") == 0)
+		return observe(argv[2]);
+	if (argc == 4 && strcmp(argv[1], "--angle-record") == 0)
+		return angle_record(argv[2], argv[3]);
+	if (argc == 3 && strcmp(argv[1], "--angle-report") == 0)
+		return angle_report(argv[2]);
 	int fds[16];
 	char names[16][64];
 	int n;

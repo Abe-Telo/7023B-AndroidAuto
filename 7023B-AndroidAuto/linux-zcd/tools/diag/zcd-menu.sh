@@ -2486,6 +2486,10 @@ Read-only p2 sample
 }
 
 show_menu() {
+	if zcd_0103_active 2>/dev/null; then
+		show_menu_0103
+		return 0
+	fi
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 		screen "ZCD7106 MENU $REV
 FM AUDIO BLUETOOTH MCU
@@ -2587,6 +2591,10 @@ run_test_screen() {
 }
 
 run_choice() {
+	if zcd_0103_active 2>/dev/null; then
+		run_choice_0103 "$1"
+		return $?
+	fi
 	case "$1" in
 	1|fm) run_test_screen fm "FM RADIO" ;;
 	2|audio)
@@ -2665,6 +2673,10 @@ FM write and guided Bluetooth stay on their screens"
 
 finish_menu() {
 	log "MENU FINISH"
+	if zcd_0103_active 2>/dev/null; then
+		zcd_0103_finish
+		return 0
+	fi
 	if live_package; then
 		export ZCD_LIVE_STAGE=1
 		export ZCD_MCU_TX=1
@@ -2873,7 +2885,13 @@ read_menu_choice() {
 			fi
 			set -- $_xy
 			case "$_kind" in
-			menu) _hit=$("$_fb" --hit-menu "$1" "$2" 2>>"$ERRDST" || true) ;;
+			menu)
+				if zcd_0103_active 2>/dev/null; then
+					_hit=$("$_fb" --hit-menu-0103 "$1" "$2" 2>>"$ERRDST" || true)
+				else
+					_hit=$("$_fb" --hit-menu "$1" "$2" 2>>"$ERRDST" || true)
+				fi
+				;;
 			actions) _hit=$("$_fb" --hit-actions "$1" "$2" 2>>"$ERRDST" || true) ;;
 			confirm) _hit=$("$_fb" --hit-confirm "$1" "$2" 2>>"$ERRDST" || true) ;;
 			heard) _hit=$("$_fb" --hit-heard "$1" "$2" 2>>"$ERRDST" || true) ;;
@@ -2894,6 +2912,21 @@ read_menu_choice() {
 	confirm) read_touch_choice 2 ;;
 	esac
 }
+
+case "$REV" in
+*0103*|*0104*)
+	_0103_src=$BOOTMNT/zcd-0103.sh
+	[ -f "$_0103_src" ] || _0103_src=${0%/*}/zcd-0103.sh
+	if [ ! -f "$_0103_src" ]; then
+		screen "0103 GUIDE MISSING
+POWER OFF THE RADIO"
+		exit 1
+	fi
+	# shellcheck disable=SC1090
+	. "$_0103_src"
+	zcd_0103_boot || exit 1
+	;;
+esac
 
 if [ "$LOG_FAIL" = 1 ]; then
 	note_log_fail

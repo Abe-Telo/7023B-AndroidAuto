@@ -54,4 +54,11 @@ int zcd_aux_bt_factory(int ui_vol, uint8_t *out, int max);
 /* Same restore with raw source 0x50 and no modifier. One-variable stage. */
 int zcd_aux_bt_raw(int ui_vol, uint8_t *out, int max);
 
+/* Factory media: first-open source 0x49, then ioctl 9 with saved flag 0,
+ * which writes 0x4D. Music handler A65A0C then A65A1C. Does not send MCU. */
+int zcd_aux_media_factory(int ui_vol, uint8_t *out, int max);
+
+/* Factory FM restore: source 0x42 then ioctl 9 saved-flag-0 modifier. */
+int zcd_aux_fm_factory(int ui_vol, uint8_t *out, int max);
+
 #endif

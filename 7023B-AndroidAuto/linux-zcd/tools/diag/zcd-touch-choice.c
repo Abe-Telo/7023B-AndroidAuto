@@ -155,6 +155,7 @@ int main(int argc, char **argv)
 	int map_x = -1;
 	int coords = 0;
 	const char *host_replay = NULL;
+	const char *stream = NULL;
 	struct axis ax = { 0, FALLBACK_ABS_MAX };
 	struct axis ay = { 0, FALLBACK_ABS_MAX };
 	struct cal cal;
@@ -179,6 +180,8 @@ int main(int argc, char **argv)
 			xy_only = 1;
 		else if (strcmp(argv[i], "--host-replay") == 0 && i + 1 < argc)
 			host_replay = argv[++i];
+		else if (strcmp(argv[i], "--stream") == 0 && i + 1 < argc)
+			stream = argv[++i];
 		else if (strcmp(argv[i], "--wait-ms") == 0 && i + 1 < argc)
 			wait_ms = atoi(argv[++i]);
 		else if (strcmp(argv[i], "--calibrate") == 0 && i + 8 < argc) {
@@ -299,6 +302,46 @@ int main(int argc, char **argv)
 		return 1;
 	load_abs(fd, ABS_X, &ax);
 	load_abs(fd, ABS_Y, &ay);
+	if (stream) {
+		/* 0103 keeps one reader so taps during live feedback are not lost. */
+		char tmp[300];
+		int idle = 0, seq = 0, held = 0;
+
+		snprintf(tmp, sizeof(tmp), "%s.tmp", stream);
+		for (;;) {
+			while (read(fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
+				if (ev.type == EV_ABS && ev.code == ABS_X)
+					x = ev.value;
+				if (ev.type == EV_ABS && ev.code == ABS_Y)
+					y = ev.value;
+				if (ev.type != EV_KEY || ev.code != BTN_TOUCH)
+					continue;
+				held = ev.value != 0;
+				if (ev.value) {
+					down = idle >= 10;
+				} else if (down && y >= 0) {
+					int sx = 0, sy = 0;
+					FILE *fp;
+
+					apply_cal(x < 0 ? ax.min : x, y, &ax, &ay, &cal, &sx, &sy);
+					fp = fopen(tmp, "w");
+					if (fp) {
+						fprintf(fp, "%d %d %d\n", ++seq, sx, sy);
+						if (fclose(fp) == 0)
+							rename(tmp, stream);
+					}
+					down = 0;
+					idle = 0;
+				} else {
+					down = 0;
+					idle = 0;
+				}
+			}
+			if (!held && idle < 10)
+				idle++;
+			usleep(20000);
+		}
+	}
 	fprintf(stderr, "touch abs x=%d..%d y=%d..%d panel=%dx%d swap=%d invert_x=%d invert_y=%d\n",
 		ax.min, ax.max, ay.min, ay.max, cal.width, cal.height,
 		cal.swap, cal.invert_x, cal.invert_y);

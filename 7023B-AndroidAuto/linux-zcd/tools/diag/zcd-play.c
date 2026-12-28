@@ -1,7 +1,8 @@
-/* 0098 diagnostic WAV player.
+/* 0104 diagnostic WAV player.
  * Counts every accepted PCM frame, refuses silent XRUN recovery,
- * and reports drain success or timeout. Does not raise gain.
- * Does not transmit MCU, I2C, GPIO, PE2 or A5 commands.
+ * and reports drain success or timeout. Repeated playback keeps one
+ * PCM stream and feeds the next period before the buffer can underrun.
+ * Does not raise gain. Does not transmit MCU, I2C, GPIO, PE2 or A5.
  */
 #define _DEFAULT_SOURCE
 #include <errno.h>
@@ -365,6 +366,7 @@ int main(int argc, char **argv)
 	unsigned char *pcm_bytes = NULL;
 	const char *path;
 	const char *mock = NULL;
+	unsigned int repeat = 1;
 
 	memset(&st, 0, sizeof(st));
 	st.first_delay = -1;
@@ -382,15 +384,25 @@ int main(int argc, char **argv)
 		return 2;
 	}
 	st.requested = wav.frames;
+	{
+		/* Sustained 0103 playback repeats the same tone on one PCM stream. */
+		const char *rep = getenv("ZCD_PLAY_REPEAT");
+		int r = rep ? atoi(rep) : 1;
+
+		if (r > 1 && r <= 15)
+			repeat = (unsigned int)r;
+		st.requested = wav.frames * repeat;
+	}
 
 #ifdef ZCD_PLAY_HOST
 	{
 		struct mock_pcm mp;
-		unsigned int left = wav.frames;
+		unsigned int left = st.requested;
 		memset(&mp, 0, sizeof(mp));
 		mp.mode = mock ? mock : "ok";
 		mp.prepared = 1;
 		st.prepares = 1;
+		printf("ZCD_PLAY stream period=%u repeat=%u\n", PERIOD_SIZE, repeat);
 		while (left) {
 			unsigned int chunk = left > PERIOD_SIZE ? PERIOD_SIZE : left;
 			int n = mock_write(&mp, chunk, &st);
@@ -426,6 +438,7 @@ int main(int argc, char **argv)
 		struct pcm *pcm;
 		const struct pcm_config *got;
 		unsigned int frame_bytes = wav.channels * (wav.bits / 8);
+		int failed = 0;
 
 		(void)mock;
 		signal(SIGINT, on_stop);
@@ -452,7 +465,43 @@ int main(int argc, char **argv)
 		st.prepares = 1;
 		printf("ZCD_PLAY open norestart=1 prebuffer_frames=%u\n",
 		       PERIOD_SIZE * PERIOD_COUNT);
-		if (real_write_all(pcm, pcm_bytes, wav.frames, frame_bytes, &st) != 0 ||
+		printf("ZCD_PLAY stream period=%u repeat=%u\n", PERIOD_SIZE, repeat);
+		{
+			const char *end = getenv("ZCD_PLAY_END");
+			unsigned int produced = 0;
+
+			while (produced < st.requested) {
+				unsigned int idx;
+				unsigned int chunk;
+
+				if (g_stop) {
+					st.stop = 1;
+					st.discarded += st.requested - produced;
+					failed = 1;
+					break;
+				}
+				if (produced >= wav.frames && end && end[0] &&
+				    access(end, F_OK) == 0) {
+					st.requested = st.accepted;
+					printf("ZCD_PLAY repeat_end passes=%u\n",
+					       produced / wav.frames);
+					break;
+				}
+				idx = produced % wav.frames;
+				chunk = PERIOD_SIZE;
+				if (chunk > wav.frames - idx)
+					chunk = wav.frames - idx;
+				if (chunk > st.requested - produced)
+					chunk = st.requested - produced;
+				if (real_write_all(pcm, pcm_bytes + idx * frame_bytes,
+						   chunk, frame_bytes, &st) != 0) {
+					failed = 1;
+					break;
+				}
+				produced = st.accepted;
+			}
+		}
+		if (failed ||
 		    st.accepted != st.requested ||
 		    real_drain(pcm, st.accepted, &st) != 0) {
 			print_stats(&wav, &st, got ? got->period_size : 0,
