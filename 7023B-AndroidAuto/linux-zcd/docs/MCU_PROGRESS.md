@@ -1,5 +1,7 @@
 # 7023B MCU evidence tracker
 
+[Steering key indices, reset order and music routing corrections](MCU_STEERING_MUSIC.md)
+
 ZCD7106-6925C-V2.0 • MCU display V129.49 • factory host UART_COM V7.33 • UART2 460800
 
 **64 direction-specific entries** (38 TX, 26 RX). These include two ignored RX slots and the excluded update selector. The inventory covers recovered host paths, not every command the MCU might support. TX means host to MCU. IDs are hexadecimal. RX 0F and TX 0F are separate.
@@ -66,8 +68,8 @@ Codex mistakes repaired in this pass:
 | 9A, 98 | Standby/shutdown and later shutdown request | factory software verified | Electrical targets |
 | 96, 97 | LINE IN entry and exit | factory software verified | Actual switching |
 | 9B, A4 | Window-create payload `0B 01`, and zero cached-version branch | factory software verified; query hypothesis for A4 | Whether either solicits RX 1B |
-| 9C, 9E | Steering settings `setting_steer.c`. `0x9C` passes a stack byte 0 or 1. `0x9E` follows `__save_and_send_kpad_tbl()` with payload 00. | factory software verified; probable steering-learn control | MCU effect and live frames |
-| 9D | KEY_IC ioctl 20 indexed key data | factory software verified | Physical key map |
+| 9C, 9E | Steering settings `setting_steer.c`. `0x9C` passes a stack byte 0 or 1. `0x9E` precedes the table save in the reset handler. | factory software verified; probable steering-learn control | MCU effect and live frames |
+| 9D | KEY_IC ioctl 20, BE16 value plus index. [Eight named UI assignments and one ambiguous icon](MCU_STEERING_MUSIC.md) | factory software verified | Physical key map |
 | AA | 91-byte table copy | factory software verified | Consumer and RX 42 relation |
 | B9 | 14 bounded bytes, EQ label, no UART_COM caller | factory software verified builder only | Caller and band map |
 | D0, D2 | Distinct UART builders. Application `mov #0xD0` sites recovered so far do not use slot `0x620`. | factory software verified builders; callers unknown | Feature and reply |
@@ -99,7 +101,7 @@ The recovered `app_root` slot-`0x620` send list is 19 sites and does not include
 
 ## Next searches
 
-1. Keep the audible Bluetooth path separate from the Linux DAC path. The remaining silence is most consistent with the Allwinner headphone analog path not sustaining into AuxDevice input `0x49`. Missing factory ioctl 9 after `0x49` is a real software difference. 0100 already wrote `0x4D` without `0x84` and stayed silent, so the modifier alone is not the fix.
+1. Keep the audible Bluetooth path separate from the Linux DAC path. The analog signal level and routing into the media input remain unmeasured. Missing factory ioctl 9 after `0x49` is a real software difference. 0100 already wrote `0x4D` without `0x84` and stayed silent, so the modifier alone is not the fix.
 2. Application callers of `0xD0`, `0xD2` and `0xAA` remain unrecovered after the slot-`0x620` and `D00C` closeout. Require a UART_COM ioctl 2 site before treating a later immediate as UART.
 3. Keep RX `0x30`–`0x32` order unassigned until a known-track capture exists. Keep personal text out of Git. No UART_COM ioctl returns those buffers.
 4. Trace `0x9C`/`0x9E` payloads beyond the recovered 0/1 and 00 bytes. Do not send them.

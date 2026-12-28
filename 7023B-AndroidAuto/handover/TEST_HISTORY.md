@@ -1,5 +1,7 @@
 ## 2026-12-28 remaining MCU research
 
+**PR 20/21 offline corrections** — See linux-zcd/docs/MCU_STEERING_MUSIC.md. TX 9E precedes the table save on reset. TX 9D is a BE16 value plus a nine-way index with eight clear UI labels. Music A65A0C selects 49 before ON, A94610 is logo-gated. BT A1A4DC selects 50 before a status check. STEER_MUSIC_OK, 64 entries, 23265 saved frames. No new hardware or image. Keep the 0102 BT baseline and do not repeat 0102.
+
 Remaining research against this radio's SPI backup, extracted factory firmware, saved 0102 logs and public sources closed the recovered slot-`0x620` and desktop `D00C` caller lists. Factory EQ and Loud stay on AuxDevice, not MCU `0xB9`. AuxDevice jump recount with ARM PC+8 matches desktop ioctl 1 and ioctl 4. No public V129.49 UART dictionary was found. Nearby dumps, JieLi HSC025A, FYT/Canbox and ElektrodaBot MCU claims stay unmatched. PR 20 merge was refused on this machine. Inventory coverage stays 64. 0102 Bluetooth restore plus `0x84` remains the heard baseline. Linux AUDIO still only blipped. Offline only. Do not repeat 0102. Do not send `0x9C`, `0x9E` or `0xB9`. Do not write the card. See `linux-zcd/docs/zcd7106-remaining-mcu-research.md`.
 
 ## 2026-12-27 independent MCU progress review

@@ -143,8 +143,8 @@ Confidence: software = factory code path recovered; sequence = 0102 Bluetooth he
 | `0x9A` | `00` | app_root | standby or shutdown after PE2 low | PE2 software sequence | none established | none | unresolved load | named, not sent | no |
 | `0x9B` | `0B 01` | `U267C` | app_root message 0 | window create success | none established | none | unresolved action | named, not sent | no |
 | `0x9C` | 1 byte, recovered values 0 or 1 | app_root slot `0x620` | `setting_steer.c` | stack payload 0 or 1 | none established | none | factory software verified, MCU effect unknown | named, not sent | no |
-| `0x9D` | 3 bytes | `U2704` | KEY_IC ioctl 20 | index 0–8 | none established | none | software key data | named, not sent | no |
-| `0x9E` | `00` | app_root `8B368` / slot `0x620` | steering settings after kpad table save | `__save_and_send_kpad_tbl` | none established | none | factory software verified, MCU effect unknown | named, not sent | no |
+| `0x9D` | BE16 value plus index | `U2704` | KEY_IC ioctl 20 | index 0–8 | none established | none | software key data | named, not sent | no |
+| `0x9E` | `00` | app_root `8B368` / slot `0x620` | steering reset and broader settings | before table save on reset | none established | none | factory software verified, MCU effect unknown | named, not sent | no |
 | `0x9F` | special update | init `A4C8` / `U2A18` | update selector | update path only | none established | none | update | named, excluded | no |
 | `0xA4` | `00` | app_root `C7C4` | cached MCU version 0 | message 13 gates | none established | none | query hypothesis only | named, not sent | no |
 | `0xA8` | mirroring touch (state + LE16 x + LE16 y) or UI action + four bytes | `U28A8` ioctl 16 | app_root `A04` | UART_COM open | none established | none | software builder | named, not sent | no |
