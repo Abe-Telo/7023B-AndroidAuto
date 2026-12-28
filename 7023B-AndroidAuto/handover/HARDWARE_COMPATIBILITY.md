@@ -1,3 +1,6 @@
+## 2026-12-27 0101 Bluetooth processor identity
+
+Platform `ZCD7106-6925C-V2.0` and JieLi company id `0x05D6` remain confirmed. AC6925C is not identified as installed. Bluetooth advertisement without Linux does not prove the analog route. Chip marks remain unread.
 ## 2026-12-27 0100 MCU and Bluetooth architecture review
 
 Independent offline review after Abe completed 0100 and reported still no sound. Abe also confirmed CAR-KIT Bluetooth starts even when a defective SD image prevents Linux from booting. That observation supports an independently operating MCU or Bluetooth subsystem. It does not prove Bluetooth audio reaches the speakers.

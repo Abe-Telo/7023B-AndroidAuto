@@ -1,3 +1,6 @@
+## 2026-12-27 0101 Bluetooth, MCU and amplifier isolation
+
+Codex `dade0a7` was independently verified. 0100 Bluetooth was not a valid audio-routing test: FM shutdown acknowledged `0x3F`/`0x9F`/`0xBF`/`0xDF`/`0xFF`, no later AuxDevice write restored speakers, and source `0x50` was never selected. Factory reverse GPIO is PE11, not PE2. Offline 0101 initramfs `27782ABEE9458BCE2CFC5F92A8C270AE3D22FC2016C75905EA84A151FA72FE9D` (5038628 bytes), boot script `990CBED76BE9E6BD96977BAED9DFED7AC36EAB5089DDBD8BA7A72F1CEE31F05B` (19434 bytes). `PREDEPLOY_0101_OK`. `PACKAGED_RUNTIME_OK`. `RUN_0101_OFFLINE_OK`. The card still holds 0100 and was not written. Live Aux restore, `0x50`, MCU `0x84` and PE2 stay gated. Do not send Abe to repeat 0100. Do not raise gain, transmit MCU commands, or drive PE2 or A5.
 ## 2026-12-27 0100 MCU and Bluetooth architecture review
 
 Independent offline review after Abe completed 0100 and reported still no sound. Abe also confirmed CAR-KIT Bluetooth starts even when a defective SD image prevents Linux from booting. That observation supports an independently operating MCU or Bluetooth subsystem. It does not prove Bluetooth audio reaches the speakers.

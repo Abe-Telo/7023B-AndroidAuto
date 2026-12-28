@@ -1,3 +1,6 @@
+## 2026-12-27 0101 offline isolation
+
+No new radio boot. 0100 Bluetooth observation is reclassified: processor left fully muted, no `0x50` write, not a Bluetooth hardware verdict. Offline 0101 audits, reverse checks, `plan-bt` dry-run, 0100 MCU replay, menu runtime and packaged qemu replay passed. Initramfs `27782ABEE9458BCE2CFC5F92A8C270AE3D22FC2016C75905EA84A151FA72FE9D` (5038628 bytes). Boot script `990CBED76BE9E6BD96977BAED9DFED7AC36EAB5089DDBD8BA7A72F1CEE31F05B`. Card not accessed. Repeat 0100: no.
 ## 2026-12-27 0100 MCU and Bluetooth architecture review
 
 Independent offline review after Abe completed 0100 and reported still no sound. Abe also confirmed CAR-KIT Bluetooth starts even when a defective SD image prevents Linux from booting. That observation supports an independently operating MCU or Bluetooth subsystem. It does not prove Bluetooth audio reaches the speakers.

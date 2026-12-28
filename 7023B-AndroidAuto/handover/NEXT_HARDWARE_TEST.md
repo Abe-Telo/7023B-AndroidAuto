@@ -1,3 +1,6 @@
+## 2026-12-27 0101 offline only
+
+0101 is prepared offline and is not installed. Do not rewrite the card until Abe approves that write. Do not send Abe to repeat 0100. A later approved 0101 boot would observe CAR-KIT, classify MCU receive reports, log mute acknowledgements, and dry-run Bluetooth restore. Live `0x50`, `0x84` and PE2 stay disabled. Cabin FAIL stands.
 ## 2026-12-27 0100 MCU and Bluetooth architecture review
 
 Independent offline review after Abe completed 0100 and reported still no sound. Abe also confirmed CAR-KIT Bluetooth starts even when a defective SD image prevents Linux from booting. That observation supports an independently operating MCU or Bluetooth subsystem. It does not prove Bluetooth audio reaches the speakers.

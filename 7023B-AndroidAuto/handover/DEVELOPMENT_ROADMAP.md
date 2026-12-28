@@ -1,3 +1,6 @@
+## 2026-12-27 0101 isolation prepared
+
+Next objective remains hearing Bluetooth music or speaker sound through a correctly initialized path. 0101 is the offline isolation diagnostic. Live speaker restore, Bluetooth source `0x50`, MCU `0x84` and PE2 stay gated until separately verified and approved. Do not repeat 0100.
 ## 2026-12-27 0100 MCU and Bluetooth architecture review
 
 Independent offline review after Abe completed 0100 and reported still no sound. Abe also confirmed CAR-KIT Bluetooth starts even when a defective SD image prevents Linux from booting. That observation supports an independently operating MCU or Bluetooth subsystem. It does not prove Bluetooth audio reaches the speakers.

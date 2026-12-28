@@ -1,3 +1,6 @@
+## 2026-12-27 0101 MCU 0x14 and 0x15 decode
+
+0100 `mcu-svc-rx.bin` SHA-256 `38A9BAB94A202090C2D01C92FD6A03D0D56D05C5A4A10959F6461D5F95E084D2`. 2798 frames. `0x14` pairs `03 05` 24, `04 02` 20, `04 03` 20, `04 04` 40, `05 05` 40. Connect window had no `0x14` or `0x15`. Play first `04 03` at 00:07:30. V7.33 `0x15` handler `0x16C4` requires length `payload[0]+2`. All 242 reports length 14, first byte `0x0C`. Last byte `01` 11 times and `00` 231 times. Payload bodies unpublished. `0x84` remains unqualified.
 ## 2026-12-27 0100 MCU and Bluetooth architecture review
 
 Independent offline review after Abe completed 0100 and reported still no sound. Abe also confirmed CAR-KIT Bluetooth starts even when a defective SD image prevents Linux from booting. That observation supports an independently operating MCU or Bluetooth subsystem. It does not prove Bluetooth audio reaches the speakers.

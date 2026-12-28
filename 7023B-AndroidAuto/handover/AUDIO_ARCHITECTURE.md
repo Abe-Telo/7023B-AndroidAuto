@@ -1,3 +1,6 @@
+## 2026-12-27 0101 Bluetooth route isolation
+
+0100 never restored speakers after FM mute and never wrote AuxDevice `0x50`. Factory Bluetooth switch-in writes raw `0x50` after PE11 reverse software 1. ioctl 9 flag 0 would write `0x54`. `plan-bt` restores speakers and ordinary volume 20; it does not send `0x84`, drive PE2, or apply `bt_volume=25`. A Bluetooth DAC into AuxDevice remains a hypothesis. UART2 cannot carry stereo PCM.
 ## 2026-12-27 0100 MCU and Bluetooth architecture review
 
 Independent offline review after Abe completed 0100 and reported still no sound. Abe also confirmed CAR-KIT Bluetooth starts even when a defective SD image prevents Linux from booting. That observation supports an independently operating MCU or Bluetooth subsystem. It does not prove Bluetooth audio reaches the speakers.

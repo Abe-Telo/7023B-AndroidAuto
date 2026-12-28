@@ -1,3 +1,6 @@
+## 2026-12-27 0101 listen-only decode
+
+0100 UART2 capture replayed offline. Transmit stayed gated. `0x15` payloads stay unpublished. 0101 MCU logs redact `0x15` and `0x19` bodies. No UART bytes transmitted.
 ## 2026-12-27 0100 MCU and Bluetooth architecture review
 
 Independent offline review after Abe completed 0100 and reported still no sound. Abe also confirmed CAR-KIT Bluetooth starts even when a defective SD image prevents Linux from booting. That observation supports an independently operating MCU or Bluetooth subsystem. It does not prove Bluetooth audio reaches the speakers.

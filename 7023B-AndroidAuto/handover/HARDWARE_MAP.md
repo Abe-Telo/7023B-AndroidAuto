@@ -1,3 +1,6 @@
+## 2026-12-27 0101 PE11 reverse mapping
+
+Factory `key_ic_para/reverse_det` is GPIO port 5, pin 11, mux 0. That is PE11, not PE2. Software maps GPIO 0 to result 1. Electrical polarity is unmeasured. PE2 stayed observe-only. No new voltage measurement.
 ## 2026-12-27 0100 MCU and Bluetooth architecture review
 
 Independent offline review after Abe completed 0100 and reported still no sound. Abe also confirmed CAR-KIT Bluetooth starts even when a defective SD image prevents Linux from booting. That observation supports an independently operating MCU or Bluetooth subsystem. It does not prove Bluetooth audio reaches the speakers.

@@ -1,3 +1,6 @@
+## 2026-12-27 0101 references
+
+Public AC6925C notes remain a candidate only: `https://www.szjixing.cn/r01/F99B7/p03/file/20240115/AC6925C_798.pdf`. Chip mark unread. Toyota emblem meaning: `https://global.toyota/en/mobility/toyota-brand/emblem/`. No trademark asset was copied into the image. No vendor firmware installed.
 ## 2026-12-27 0100 MCU and Bluetooth architecture review
 
 Independent offline review after Abe completed 0100 and reported still no sound. Abe also confirmed CAR-KIT Bluetooth starts even when a defective SD image prevents Linux from booting. That observation supports an independently operating MCU or Bluetooth subsystem. It does not prove Bluetooth audio reaches the speakers.

@@ -1,3 +1,6 @@
+## 2026-12-27 0101 Bluetooth, MCU and amplifier isolation
+
+Treat 0100 Bluetooth as a listen-only observer after full Aux mute. Do not classify Bluetooth hardware defective from that screen. Factory Bluetooth switch-in needs reverse software 1 from PE11, then source `0x50`. Keep live `plan-bt`, `0x50`, `0x84` and PE2 gated. 0101 observes mute acknowledgements, dry-runs `plan-bt`, redacts `0x15`/`0x19` payloads, and leaves MCU unmute and PE2 disabled. Offline package `27782ABEE9458BCE2CFC5F92A8C270AE3D22FC2016C75905EA84A151FA72FE9D`. Card not written. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0101-bt-isolation.md`.
 ## 2026-12-27 0100 MCU and Bluetooth architecture review
 
 Independent offline review after Abe completed 0100 and reported still no sound. Abe also confirmed CAR-KIT Bluetooth starts even when a defective SD image prevents Linux from booting. That observation supports an independently operating MCU or Bluetooth subsystem. It does not prove Bluetooth audio reaches the speakers.

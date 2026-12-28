@@ -136,15 +136,31 @@ static void dispatch_frame(const struct zcd_mcu_frame *frame)
 	printf("MCU RX time=%s cmd=0x%02x name=%s len=%u frame_len=%zu",
 	       when, frame->command, zcd_mcu_rx_name(frame->command),
 	       frame->length, frame->frame_len);
-	for (i = 0; i < frame->length; i++)
-		printf(" %02X", frame->payload[i]);
+	if (frame->command == 0x15 || frame->command == 0x19) {
+		if (frame->length > 0)
+			printf(" redacted first=0x%02x last=0x%02x",
+			       frame->payload[0], frame->payload[frame->length - 1]);
+		else
+			printf(" redacted");
+	} else {
+		for (i = 0; i < frame->length; i++)
+			printf(" %02X", frame->payload[i]);
+	}
 	printf("\n");
 	if (g_log) {
 		fprintf(g_log, "MCU RX time=%s cmd=0x%02x name=%s len=%u frame_len=%zu",
 			when, frame->command, zcd_mcu_rx_name(frame->command),
 			frame->length, frame->frame_len);
-		for (i = 0; i < frame->length; i++)
-			fprintf(g_log, " %02X", frame->payload[i]);
+		if (frame->command == 0x15 || frame->command == 0x19) {
+			if (frame->length > 0)
+				fprintf(g_log, " redacted first=0x%02x last=0x%02x",
+					frame->payload[0], frame->payload[frame->length - 1]);
+			else
+				fprintf(g_log, " redacted");
+		} else {
+			for (i = 0; i < frame->length; i++)
+				fprintf(g_log, " %02X", frame->payload[i]);
+		}
 		fputc('\n', g_log);
 	}
 	if (zcd_mcu_format_status(frame, status, sizeof(status)))

@@ -11,7 +11,7 @@
 # FM execute stays on the approved 106.7 path.
 # Diagnostic logs stay off the button-selection stdout.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261227-0100}
+REV=${ZCD_MENU_REV:-ZCD7106-20261227-0101}
 EXPECT_FRAMES=${ZCD_EXPECT_FRAMES:-96000}
 BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 LOG_FAIL=0
@@ -40,7 +40,7 @@ fi
 	echo "revision $REV"
 	echo "FM FUNCTIONAL approved 106.7 path; other stations UNSUPPORTED"
 	echo "AUDIO FULL DIAGNOSTIC two-second tones at volume 20; MCU 0x83/0x84 unsent"
-	echo "BLUETOOTH LISTEN guided CAR-KIT session; UART2 460800; discovery transmit UNSUPPORTED"
+	echo "BLUETOOTH 0101 isolation; UART2 460800 listen-only; Aux restore gated; MCU 0x83/0x84 unsent"
 	echo "MCU SERVICE UART2 ttyS2 460800; transmit gated"
 	echo "CONTROLS FUNCTIONAL knob cw increases, ccw decreases; touch mute; volume 20 unmuted"
 	echo "TOUCH OBSERVE event1; menu navigation FUNCTIONAL"
@@ -478,7 +478,8 @@ $_heard_step
 1 HEARD
 2 NOT HEARD
 3 REPEAT
-4 SKIP"
+4 SKIP
+5 STOP"
 	fi
 	while true; do
 		_xy=$(read_touch_xy)
@@ -1322,12 +1323,62 @@ bt_window() {
 	fi
 }
 
+bt_last_aux() {
+	_ack=$(grep '^ack i2c 0x44 cmd ' "$LOG" 2>/dev/null | awk '{ line[NR]=$0 } END { start=NR-4; if (start<1) start=1; for (i=start; i<=NR; i++) print line[i] }')
+	if [ -z "$_ack" ]; then
+		log "AUX last-ack none"
+		return 0
+	fi
+	log "AUX last-ack begin"
+	printf '%s\n' "$_ack" >> "$LOG"
+	log "AUX last-ack end"
+	if printf '%s\n' "$_ack" | grep -q 'cmd 0x3f' &&
+	   printf '%s\n' "$_ack" | grep -q 'cmd 0x9f' &&
+	   printf '%s\n' "$_ack" | grep -q 'cmd 0xbf' &&
+	   printf '%s\n' "$_ack" | grep -q 'cmd 0xdf' &&
+	   printf '%s\n' "$_ack" | grep -q 'cmd 0xff'; then
+		log "AUX intended-state MUTE speakers-max"
+	else
+		log "AUX intended-state UNKNOWN"
+	fi
+}
+
+bt_prepare_route() {
+	_aux=$(helper_path zcd-aux.bin)
+	[ -n "$_aux" ] || _aux=$(helper_path zcd-aux)
+	log "BT ROUTE prepare factory source 0x50; execute gated"
+	log "BT ROUTE factory switch-in writes raw 0x50 after reverse software 1"
+	log "BT ROUTE ioctl9 flag0 would write 0x54; factory BT window does not call ioctl9"
+	log "BT ROUTE plan-bt restores speakers and ordinary volume; bt_volume profile unproven"
+	if [ -z "$_aux" ]; then
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			log "BT ROUTE host-test zcd-aux missing; dry-run skipped"
+			log "BT ROUTE live restore remains gated until named approval"
+			return 0
+		fi
+		log "BT ROUTE zcd-aux missing"
+		return 1
+	fi
+	"$_aux" plan-bt --vol 20 >> "$LOG" 2>&1 || return 1
+	log "BT ROUTE dry-run complete; no I2C bytes sent"
+	log "BT ROUTE live restore remains gated until named approval"
+	return 0
+}
+
+bt_classify_mcu() {
+	log "MCU classify begin"
+	grep 'cmd=0x14' "$LOG" 2>/dev/null | awk '{ pair=$(NF-1) " " $NF; c[pair]++ } END { for (p in c) print c[p], p }' >> "$LOG" || true
+	_n15=$(grep -c 'cmd=0x15' "$LOG" 2>/dev/null || true)
+	log "MCU 0x15 count=${_n15:-0} payload redacted"
+	log "MCU classify end"
+}
+
 run_bt() {
 	log "MENU BLUETOOTH START"
-	screen "BLUETOOTH
-Listen-only session
-Discovery transmit UNSUPPORTED
-No unverified commands"
+	screen "BLUETOOTH 0101
+Listen-only UART
+Aux restore gated
+MCU 0x83/0x84 unsent"
 	ls /sys/class/bluetooth >> "$LOG" 2>/dev/null || log "no bluetooth class"
 	_map=$(helper_path zcd-uart-map)
 	if [ -n "$_map" ]; then
@@ -1337,6 +1388,18 @@ No unverified commands"
 			"$_map" >> "$LOG" 2>&1 || log "uart map failed"
 		fi
 	fi
+	_reverse=$(helper_path zcd-reverse-watch.sh)
+	if [ -n "$_reverse" ]; then
+		log "PE11 reverse observe-only before Bluetooth"
+		if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
+			ZCD_HOST_TEST=1 /bin/sh "$_reverse" >> "$LOG" 2>&1 || true
+		else
+			/bin/sh "$_reverse" >> "$LOG" 2>&1 || log "PE11 watch failed"
+		fi
+	else
+		log "PE11 reverse watch missing"
+	fi
+	bt_last_aux
 	_listen=$(helper_path zcd-uart-listen)
 	_bt_diag=PASS
 	if [ -z "$_listen" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
@@ -1345,21 +1408,44 @@ No unverified commands"
 	fi
 	bt_window search "SEARCH CAR-KIT
 FROM YOUR PHONE
-Listen-only UART" 20 "$_listen" || _bt_diag=FAIL
+Listen-only UART" 30 "$_listen" || _bt_diag=FAIL
 	bt_window connect "CONNECT CAR-KIT
 FROM YOUR PHONE
+Listen-only UART" 30 "$_listen" || _bt_diag=FAIL
+	bt_classify_mcu
+	bt_prepare_route || _bt_diag=FAIL
+	while true; do
+		bt_window play "START PHONE MUSIC
+THEN WAIT
+Listen-only UART
+PLAY tap is not cabin proof" 45 "$_listen" || _bt_diag=FAIL
+		_ans=$(ask_heard "BLUETOOTH MUSIC")
+		if [ "$_ans" = repeat ]; then
+			log "BT REPEAT music listen"
+			continue
+		fi
+		break
+	done
+	log "BT HEARING $_ans restore=gated cabin=$_ans"
+	bt_window pause "PAUSE PHONE MUSIC
 Listen-only UART" 20 "$_listen" || _bt_diag=FAIL
-	bt_window play "START MEDIA PLAYBACK
-Listen-only UART" 15 "$_listen" || _bt_diag=FAIL
-	bt_window pause "PAUSE MEDIA PLAYBACK
-Listen-only UART" 15 "$_listen" || _bt_diag=FAIL
 	bt_window disconnect "DISCONNECT BLUETOOTH
-Listen-only UART" 15 "$_listen" || _bt_diag=FAIL
+Listen-only UART" 20 "$_listen" || _bt_diag=FAIL
+	bt_classify_mcu
+	log "MCU 0x84 stage DISABLED pending qualification"
+	log "PE2 stage DISABLED observe-only"
 	log "FACTORY Bluetooth audio uses AuxDevice source 0x50 after CAR-KIT play"
 	log "FACTORY Bluetooth volume UART command remains unrecovered"
 	log "Bluetooth discovery transmit is UNSUPPORTED"
 	log "no Bluetooth UART bytes transmitted"
-	record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "listen-only session; discovery transmit UNSUPPORTED; cabin UNKNOWN"
+	log "protective mute remains; Bluetooth restore was not executed"
+	if [ "$_ans" = heard ]; then
+		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "0101 observe; restore gated; cabin HEARD; processor unrestored"
+	elif [ "$_ans" = notheard ]; then
+		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "0101 observe; restore gated; cabin NOT HEARD; not a Bluetooth hardware verdict"
+	else
+		record_pair bluetooth "$_bt_diag" UNKNOWN LISTEN "0101 observe; restore gated; cabin $_ans"
+	fi
 	if [ "$_bt_diag" = FAIL ]; then
 		log "STEP FAIL bt"
 	else

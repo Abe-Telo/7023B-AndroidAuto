@@ -88,3 +88,7 @@ Installed 0100 remains on the card and was not rewritten. Offline repair archive
 ## What remains unread
 
 Chip marks, PE2 load, A5, amplifier standby and mute pins, whether Bluetooth DAC feeds AuxDevice, MCU firmware, factory host TX during working speaker playback, and electrical effect of `0x83`/`0x84`.
+
+## 0100 Bluetooth mute finding
+
+0100 Bluetooth started after FM shutdown acknowledged master mute and all four speaker mutes. No later Aux acknowledgement or `plan-bt` appears. Source `0x50` was never written. That screen was not a valid Bluetooth audio-routing test. Factory reverse GPIO PE11 gates the recovered Bluetooth switch-in. PE11 is not PE2. See `zcd7106-0101-bt-isolation.md`.

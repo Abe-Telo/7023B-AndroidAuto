@@ -48,6 +48,10 @@ A technically verified test needs all of the following, and none is complete:
 
 Until then, keep transmit gated. Do not treat owner approval alone as technical verification.
 
+## 0101 Bluetooth relationship
+
+Factory Bluetooth switch-in at `0x12380` requests ON through slot `0x628` only after reverse software result 1. That ON request is the same desktop helper that selects `0x84` when inhibit is clear and the selected level is nonzero. 0100 never ran that factory path. Linux 0101 keeps `0x84` disabled. A later controlled test still needs MCU-side meaning or a listen-only factory capture of host `0x83`/`0x84` around audible playback, proof the bytes do not enter update mode, named approval of those exact frames, and a recovery plan.
+
 ## Additional evidence required before a separately approved physical test
 
 - Listen-only factory boot and speaker playback UART capture, with timestamps, while Abe uses factory firmware.

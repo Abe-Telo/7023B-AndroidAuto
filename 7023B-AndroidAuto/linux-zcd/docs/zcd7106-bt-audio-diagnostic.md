@@ -48,3 +48,7 @@ Parser improvements that stay offline:
 ## What this diagnostic cannot do yet
 
 It cannot prove Bluetooth audio reaches the speakers. It cannot prove MCU mute state. It cannot identify the Bluetooth chip. Those remain unread until a later approved observation or photograph.
+
+## 0101 offline isolation
+
+0100 Bluetooth ran after acknowledged full Aux mute and never selected `0x50`. 0101 keeps UART listen-only, logs intended versus acknowledged mute, dry-runs `plan-bt`, and leaves live restore, `0x84` and PE2 disabled. See `zcd7106-0101-bt-isolation.md`. Do not repeat 0100.
