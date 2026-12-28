@@ -512,6 +512,22 @@ static int page_0103_buttons(const char *layout, struct rect *out)
 					  "notheard", "unknown", "repeat", "skip", "stop" };
 	static const char *side_l[] = { "LEFT SIDE", "RIGHT SIDE", "FRONT PAIR", "REAR PAIR", "ALL OR MIXED",
 					"SILENT", "UNSURE", "REPEAT", "SKIP", "STOP" };
+	static const char *spk_ids[] = { "correct", "wrong", "multi", "notheard",
+					 "repeat", "skip", "back", "stop" };
+	static const char *spk_l[] = { "CORRECT", "WRONG SPEAKER", "MULTIPLE SPEAKERS", "NOT HEARD",
+				       "REPEAT", "SKIP", "BACK", "STOP" };
+	static const char *adjust_ids[] = { "down5", "down", "up", "up5", "reset",
+					    "done", "repeat", "skip", "back", "stop" };
+	static const char *adjust_l[] = { "DOWN 5", "DOWN 1", "UP 1", "UP 5", "RESET",
+					  "DONE", "REPEAT", "SKIP", "BACK", "STOP" };
+	static const char *call_ids[] = { "answer", "hangup", "transfer", "mute", "voldown",
+					  "volup", "done", "repeat", "skip", "stop" };
+	static const char *call_l[] = { "ANSWER", "END CALL", "SWITCH AUDIO", "MUTE", "VOL DOWN",
+					"VOL UP", "DONE", "REPEAT", "SKIP", "STOP" };
+	static const char *source_ids[] = { "voldown", "volup", "mute", "skip", "back", "stop" };
+	static const char *source_l[] = { "VOL DOWN", "VOL UP", "MUTE", "SKIP", "BACK", "STOP" };
+	static const char *resume_ids[] = { "resume", "restart", "back", "stop" };
+	static const char *resume_l[] = { "RESUME", "START OVER", "BACK", "STOP" };
 	const char **ids = info_ids, **labels = info_l;
 	int n = 1, cols = 1, i, rows, w, h = 62;
 
@@ -537,6 +553,16 @@ static int page_0103_buttons(const char *layout, struct rect *out)
 		ids = where_ids; labels = where_l; n = 10; cols = 5;
 	} else if (!strcmp(layout, "side")) {
 		ids = side_ids; labels = side_l; n = 10; cols = 5;
+	} else if (!strcmp(layout, "spk")) {
+		ids = spk_ids; labels = spk_l; n = 8; cols = 4;
+	} else if (!strcmp(layout, "adjust")) {
+		ids = adjust_ids; labels = adjust_l; n = 10; cols = 5;
+	} else if (!strcmp(layout, "call")) {
+		ids = call_ids; labels = call_l; n = 10; cols = 5;
+	} else if (!strcmp(layout, "source")) {
+		ids = source_ids; labels = source_l; n = 6; cols = 3;
+	} else if (!strcmp(layout, "resume")) {
+		ids = resume_ids; labels = resume_l; n = cols = 4;
 	} else if (!strcmp(layout, "run")) {
 		ids = run_ids; labels = run_l; n = cols = 4;
 	} else if (!strcmp(layout, "consent")) {

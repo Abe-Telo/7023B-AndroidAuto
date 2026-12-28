@@ -42,9 +42,11 @@ if [ -f /etc/zcd-0103 ]; then
 	DAC_HOLD=20
 	# Codec gain is fixed. UI volume changes only the AuxDevice master.
 	HP_HOLD=20
-	# Factory range is 0..39. This diagnostic stays at or below 20.
-	VOL_CEILING=20
-	SRC=0x4D
+	# Factory AuxDevice range is 0..39. Playback starts at 20 and only a
+	# deliberate user change moves it higher.
+	VOL_CEILING=39
+	# Unmodified factory media source. Loudness is derived from it.
+	SRC=0x49
 	BAL=${ZCD_AUDIO_BAL:-15}
 	FAD=${ZCD_AUDIO_FAD:-15}
 	case "$BAL" in 0|15|30) ;; *) exit 2 ;; esac
@@ -711,7 +713,7 @@ restore_media_0103() {
 	codec_set "Headphone Playback Switch" 1 1 || return 1
 	echo 0 > "$MUTEFILE" || return 1
 	echo 1 > "$INITFILE" || return 1
-	log "MEDIA RESTORED final_src=0x4D bal=$BAL fad=$FAD vol=$_v"
+	log "MEDIA RESTORED final_src=0x4D bal=$BAL fad=$FAD vol=$_v base_src=$SRC"
 }
 
 # Keep the heard FM mixer and AuxDevice source, then add the Linux DAC
@@ -752,7 +754,7 @@ restore_fm_dac_0104() {
 	apply_fm_analog || return 1
 	echo 0 > "$MUTEFILE" || return 1
 	echo 1 > "$INITFILE" || return 1
-	log "FM DAC MIX RESTORED final_src=0x46 bal=$BAL fad=$FAD vol=$_v"
+	log "FM DAC MIX RESTORED final_src=0x46 bal=$BAL fad=$FAD vol=$_v base_src=0x42"
 }
 
 apply_0103() {

@@ -64,7 +64,10 @@ static int g_rec16, g_rec17;
 static long long g_clock_ms = -1;
 static long long g_repeat_ms[256];
 static unsigned g_counts[256];
-static char g_display[4][64];
+static char g_display[5][64];
+static long long g_bt_first_ms = -1;
+static int g_bt_first = -1;
+static int g_call_trail = -1;
 static int g_state_dirty;
 static long long g_state_ms;
 static int g_authorized = -1;
@@ -343,9 +346,12 @@ static void event_0103(const char *fmt, ...)
 
 static void display_text(int slot, const struct zcd_mcu_frame *frame)
 {
-	int i, n = 0;
+	int i, n = 0, start = 0;
 
-	for (i = 0; i < frame->length && n < 48; i++) {
+	/* The phone name starts with its length. */
+	if (slot == 0 && frame->length > 1 && frame->payload[0] == frame->length - 1)
+		start = 1;
+	for (i = start; i < frame->length && n < 48; i++) {
 		uint8_t c = frame->payload[i];
 
 		if (c >= 0x20 && c < 0x7f)
@@ -384,6 +390,8 @@ static void write_state(void)
 		g_bt_ms < 0 ? -1 : g_bt_ms + BT_FRESH_MS,
 		g_link_ms < 0 ? -1 : g_link_ms + LINK_FRESH_MS,
 		g_bt_gen, g_hb_ok, g_hb_bad, g_sens_on, g_scrubbed);
+	fprintf(fp, "bt_first_ms=%lld\nbt_first=%d\ncall_trail=%d\ncall_num_len=%d\n",
+		g_bt_first_ms, g_bt_first, g_call_trail, (int)strlen(g_display[4]));
 	for (i = 0; i < 256; i++)
 		if (g_counts[i])
 			fprintf(fp, "n%02x=%u\n", i, g_counts[i]);
@@ -404,8 +412,8 @@ static void write_display(void)
 	fp = fopen(tmp, "w");
 	if (!fp)
 		return;
-	fprintf(fp, "19=%s\n30=%s\n31=%s\n32=%s\n", g_display[0], g_display[1],
-		g_display[2], g_display[3]);
+	fprintf(fp, "19=%s\n30=%s\n31=%s\n32=%s\n15=%s\n", g_display[0], g_display[1],
+		g_display[2], g_display[3], g_display[4]);
 	if (fclose(fp) == 0)
 		rename(tmp, path);
 }
@@ -460,6 +468,16 @@ static void heartbeat(const struct zcd_mcu_frame *frame, long long now)
 	}
 	g_hb_ok++;
 	g_rx15_ms = now;
+	g_call_trail = p[p[0] + 1];
+	{
+		int n = p[0] < 32 ? p[0] : 32;
+
+		if ((int)strlen(g_display[4]) != n || memcmp(g_display[4], p + 1, (size_t)n)) {
+			memcpy(g_display[4], p + 1, (size_t)n);
+			g_display[4][n] = 0;
+			write_display();
+		}
+	}
 	if (!call_live(now) || g_call_hold)
 		return;
 	if (!g_call_bound) {
@@ -610,6 +628,15 @@ static void dispatch_0103(const struct zcd_mcu_frame *frame)
 			g_rx14_seq++;
 			if (p[0] == 4)
 				g_call_ms = now;
+			else if (g_display[4][0]) {
+				g_display[4][0] = 0;
+				g_call_trail = -1;
+				write_display();
+			}
+			if (g_bt_first_ms < 0 && p[0] >= 3 && p[0] <= 5) {
+				g_bt_first_ms = now;
+				g_bt_first = p[0];
+			}
 			g_bt_ms = p[0] == 3 || p[0] == 5 ? now : -1;
 		} else {
 			state_drop();
