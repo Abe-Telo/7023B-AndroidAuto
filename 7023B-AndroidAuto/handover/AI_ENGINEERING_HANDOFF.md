@@ -1,5 +1,7 @@
 ## 2026-12-27 independent MCU UART inventory
 
+**Offline Bluetooth UI audit** — See linux-zcd/docs/MCU_BT_UI_TRACE.md. Factory previous/play-pause/next use 8B/88/8A, answer/reject/end use 87/86/85. RX 14 status differs from panel ID. BT_UI_OK and 23265 saved frames checked. 0102 restore plus 84 remains the heard baseline. No new build, hardware access or transmissions. Do not repeat 0102.
+
 **MCU source comparison after PR 17.** See linux-zcd/docs/MCU_SOURCE_COMPARISON.md. The four references match individual identifiers or features only. Factory app_root 0x90018 displays the KEY_IC ioctl 19 bytes in decimal. RX 1B prefix 81 31 would show V129.49, synthetic only. Linux C frame checks matched 65536 one-byte arithmetic cases, 23265 RX and 14 TX history records. No new opcode, hardware test, SD access, TX permission or deployment. The 0102 Bluetooth result stands.
 
 **PR 16 review against a349b10, codex/uart-deep.** See linux-zcd/docs/MCU_UART_V733_DEEP.md. V7.33 ioctl 13 returns a pointer, ioctl 14 copies the driver version. RX 1D is separate. TX 80 uses calendar/time caches, A8 carries mirroring UI data. Six saved boots yielded 25 text-like metadata frames, 329 phone-number-shaped records and 6324 candidate duration/position records. Parser labels corrected. No new TX capability, diagnostic image, hardware test, card access or change to the 0102 Bluetooth result.

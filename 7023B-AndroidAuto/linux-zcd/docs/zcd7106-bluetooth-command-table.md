@@ -1,5 +1,7 @@
 # Factory Bluetooth command table
 
+**Correction** — [Factory button traces](MCU_BT_UI_TRACE.md) supersede earlier Bluetooth action guesses here. Music previous/next use 8B/8A. Incoming answer/reject use 87/86.
+
 Read-only decode, 2026-12-22 evening ET. No UART bytes were transmitted. Factory Bluetooth is the CAR-KIT module on `UART_COM`. It is not an ESP32 and not a Linux HCI controller.
 
 Sources:
