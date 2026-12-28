@@ -309,6 +309,12 @@ After the sequence the user answers whether the image was visible and in color, 
 
 `zcd-input-watch --angle-report` writes `angle-report.txt`. A steering candidate needs matching centers and distinct left and right values within a cycle, and is marked reproduced when park and reverse agree. A reverse candidate is stable in each gear, differs between gears and returns in stage 12. Clock, Bluetooth, telephone and media commands are excluded. Candidates are correlations and receive no steering-angle meaning. The report covers embedded guidelines, MCU steering, vehicle-electronics steering, whether Linux must draw guidelines, automatic reverse, steering outside reverse and what remains unverified.
 
+## Vehicle and known RESUME issue
+
+The head unit is installed in a 2007 Toyota Highlander.
+
+In this package, RESUME after a reboot skips earlier completed tests but does not copy their records into the new boot's history. After another reboot those tests are offered again. The earlier records remain in the `-prev-N` directories. A correction is kept separately in `output/0104-resume-fix` for review.
+
 ## Safety
 
 Codex should review this package independently before installation. Do not write the card until Abe approves that write. Do not send Abe to repeat 0103R2. Tests start at volume 20 and codec gain stays at 20. PE2 and A5 stay undriven. Do not send `0x0F`, `0x82`, `0x98`, `0x99` or `0x9A`. Do not write SPI or MCU firmware. Linux cabin tone FAIL stands until a later approved session hears a Linux tone.

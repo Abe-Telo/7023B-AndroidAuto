@@ -1,3 +1,7 @@
+## Vehicle
+
+The head unit is installed in a 2007 Toyota Highlander, as recorded by Abe on 2026-12-28. The vehicle has no steering-wheel remote buttons. No steering-angle interface for this vehicle has been verified.
+
 ## 2026-12-28 0104 steering angle and parking guidelines
 
 Abe's vehicle has no steering-wheel buttons. Codex `c3fe4ab` was confirmed against the SPI backup and the 0103R2 logs. Factory `app_videoin` shows the TVD camera with a "Reversing" label, opened from desktop `reverse_det` on PE11. No guideline renderer, guideline graphic, steering-angle calculation or CAN support was found in the factory host firmware. Guidelines are most likely embedded in the incoming video. That remains a hypothesis.
