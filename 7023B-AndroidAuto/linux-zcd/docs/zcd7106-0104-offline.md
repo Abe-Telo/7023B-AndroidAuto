@@ -8,8 +8,8 @@ Build `ZCD7106-20261228-0104` keeps the 0103 filenames, the live marker, the app
 
 | Artifact | SHA-256 | Size |
 |---|---|---|
-| initramfs `zcd-0103.cpio.gz` | `2DDFC4E19CC4BE8DFB3DC987645272660F2082ED9E0AFF259EF1AFEBDAFAC397` | 4084086 |
-| boot script `f1c-boot-0103.scr` | `19D59C920266E7E0BF80E56C4BC253FA518C34D914CDE8CB13C7DAFE7EBDC788` | 19295 |
+| initramfs `zcd-0103.cpio.gz` | `E3C7F357E628E914FAF6A5BF789EECEC1BF9D71BE7310872A1D01DD6242C62A8` | 4086120 |
+| boot script `f1c-boot-0103.scr` | `904BDEF2C2B4A7B418C09B3A77D65D769A1D56A9B19ECC2812333777E350EFC7` | 19295 |
 | boot command `f1c-boot-0103.cmd` | `43F4E31E19B17F5E80C7B77BB9491EE6B6A61BD8E6D323D515F59FFE6E78A4D6` | 19223 |
 
 Packaged `/etc/zcd-0103-hashes`:
@@ -18,16 +18,16 @@ Packaged `/etc/zcd-0103-hashes`:
 |---|---|---|
 | init | `/init` | `5E5B5644F192DA38A859EE02E416FBBF1F0379446BF30026FBBDFE19B879976F` |
 | menu | `/usr/bin/zcd-menu.sh` | `2A6BA0E0D04A3D47A7A98EBFD4976FE493950C581935027AA62B00C3CA8B444E` |
-| guide | `/usr/diag/zcd-0103.sh` | `2B51BAD8E94549988AC79B6F451C67AC1A0D223F095986D016D5220332C4946D` |
+| guide | `/usr/diag/zcd-0103.sh` | `7FE5C1150D51C7377898FFFE012558776434B980AFFBD2A2FB6E635225D6D52A` |
 | collect | `/usr/diag/zcd-0103-collect.sh` | `59161A3C1401710CE506D1292CC26C7E1C0A6A6A8E728D4BDCCB9FAF627E8097` |
 | coverage | `/usr/diag/zcd-0103-coverage.csv` | `CACE1C8CA625AD60A60DA68FEA4A69F769F7E349FD6EF1E74C0CC34952B63069` |
 | mcu | `/usr/diag/zcd-mcu-svc` | `5B32E0977EAF04C9E54F32ECD163FDED48F32482E9C235C94E42676A9D2041B5` |
-| aux | `/usr/diag/zcd-aux.bin` | `B0DAF753BBAA6F97B00E4A971EBB295A2A5AFE9E46ACF156C27F6F155DC35A45` |
-| audio | `/usr/diag/zcd-audio-func.sh` | `6B98E2A79EF7FE7A25682BD7B136DC720B763983566B779214D118D286E4788D` |
+| aux | `/usr/diag/zcd-aux.bin` | `4632B75BC0FAEF9E7BCDE8B8109643056078DAF5E5B310A05BBA78DCB3B4CF40` |
+| audio | `/usr/diag/zcd-audio-func.sh` | `2424FDB16BC5C9486288A87F5642389F780C8B6EA435F384F05AB4B46F01ADFC` |
 | fm | `/usr/diag/zcd-fm-test.sh` | `8935E4020C90310519A36E070FE1052F455372AA385817A2D691334E28F3B9D7` |
 | fmbin | `/usr/diag/zcd-fm.bin` | `708B8759DBF61347CD78DD824B8590DAE22519851A6E7063678F8DC59DFA487A` |
 | play | `/usr/diag/zcd-play` | `5D26B2F167ACDD5947CF5A53F231615B3D071A8B1156200FC68A99F7DB9530C6` |
-| fb | `/usr/diag/zcd-fb-menu` | `556F6513D97E60BF8096886EC96B973858310DE4C51AED703229A1AC57142CBC` |
+| fb | `/usr/diag/zcd-fb-menu` | `706F446A796F7A0DC17F84AE0AB2C8B5791A0B4A8F0401063FBE9E49E26FBC82` |
 | touch | `/usr/diag/zcd-touch-choice` | `491811BA5FED8AF193CFCC1B54BDBF3CF394F453BE2236344F5D495E53EAB009` |
 | input | `/usr/diag/zcd-input-watch` | `BDCAE25DD9FF79FC0BBB10822A3CE0D8825B7419486998B82BDBD7C28A5F1996` |
 | reg | `/usr/diag/zcd-reg` | `4630A931482B07E55FBFBA973CB0FF2B0D6BBD99D5A7DCCE0B8362E1EB729D52` |
@@ -35,9 +35,9 @@ Packaged `/etc/zcd-0103-hashes`:
 | campreview | `/usr/diag/zcd-cam-preview` | `25D814104305D865C3E27834CDAADDBC5138FC1153C6A7C77F2F1E3E6B142941` |
 | live | `/etc/zcd-live.conf` | `9FC80E29A94558D05645D626F50D4EB3B68129F083117F1CD920BC0BB8669DE8` |
 
-Unpacked initramfs 9724818 bytes. The earlier pre-steering package, initramfs `E3F55C5E202A9F244E29D166958C36A5E76BB2821BD5AB622F35F8A7FCC16C65` (4022659 bytes) and boot script `49E83DE070ED905E966BFA0819090A5E5323A4139AB4FD24735F2647AD6D83BF`, is superseded and kept in `output/0104-pre-angle`. SPI backups stayed `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. Card not accessed, so boot magic was not read. Abe has not seen this build. Do not write the card until a later write is approved.
+Unpacked initramfs 9733485 bytes. The previous package, initramfs `2DDFC4E19CC4BE8DFB3DC987645272660F2082ED9E0AFF259EF1AFEBDAFAC397` (4084086 bytes) and boot script `904BDEF2C2B4A7B418C09B3A77D65D769A1D56A9B19ECC2812333777E350EFC7`, is superseded and kept in `output/0104-pre-speakers`. The earlier pre-steering package, initramfs `E3F55C5E202A9F244E29D166958C36A5E76BB2821BD5AB622F35F8A7FCC16C65` (4022659 bytes) and boot script `49E83DE070ED905E966BFA0819090A5E5323A4139AB4FD24735F2647AD6D83BF`, is superseded and kept in `output/0104-pre-angle`. SPI backups stayed `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. Card not accessed, so boot magic was not read. Abe has not seen this build. Do not write the card until a later write is approved.
 
-`PACKAGE_TESTS passed=196 failed=0`. Player tests 11. Steering-angle and camera tests 12. `REVERSE_0104_OK`. `PREDEPLOY_0103_OK`. `RUN_0103_OFFLINE_OK`. Saved capture replay was skipped because those private captures are not present. Sensitive MCU captures stay off git.
+`PACKAGE_TESTS passed=232 failed=0`. `EQ_0104_OK`. Player tests 11. Steering-angle and camera tests 12. `REVERSE_0104_OK`. `PREDEPLOY_0103_OK`. `RUN_0103_OFFLINE_OK`. Saved capture replay was skipped because those private captures are not present. Sensitive MCU captures stay off git.
 
 ## Independent 0103R2 playback check
 
@@ -94,7 +94,61 @@ Factory media startup still uses the SoC codec PLAY path. Factory Bluetooth uses
 
 Reverse discovery stayed PARTIAL. Three windows recorded 0 events, PE11 stayed 0, and LRADC stayed `0x20`. Steering presses that were started recorded 0 events, and the remaining steering tests were skipped. Headlights recorded 9 input events with ADC chatter 32, 35 and 39, while the sampled GPIO values did not change. The other vehicle input recorded 6 events and the same ADC chatter, including one sample of 34. That chatter is not a proven headlight GPIO. Camera preview PASS. USB detected `22d9:2765`. PE2 stayed data 0 and observe-only. Volume stayed 20. MCU link passed twice. Successful transmits were `0x83` 65 and `0x84` 32.
 
-Front panel and telephone have no 0103R2 results. 0104 keeps both sections and logs that they were unfinished. Bluetooth, FM, camera and MCU tests stay in the same session.
+Front panel and telephone have no 0103R2 results. 0104 keeps both sections and logs that they were unfinished. Bluetooth, speakers, FM, camera and MCU tests stay in the same session.
+
+## Bluetooth speakers, EQ and telephone route
+
+Codex's [0103R2 verified status](0103R2-verified-status.md), merged in PR #25 and PR #26, is integrated here. `tools/audio/audit_0104_eq.py` rechecks the factory tables against the compiled `zcd-aux` helper.
+
+### Loudness
+
+Desktop `0x8408` accepts only the base sources `0x41`, `0x42`, `0x43`, `0x49` and `0x50` and caches that byte. Loudness setter `0x83AC` always passes the cached base to AuxDevice ioctl 9, which writes `base | 0x44` when off and `base | 0x40` when on. The factory EQ screen labels flag 0 as "Loud Off" and a nonzero flag as "Loud On".
+
+The guide keeps `Z_BT_SRC=0x50` and derives both settings from it, so Bluetooth loudness on is `0x50` and off is `0x54`. `zcd-aux plan-mod` refuses a modified byte such as `0x54`. `zcd_aux_switch_byte` also clears bit 2 before applying the modifier.
+
+### Volume
+
+The factory AuxDevice range is 0 to 39. In the 0104 path, codec DAC and headphone gain stay at 20 and only the AuxDevice master follows the volume. The diagnostic ceiling remains 20, and values from 21 to 39 are refused. The older `apply_live_volume` used by earlier packages is unchanged.
+
+### Factory EQ presets
+
+AuxDevice ioctl 6 at `0xB84` reads a bass and treble pair from `0x1E48`. The earlier helper treated this table as an input table. Desktop slot `0x608` calls ioctl 6, and the EQ screen at `0x39CE0` and `0x39D34` cycles presets 0 to 3. The label drawn at `0x3AFB8` comes from the same state field.
+
+| Preset | Label | Bass | Treble | Bytes |
+|---|---|---|---|---|
+| 0 | User | 0 | 0 | `67 77` |
+| 1 | Classic | +3 | +1 | `6C 7E` |
+| 2 | Rock | +4 | +6 | `6B 79` |
+| 3 | Pop | 0 | +4 | `67 7B` |
+
+Factory firmware reapplies the user's own bass and treble when returning to User. 0104 uses neutral for that state. `zcd-aux` adds `plan-bass`, `plan-treble` and `plan-eq`.
+
+### SPEAKERS AND EQ section
+
+A new menu section runs after Bluetooth in the full sequence. Every step uses Bluetooth music on the heard route. The Linux-tone left, right, fade and balance steps were removed from AUDIO.
+
+| Test | Setting | Open channels |
+|---|---|---|
+| `k_c80` | balance 0, fade 30 | `80` |
+| `k_ca0` | balance 30, fade 30 | `A0` |
+| `k_cc0` | balance 0, fade 0 | `C0` |
+| `k_ce0` | balance 30, fade 0 | `E0` |
+| `k_bal0` | balance 0 | `80` and `C0` |
+| `k_bal30` | balance 30 | `A0` and `E0` |
+| `k_fad0` | fade 0 | `C0` and `E0` |
+| `k_fad30` | fade 30 | `80` and `A0` |
+
+Channels keep neutral labels. The listener picks the physical location, multiple, silent or unsure, and the answer is written to `speaker-map.log`. The speakers return to center after each answer. Volume steps 20, 12 and 20. Bass and treble each go 0, +4, -4 and back to 0. Loudness goes off, on and off. Classic, Rock and Pop each return to neutral. If a tone test is skipped or stopped midway, cleanup resets bass and treble before the protective mute. RCA and subwoofer outputs are recorded as unavailable.
+
+### Telephone route
+
+Factory `app_root` opens `app_bt` for call states. `app_bt` selects the Bluetooth volume plane at `0x1A614` and then `0x1A4D4` selects source `0x50` and unmutes. The state handler at `0x196BC` unmutes for every call state. Closing `app_bt` keeps `0x50` while a call continues. The dedicated call route is therefore source `0x50` with the loudness modifier and MCU `0x84`.
+
+`p_audio` opens that route through `z_call_route`, requires the unmute to have been sent, and logs `CALLROUTE` lines with source, volume, mute and call state. It asks whether CAR-KIT is the phone's call output, then separately whether the caller was heard and whether the caller heard the user. Answer, keypad and transfer use the same route. The factory saved Bluetooth volume is higher than 20, and 0104 stays at 20.
+
+### Session scope
+
+The full sequence keeps Bluetooth connect and music and adds `b_nav`, a parked navigation voice sample with separate answers for the prompt, music attenuation and recovery. The nine other Bluetooth control tests that passed on 0103R2 remain in the BLUETOOTH menu. Keypad, phonebook and call history remain in the TELEPHONE menu. The optional remote-button tests are labeled REMOTE BUTTONS and stay outside the full sequence.
 
 ## Steering angle and parking guidelines
 
@@ -140,7 +194,7 @@ Original frames are saved only after ALLOW ONCE on a separate prompt. They go to
 
 ### Guided sequence
 
-`g_angle`, STEERING ANGLE AND PARKING GUIDELINES, replaces the eight wheel-button prompts in the full sequence. The button diagnostic stays on the WHEEL BUTTONS menu.
+`g_angle`, STEERING ANGLE AND PARKING GUIDELINES, replaces the eight wheel-button prompts in the full sequence. The optional remote-button diagnostic stays on the REMOTE BUTTONS menu.
 
 | Stage | Gear | Wheel |
 |---|---|---|

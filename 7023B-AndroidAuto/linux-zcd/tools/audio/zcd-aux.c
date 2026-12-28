@@ -91,6 +91,8 @@ int main(int argc, char **argv)
 	int bal = ZCD_AUX_FACTORY_BAL;
 	int fad = ZCD_AUX_FACTORY_FAD;
 	int loudness_on = 0;
+	int step = 0;
+	int preset = -1;
 	uint8_t src = ZCD_AUX_FACTORY_SRC;
 	const char *mode = "plan-factory";
 	int i;
@@ -106,6 +108,10 @@ int main(int argc, char **argv)
 			fad = atoi(argv[++i]);
 		else if (strcmp(argv[i], "--loudness") == 0 && i + 1 < argc)
 			loudness_on = atoi(argv[++i]);
+		else if (strcmp(argv[i], "--step") == 0 && i + 1 < argc)
+			step = atoi(argv[++i]);
+		else if (strcmp(argv[i], "--preset") == 0 && i + 1 < argc)
+			preset = atoi(argv[++i]);
 		else if (strcmp(argv[i], "--src") == 0 && i + 1 < argc)
 			src = (uint8_t)strtol(argv[++i], NULL, 0);
 		else
@@ -138,13 +144,30 @@ int main(int argc, char **argv)
 		n = zcd_aux_media_factory(ui_vol, seq, ZCD_AUX_MAX_CMDS);
 	else if (strcmp(mode, "plan-fm-factory") == 0)
 		n = zcd_aux_fm_factory(ui_vol, seq, ZCD_AUX_MAX_CMDS);
-	else if (strcmp(mode, "plan-mod") == 0)
+	else if (strcmp(mode, "plan-mod") == 0) {
+		if (!zcd_aux_base_source(src)) {
+			fprintf(stderr, "plan-mod needs an unmodified factory source, got 0x%02x\n", src);
+			return 2;
+		}
 		n = zcd_aux_mod_only(src, loudness_on, seq, ZCD_AUX_MAX_CMDS);
-	else if (strcmp(mode, "plan-speakers") == 0)
+	} else if (strcmp(mode, "plan-speakers") == 0)
 		n = zcd_aux_speakers_only(bal, fad, seq, ZCD_AUX_MAX_CMDS);
-	else {
+	else if (strcmp(mode, "plan-bass") == 0 || strcmp(mode, "plan-treble") == 0) {
+		if (step < -7 || step > 7) {
+			fprintf(stderr, "%s step must be -7..7\n", mode);
+			return 2;
+		}
+		n = mode[5] == 'b' ? zcd_aux_bass_only(step, seq, ZCD_AUX_MAX_CMDS) :
+			zcd_aux_treble_only(step, seq, ZCD_AUX_MAX_CMDS);
+	} else if (strcmp(mode, "plan-eq") == 0) {
+		n = zcd_aux_eq_only(preset, seq, ZCD_AUX_MAX_CMDS);
+		if (!n) {
+			fprintf(stderr, "plan-eq preset must be 0..3\n");
+			return 2;
+		}
+	} else {
 		fprintf(stderr,
-			"usage: zcd-aux [plan-factory|plan-low|plan-mute|plan-vol|plan-vol-only|plan-fm|plan-fm-factory|plan-aux|plan-bt|plan-bt-raw|plan-bt-factory|plan-media-factory|plan-mod|plan-speakers --vol N] [--execute]\n");
+			"usage: zcd-aux [plan-factory|plan-low|plan-mute|plan-vol|plan-vol-only|plan-fm|plan-fm-factory|plan-aux|plan-bt|plan-bt-raw|plan-bt-factory|plan-media-factory|plan-mod|plan-speakers|plan-bass|plan-treble|plan-eq --vol N] [--execute]\n");
 		return 2;
 	}
 

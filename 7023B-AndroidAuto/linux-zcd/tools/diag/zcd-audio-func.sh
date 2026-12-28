@@ -3,7 +3,8 @@
 # Protective mute during init, then unmuted playback at conservative volume.
 # Digital DAC, analog headphone and AuxDevice volume stay separate.
 # DAC Playback Volume is held at the conservative start value.
-# Headphone and AuxDevice follow the UI volume within the existing ceiling.
+# In 0104 only AuxDevice follows the UI volume. Earlier packages couple
+# headphone gain to it.
 # MCU 0x83/0x84 stay unsent. A5 stays undriven. PE2 is observe-only.
 # Playback snapshots wait for bounded ALSA PCM readiness.
 # Does not write SPI or MCU. Does not configure or drive PE2.
@@ -39,6 +40,10 @@ if [ -f /etc/zcd-0103 ]; then
 	fi
 	VOL_START=20
 	DAC_HOLD=20
+	# Codec gain is fixed. UI volume changes only the AuxDevice master.
+	HP_HOLD=20
+	# Factory range is 0..39. This diagnostic stays at or below 20.
+	VOL_CEILING=20
 	SRC=0x4D
 	BAL=${ZCD_AUDIO_BAL:-15}
 	FAD=${ZCD_AUDIO_FAD:-15}
@@ -673,14 +678,28 @@ prepare_codec_0103() {
 	apply_codec_analog || return 1
 	apply_route || return 1
 	hold_dac || return 1
-	codec_set "Headphone Playback Volume" "$VOL_START" || return 1
+	codec_set "Headphone Playback Volume" "$HP_HOLD" || return 1
 	codec_set "Headphone Playback Switch" 1 1 || return 1
 	log "CODEC PREPARED aux=muted"
 }
 
-restore_media_0103() {
+# Accept a factory AuxDevice volume 0..39 within the diagnostic ceiling.
+aux_volume_0104() {
 	_v=$(cat "$VOLFILE") || return 1
-	case "$_v" in [1-9]|1[0-9]|20) ;; *) return 1 ;; esac
+	case "$_v" in
+	[0-9]|[1-3][0-9]) ;;
+	*) log "VOLUME refused '$_v' outside factory range 0..39"; return 1 ;;
+	esac
+	if [ "$_v" -gt "$VOL_CEILING" ]; then
+		log "VOLUME refused $_v above diagnostic ceiling $VOL_CEILING"
+		return 1
+	fi
+	return 0
+}
+
+restore_media_0103() {
+	aux_volume_0104 || return 1
+	[ "$_v" -gt 0 ] || return 1
 	invalidate_aux_init || return 1
 	log "AUX PLAN plan-media-factory src=0x49 then 0x4D"
 	aux_run plan-media-factory --vol "$_v" || return 1
@@ -688,7 +707,7 @@ restore_media_0103() {
 	aux_run plan-speakers --bal "$BAL" --fad "$FAD" || return 1
 	log "AUX PLAN plan-vol-only vol=$_v"
 	aux_run plan-vol-only --vol "$_v" || return 1
-	codec_set "Headphone Playback Volume" "$_v" || return 1
+	codec_set "Headphone Playback Volume" "$HP_HOLD" || return 1
 	codec_set "Headphone Playback Switch" 1 1 || return 1
 	echo 0 > "$MUTEFILE" || return 1
 	echo 1 > "$INITFILE" || return 1
@@ -712,15 +731,15 @@ prepare_fm_dac_0104() {
 	codec_set "FM In Playback Volume" 4 || return 1
 	apply_fm_analog || return 1
 	hold_dac || return 1
-	codec_set "Headphone Playback Volume" "$VOL_START" || return 1
+	codec_set "Headphone Playback Volume" "$HP_HOLD" || return 1
 	codec_set "Headphone Playback Switch" 1 1 || return 1
 	apply_fm_analog || return 1
 	log "CODEC PREPARED fm-dac aux=muted"
 }
 
 restore_fm_dac_0104() {
-	_v=$(cat "$VOLFILE") || return 1
-	case "$_v" in [1-9]|1[0-9]|20) ;; *) return 1 ;; esac
+	aux_volume_0104 || return 1
+	[ "$_v" -gt 0 ] || return 1
 	invalidate_aux_init || return 1
 	log "AUX PLAN plan-fm-factory src=0x42 then 0x46"
 	aux_run plan-fm-factory --vol "$_v" || return 1
@@ -728,7 +747,7 @@ restore_fm_dac_0104() {
 	aux_run plan-speakers --bal "$BAL" --fad "$FAD" || return 1
 	log "AUX PLAN plan-vol-only vol=$_v"
 	aux_run plan-vol-only --vol "$_v" || return 1
-	codec_set "Headphone Playback Volume" "$_v" || return 1
+	codec_set "Headphone Playback Volume" "$HP_HOLD" || return 1
 	codec_set "Headphone Playback Switch" 1 1 || return 1
 	apply_fm_analog || return 1
 	echo 0 > "$MUTEFILE" || return 1
@@ -737,8 +756,7 @@ restore_fm_dac_0104() {
 }
 
 apply_0103() {
-	_v=$(cat "$VOLFILE") || return 1
-	case "$_v" in 0|[1-9]|1[0-9]|20) ;; *) return 1 ;; esac
+	aux_volume_0104 || return 1
 	if [ "$(cat "$MUTEFILE")" != 0 ] || [ "$_v" = 0 ]; then
 		invalidate_aux_init || return 1
 		aux_run plan-mute || return 1
@@ -749,9 +767,8 @@ apply_0103() {
 		restore_media_0103
 		return $?
 	fi
-	codec_set "Headphone Playback Volume" "$_v" || return 1
 	aux_run plan-vol-only --vol "$_v" || return 1
-	log "VOLUME applied vol=$_v final_src=0x4D bal=$BAL fad=$FAD preserved"
+	log "VOLUME applied aux=$_v hp_hold=$HP_HOLD dac_hold=$DAC_HOLD final_src=0x4D bal=$BAL fad=$FAD preserved"
 }
 
 if [ "${P0103:-0}" = 1 ]; then

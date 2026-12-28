@@ -14,9 +14,10 @@ static const uint8_t zcd_aux_tone_tab[16] = {
 	0x0e, 0x0d, 0x0c, 0x0b, 0x0a, 0x09, 0x08, 0x00
 };
 
-/* AuxDevice.drv file table at 0x1e48. Stride 4, default input 0. */
-static const uint8_t zcd_aux_input_tab[8] = {
-	0x00, 0x00, 0x03, 0x01, 0x04, 0x06, 0x00, 0x04
+/* AuxDevice.drv EQ table at 0x1e48, applied by ioctl 6 at 0xB84.
+ * Pairs are bass and treble for User, Classic, Rock and Pop. */
+static const uint8_t zcd_aux_eq_tab[ZCD_AUX_EQ_COUNT][2] = {
+	{ 0, 0 }, { 3, 1 }, { 4, 6 }, { 0, 4 }
 };
 
 uint8_t zcd_aux_clamp_vol(int ui)
@@ -82,11 +83,20 @@ void zcd_aux_speaker_bytes(int bal, int fad, uint8_t out[4])
 	out[3] = (uint8_t)(0xe0 | speaker_attenuation(second + odd));
 }
 
+int zcd_aux_base_source(uint8_t src)
+{
+	/* Desktop 0x8408 accepts only these and caches the base byte. */
+	return src == 0x41 || src == 0x42 || src == 0x43 || src == 0x49 || src == 0x50;
+}
+
 uint8_t zcd_aux_switch_byte(int loudness_on, uint8_t src)
 {
+	/* Bit 2 is the loudness bit, so a modified byte is reduced to its base. */
+	uint8_t base = (uint8_t)(src & ~0x04);
+
 	if (loudness_on)
-		return (uint8_t)(src | 0x40);
-	return (uint8_t)(src | 0x44);
+		return (uint8_t)(base | 0x40);
+	return (uint8_t)(base | 0x44);
 }
 
 static int put(uint8_t *out, int max, int n, uint8_t b)
@@ -99,9 +109,8 @@ static int put(uint8_t *out, int max, int n, uint8_t b)
 int zcd_aux_factory_init(uint8_t src, int ui_vol, uint8_t *out, int max)
 {
 	uint8_t sp[4];
-	int input = 0;
-	int bass = zcd_aux_input_tab[input * 4];
-	int treble = zcd_aux_input_tab[input * 4 + 1];
+	int bass = zcd_aux_eq_tab[0][0];
+	int treble = zcd_aux_eq_tab[0][1];
 	int n = 0;
 
 	/* 0xf20: state+2 is 0 at first open, so write the source twice. */
@@ -128,6 +137,26 @@ int zcd_aux_vol_only(int ui_vol, uint8_t *out, int max)
 int zcd_aux_mod_only(uint8_t src, int loudness_on, uint8_t *out, int max)
 {
 	return put(out, max, 0, zcd_aux_switch_byte(loudness_on, src));
+}
+
+int zcd_aux_bass_only(int step, uint8_t *out, int max)
+{
+	return put(out, max, 0, zcd_aux_bass_byte(step));
+}
+
+int zcd_aux_treble_only(int step, uint8_t *out, int max)
+{
+	return put(out, max, 0, zcd_aux_treble_byte(step));
+}
+
+int zcd_aux_eq_only(int preset, uint8_t *out, int max)
+{
+	int n;
+
+	if (preset < 0 || preset >= ZCD_AUX_EQ_COUNT)
+		return 0;
+	n = put(out, max, 0, zcd_aux_bass_byte(zcd_aux_eq_tab[preset][0]));
+	return put(out, max, n, zcd_aux_treble_byte(zcd_aux_eq_tab[preset][1]));
 }
 
 int zcd_aux_speakers_only(int bal, int fad, uint8_t *out, int max)
@@ -174,7 +203,7 @@ int zcd_aux_low_test(uint8_t *out, int max)
 
 int zcd_aux_bt_raw(int ui_vol, uint8_t *out, int max)
 {
-	return zcd_aux_factory_init(0x50, ui_vol, out, max);
+	return zcd_aux_factory_init(ZCD_AUX_BT_SRC, ui_vol, out, max);
 }
 
 int zcd_aux_bt_factory(int ui_vol, uint8_t *out, int max)
@@ -183,7 +212,7 @@ int zcd_aux_bt_factory(int ui_vol, uint8_t *out, int max)
 
 	/* Desktop 0x8408 always follows ioctl 4 with record-10 byte 4 ioctl 9.
 	 * Both saved copies store flag 0, so the Bluetooth byte is 0x50|0x44. */
-	return put(out, max, n, zcd_aux_switch_byte(0, 0x50));
+	return put(out, max, n, zcd_aux_switch_byte(0, ZCD_AUX_BT_SRC));
 }
 
 int zcd_aux_media_factory(int ui_vol, uint8_t *out, int max)
