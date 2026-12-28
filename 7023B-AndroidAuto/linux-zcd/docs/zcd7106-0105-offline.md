@@ -101,7 +101,7 @@ Linux `DAC Playback Volume` is inverted, so a control value of 20 writes DVOL 43
 
 ## 5. Audio isolation and gain comparison
 
-`f_daconfm`, now titled AUDIO ISOLATION, follows steps A to I and records them in `audio-isolation.log`.
+`f_daconfm`, now titled AUDIO ISOLATION, follows steps A to I and records them in `audio-isolation.log`. The earlier `f_media` FM-to-media step is now part of step H.
 
 | Step | Action |
 |---|---|
