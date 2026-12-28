@@ -4,9 +4,15 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD=${ZCD_BUILD_OUTPUT:-$ROOT/output}
-OUT=${ZCD_0103_OUT:-$BUILD/0103}
+# The reviewed 0103 candidate stays in $BUILD/0103.
+OUT=${ZCD_0103_OUT:-$BUILD/0103R1}
+BUILD_ID=ZCD7106-20261228-0103R1
 ARM_CC=${ARM_CC:-$BUILD/host/bin/arm-buildroot-linux-gnueabi-gcc}
 BOOTCMD=${ZCD_BOOTCMD:-$ROOT/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd}
+if [ ! -f "$BOOTCMD" ] && [ -f /work/f1c200s-linux-zcd/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd ]; then
+	BOOTCMD=/work/f1c200s-linux-zcd/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd
+fi
+test -f "$BOOTCMD"
 STAGE=$OUT/initramfs
 CPIO=$OUT/zcd-0103.cpio
 GZ=$OUT/zcd-0103.cpio.gz
@@ -32,7 +38,7 @@ chmod 755 "$STAGE/bin/busybox"
 ln -sf busybox "$STAGE/bin/sh"
 for app in mount umount sync mkdir cat ls grep dd od sleep echo cp date cut \
 	head awk cksum dmesg tee chmod rm mv wc tr sed uname devmem printf kill touch usleep \
-	tail dirname basename stat readlink; do
+	tail dirname basename stat readlink cmp df du; do
 	ln -sf busybox "$STAGE/bin/$app"
 done
 for app in insmod lsmod rmmod modprobe; do
@@ -58,45 +64,33 @@ cp "$ROOT/tools/diag/zcd-fb-menu.arm" "$STAGE/usr/diag/zcd-fb-menu"
 cp "$ROOT/tools/diag/zcd-reg.arm" "$STAGE/usr/diag/zcd-reg"
 cp "$ROOT/tools/diag/zcd-input-watch.arm" "$STAGE/usr/diag/zcd-input-watch"
 cp "$ROOT/tools/diag/zcd-cam-preview.arm" "$STAGE/usr/diag/zcd-cam-preview"
-cp "$ROOT/tools/diag/zcd-pcm-snap.arm" "$STAGE/usr/diag/zcd-pcm-snap"
 cp "$ROOT/tools/diag/zcd-play.arm" "$STAGE/usr/diag/zcd-play"
-cp "$ROOT/tools/diag/zcd-play.arm" "$STAGE/usr/bin/zcd-play"
-cp "$ROOT/tools/diag/zcd-camera-preview.sh" "$STAGE/usr/diag/zcd-camera-preview.sh"
-cp "$ROOT/tools/diag/zcd-reverse-watch.sh" "$STAGE/usr/diag/zcd-reverse-watch.sh"
-cp "$ROOT/tools/diag/zcd-branding.sh" "$STAGE/usr/diag/zcd-branding.sh"
-cp "$ROOT/tools/diag/zcd-0103.sh" "$STAGE/usr/diag/zcd-0103.sh"
-cp "$ROOT/tools/diag/zcd-0103-collect.sh" "$STAGE/usr/diag/zcd-0103-collect.sh"
-cp "$ROOT/tools/diag/zcd-0103-coverage.csv" "$STAGE/usr/diag/zcd-0103-coverage.csv"
-cp "$ROOT/overlay/etc/zcd-branding.conf" "$STAGE/etc/zcd-branding.conf"
-cp "$ROOT/overlay/etc/zcd-live.conf" "$STAGE/etc/zcd-live.conf"
-cp "$ROOT/overlay/etc/zcd-live-sim.conf" "$STAGE/etc/zcd-live-sim.conf"
-cp "$ROOT/overlay/etc/zcd-0103" "$STAGE/etc/zcd-0103"
-cp "$ROOT/tools/diag/zcd-uart-map.arm" "$STAGE/usr/diag/zcd-uart-map"
-cp "$ROOT/tools/mcu/zcd-uart-listen.arm" "$STAGE/usr/diag/zcd-uart-listen"
-cp "$ROOT/tools/mcu/zcd-mcu-parse.arm" "$STAGE/usr/diag/zcd-mcu-parse"
 cp "$ROOT/tools/mcu/zcd-mcu-svc.arm" "$STAGE/usr/diag/zcd-mcu-svc"
-cp "$ROOT/tools/diag/zcd-menu.sh" "$STAGE/usr/bin/zcd-menu.sh"
-cp "$ROOT/tools/diag/zcd-menu.sh" "$STAGE/usr/diag/zcd-menu.sh"
-cp "$ROOT/tools/diag/zcd-audio-listen.sh" "$STAGE/usr/bin/zcd-audio-listen.sh"
-cp "$ROOT/tools/diag/zcd-audio-listen.sh" "$STAGE/usr/diag/zcd-audio-listen.sh"
-cp "$ROOT/tools/diag/zcd-audio-func.sh" "$STAGE/usr/bin/zcd-audio-func.sh"
-cp "$ROOT/tools/diag/zcd-audio-func.sh" "$STAGE/usr/diag/zcd-audio-func.sh"
-cp "$BUILD/target-touch-cal.txt" "$STAGE/etc/zcd-touch.cal"
-chmod 755 "$STAGE/usr/diag/"* "$STAGE/usr/bin/zcd-menu.sh" "$STAGE/usr/bin/zcd-audio-listen.sh" "$STAGE/usr/bin/zcd-audio-func.sh"
 
-for helper in zcd-fm-identify.sh zcd-fm-test.sh zcd-audio-test.sh usb-observe zcd-hw-observe; do
-	if [ "$helper" = zcd-fm-test.sh ]; then
-		fm_source="$ROOT/rootfs-overlay/usr/bin/$helper"
-		[ -f "$fm_source" ] || fm_source="$ROOT/overlay/usr/bin/$helper"
-		grep -q 'FM second listen skipped after standby' "$fm_source" || exit 1
-		sed 's/\r$//' "$fm_source" > "$STAGE/usr/diag/$helper"
-		chmod 755 "$STAGE/usr/diag/$helper"
-	elif [ -f "$BUILD/diag-fat/$helper" ]; then
-		cp "$BUILD/diag-fat/$helper" "$STAGE/usr/diag/$helper"
-	elif [ -f "$BUILD/card-read/0087-fat-return/$helper" ]; then
-		cp "$BUILD/card-read/0087-fat-return/$helper" "$STAGE/usr/diag/$helper"
-	fi
+# Every packaged text file is written with LF endings.
+text() {
+	tr -d '\r' < "$1" > "$2"
+	chmod "$3" "$2"
+}
+for s in zcd-camera-preview.sh zcd-0103.sh zcd-0103-collect.sh zcd-audio-func.sh; do
+	text "$ROOT/tools/diag/$s" "$STAGE/usr/diag/$s" 755
 done
+text "$ROOT/tools/diag/zcd-0103-coverage.csv" "$STAGE/usr/diag/zcd-0103-coverage.csv" 644
+text "$ROOT/tools/diag/zcd-menu.sh" "$STAGE/usr/bin/zcd-menu.sh" 755
+text "$ROOT/overlay/etc/zcd-0103" "$STAGE/etc/zcd-0103" 644
+text "$BUILD/target-touch-cal.txt" "$STAGE/etc/zcd-touch.cal" 644
+# The 0103 marker is one exact line. The shared 0102 file keeps its comments.
+tr -d '\r' < "$ROOT/overlay/etc/zcd-live.conf" | grep -qx 'ZCD_LIVE_PACKAGE=1'
+printf 'ZCD_LIVE_PACKAGE=1\n' > "$STAGE/etc/zcd-live.conf"
+test "$(cat "$STAGE/etc/zcd-0103")" = "$BUILD_ID"
+
+fm_source="$ROOT/rootfs-overlay/usr/bin/zcd-fm-test.sh"
+[ -f "$fm_source" ] || fm_source="$ROOT/overlay/usr/bin/zcd-fm-test.sh"
+grep -q 'plan-fm-factory' "$fm_source"
+text "$fm_source" "$STAGE/usr/diag/zcd-fm-test.sh" 755
+chmod 755 "$STAGE/usr/diag/zcd-touch-choice" "$STAGE/usr/diag/zcd-fb-menu" "$STAGE/usr/diag/zcd-reg" \
+	"$STAGE/usr/diag/zcd-input-watch" "$STAGE/usr/diag/zcd-cam-preview" "$STAGE/usr/diag/zcd-play" \
+	"$STAGE/usr/diag/zcd-mcu-svc"
 if [ -f "$BUILD/card-read/0087-fat-return/zcd-fm.bin" ]; then
 	cp "$BUILD/card-read/0087-fat-return/zcd-fm.bin" "$STAGE/usr/diag/zcd-fm.bin"
 elif [ -f "$BUILD/diag-fat/zcd-fm.bin" ]; then
@@ -111,11 +105,8 @@ chmod 755 "$STAGE/usr/diag/zcd-fm.bin" "$STAGE/usr/diag/zcd-aux.bin" 2>/dev/null
 if [ -x "$BUILD/target/usr/bin/tinymix" ]; then
 	cp "$BUILD/target/usr/bin/tinymix" "$STAGE/usr/bin/tinymix"
 fi
-if [ -x "$BUILD/target/usr/bin/tinyplay" ]; then
-	cp "$BUILD/target/usr/bin/tinyplay" "$STAGE/usr/bin/tinyplay"
-fi
-for tone in zcd-tone-low.wav zcd-tone-left.wav zcd-tone-right.wav \
-	zcd-tone-2s.wav zcd-tone-left-2s.wav zcd-tone-right-2s.wav zcd-tone.wav; do
+test -x "$STAGE/usr/bin/tinymix"
+for tone in zcd-tone-2s.wav zcd-tone-left-2s.wav zcd-tone-right-2s.wav; do
 	if [ -f "$ROOT/rootfs-overlay/usr/share/sounds/$tone" ]; then
 		cp "$ROOT/rootfs-overlay/usr/share/sounds/$tone" "$STAGE/usr/share/sounds/$tone"
 	elif [ -f "$ROOT/overlay/usr/share/sounds/$tone" ]; then
@@ -137,14 +128,17 @@ cp "$MODSRC/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko" \
 	"$STAGE/lib/modules/6.18.42/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko"
 chmod -R a+rX "$STAGE"
 {
-	echo "init $(sha256sum "$STAGE/init" | awk '{print $1}')"
-	echo "menu $(sha256sum "$STAGE/usr/bin/zcd-menu.sh" | awk '{print $1}')"
-	echo "guide $(sha256sum "$STAGE/usr/diag/zcd-0103.sh" | awk '{print $1}')"
-	echo "mcu $(sha256sum "$STAGE/usr/diag/zcd-mcu-svc" | awk '{print $1}')"
-	echo "aux $(sha256sum "$STAGE/usr/diag/zcd-aux.bin" | awk '{print $1}')"
-	echo "play $(sha256sum "$STAGE/usr/diag/zcd-play" | awk '{print $1}')"
-	echo "fb $(sha256sum "$STAGE/usr/diag/zcd-fb-menu" | awk '{print $1}')"
+	for pair in init:init menu:usr/bin/zcd-menu.sh guide:usr/diag/zcd-0103.sh \
+		collect:usr/diag/zcd-0103-collect.sh coverage:usr/diag/zcd-0103-coverage.csv \
+		mcu:usr/diag/zcd-mcu-svc aux:usr/diag/zcd-aux.bin audio:usr/diag/zcd-audio-func.sh \
+		fm:usr/diag/zcd-fm-test.sh fmbin:usr/diag/zcd-fm.bin play:usr/diag/zcd-play \
+		fb:usr/diag/zcd-fb-menu touch:usr/diag/zcd-touch-choice input:usr/diag/zcd-input-watch \
+		reg:usr/diag/zcd-reg camera:usr/diag/zcd-camera-preview.sh campreview:usr/diag/zcd-cam-preview \
+		live:etc/zcd-live.conf; do
+		echo "${pair%%:*} $(sha256sum "$STAGE/${pair#*:}" | awk '{print $1}')"
+	done
 } > "$STAGE/etc/zcd-0103-hashes"
+cp "$STAGE/etc/zcd-0103-hashes" "$OUT/zcd-0103-hashes"
 
 UNPACKED=$(du -sb "$STAGE" | awk '{print $1}')
 echo "unpacked_bytes $UNPACKED" | tee "$OUT/memory.txt"
@@ -163,7 +157,23 @@ if [ "$(wc -c < "$GZ")" -gt $((6 * 1024 * 1024)) ]; then
 	exit 1
 fi
 
-cp "$BOOTCMD" "$OUT/f1c-boot-0103.cmd"
+# Validate the bytes that were actually packaged.
+CHECK=$(mktemp -d)
+( cd "$CHECK" && gzip -dc "$GZ" | cpio -idm --quiet )
+printf 'ZCD_LIVE_PACKAGE=1\n' | cmp - "$CHECK/etc/zcd-live.conf"
+grep -qx 'ZCD_LIVE_PACKAGE=1' "$CHECK/etc/zcd-live.conf"
+for f in "$CHECK"/etc/* "$CHECK"/usr/diag/*.sh "$CHECK"/usr/diag/*.csv "$CHECK/usr/bin/zcd-menu.sh"; do
+	if grep -q "$(printf '\r')" "$f"; then
+		echo "FAIL CR in $f"
+		exit 1
+	fi
+done
+for f in "$CHECK"/usr/diag/*.sh "$CHECK/usr/bin/zcd-menu.sh"; do
+	sh -n "$f"
+done
+rm -rf "$CHECK"
+
+tr -d '\r' < "$BOOTCMD" > "$OUT/f1c-boot-0103.cmd"
 python3 - "$OUT/f1c-boot-0103.cmd" <<'PY'
 from pathlib import Path
 import sys
@@ -195,11 +205,12 @@ if test -e mmc 0:2 /boot/zcd-0103.flag; then
 fi
 EOF
 
-"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0103" \
+"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0103R1" \
 	-d "$OUT/f1c-boot-0103.cmd" "$OUT/f1c-boot-0103.scr"
 
 echo "init_sha $(sha256sum "$STAGE/init" | awk '{print $1}')"
 echo "gz_sha $(sha256sum "$GZ" | awk '{print $1}')"
 echo "scr_sha $(sha256sum "$OUT/f1c-boot-0103.scr" | awk '{print $1}')"
+echo "cmd_sha $(sha256sum "$OUT/f1c-boot-0103.cmd" | awk '{print $1}')"
 file "$STAGE/init" "$STAGE/bin/busybox" "$STAGE/usr/diag/zcd-touch-choice" "$STAGE/usr/diag/zcd-fb-menu"
 echo BUILD_0103_OK

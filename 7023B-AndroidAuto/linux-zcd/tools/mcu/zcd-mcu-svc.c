@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
@@ -39,6 +40,34 @@ static int g_unknown;
 
 static int profile_0103(void);
 static int redact_rx(uint8_t command);
+static int map_app_state(int source, int mode, int previous);
+
+/* 0103 state. Legacy profiles never touch these. */
+static int g_0103;
+static const char *g_dir = ".";
+static long g_log_max = 768 * 1024;
+static long g_raw_max = 384 * 1024;
+static int g_log_seg;
+static int g_raw_seg;
+static long long g_rx14_ms = -1;
+static long long g_rx15_ms = -1;
+static long long g_link_ms = -1;
+static int g_rx14_seq;
+static int g_bad;
+static int g_last_tx = -1;
+static long long g_last_tx_ms = -1;
+static int g_event_seq;
+static int g_events_written;
+static int g_key = -1, g_flags = -1, g_map = -1;
+static int g_word33 = -1, g_word34 = -1;
+static int g_rec16, g_rec17;
+static long long g_clock_ms = -1;
+static long long g_repeat_ms[256];
+static unsigned g_counts[256];
+static char g_display[4][64];
+static int g_state_dirty;
+static long long g_state_ms;
+static int g_authorized = -1;
 
 /* One app_root 0x1249C evaluation. -2 means unresolved, not a named mode. */
 static int map_app_state(int source, int mode, int previous)
@@ -81,11 +110,301 @@ static void logmsg(const char *fmt, ...)
 		fflush(g_log);
 	}
 	va_end(ap);
+	if (g_0103 && g_log)
+		return;
 	va_start(ap, fmt);
 	vprintf(fmt, ap);
 	fputc('\n', stdout);
 	fflush(stdout);
 	va_end(ap);
+}
+
+static long long mono_ms(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+static void stamp(char *buf, size_t size);
+
+/* Keep one previous segment in RAM. Older segments go to the mounted SD
+ * when the menu named one, otherwise they are dropped and counted. */
+static void rotate_file(FILE **fp, const char *name, int *seg, const char *mode)
+{
+	char path[300], prev[300], spill[400];
+	const char *dir = getenv("ZCD_MCU_SPILL");
+
+	fclose(*fp);
+	snprintf(path, sizeof(path), "%s/%s", g_dir, name);
+	snprintf(prev, sizeof(prev), "%s/%s.prev", g_dir, name);
+	(*seg)++;
+	if (dir && dir[0]) {
+		FILE *in = fopen(path, "rb");
+		FILE *out;
+		char buf[4096];
+		size_t n;
+		int ok = 0;
+
+		snprintf(spill, sizeof(spill), "%s/%s.%03d", dir, name, *seg);
+		if (strchr(name, '/')) {
+			char sub[300];
+
+			snprintf(sub, sizeof(sub), "%s/private", dir);
+			mkdir(sub, 0700);
+		}
+		out = in ? fopen(spill, "wb") : NULL;
+		if (out) {
+			ok = 1;
+			while ((n = fread(buf, 1, sizeof(buf), in)) > 0)
+				if (fwrite(buf, 1, n, out) != n)
+					ok = 0;
+			if (fflush(out) || fsync(fileno(out)))
+				ok = 0;
+			if (fclose(out))
+				ok = 0;
+		}
+		if (in)
+			fclose(in);
+		if (ok) {
+			unlink(path);
+			*fp = fopen(path, mode);
+			return;
+		}
+		unlink(spill);
+	}
+	rename(path, prev);
+	*fp = fopen(path, mode);
+}
+
+static void bound_logs(void)
+{
+	if (!g_0103)
+		return;
+	if (g_log && ftell(g_log) > g_log_max) {
+		rotate_file(&g_log, "mcu-svc.log", &g_log_seg, "a");
+		logmsg("MCU LOG rotated segment=%d", g_log_seg);
+	}
+	if (g_raw && ftell(g_raw) > g_raw_max) {
+		rotate_file(&g_raw, "private/mcu-svc-rx.bin", &g_raw_seg, "ab");
+		logmsg("MCU RAW rotated segment=%d", g_raw_seg);
+	}
+}
+
+static void event_0103(const char *fmt, ...)
+{
+	char path[300], when[32];
+	FILE *fp;
+	va_list ap;
+
+	snprintf(path, sizeof(path), "%s/mcu-events.log", g_dir);
+	if (++g_events_written > 1500) {
+		static int seg;
+
+		fp = fopen(path, "a");
+		if (fp) {
+			rotate_file(&fp, "mcu-events.log", &seg, "a");
+			if (fp)
+				fclose(fp);
+		}
+		g_events_written = 1;
+	}
+	fp = fopen(path, "a");
+	if (!fp)
+		return;
+	stamp(when, sizeof(when));
+	fprintf(fp, "EV %d t=%lld time=%s ", ++g_event_seq, mono_ms(), when);
+	va_start(ap, fmt);
+	vfprintf(fp, fmt, ap);
+	va_end(ap);
+	fputc('\n', fp);
+	fclose(fp);
+}
+
+static void display_text(int slot, const struct zcd_mcu_frame *frame)
+{
+	int i, n = 0;
+
+	for (i = 0; i < frame->length && n < 48; i++) {
+		uint8_t c = frame->payload[i];
+
+		if (c >= 0x20 && c < 0x7f)
+			g_display[slot][n++] = (char)c;
+	}
+	g_display[slot][n] = 0;
+}
+
+static void write_state(void)
+{
+	char path[300], tmp[300];
+	FILE *fp;
+	long long now = mono_ms();
+	int i;
+
+	if (!g_0103 || !g_state_dirty || now - g_state_ms < 100)
+		return;
+	g_state_dirty = 0;
+	g_state_ms = now;
+	snprintf(path, sizeof(path), "%s/mcu-state", g_dir);
+	snprintf(tmp, sizeof(tmp), "%s/mcu-state.tmp", g_dir);
+	fp = fopen(tmp, "w");
+	if (!fp)
+		return;
+	fprintf(fp, "frames=%d\nbad=%d\nunknown=%d\nbt=%d\ncall=%d\napp=%d\nrx14_seq=%d\n"
+		"rx14_ms=%lld\nrx15_ms=%lld\nlink_ms=%lld\nkey=%d\nflags=%d\nmap=%d\n"
+		"w33=%d\nw34=%d\nrec16=%d\nrec17=%d\nevents=%d\nlast_tx=%d\n",
+		g_frames, g_bad, g_unknown, g_source, g_mode, g_app_state, g_rx14_seq,
+		g_rx14_ms, g_rx15_ms, g_link_ms, g_key, g_flags, g_map,
+		g_word33, g_word34, g_rec16, g_rec17, g_event_seq, g_last_tx);
+	for (i = 0; i < 256; i++)
+		if (g_counts[i])
+			fprintf(fp, "n%02x=%u\n", i, g_counts[i]);
+	if (fclose(fp) == 0)
+		rename(tmp, path);
+}
+
+/* Display-only metadata. Lives outside the saved result directory. */
+static void write_display(void)
+{
+	const char *path = getenv("ZCD_MCU_DISPLAY");
+	char tmp[300];
+	FILE *fp;
+
+	if (!path || !path[0])
+		return;
+	snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+	fp = fopen(tmp, "w");
+	if (!fp)
+		return;
+	fprintf(fp, "19=%s\n30=%s\n31=%s\n32=%s\n", g_display[0], g_display[1],
+		g_display[2], g_display[3]);
+	if (fclose(fp) == 0)
+		rename(tmp, path);
+}
+
+static void dispatch_0103(const struct zcd_mcu_frame *frame)
+{
+	char when[32], hex[3 * 64 + 1], status[128];
+	long long now = mono_ms();
+	uint8_t cmd = frame->command;
+	const uint8_t *p = frame->payload;
+	int i, n = 0, quiet = 0;
+
+	g_frames++;
+	g_good++;
+	g_counts[cmd]++;
+	g_link_ms = now;
+	g_state_dirty = 1;
+	hex[0] = 0;
+	if (redact_rx(cmd)) {
+		snprintf(hex, sizeof(hex), "redacted");
+	} else {
+		for (i = 0; i < frame->length && i < 64; i++)
+			n += snprintf(hex + n, sizeof(hex) - (size_t)n, "%s%02X", i ? " " : "", p[i]);
+	}
+	switch (cmd) {
+	case 0x12:
+		g_clock++;
+		if (g_clock_ms >= 0 && now - g_clock_ms < 10000)
+			quiet = 1;
+		else
+			g_clock_ms = now;
+		break;
+	case 0x13:
+		if (frame->length >= 5) {
+			int map = (p[3] << 8) | p[4];
+
+			if (p[0] || p[0] != g_key || p[1] != g_flags || map != g_map) {
+				event_0103("cmd=0x13 key=0x%02x flags=0x%02x map=0x%04x", p[0], p[1], map);
+				if (p[0])
+					g_keys++;
+			} else {
+				quiet = 1;
+			}
+			g_key = p[0];
+			g_flags = p[1];
+			g_map = map;
+		}
+		break;
+	case 0x14:
+		if (frame->length >= 2) {
+			if (p[0] != g_source || p[1] != g_mode)
+				event_0103("cmd=0x14 bt=%u call=%u", p[0], p[1]);
+			else
+				quiet = 1;
+			g_routes++;
+			g_app_state = map_app_state(p[0], p[1], g_app_state);
+			g_source = p[0];
+			g_mode = p[1];
+			g_rx14_ms = now;
+			g_rx14_seq++;
+		}
+		break;
+	case 0x15:
+		g_rx15_ms = now;
+		quiet = 1;
+		break;
+	case 0x16:
+	case 0x17:
+		if (cmd == 0x16)
+			g_rec16++;
+		else
+			g_rec17++;
+		if (frame->length >= 3)
+			event_0103("cmd=0x%02x type=%u index=%u len=%u", cmd, p[0],
+				   (p[1] << 8) | p[2], frame->length);
+		break;
+	case 0x19:
+		display_text(0, frame);
+		write_display();
+		event_0103("cmd=0x19 len=%u", frame->length);
+		break;
+	case 0x30:
+	case 0x31:
+	case 0x32:
+		display_text(cmd - 0x2f, frame);
+		write_display();
+		event_0103("cmd=0x%02x len=%u", cmd, frame->length);
+		break;
+	case 0x33:
+	case 0x34:
+		if (frame->length >= 2) {
+			int w = (p[0] << 8) | p[1];
+			int *slot = cmd == 0x33 ? &g_word33 : &g_word34;
+
+			if (w == *slot)
+				quiet = 1;
+			else if (cmd == 0x33)
+				event_0103("cmd=0x33 word=0x%04x", w);
+			*slot = w;
+		}
+		break;
+	default:
+		event_0103("cmd=0x%02x len=%u data=%s", cmd, frame->length, hex);
+		break;
+	}
+	if (quiet) {
+		if (cmd != 0x12 && now - g_repeat_ms[cmd] < 10000)
+			return;
+		if (cmd == 0x12)
+			return;
+	}
+	g_repeat_ms[cmd] = now;
+	stamp(when, sizeof(when));
+	if (!zcd_mcu_format_status(frame, status, sizeof(status)))
+		status[0] = 0;
+	if (g_last_tx >= 0 && now - g_last_tx_ms < 5000)
+		logmsg("MCU RX time=%s cmd=0x%02x name=%s len=%u %s | %s | after_tx=0x%02x dt_ms=%lld",
+		       when, cmd, zcd_mcu_rx_name(cmd), frame->length, hex, status,
+		       g_last_tx, now - g_last_tx_ms);
+	else
+		logmsg("MCU RX time=%s cmd=0x%02x name=%s len=%u %s | %s",
+		       when, cmd, zcd_mcu_rx_name(cmd), frame->length, hex, status);
+	if (!zcd_mcu_known_rx(cmd)) {
+		g_unknown++;
+		logmsg("MCU UNKNOWN cmd=0x%02x len=%u count=%d", cmd, frame->length, g_unknown);
+	}
 }
 
 static speed_t baud_speed(int baud)
@@ -146,6 +465,10 @@ static void dispatch_frame(const struct zcd_mcu_frame *frame)
 	int year, month, day, hour, minute, second;
 	int i;
 
+	if (g_0103) {
+		dispatch_0103(frame);
+		return;
+	}
 	g_frames++;
 	g_good++;
 	stamp(when, sizeof(when));
@@ -239,8 +562,11 @@ static int consume(uint8_t *buf, size_t *used)
 			break;
 		if (checksum_ok)
 			dispatch_frame(&frame);
-		else
+		else {
+			g_bad++;
+			g_state_dirty = 1;
 			logmsg("MCU RX bad checksum cmd=0x%02x", frame.command);
+		}
 		off = found + (checksum_ok ? frame.frame_len : 1);
 	}
 	/* Only an incomplete frame can need more bytes. Bound noise retention
@@ -296,43 +622,15 @@ static int profile_0103(void)
 	return env && strcmp(env, "0103") == 0;
 }
 
-static int optional_tx(void)
-{
-	const char *env = getenv("ZCD_MCU_TX_OPTIONAL");
-
-	return env && strcmp(env, "1") == 0;
-}
-
 static int allowed_tx(int command)
 {
-	if (command == 0x83 || command == 0x84)
-		return 1;
-	if (!profile_0103())
-		return 0;
-	switch (command) {
-	case 0x85:
-	case 0x86:
-	case 0x87:
-	case 0x88:
-	case 0x8A:
-	case 0x8B:
-	case 0x93:
-		return 1;
-	case 0x8C:
-	case 0x8D:
-	case 0x8F:
-	case 0x90:
-	case 0x91:
-		return optional_tx();
-	default:
-		return 0;
-	}
+	if (profile_0103())
+		return command >= 0 && command == g_authorized;
+	return command == 0x83 || command == 0x84;
 }
 
 static int payload_ok(int command, const uint8_t *payload, uint8_t length)
 {
-	uint8_t i;
-
 	if (!payload && length != 0)
 		return 0;
 	if (command == 0x8C) {
@@ -341,18 +639,86 @@ static int payload_ok(int command, const uint8_t *payload, uint8_t length)
 		return (payload[0] >= '0' && payload[0] <= '9') ||
 		       payload[0] == '*' || payload[0] == '#';
 	}
-	if (command == 0x8D) {
-		if (length < 1 || length > 30)
-			return 0;
-		for (i = 0; i < length; i++) {
-			if (!((payload[i] >= '0' && payload[i] <= '9') ||
-			      payload[i] == '*' || payload[i] == '#' ||
-			      payload[i] == '+'))
-				return 0;
-		}
-		return 1;
-	}
 	return length == 1 && payload && payload[0] == 0;
+}
+
+/* RX 0x14 repeats for about six seconds after each change. During a call
+ * RX 0x15 keeps arriving about once a second. Both were seen on 0100/0102. */
+static int call_fresh(void)
+{
+	long long now = mono_ms();
+
+	if (g_rx14_ms < 0 || g_source != 4)
+		return 0;
+	if (now - g_rx14_ms <= 4000)
+		return 1;
+	return g_rx15_ms >= g_rx14_ms && now - g_rx15_ms <= 4000;
+}
+
+static int bt_connected(void)
+{
+	return g_rx14_ms >= 0 && (g_source == 3 || g_source == 5) &&
+	       g_link_ms >= 0 && mono_ms() - g_link_ms <= 5000;
+}
+
+static const char *stage_refusal(const char *stage, int cmd, const char *consent)
+{
+	int audio = !strcmp(stage, "audio") || !strcmp(stage, "bt") ||
+		    !strcmp(stage, "phone") || !strcmp(stage, "fm") ||
+		    !strcmp(stage, "camera");
+
+	if (cmd == 0x83)
+		return audio || !strcmp(stage, "cleanup") ? NULL : "stage";
+	if (cmd == 0x84)
+		return audio ? NULL : "stage";
+	switch (cmd) {
+	case 0x88:
+	case 0x8A:
+	case 0x8B:
+		if (strcmp(stage, "bt"))
+			return "stage";
+		return bt_connected() ? NULL : "bt_state";
+	case 0x86:
+	case 0x87:
+		if (strcmp(stage, "phone"))
+			return "stage";
+		if (strcmp(consent, "call"))
+			return "consent";
+		return call_fresh() && g_mode == 2 ? NULL : "call_state";
+	case 0x85:
+		if (strcmp(stage, "phone"))
+			return "stage";
+		if (strcmp(consent, "call"))
+			return "consent";
+		return call_fresh() && (g_mode == 3 || g_mode == 4 || g_mode == 6) ?
+		       NULL : "call_state";
+	case 0x93:
+		if (strcmp(stage, "phone"))
+			return "stage";
+		if (strcmp(consent, "call"))
+			return "consent";
+		return call_fresh() && g_mode == 4 ? NULL : "call_state";
+	case 0x8C:
+		if (strcmp(stage, "phone"))
+			return "stage";
+		if (strcmp(consent, "keypad"))
+			return "consent";
+		return call_fresh() && g_mode == 4 ? NULL : "call_state";
+	case 0x90:
+		if (strcmp(stage, "phone"))
+			return "stage";
+		if (strcmp(consent, "phonebook"))
+			return "consent";
+		return bt_connected() ? NULL : "bt_state";
+	case 0x91:
+		if (strcmp(stage, "phone"))
+			return "stage";
+		if (strcmp(consent, "history"))
+			return "consent";
+		return bt_connected() ? NULL : "bt_state";
+	default:
+		return "closed";
+	}
 }
 
 static int expected_frame(uint8_t command, const uint8_t *frame, size_t n)
@@ -439,6 +805,9 @@ static int send_frame(int fd, uint8_t command, const uint8_t *payload,
 	logmsg("MCU TX write complete time=%s cmd=0x%02x requested=%zu written=%zd complete=1 frame=%s",
 	       when, command, n, wrote, hex);
 	logmsg("MCU TX listen incoming responses time=%s cmd=0x%02x", when, command);
+	g_last_tx = command;
+	g_last_tx_ms = mono_ms();
+	g_state_dirty = 1;
 	return 0;
 }
 
@@ -454,6 +823,79 @@ static int write_result(const char *dir, const char *status, int command)
 	fprintf(fp, "%s 0x%02x\n", status, command);
 	fclose(fp);
 	return 0;
+}
+
+/* 0103 request: "<seq> <cmd> <stage> <nonce> <consent> [payload]".
+ * mcu-stage holds "<stage> <nonce>" only while that stage is active.
+ * mcu-consent holds "<seq> <consent>" for one consented request. */
+static void poll_tx_0103(int fd, const char *dir, int tx_on)
+{
+	char path[300], tmp[300], line[160], when[32];
+	char stage[24], nonce[40], consent[24], arg[8] = "";
+	char live_stage[24] = "", live_nonce[40] = "", granted[24] = "";
+	const char *why = NULL;
+	unsigned seq = 0, cseq = 0;
+	int cmd = -1, fields;
+	uint8_t payload = 0;
+	FILE *fp;
+
+	snprintf(path, sizeof(path), "%s/mcu-tx.cmd", dir);
+	fp = fopen(path, "r");
+	if (!fp)
+		return;
+	if (!fgets(line, sizeof(line), fp))
+		line[0] = 0;
+	fclose(fp);
+	unlink(path);
+	stamp(when, sizeof(when));
+	fields = sscanf(line, "%u %x %23s %39s %23s %7s", &seq, &cmd, stage, nonce, consent, arg);
+	if (fields < 5) {
+		why = "format";
+	} else if (!tx_on) {
+		why = "gated";
+	} else {
+		snprintf(path, sizeof(path), "%s/mcu-stage", dir);
+		fp = fopen(path, "r");
+		if (fp) {
+			if (fscanf(fp, "%23s %39s", live_stage, live_nonce) != 2)
+				live_stage[0] = 0;
+			fclose(fp);
+		}
+		snprintf(path, sizeof(path), "%s/mcu-consent", dir);
+		fp = fopen(path, "r");
+		if (fp) {
+			if (fscanf(fp, "%u %23s", &cseq, granted) != 2)
+				granted[0] = 0;
+			fclose(fp);
+			unlink(path);
+		}
+		if (strcmp(live_stage, stage) || strcmp(live_nonce, nonce))
+			why = "inactive";
+		else if (strcmp(consent, "none") && (cseq != seq || strcmp(granted, consent)))
+			why = "consent";
+		else if (cmd == 0x8C ? strlen(arg) != 1 : arg[0] != 0)
+			why = "payload";
+		else
+			why = stage_refusal(stage, cmd, consent);
+		if (cmd == 0x8C)
+			payload = (uint8_t)arg[0];
+	}
+	if (!why) {
+		g_authorized = cmd;
+		if (send_frame(fd, (uint8_t)cmd, &payload, 1) != 0)
+			why = "write";
+		g_authorized = -1;
+	}
+	if (why)
+		logmsg("MCU TX refused time=%s seq=%u cmd=0x%02x reason=%s", when, seq, cmd & 0xff, why);
+	snprintf(path, sizeof(path), "%s/mcu-tx.result", dir);
+	snprintf(tmp, sizeof(tmp), "%s/mcu-tx.result.tmp", dir);
+	fp = fopen(tmp, "w");
+	if (!fp)
+		return;
+	fprintf(fp, "%s %u 0x%02x %s\n", why ? "FAIL" : "OK", seq, cmd & 0xff, why ? why : "sent");
+	if (fclose(fp) == 0)
+		rename(tmp, path);
 }
 
 static int poll_tx_cmd(int fd, const char *dir, int tx_on)
@@ -566,12 +1008,26 @@ int main(int argc, char **argv)
 	/* Offline replay is stdout-only, even when the input is the raw log. */
 	if (file)
 		return parse_file(file);
+	g_0103 = profile_0103();
+	g_dir = dir;
 	{
 		char path[256];
 
 		snprintf(path, sizeof(path), "%s/mcu-svc.log", dir);
 		g_log = fopen(path, "a");
-		snprintf(path, sizeof(path), "%s/mcu-svc-rx.bin", dir);
+		if (g_0103) {
+			snprintf(path, sizeof(path), "%s/private", dir);
+			mkdir(path, 0700);
+			snprintf(path, sizeof(path), "%s/private/mcu-svc-rx.bin", dir);
+			if (getenv("ZCD_MCU_LOG_MAX"))
+				g_log_max = atol(getenv("ZCD_MCU_LOG_MAX"));
+			if (getenv("ZCD_MCU_RAW_MAX"))
+				g_raw_max = atol(getenv("ZCD_MCU_RAW_MAX"));
+			g_state_dirty = 1;
+			write_state();
+		} else {
+			snprintf(path, sizeof(path), "%s/mcu-svc-rx.bin", dir);
+		}
 		g_raw = fopen(path, "ab");
 		if (!g_log || !g_raw) {
 			fprintf(stderr, "MCU capture files unavailable in %s\n", dir);
@@ -656,7 +1112,17 @@ int main(int argc, char **argv)
 		uint8_t tmp[128];
 		ssize_t n;
 
-		poll_tx_cmd(fd, dir, tx_allowed(tx_enable));
+		if (g_0103) {
+			bound_logs();
+			if (!g_log || !g_raw) {
+				close(fd);
+				return 1;
+			}
+			write_state();
+			poll_tx_0103(fd, dir, tx_allowed(tx_enable));
+		} else {
+			poll_tx_cmd(fd, dir, tx_allowed(tx_enable));
+		}
 		if (mock_uart) {
 			char path[256];
 			FILE *rx;
@@ -724,6 +1190,8 @@ int main(int argc, char **argv)
 		consume(buf, &used);
 	}
 	close(fd);
+	g_state_ms = 0;
+	write_state();
 	logmsg("MCU SERVICE stop frames=%d checksum_ok=%d clock=%d keys=%d unknown=%d",
 	       g_frames, g_good, g_clock, g_keys, g_unknown);
 	if (g_log)

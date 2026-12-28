@@ -1,0 +1,913 @@
+"""End-to-end control-flow tests over the extracted 0103R1 package.
+
+The extracted initramfs runs in a chroot. Packaged scripts and configs are
+used byte for byte. ARM binaries are replaced by host builds of the same
+sources or by recording stand-ins. No radio, UART or SD card is touched.
+
+usage: python3 test_0103_package.py IMAGE.cpio.gz HOST_BUSYBOX [OUTDIR]
+"""
+import concurrent.futures
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+BUILD = "ZCD7106-20261228-0103R1"
+IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
+BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
+KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
+
+MENU = ["full", "audio", "bt", "phone", "fm", "panel", "steer", "camera",
+        "vehicle", "usb", "mcu", "review", "keyoff", "finish"]
+LAYOUTS = {
+    "run": (["run", "skip", "back", "stop"], 4),
+    "consent": (["run", "skip", "back", "stop"], 4),
+    "watch": (["done", "skip", "back", "stop"], 4),
+    "heard": (["heard", "notheard", "blip", "wrong", "partial", "na", "repeat", "skip", "back", "stop"], 5),
+    "ask": (["pass", "fail", "partial", "na", "repeat", "skip", "back", "stop"], 4),
+    "after": (["next", "repeat", "back", "stop"], 4),
+    "review": (["next", "prev", "back"], 3),
+    "info": (["next"], 1),
+    "busy": (["stop"], 1),
+}
+DEFAULT = {"run": "run", "consent": "run", "watch": "done", "heard": "heard",
+           "ask": "pass", "after": "next", "review": "back", "info": "next"}
+SECTIONS = {"m": "mcu", "b": "bt", "a": "audio", "f": "fm", "c": "panel",
+            "s": "steer", "r": "camera", "v": "vehicle", "u": "usb", "p": "phone"}
+CALLS = {"p_in": (4, 2), "p_reject": (4, 2), "p_answer": (4, 2), "p_audio": (4, 4), "p_key": (4, 4),
+         "p_xfer": (4, 4), "p_end": (4, 4)}
+
+
+def button_xy(layout, hit):
+    ids, cols = LAYOUTS[layout]
+    i = ids.index(hit)
+    rows = (len(ids) + cols - 1) // cols
+    w = 790 // cols
+    return 10 + (i % cols) * w + 20, 480 - (rows - i // cols) * 72 + 20
+
+
+def menu_xy(name):
+    i = MENU.index(name)
+    bw = (800 - 50) // 4
+    bh = (480 - 44 - 50) // 4
+    return 10 + (i % 4) * (bw + 10) + 20, 54 + (i // 4) * (bh + 10) + 20
+
+
+def frame(cmd, payload):
+    body = bytes([len(payload), cmd]) + bytes(payload)
+    return b"\x55\xaa" + body + bytes([(-sum(body)) & 0xFF])
+
+
+STANDINS = {
+    "usr/diag/zcd-fb-menu": r'''#!/bin/sh
+case "$1" in
+--hit-*) exec /mock/fb "$@" ;;
+--page-0103)
+	n=$(cat /mock/pagen 2>/dev/null || echo 0); n=$((n+1)); echo $n > /mock/pagen
+	cp "$2" /mock/page.tmp; echo "$n" > /mock/pageid.tmp
+	mv /mock/page.tmp /mock/page; mv /mock/pageid.tmp /mock/pageid
+	i=0; while [ "$(cat /mock/ack 2>/dev/null)" != "$n" ] && [ $i -lt 400 ]; do usleep 5000; i=$((i+1)); done
+	;;
+--menu-0103) echo menu > /mock/screen; echo "$2" > /mock/menutitle ;;
+--confirm) echo confirm > /mock/screen ;;
+--cal-result) echo continue > /mock/screen ;;
+--text) echo "$2" >> /mock/text ;;
+esac
+exit 0
+''',
+    "usr/diag/zcd-touch-choice": r'''#!/bin/sh
+case "$1" in
+--stream) exec /bin/busybox sleep 1000 ;;
+--raw) echo "raw_x=100 raw_y=100" ;;
+--calibrate) echo "swap=0" ;;
+--coords) echo "raw_x=1 raw_y=1 x=400 y=240" ;;
+--xy)
+	case "$(cat /mock/screen 2>/dev/null)" in
+	continue) echo "400 400" ;;
+	confirm) echo "100 200" ;;
+	menu)
+		l=$(head -n 1 /mock/menuq); sed -i 1d /mock/menuq
+		echo "$l" ;;
+	esac ;;
+esac
+exit 0
+''',
+    "usr/diag/zcd-mcu-svc": r'''#!/bin/sh
+[ -f /mock/nosvc ] && exit 1
+exec /mock/svc "$@" --mock-uart
+''',
+    "usr/diag/zcd-aux.bin": r'''#!/bin/sh
+if [ -f /mock/auxfail ] && [ "$1" = "$(cat /mock/auxfail)" ]; then
+	/mock/aux "$1" --vol 20
+	echo "nack i2c 0x44 cmd 0x49" >&2
+	exit 1
+fi
+echo "AUX $*" >> /mock/hw
+ZCD_AUX_MOCK_LOG=/mock/auxlog exec /mock/aux "$@"
+''',
+    "usr/diag/zcd-reg": r'''#!/bin/sh
+f=/mock/reg$2
+if [ "$1" = write ]; then echo "$3" > $f; echo "REG $2 $3" >> /mock/hw; fi
+cat $f 2>/dev/null || echo 0xCC068614
+''',
+    "bin/devmem": r'''#!/bin/sh
+f=/mock/reg$1
+if [ -n "$3" ]; then echo "$3" > $f; echo "DEVMEM $1 $3" >> /mock/hw; exit 0; fi
+if [ -f $f ]; then cat $f; exit 0; fi
+case "$1" in
+0x01C208A0) echo 0x00001000 ;;
+0x01C208C4) echo 0x00000000 ;;
+0x01C2340C) echo 0x00000020 ;;
+0x01C23C20) echo 0xCC068614 ;;
+*) echo 0x00000000 ;;
+esac
+''',
+    "usr/bin/tinymix": r'''#!/bin/sh
+if [ "$3" = set ]; then echo "MIX $4 $5" >> /mock/hw; else echo 20; fi
+''',
+    "usr/diag/zcd-play": r'''#!/bin/sh
+st=/proc/asound/card0/pcm0p/sub0/status
+rep=${ZCD_PLAY_REPEAT:-1}
+[ -f /mock/noplay ] && { echo "ZCD_PLAY open_failed"; exit 3; }
+echo "PLAY $$ $1 rep=$rep" >> /mock/hw
+trap 'echo closed > $st; echo "ZCD_PLAY result=FAIL"; exit 7' TERM
+hw=0; pass=0
+while [ $pass -lt $rep ]; do
+	if [ $pass -gt 0 ] && [ -e "$ZCD_PLAY_END" ]; then break; fi
+	i=0
+	while [ $i -lt 8 ]; do
+		hw=$((hw+12000))
+		printf 'state: RUNNING\nowner_pid   : %s\nhw_ptr      : %s\nappl_ptr    : %s\n' $$ $hw $hw > $st.t
+		mv $st.t $st
+		usleep 40000
+		i=$((i+1))
+	done
+	pass=$((pass+1))
+done
+echo closed > $st
+fr=$((pass*96000))
+echo "ZCD_PLAY pid=$$ wav_frames=96000 rate=48000 channels=2 bits=16"
+echo "ZCD_PLAY requested=$fr accepted=$fr discarded=0 retried=0"
+echo "ZCD_PLAY writes=1 partials=0 zero_writes=0 xruns=0 prepares=1 restarts=0 regressions=0"
+echo "ZCD_PLAY delay_first=1 delay_last=0 drain=OK timeout=0 stop=0"
+echo "ZCD_PLAY result=OK"
+''',
+    "usr/diag/zcd-fm.bin": r'''#!/bin/sh
+echo "FM $1" >> /mock/hw
+case "$1" in
+rx|phase2) echo on > /mock/fm ;;
+standby) echo off > /mock/fm ;;
+status)
+	if [ "$(cat /mock/fm 2>/dev/null)" = on ]; then echo "fm reception established rssi=98 stereo=1"; exit 0; fi
+	echo "fm reception not established rssi=0 fsm=0"; exit 1 ;;
+esac
+exit 0
+''',
+    "sbin/insmod": "#!/bin/sh\nexit 0\n",
+    "usr/diag/zcd-cam-preview": r'''#!/bin/sh
+echo "CAMERA $*" >> /mock/hw
+echo "cam-preview frames=50"
+''',
+    "usr/diag/zcd-input-watch": r'''#!/bin/sh
+[ "$1" = --observe ] || exit 1
+echo "OBS start devices=4 pio=1 lradc=1" >> "$2"
+exec /bin/busybox sleep 1000
+''',
+    "bin/sleep": r'''#!/bin/sh
+# Shorten only the FM settle delay and the cleanup-failure pause.
+case "$1" in 1|2|3) exec /bin/busybox usleep 20000 ;; esac
+exec /bin/busybox sleep "$@"
+''',
+}
+
+
+class Harness:
+    def __init__(self, work):
+        self.work = Path(work)
+        self.img = self.work / "img"
+        self.img.mkdir()
+        subprocess.run(f"gzip -dc '{IMAGE}' | cpio -idm --quiet", shell=True, cwd=self.img, check=True)
+        self.libs = []
+        extra = os.environ.get("ZCD_TEST_LIBS")
+        if extra:
+            self.libs = [p for p in Path(extra).iterdir() if p.is_file()]
+        else:
+            ldd = subprocess.run(["ldd", str(BUSYBOX)], capture_output=True, text=True).stdout
+            for tok in ldd.split():
+                if tok.startswith("/") and Path(tok).exists():
+                    self.libs.append(Path(tok))
+        self.bins = self.work / "bins"
+        self.bins.mkdir()
+        cc = ["gcc", "-std=c99", "-O2", "-static"]
+        t = ROOT / "tools"
+        subprocess.run(cc + ["-o", str(self.bins / "svc"), str(t / "mcu/zcd-mcu-svc.c"), str(t / "mcu/zcd_mcu_frame.c")], check=True)
+        subprocess.run(cc + ["-o", str(self.bins / "aux"), str(t / "audio/zcd-aux.c"), str(t / "audio/zcd_aux_proto.c")], check=True)
+        subprocess.run(cc + ["-o", str(self.bins / "fb"), str(t / "diag/zcd-fb-menu.c")], check=True)
+
+    def session(self, name, menu=("full",), rules=None, setup=None, calls=True, bt=(5, 5),
+                sd=True, timeout=240):
+        root = self.work / name
+        shutil.copytree(self.img, root, symlinks=True, copy_function=os.link)
+        for rel in ("bin/busybox", "etc/zcd-live.conf"):
+            (root / rel).unlink()
+            shutil.copy(self.img / rel, root / rel)
+        mock = root / "mock"
+        mock.mkdir()
+        for b in ("svc", "aux", "fb"):
+            shutil.copy(self.bins / b, mock / b)
+        shutil.copy(BUSYBOX, root / "bin/busybox")
+        for lib in self.libs:
+            shutil.copy(lib, root / "lib" / lib.name)
+        for rel, body in STANDINS.items():
+            p = root / rel
+            p.unlink()
+            p.write_text(body)
+            p.chmod(0o755)
+        try:
+            os.mknod(root / "dev/null", 0o20666, os.makedev(1, 3))
+        except OSError:
+            (root / "dev/null").touch()
+        (root / "dev/fb0").touch()
+        (root / "proc/asound/card0/pcm0p/sub0").mkdir(parents=True)
+        (root / "proc/asound/card0/pcm0p/sub0/status").write_text("closed\n")
+        (root / "proc/meminfo").write_text("MemAvailable: 20000 kB\n")
+        (root / "proc/mounts").write_text("/dev/mmcblk0p3 /var/log ext4 rw,relatime 0 0\n" if sd else "")
+        (root / "proc/uptime").write_text(Path("/proc/uptime").read_text())
+        (root / "sys/class/video4linux/video3").mkdir(parents=True)
+        (root / "sys/class/video4linux/video3/name").write_text("sun4i-tvd\n")
+        (root / "sys/bus/platform/devices/1c23400.lradc/driver").mkdir(parents=True)
+        usb = root / "sys/bus/usb/devices/1-1"
+        usb.mkdir(parents=True)
+        (usb / "idVendor").write_text("18d1\n")
+        (usb / "idProduct").write_text("4ee7\n")
+        (mock / "menuq").write_text("".join("%d %d\n" % menu_xy(m) for m in list(menu) + ["finish"]))
+        (mock / "hw").write_text("")
+        if setup:
+            setup(root)
+        logs = root / "ram" / BUILD
+        s = Session(root, logs, rules or {}, calls, bt)
+        env = {"ZCD_RAM_ROOT": "1", "ZCD_BOOTMNT": "/usr/diag", "ZCD_LOGROOT": f"/ram/{BUILD}",
+               "ZCD_SDLOG": f"/var/log/{BUILD}", "ZCD_MENU_REV": BUILD, "ZCD_MCU_TX_PROFILE": "0103",
+               "ZCD_MCU_REDACT": "1", "PATH": "/bin:/usr/bin:/usr/sbin:/usr/diag:/sbin",
+               "ZCD_0103_HOLD_S": "0", "ZCD_0103_WATCH_S": "2", "ZCD_0103_IDLE_S": "20",
+               "ZCD_COLLECT_SECONDS": "5"}
+        with open(mock / "stdout", "wb") as sink:
+            proc = subprocess.Popen(["chroot", str(root), "/bin/sh", "/usr/bin/zcd-menu.sh"], env=env,
+                                    stdout=sink, stderr=subprocess.STDOUT, start_new_session=True)
+        stop = threading.Event()
+        th = threading.Thread(target=s.drive, args=(stop,), daemon=True)
+        th.start()
+        try:
+            proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, 9)
+            proc.wait()
+            s.error = "timeout"
+        out = (mock / "stdout").read_bytes()
+        stop.set()
+        th.join()
+        try:
+            os.killpg(proc.pid, 9)
+        except ProcessLookupError:
+            pass
+        s.rc = proc.returncode
+        s.out = out.decode(errors="replace")
+        if not logs.exists():
+            print(s.rc, s.out)
+            raise SystemExit("menu did not start")
+        if KEEP and name in ("full", "sim"):
+            dst = KEEP / name
+            shutil.rmtree(dst, ignore_errors=True)
+            shutil.copytree(logs, dst)
+            (dst / "pages.log").write_text("\n".join(s.pages))
+        # Keep only the evidence so many sessions fit in /tmp.
+        for child in root.iterdir():
+            if child.name not in ("ram", "var", "mock"):
+                shutil.rmtree(child, ignore_errors=True) if child.is_dir() else child.unlink()
+        for b in ("svc", "aux", "fb"):
+            (mock / b).unlink(missing_ok=True)
+        return s
+
+
+class Session:
+    def __init__(self, root, logs, rules, calls, bt):
+        self.root, self.logs, self.rules, self.calls, self.bt = root, logs, rules, calls, bt
+        self.mock = root / "mock"
+        self.pages = []
+        self.taps = []
+        self.seen = {}
+        self.error = None
+        self.tapn = 0
+        self.evn = 0
+        self.fed = None
+
+    def read(self, rel):
+        p = self.logs / rel
+        return p.read_text(errors="replace") if p.exists() else ""
+
+    def cmds(self, tid=None):
+        out = []
+        for line in self.read("commands.log").splitlines():
+            parts = line.split(" ", 5)
+            if len(parts) < 6:
+                continue
+            if tid is None or parts[1] == f"id={tid}":
+                out.append(parts[5])
+        return out
+
+    def attempts(self):
+        return [l.split("\t") for l in self.read("attempts.tsv").splitlines() if l]
+
+    def results(self):
+        return {a[1]: a[3] for a in self.attempts()}
+
+    def report(self):
+        return json.loads(self.read("zcd-0103-report.json"))
+
+    def tx_bytes(self):
+        p = self.logs / "mcu-mock-tx.bin"
+        data = p.read_bytes() if p.exists() else b""
+        out, i = [], 0
+        while i + 4 < len(data):
+            n = data[i + 2]
+            out.append(data[i + 3])
+            i += n + 5
+        return out
+
+    def tap(self, x, y):
+        self.tapn += 1
+        d = self.root / "tmp/zcd0103"
+        (d / "tap.t").write_text(f"{self.tapn} {x} {y}\n")
+        os.replace(d / "tap.t", d / "tap")
+
+    def choose(self, tid, layout):
+        key = (tid, layout)
+        n = self.seen.get(key, 0)
+        self.seen[key] = n + 1
+        for k in ((tid, layout, n), (tid, layout), ("*", layout)):
+            if k in self.rules:
+                v = self.rules[k]
+                return v(self) if callable(v) else v
+        return DEFAULT.get(layout)
+
+    def sync_feed(self, tid):
+        rx = self.logs / "mcu-mock-rx.bin"
+        for _ in range(100):
+            if not rx.exists():
+                break
+            time.sleep(0.01)
+        else:
+            return
+        self.feed(tid)
+        for _ in range(100):
+            if not rx.exists():
+                break
+            time.sleep(0.01)
+        time.sleep(0.15)
+
+    def drop_bt(self):
+        # Disconnect while the Bluetooth route is being prepared.
+        self.bt = (1, 0)
+        self.sync_feed("b_pause")
+        return None
+
+    def feed(self, tid):
+        rx = self.logs / "mcu-mock-rx.bin"
+        if not self.logs.exists() or rx.exists() or not (self.logs / "mcu-svc.pid").exists():
+            return
+        state = CALLS.get(tid, self.bt) if self.calls else self.bt
+        data = frame(0x12, [7, 0xE4, 1, 4, 0, 0, 0x32, 0x32])
+        data += frame(0x13, [0, 1, 0, 0, 0])
+        if state:
+            data += frame(0x14, list(state))
+            if state[0] == 4:
+                data += frame(0x15, [0x0A, 0x31, 0x32])
+        data += frame(0x30, list(b"SONG"))
+        if tid in ("p_book", "p_hist"):
+            data += frame(0x16 if tid == "p_book" else 0x17, [0, 0, 1, 2, 0x41, 0x42])
+        tmp = self.logs / "rx.t"
+        tmp.write_bytes(data)
+        os.replace(tmp, rx)
+
+    def drive(self, stop):
+        last = None
+        nextfeed = 0
+        tid = "none"
+        while not stop.is_set():
+            up = self.root / "proc/uptime.t"
+            up.write_text(Path("/proc/uptime").read_text())
+            os.replace(up, self.root / "proc/uptime")
+            try:
+                tid = (self.logs / "collect.testid").read_text().strip() or "none"
+            except OSError:
+                pass
+            now = time.monotonic()
+            if now >= nextfeed:
+                self.feed(tid)
+                nextfeed = now + 0.15
+            try:
+                pid = (self.mock / "pageid").read_text().strip()
+            except OSError:
+                pid = last
+            if pid != last:
+                last = pid
+                page = (self.mock / "page").read_text(errors="replace")
+                lines = page.split("\n")
+                layout = lines[1] if len(lines) > 1 else "none"
+                self.pages.append(f"[{tid}] " + page.replace("\n", " | "))
+                if layout in ("run", "consent") and tid[:2] in ("p_", "b_") and tid != self.fed and \
+                        (self.logs / "mcu-svc.pid").exists() and not (self.mock / "nosvc").exists():
+                    self.fed = tid
+                    self.sync_feed(tid)
+                if layout == "busy" and "WAITING FOR RECORDS" in page:
+                    self.sync_feed(tid)
+                if layout == "watch" and (self.logs / "input-events.log").exists():
+                    self.evn += 1
+                    with open(self.logs / "input-events.log", "a") as fp:
+                        fp.write(f"EV {self.evn} t=1 time=00:00:00 KNOB dev=event2 code=8 value=1 adc=32\n")
+                if layout.startswith("target:"):
+                    _, x, y = layout.split(":")
+                    if self.rules.get((tid, "target")) == "stop":
+                        self.tap(*button_xy("busy", "stop"))
+                    else:
+                        self.tap(int(x), int(y))
+                elif layout == "watch" and tid in CALLS and self.calls and "WAITING FOR A FRESH" in page:
+                    # Let the mock MCU report the call before answering.
+                    self.feed(tid)
+                elif layout == "watch" and tid == "c_home" and not self.seen.get((tid, layout)):
+                    self.seen[(tid, layout)] = 1
+                elif layout != "none":
+                    hit = self.choose(tid, layout)
+                    if hit:
+                        self.taps.append((tid, layout, hit, len(self.cmds())))
+                        self.tap(*button_xy(layout, hit))
+                (self.mock / "ack").write_text(pid + "\n")
+            time.sleep(0.005)
+
+
+FAILS = []
+PASSES = []
+
+
+def check(name, cond, detail=""):
+    (PASSES if cond else FAILS).append(name)
+    print(("PASS " if cond else "FAIL ") + name + ("" if cond else f" :: {detail}"), flush=True)
+
+
+def order(seq, wanted):
+    i = 0
+    for s in seq:
+        if i < len(wanted) and s.startswith(wanted[i]):
+            i += 1
+    return i == len(wanted)
+
+
+def functional(cmds):
+    return [c for c in cmds if c.startswith(("TX ", "AUX ", "AUDIO ", "FM ", "PLAY start", "CAMERA open"))
+            and "REFUSED" not in c]
+
+
+def after_tap(s, tid, hit):
+    for t, layout, h, n in s.taps:
+        if t == tid and h == hit:
+            lines = s.read("commands.log").splitlines()[n:]
+            return [l.split(" ", 5)[5] for l in lines if "stage=cleanup" not in l]
+    return None
+
+
+def main():
+    work = tempfile.mkdtemp(prefix="zcd0103r1-")
+    h = Harness(work)
+    img = h.img
+
+    # Package bytes.
+    check("live marker exact", (img / "etc/zcd-live.conf").read_bytes() == b"ZCD_LIVE_PACKAGE=1\n")
+    check("busybox grep live marker", subprocess.run([str(BUSYBOX), "grep", "-qx", "ZCD_LIVE_PACKAGE=1",
+                                                      str(img / "etc/zcd-live.conf")]).returncode == 0)
+    texts = list((img / "etc").iterdir()) + list((img / "usr/diag").glob("*.sh")) + \
+        [img / "usr/bin/zcd-menu.sh", img / "usr/diag/zcd-0103-coverage.csv"]
+    check("no CR in packaged text", all(b"\r" not in p.read_bytes() for p in texts))
+    for p in texts:
+        if p.suffix == ".sh":
+            r = subprocess.run([str(BUSYBOX), "sh", "-n", str(p)], capture_output=True, text=True)
+            check(f"busybox syntax {p.name}", r.returncode == 0, r.stderr)
+    manifest = dict(l.split() for l in (img / "etc/zcd-0103-hashes").read_text().splitlines())
+    import hashlib
+    check("manifest guide hash", manifest["guide"] == hashlib.sha256((img / "usr/diag/zcd-0103.sh").read_bytes()).hexdigest())
+    for layout, (ids, _) in LAYOUTS.items():
+        for hit in ids:
+            x, y = button_xy(layout, hit)
+            got = subprocess.check_output([str(h.bins / "fb"), "--hit-page-0103", layout, str(x), str(y)], text=True).strip()
+            if got != hit:
+                check(f"hit {layout} {hit}", False, got)
+    for m in MENU:
+        x, y = menu_xy(m)
+        got = subprocess.check_output([str(h.bins / "fb"), "--hit-menu-0103", str(x), str(y)], text=True).strip()
+        if got != m:
+            check(f"menu hit {m}", False, got)
+    check("button hit testing", not any(f.startswith(("hit ", "menu hit")) for f in FAILS))
+
+    # Complete guided session.
+    full = h.session("full")
+    res = full.results()
+    check("full session exits", full.error is None and full.rc == 0, full.out[-2000:])
+    check("hardware mode entered", full.read("mode").strip() == "hardware")
+    check("no idle timeout", "idle timeout" not in full.read("menu.log"))
+    stages = []
+    for t, layout, hit, _ in full.taps:
+        if layout in ("run", "consent") and t not in stages:
+            stages.append(t)
+    check("full session covers every section", {t[0] for t in stages} >= set(SECTIONS), stages)
+    bad = {k: v for k, v in res.items() if v in ("FAILED", "STOPPED", "SIMULATED")}
+    # SD block device is absent in the chroot.
+    check("full session no failures", not bad, bad)
+    print("FULL RESULTS", json.dumps(res))
+    print("FULL STAGES", len(stages), " ".join(stages))
+
+    media = full.cmds("a_media")
+    check("media order", order(media, ["ARM audio", "TX 0x83 OK", "AUDIO prepare-codec rc=0",
+                                       "AUDIO restore-media rc=0", "TX 0x84 OK", "PLAY start", "PLAY ready",
+                                       "PLAY verify OK frames=96000 drain=OK", "DISARM audio", "TX 0x83 OK",
+                                       "AUDIO stop rc=0", "CLEANUP done rc=0"]), media)
+    aux = (full.mock / "auxlog").read_text().splitlines()
+    check("pre-unmute order", order(full.cmds("a_pre"), ["TX 0x83 OK", "AUDIO prepare-codec", "AUDIO restore-media",
+                                                         "PLAY start", "PLAY ready", "PCM active", "TX 0x84 OK",
+                                                         "PCM active", "PLAY verify OK"]), full.cmds("a_pre"))
+    check("mute during playback", order(full.cmds("a_mute"), ["PLAY ready", "PCM active", "TX 0x83 OK", "PCM active",
+                                                              "TX 0x84 OK", "PCM active", "PLAY verify OK"]))
+    check("volume during playback", order(full.cmds("a_vol"), ["PLAY ready", "PCM active", "AUDIO apply rc=0",
+                                                               "PCM active", "AUDIO apply rc=0", "PCM active",
+                                                               "PLAY verify OK"]))
+    check("knob volume applied", "AUDIO apply rc=0 route=dac bal=15 fad=15" in full.cmds("a_knob"))
+    alog = full.read("audio-commands.log")
+    check("no raw plan-vol", "COMMAND zcd-aux plan-vol " not in alog)
+    seg = alog.split("EVIDENCE test=a_fad0 ")[1].split("EVIDENCE test=")[0]
+    during = seg.split("RESULT during-playback")[0]
+    acks = [l.split()[-1] for l in during.splitlines() if l.startswith("ack i2c")]
+    check("routing bytes preserved", acks[-7:] == ["0x77", "0x4d", "0x9f", "0xc0", "0xbf", "0xe0", "0x13"]
+          and acks.index("0x49") < acks.index("0x4d"), acks)
+    seg = alog.split("EVIDENCE test=a_vol ")[1].split("EVIDENCE test=")[0]
+    after = seg.split("MEDIA RESTORED")[1].split("PROTECTIVE MUTE")[0]
+    acks = [l.split()[-1] for l in after.splitlines() if l.startswith("ack i2c")]
+    check("volume keeps routing", len(acks) == 2 and all(int(a, 16) < 0x40 for a in acks), acks)
+    fseg = full.read("fm-commands.log").split("FM 0103 route")[1].split("FM 0103 status")[0]
+    acks = [l.split()[-1] for l in fseg.splitlines() if l.startswith("ack i2c")]
+    check("fm routing bytes", "0x42" in acks and acks.index("0x42") < acks.index("0x46") and acks[-1] == "0x13", acks)
+    check("fade preserved", "MEDIA RESTORED final_src=0x4D bal=15 fad=0 vol=20" in alog)
+    check("balance preserved", "MEDIA RESTORED final_src=0x4D bal=30 fad=15 vol=20" in alog)
+    fm = full.cmds("f_listen")
+    check("fm active listening", order(fm, ["TX 0x83 OK", "FM tune rc=0", "FM route rc=0", "TX 0x84 OK",
+                                            "FM status rc=0", "FM status rc=0", "TX 0x83 OK", "FM stop rc=0"]), fm)
+    check("fm to media order", order(full.cmds("f_media"), ["FM tune rc=0", "FM route rc=0", "TX 0x84 OK",
+                                                            "TX 0x83 OK", "FM stop rc=0", "AUDIO prepare-codec rc=0",
+                                                            "AUDIO restore-media rc=0", "TX 0x84 OK", "PLAY start"]))
+    check("fm station unavailable", res.get("f_station") == "NOT_AVAILABLE" and
+          not any(t == "f_station" for t, *_ in full.taps))
+    tx = full.tx_bytes()
+    allowed = {0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x8A, 0x8B, 0x8C, 0x90, 0x91, 0x93}
+    check("all runtime commands exercised", set(tx) == allowed, sorted(hex(c) for c in set(tx)))
+    print("FULL TX", " ".join(f"{c:02X}" for c in tx))
+    check("tx only in stages", all("stage=none" not in l for l in full.read("commands.log").splitlines() if " TX " in l))
+    check("usb detection", res.get("u_usb") == "PASS")
+    check("google vid is not aoap", res.get("u_accessory") == "NOT_AVAILABLE" and res.get("u_aoap") == "NOT_AVAILABLE"
+          and res.get("u_projection") == "NOT_AVAILABLE")
+    check("reverse discovery", res.get("r_reverse") == "OBSERVED" and res.get("r_auto") == "NOT_AVAILABLE")
+    obs = full.read("observations.log")
+    check("reverse baseline during after", all(f"r_reverse {p} PE_DAT=" in obs for p in ("baseline", "during", "after")))
+    check("camera audio restore", order(full.cmds("r_audio"), ["PLAY verify OK", "TX 0x83 OK", "CAMERA open",
+                                                               "CAMERA closed rc=0", "AUDIO restore-media", "TX 0x84 OK",
+                                                               "PLAY verify OK"]))
+    steer = [k for k in res if k.startswith("s_") and k[2].isdigit()]
+    check("eight steering assignments", len(steer) == 8, steer)
+    check("timestamped adc events", "c_home try=1 IN EV" in obs and "adc=32" in obs)
+    check("live feedback shown", any("DETECTED EVENTS" in p and ">IN" in p for p in full.pages))
+    check("no power hold prompt", not any("THEN HOLD" in p.upper() for p in full.pages))
+    check("touch targets", res.get("c_touch") == "PASS")
+    check("missing sd device unavailable", res.get("v_sd") == "NOT_AVAILABLE")
+    check("metadata shown but not saved", any("30: SONG" in p for p in full.pages) and
+          "SONG" not in full.read("mcu-svc.log") + full.read("mcu-events.log") + obs)
+    check("raw uart private", (full.logs / "private/mcu-svc-rx.bin").exists() and not (full.logs / "mcu-svc-rx.bin").exists())
+    rep = full.report()
+    check("json report hashes", rep["hashes"] == manifest)
+    check("json report results", rep["results"] == res)
+    check("final cleanup in history", bool(rep["commands"]) and rep["commands"][-1].endswith("FINISH services stopped"))
+    check("review shows results", any(p.startswith("[review] REVIEW PAGE") and "PASS:" in p for p in full.pages))
+    check("keyoff after save", res.get("v_keyoff") == "OBSERVED" and (full.root / f"var/log/{BUILD}/keyoff-events.log").exists())
+    check("sd copy matches", (full.root / f"var/log/{BUILD}/attempts.tsv").read_text() == full.read("attempts.tsv"))
+    check("no tmp finish copy", not (full.root / "tmp/zcd-menu-results").exists())
+    check("aux bytes recorded", len(aux) > 50)
+    mem = full.read("memory.log").splitlines()
+    print("FULL MEMORY", mem[-1] if mem else "none")
+    shutil.rmtree(full.root)
+
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=max(2, os.cpu_count() or 2))
+    jobs = {}
+
+    def run(name, **kw):
+        jobs[name] = pool.submit(h.session, name, **kw)
+
+    def get(name):
+        s = jobs[name].result()
+        if s.error or s.rc != 0:
+            check(f"{name} exits", False, (s.error or "") + s.out[-1500:])
+        return s
+
+    # Simulation and invalid mode.
+    run("sim", setup=lambda r: (r / "etc/zcd-live.conf").write_bytes(b"ZCD_LIVE_PACKAGE=0\n"))
+    run("crlf", setup=lambda r: (r / "etc/zcd-live.conf").write_bytes(b"ZCD_LIVE_PACKAGE=1\r\n"))
+    cats = {"a_btbase": "notheard", "a_media": "blip", "a_pre": "wrong", "a_mixer": "partial",
+            "a_left": "na", "a_right": "skip", "a_fad0": "heard"}
+    run("cats", menu=["audio", "review"], rules={(k, "heard"): v for k, v in cats.items()})
+    run("nav", menu=["audio"], rules={("a_btbase", "heard", 0): "repeat", ("a_media", "run"): "back"})
+    run("uartfail", menu=["audio"], setup=lambda r: (r / "mock/nosvc").touch())
+    run("auxfail", menu=["audio"], setup=lambda r: (r / "mock/auxfail").write_text("plan-media-factory\n"))
+    run("mutefail", menu=["bt"], setup=lambda r: (r / "mock/auxfail").write_text("plan-mute\n"))
+    run("noplay", menu=["audio"], setup=lambda r: (r / "mock/noplay").touch())
+    run("nocall", menu=["phone"], calls=False)
+    run("nobt", menu=["bt"], bt=(1, 0))
+    run("deny", menu=["phone"], rules={("p_book", "consent"): "skip", ("p_reject", "consent"): "skip"})
+    run("savesd", menu=["keyoff"], sd=False)
+    run("busystop", menu=["audio"], rules={("a_media", "busy", 1): "stop"})
+    run("watchstop", menu=["panel"], rules={("c_knob_cw", "watch"): "stop"})
+    run("phonestop", menu=["full"], rules={("*", "run"): "skip", ("*", "consent"): "skip",
+                                           ("p_in", "run"): "run", ("p_in", "ask"): "stop", ("p_in", "after"): "stop"})
+    run("resultback", menu=["bt"], rules={("b_play", "heard"): "back"})
+    run("setupstop", menu=["audio"], rules={("a_btbase", "busy", 0): "stop"})
+    run("failrepeat", menu=["audio"], setup=lambda r: (r / "mock/noplay").touch(),
+        rules={("a_media", "after", 0): "repeat", ("a_media", "after", 1): "stop"})
+    run("txrefuse", menu=["bt"], rules={("b_pause", "busy", 0): lambda s: s.drop_bt()})
+    run("copyfail", menu=["keyoff"], setup=lambda r: (r / f"var/log/{BUILD}").write_text("blocked"))
+    run("touchstop", menu=["panel"], rules={("c_touch", "target"): "stop"})
+
+    def missing(r):
+        shutil.rmtree(r / "sys/class/video4linux")
+        shutil.rmtree(r / "sys/bus/usb")
+        (r / "usr/diag/zcd-fm.bin").unlink()
+    run("missing", menu=["camera", "usb", "fm"], setup=missing)
+
+    s = get("sim")
+    check("simulation mode", s.read("mode").strip() == "simulation")
+    check("simulation writes nothing", (s.mock / "hw").read_text() == "" and not s.tx_bytes())
+    check("simulation never success", set(s.results().values()) <= {"SIMULATED", "NOT_AVAILABLE", "SKIPPED"},
+          set(s.results().values()))
+    s = jobs["crlf"].result()
+    check("crlf marker refused", s.rc != 0 and "invalid /etc/zcd-live.conf" in s.read("menu.log") and
+          (s.mock / "hw").read_text() == "")
+    s = get("cats")
+    want = {"a_btbase": "NOT_HEARD", "a_media": "BLIP_ONLY", "a_pre": "WRONG_SPEAKER", "a_mixer": "PARTIAL",
+            "a_left": "NOT_AVAILABLE", "a_right": "SKIPPED", "a_fad0": "HEARD"}
+    check("exclusive categories", all(s.results().get(k) == v for k, v in want.items()), s.results())
+    summary = s.read("zcd-0103-summary.txt")
+    listed = [l.split()[0] for l in summary.splitlines() if l.startswith("  ")]
+    check("summary lists each once", len(listed) == len(set(listed)) == len(s.results()))
+    heard_block = summary.split("\nHEARD:")[1].split("\nOBSERVED:")[0]
+    check("not heard not under heard", "a_btbase" not in heard_block)
+    s.report()
+    s = get("nav")
+    att = [a for a in s.attempts() if a[1] == "a_btbase"]
+    check("repeat keeps both attempts", [a[2] for a in att] == ["1", "2"] and att[1][3] == "HEARD", att)
+    check("repeat reruns hardware", sum(c.startswith("TX 0x84 OK") for c in s.cmds("a_btbase")) == 2)
+    check("back leaves section", s.results().get("a_media") == "STOPPED" and "a_pre" not in s.results())
+    s = get("uartfail")
+    check("failed uart recorded", s.results().get("a_btbase") == "FAILED" and
+          not any(c.startswith("PLAY start") for c in s.cmds()))
+    s = get("auxfail")
+    check("failed aux recorded", s.results().get("a_media") == "FAILED")
+    check("failed aux blocks unmute", not any(c.startswith(("TX 0x84", "PLAY start")) for c in s.cmds("a_media")))
+    check("failed aux cleaned up", "CLEANUP done rc=0" in s.cmds("a_media"))
+    s = get("mutefail")
+    check("failed cleanup stops session", s.results().get("b_play") == "FAILED" and "b_pause" not in s.results())
+    check("failed cleanup reported", s.report()["safe_state"] is False)
+    s = get("noplay")
+    check("missing playback fails", s.results().get("a_media") == "FAILED")
+    s = get("nocall")
+    check("no call commands without call", not ({0x85, 0x86, 0x87, 0x8C, 0x93} & set(s.tx_bytes())))
+    check("no call is unavailable", s.results().get("p_reject") == "NOT_AVAILABLE")
+    s = get("nobt")
+    check("no bt controls when disconnected", not ({0x88, 0x8A, 0x8B} & set(s.tx_bytes())))
+    s = get("deny")
+    check("separate consent", 0x90 not in s.tx_bytes() and 0x91 in s.tx_bytes() and 0x86 not in s.tx_bytes())
+    s = get("savesd")
+    check("keyoff withheld on save failure", s.results().get("v_keyoff") == "FAILED" and
+          not any("Switch the ignition off" in p for p in s.pages))
+    s = get("busystop")
+    rest = after_tap(s, "a_media", "stop")
+    check("stop during playback", rest is not None and not functional(rest) and "a_pre" not in s.results(), rest)
+    check("stop during playback cleans up", "CLEANUP done rc=0" in s.cmds("a_media"))
+    s = get("watchstop")
+    check("stop during observation", s.results().get("c_knob_cw") == "STOPPED" and "c_knob_ccw" not in s.results())
+    s = get("phonestop")
+    check("no telephone commands after stop", not s.tx_bytes() and "p_reject" not in s.results(), s.results())
+    s = get("resultback")
+    check("back from result leaves section", s.results().get("b_play") == "STOPPED" and "b_pause" not in s.results()
+          and "CLEANUP done rc=0" in s.cmds("b_play"))
+    s = get("setupstop")
+    rest = after_tap(s, "a_btbase", "stop")
+    check("stop during setup", rest is not None and not functional(rest) and not s.tx_bytes()
+          and "a_media" not in s.results(), rest)
+    s = get("failrepeat")
+    att = [a for a in s.attempts() if a[1] == "a_media"]
+    check("repeat after failure", [a[2] for a in att] == ["1", "2"] and "a_pre" not in s.results(), att)
+    s = get("txrefuse")
+    check("refused uart command fails", s.results().get("b_pause") == "FAILED" and
+          any(c.startswith("TX 0x88 FAIL") for c in s.cmds("b_pause")), s.cmds("b_pause"))
+    s = get("copyfail")
+    check("keyoff withheld on copy failure", s.results().get("v_keyoff") == "FAILED" and
+          not any("Switch the ignition off" in p for p in s.pages))
+    s = get("touchstop")
+    check("stop during touch test", s.results().get("c_touch") == "STOPPED")
+    s = get("missing")
+    check("missing camera fails", s.results().get("r_preview") == "FAILED")
+    check("missing usb fails", s.results().get("u_usb") == "FAILED")
+    check("missing fm fails", s.results().get("f_listen") == "FAILED")
+
+    for name in list(jobs):
+        shutil.rmtree(jobs[name].result().root, ignore_errors=True)
+    jobs.clear()
+
+    # STOP and SKIP at every stage.
+    by_sec = {}
+    for t in stages:
+        if t != "v_keyoff":
+            by_sec.setdefault(SECTIONS[t[0]], []).append(t)
+    for sec, ids in by_sec.items():
+        run(f"skip-{sec}", menu=[sec], rules={("*", "run"): "skip", ("*", "consent"): "skip"})
+        for t in ids:
+            lay = "consent" if t in ("p_book", "p_hist") else "run"
+            rules = {("*", "run"): "skip", ("*", "consent"): "skip", (t, lay): "stop"}
+            run(f"stop-{t}", menu=[sec], rules=rules)
+            inner = {("*", "run"): "skip", ("*", "consent"): "skip", (t, lay, 0): "run"}
+            for l2 in ("watch", "heard", "ask", "after"):
+                inner[(t, l2)] = "stop"
+            if lay == "run":
+                inner[(t, "consent")] = "stop"
+            inner[(t, "target")] = "stop"
+            run(f"inner-{t}", menu=[sec], rules=inner)
+    run("stop-full", menu=["full"], rules={("m_link", "run"): "stop"})
+    run("skip-full", menu=["full"], rules={("*", "run"): "skip", ("*", "consent"): "skip"})
+    for sec, ids in by_sec.items():
+        s = get(f"skip-{sec}")
+        check(f"skip all {sec}", all(s.results().get(t) == "SKIPPED" for t in ids) and
+              not functional(s.cmds()) and (s.mock / "hw").read_text() == "", s.results())
+        shutil.rmtree(s.root)
+        ok = True
+        for i, t in enumerate(ids):
+            s = get(f"stop-{t}")
+            r = s.results()
+            if r.get(t) != "STOPPED" or any(n in r for n in ids[i + 1:]) or functional(s.cmds()):
+                ok = False
+                check(f"stop at {t}", False, r)
+            shutil.rmtree(s.root)
+        check(f"stop at every {sec} stage ({len(ids)})", ok)
+        ok = True
+        for i, t in enumerate(ids):
+            s = get(f"inner-{t}")
+            r = s.results()
+            rest = after_tap(s, t, "stop")
+            if t == "c_touch":
+                rest = [] if r.get(t) == "STOPPED" else None
+            if rest is None or functional(rest) or any(n in r for n in ids[i + 1:]) or \
+                    (s.logs / "mcu-stage").exists() or not s.report()["safe_state"]:
+                ok = False
+                check(f"inner stop at {t}", False, (rest, r))
+            shutil.rmtree(s.root)
+        check(f"stop inside every {sec} stage ({len(ids)})", ok)
+    s = get("stop-full")
+    check("stop cancels full session", set(s.results()) == {"m_link"} and not s.tx_bytes(), s.results())
+    s = get("skip-full")
+    check("skip full session sends nothing", not functional(s.cmds()) and not s.tx_bytes())
+    pool.shutdown()
+
+    # Service authorization.
+    service_tests(h)
+
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"PACKAGE_TESTS passed={len(PASSES)} failed={len(FAILS)}")
+    return 1 if FAILS else 0
+
+
+def service_tests(h):
+    d = Path(tempfile.mkdtemp(dir=h.work))
+    env = dict(os.environ, ZCD_MCU_TX="1", ZCD_MCU_TX_PROFILE="0103", ZCD_MCU_TX_OPTIONAL="1",
+               ZCD_MCU_LOG_MAX="4000", ZCD_MCU_RAW_MAX="2000")
+    p = subprocess.Popen([str(h.bins / "svc"), "--tx-enable", "--dir", str(d), "--mock-uart"], env=env,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    seq = [0]
+
+    def rx(data):
+        while (d / "mcu-mock-rx.bin").exists():
+            time.sleep(0.01)
+        (d / "t").write_bytes(data)
+        os.replace(d / "t", d / "mcu-mock-rx.bin")
+        while (d / "mcu-mock-rx.bin").exists():
+            time.sleep(0.01)
+        time.sleep(0.15)
+
+    def tx(cmd, stage, consent="none", grant=None, nonce="n1", arg=""):
+        seq[0] += 1
+        r = d / "mcu-tx.result"
+        r.unlink(missing_ok=True)
+        if grant:
+            (d / "mcu-consent").write_text(f"{seq[0]} {grant}\n")
+        (d / "c").write_text(f"{seq[0]} {cmd} {stage} {nonce} {consent} {arg}\n")
+        os.replace(d / "c", d / "mcu-tx.cmd")
+        for _ in range(200):
+            if r.exists():
+                return r.read_text().split()
+            time.sleep(0.01)
+        return ["TIMEOUT"]
+
+    def stage(name):
+        (d / "mcu-stage").write_text(f"{name} n1\n")
+
+    time.sleep(0.2)
+    check("svc refuses without stage", tx("84", "audio")[-1] == "inactive")
+    stage("audio")
+    check("svc refuses wrong nonce", tx("84", "audio", nonce="x")[-1] == "inactive")
+    check("svc audio unmute", tx("84", "audio")[0] == "OK")
+    check("svc refuses bt cmd in audio", tx("88", "audio")[-1] == "stage")
+    stage("cleanup")
+    check("svc cleanup only mute", tx("84", "cleanup")[-1] == "stage" and tx("83", "cleanup")[0] == "OK")
+    stage("bt")
+    check("svc bt needs connection", tx("88", "bt")[-1] == "bt_state")
+    rx(frame(0x14, [5, 5]))
+    check("svc bt control", tx("88", "bt")[0] == "OK")
+    stage("phone")
+    check("svc optional env ignored", tx("90", "phone")[-1] == "consent")
+    check("svc consent must be granted", tx("90", "phone", "phonebook")[-1] == "consent")
+    check("svc consent is specific", tx("91", "phone", "phonebook", "phonebook")[-1] == "consent")
+    check("svc phonebook once", tx("90", "phone", "phonebook", "phonebook")[0] == "OK")
+    check("svc consent consumed", tx("90", "phone", "phonebook")[-1] == "consent")
+    check("svc history once", tx("91", "phone", "history", "history")[0] == "OK")
+    for c in ("8d", "8f", "92", "9c", "9d", "9e", "9f", "82", "99", "9a", "95", "b9"):
+        if tx(c, "phone", "call", "call")[-1] != "closed":
+            check(f"svc closed {c}", False)
+    check("svc closed commands", not any(f.startswith("svc closed ") for f in FAILS))
+    check("svc call needs call state", tx("87", "phone", "call", "call")[-1] == "call_state")
+    rx(frame(0x14, [4, 2]))
+    check("svc answer incoming", tx("87", "phone", "call", "call")[0] == "OK")
+    check("svc transfer needs speaking", tx("93", "phone", "call", "call")[-1] == "call_state")
+    rx(frame(0x14, [4, 4]))
+    check("svc keypad digit", tx("8c", "phone", "keypad", "keypad", arg="1")[0] == "OK")
+    check("svc keypad payload", tx("8c", "phone", "keypad", "keypad", arg="x")[0] == "FAIL")
+    time.sleep(4.2)
+    check("svc stale call refused", tx("85", "phone", "call", "call")[-1] == "call_state")
+    rx(frame(0x15, [0x0A, 0x31]))
+    check("svc call heartbeat keeps state", tx("85", "phone", "call", "call")[0] == "OK")
+    for i in range(120):
+        while (d / "mcu-mock-rx.bin").exists():
+            time.sleep(0.005)
+        (d / "t").write_bytes(frame(0x14, [3, 5]) + frame(0x14, [5, 5]) + frame(0x13, [i + 1, 1, 0, 0, 0]))
+        os.replace(d / "t", d / "mcu-mock-rx.bin")
+    time.sleep(0.3)
+    check("svc rotates log and raw", (d / "mcu-svc.log.prev").exists() and (d / "private/mcu-svc-rx.bin.prev").exists())
+    p.terminate()
+    out, _ = p.communicate(timeout=5)
+    check("svc does not duplicate to stdout", out == b"")
+    long_session(h)
+
+
+def long_session(h):
+    # Replay the saved 0102 capture several times through the 0103 service
+    # with one-eighth of the shipped limits and an SD spill directory.
+    cap = ROOT / "output/card-read/extract-0102-return/ZCD7106-20261227-0102/mcu-svc-rx.bin"
+    data = cap.read_bytes() if cap.exists() else (frame(0x12, [7, 0xE4, 1, 4, 0, 0, 0, 0]) +
+                                                  frame(0x13, [0, 1, 0, 0, 0])) * 4000
+    d = Path(tempfile.mkdtemp(dir=h.work))
+    spill = Path(tempfile.mkdtemp(dir=h.work))
+    env = dict(os.environ, ZCD_MCU_TX="1", ZCD_MCU_TX_PROFILE="0103", ZCD_MCU_SPILL=str(spill),
+               ZCD_MCU_LOG_MAX=str(96 * 1024), ZCD_MCU_RAW_MAX=str(48 * 1024))
+    p = subprocess.Popen([str(h.bins / "svc"), "--tx-enable", "--dir", str(d), "--mock-uart"], env=env,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    rx = d / "mcu-mock-rx.bin"
+    total = 0
+    while total < 200 * 1024:
+        for i in range(0, len(data), 128):
+            while rx.exists():
+                time.sleep(0.0005)
+            (d / "t").write_bytes(data[i:i + 128])
+            os.replace(d / "t", rx)
+        total += len(data)
+    while rx.exists():
+        time.sleep(0.01)
+    time.sleep(0.3)
+    rss = [l for l in Path(f"/proc/{p.pid}/status").read_text().splitlines() if l.startswith("VmRSS")]
+    p.terminate()
+    p.wait(timeout=5)
+    ram = sum(f.stat().st_size for f in d.rglob("*") if f.is_file())
+    spilled = sum(f.stat().st_size for f in spill.rglob("*") if f.is_file())
+    raw = (d / "private/mcu-svc-rx.bin").stat().st_size + sum(
+        f.stat().st_size for f in (spill / "private").glob("*")) if (spill / "private").exists() else 0
+    print(f"LONG SESSION fed={total} ram_files={ram} spilled={spilled} raw_kept={raw} {rss[0] if rss else ''}")
+    check("long session keeps every raw byte", raw == total, raw)
+    check("long session bounds ram", ram < 512 * 1024, ram)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,9 +1,10 @@
 #!/bin/bash
-# Host validation for the 0103 RAM diagnostic. Does not write the SD card.
+# Host validation for the 0103R1 RAM diagnostic. Does not write the SD card.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD=${ZCD_BUILD_OUTPUT:-$ROOT/output}
-OUT=${ZCD_0103_OUT:-$BUILD/0103}
+OUT=${ZCD_0103_OUT:-$BUILD/0103R1}
+BUSYBOX=${ZCD_TEST_BUSYBOX:-$(command -v busybox || true)}
 
 make -C "$ROOT/tools/ram" test
 make -C "$ROOT/tools/mcu" clean all
@@ -18,17 +19,23 @@ test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-menu-0103 100 100)" = "full"
 test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-menu-0103 300 100)" = "audio"
 test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-menu-0103 500 100)" = "bt"
 test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-menu-0103 700 100)" = "phone"
-test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-heard-0103 140 200)" = "heard"
-test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-ask-0103 140 200)" = "pass"
-test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-guide-0103 80 400)" = "next"
 
 test -f "$OUT/zcd-0103.cpio.gz"
 test -f "$OUT/f1c-boot-0103.scr"
 gzip -t "$OUT/zcd-0103.cpio.gz"
 grep -q 'zcd-0103.sh' "$OUT/initramfs/usr/bin/zcd-menu.sh"
-grep -q 'plan-media-factory' "$OUT/initramfs/usr/diag/zcd-0103.sh"
-test -f "$OUT/initramfs/etc/zcd-0103"
+grep -q 'aux_run plan-media-factory' "$OUT/initramfs/usr/diag/zcd-audio-func.sh"
+test "$(cat "$OUT/initramfs/etc/zcd-0103")" = ZCD7106-20261228-0103R1
 test -x "$OUT/initramfs/usr/diag/zcd-mcu-svc"
 test -x "$OUT/initramfs/usr/diag/zcd-aux.bin"
 file "$OUT/initramfs/init" | grep -q ARM
+
+if [ -z "$BUSYBOX" ]; then
+	echo "FAIL set ZCD_TEST_BUSYBOX to a host BusyBox binary"
+	exit 1
+fi
+mkdir -p "$OUT/package-tests"
+python3 -B "$ROOT/tools/diag/test_0103_package.py" "$OUT/zcd-0103.cpio.gz" "$BUSYBOX" \
+	"$OUT/package-tests" | tee "$OUT/package-tests/results.txt"
+grep -q '^PACKAGE_TESTS passed=[0-9]* failed=0$' "$OUT/package-tests/results.txt"
 echo PREDEPLOY_0103_OK

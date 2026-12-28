@@ -1,84 +1,121 @@
-# 0103 comprehensive factory hardware diagnostic
+# 0103R1 comprehensive factory hardware diagnostic
 
-Offline package only. The SD card was not written. The radio was not accessed. No MCU, amplifier, codec or AuxDevice command was transmitted during development.
+Offline package only. The SD card was not accessed or written. The radio was not accessed. No MCU, amplifier, codec or AuxDevice command was transmitted to hardware during development. SPI and MCU firmware were not modified.
 
-Build `ZCD7106-20261228-0103`. This extends the existing 0102 diagnostic menu. It does not create a second framework. Confirmed working functions stay baselines. Dedicated retests of camera preview, SD integrity, touch calibration, and the already-heard Bluetooth restore plus `0x84` path are used as prerequisites, not as repeated experiments.
+Build `ZCD7106-20261228-0103R1` repairs the 0103 candidate after Codex's independent review (`codex/review-0103`, `4b7a2c8`). It remains one comprehensive parked-vehicle session covering MCU, Bluetooth, audio, FM, front panel, steering, camera, vehicle inputs, USB and telephone. Output is in `output/0103R1`. The reviewed candidate `B26FCB0B186A152064276A081900945DD66109889C3DE440058312B9087C7405` stays preserved in `output/0103`.
 
 ## Offline hashes
 
 | Artifact | SHA-256 | Size |
 |---|---|---|
-| initramfs `zcd-0103.cpio.gz` | `B26FCB0B186A152064276A081900945DD66109889C3DE440058312B9087C7405` | 5070902 |
-| boot script `f1c-boot-0103.scr` | `18B2C0F20E5B499282676CC95082B3515B9AB04761B52058A8081596A5D6E2EC` | 19295 |
+| initramfs `zcd-0103.cpio.gz` | `B6973B2991256F3E990DEC978D20FBC6C7CA6545127EDE8BF885D6B275EC1D85` | 4020944 |
+| boot script `f1c-boot-0103.scr` | `19A465E2702792CD51D2639FFD6250C9871EC6E398EE3FDF4641B5108518401A` | 19295 |
 | boot command `f1c-boot-0103.cmd` | `43F4E31E19B17F5E80C7B77BB9491EE6B6A61BD8E6D323D515F59FFE6E78A4D6` | 19223 |
-| init | `5360FA8AAC4126A13FD3A698E54ED1196A5B0B856EE0A408425F07A4949D289A` | 628076 |
-| menu | `55243EC269A6407037DA185DE042E5723B494C0439A86896B381AFA0AFF60A33` | |
-| guide | `7DF63C2B8D220EA4C91B501CD86E88A6B37B3C198242B789EC8743EA5D5B3A38` | |
-| MCU service | `B3EFB6D010787F41FC7BE4B24975800EC3366E48D819B7AC5C94FFD6AE812799` | |
-| AuxDevice helper | `B0DAF753BBAA6F97B00E4A971EBB295A2A5AFE9E46ACF156C27F6F155DC35A45` | |
-| player | `221CD90C5FE4AF2E51E361060F83664DFBF45F1697D2104D4D743398BD6A4CFB` | |
-| framebuffer menu | `1A7D4559474B617119053E6D5A06518CEE88A223F2BA6FAFDCDA67754759C7F9` | |
-| coverage CSV | `469AED7C14191E89D82C80750BA0E7726C4381BDA14FABC2BA318552D8F72EFE` | |
 
-SPI hashes stayed `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. Preserved 0102 initramfs stayed `8FFDA77DEE2A28B3319B3B6887D4228188ABC234ED1182BB9566524484C51F35`. `RUN_0103_OFFLINE_OK`. `PREDEPLOY_0103_OK`. `STEER_MUSIC_OK`.
+Packaged `/etc/zcd-0103-hashes`:
 
-## What changed
+| Name | File | SHA-256 |
+|---|---|---|
+| init | `/init` | `ECF81B0BE59011E8DB405370DBA0FBD84A8AA44715B86B421795CEE19137BD01` |
+| menu | `/usr/bin/zcd-menu.sh` | `6B944F2F8B6F2F2DE46A47FE56A16E913EF88C93CE919B6893F1C4A3BDEBD83D` |
+| guide | `/usr/diag/zcd-0103.sh` | `B49D921798F5E970389FB5F0449C128826B85BFBA4FB11EB9CA059948A9B4F3E` |
+| collect | `/usr/diag/zcd-0103-collect.sh` | `F733FE25A326579C2CC4CC5D8AD74B3FD653E29FC4C223FFDD914CDBBDC530FE` |
+| coverage | `/usr/diag/zcd-0103-coverage.csv` | `CACE1C8CA625AD60A60DA68FEA4A69F769F7E349FD6EF1E74C0CC34952B63069` |
+| mcu | `/usr/diag/zcd-mcu-svc` | `5BB3918F1C00D9A8C9F8EBB0B6BCE81B05665C7EA564DE4AE7A6DE1158B3A77E` |
+| aux | `/usr/diag/zcd-aux.bin` | `B0DAF753BBAA6F97B00E4A971EBB295A2A5AFE9E46ACF156C27F6F155DC35A45` |
+| audio | `/usr/diag/zcd-audio-func.sh` | `52ED0778AA7E3D59457609D139CD2105F93FF967A2D480FA4DBB20755E59990A` |
+| fm | `/usr/diag/zcd-fm-test.sh` | `8935E4020C90310519A36E070FE1052F455372AA385817A2D691334E28F3B9D7` |
+| fmbin | `/usr/diag/zcd-fm.bin` | `708B8759DBF61347CD78DD824B8590DAE22519851A6E7063678F8DC59DFA487A` |
+| play | `/usr/diag/zcd-play` | `E19EB792E7E6835423A7A9BE12D0CF1BC0487AC4186FA1D9E20BBDB62CA7C1FC` |
+| fb | `/usr/diag/zcd-fb-menu` | `F7A862A807EBA1ECB70F0FC26572E185A794E26F8332632A0E9BB3E7F8C4D5CB` |
+| touch | `/usr/diag/zcd-touch-choice` | `491811BA5FED8AF193CFCC1B54BDBF3CF394F453BE2236344F5D495E53EAB009` |
+| input | `/usr/diag/zcd-input-watch` | `60231B2623C2B71157E204AADAD47A80B6735056DDE1B74A0AD9999F0F5E8D04` |
+| reg | `/usr/diag/zcd-reg` | `4630A931482B07E55FBFBA973CB0FF2B0D6BBD99D5A7DCCE0B8362E1EB729D52` |
+| camera | `/usr/diag/zcd-camera-preview.sh` | `8725C668ED1AB7870F769064AECEDC56111B501B5721B1391CE431CC70BAF5E7` |
+| campreview | `/usr/diag/zcd-cam-preview` | `402AECF4800409B490151D90DB8AAA20EB97AD7FE352AA7848B94D518E3243E8` |
+| live | `/etc/zcd-live.conf` | `9FC80E29A94558D05645D626F50D4EB3B68129F083117F1CD920BC0BB8669DE8` |
 
-- Guided 4x4 touchscreen menu: START FULL HARDWARE TEST, AUDIO, BLUETOOTH, TELEPHONE, FM RADIO, FRONT PANEL, STEERING, CAMERA, VEHICLE, USB AND AA, MCU MONITOR, REVIEW, FINISH.
-- Audio results: HEARD, NOT HEARD, BLIP ONLY, WRONG SPEAKER, REPEAT, SKIP. Other tests: PASS, FAIL, PARTIAL, NOT AVAILABLE, REPEAT, SKIP. Repeats append history and keep the first physical result.
-- Persistent UART2 service at 460800. 0103 does not restart the UART owner on each TX.
-- Coverage matrix accounts for all 64 direction-specific MCU entries.
-- Factory media plan `0x49` then ioctl 9 `0x4D`. Factory FM plan `0x42` then `0x46`. Factory Bluetooth plan remains `0x50` then `0x54`.
-- Android Auto projection is not packaged. Diagnostic RAM boot skips LEHU. Saved Linux logs show no completed AOAP session. Remaining work is a production runtime with AOAP, H.264, touch and audio on the front USB-A host.
+Unpacked initramfs 9584936 bytes. SPI backups stayed `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. Preserved 0102 initramfs stayed `8FFDA77DEE2A28B3319B3B6887D4228188ABC234ED1182BB9566524484C51F35`. Boot magic was not read because the card was not accessed.
 
-## Proposed live transmit set
+## Codex findings
 
-Default 0102 mute/unmute stays available. The 0103 profile adds ordinary runtime commands only after Codex review and a later named card approval.
+Every finding was accepted. `review_0103_candidate.sh` was rerun against the original candidate and reproduced each failure.
 
-| TX | Frame class | Factory evidence | Live |
-|---|---|---|---|
-| `0x83` | mute `55 AA 01 83 00 7C` | desktop `D8FC`; 0102 wrote 11 times | yes |
-| `0x84` | unmute `55 AA 01 84 00 7B` | desktop `D8FC`; 0102 BT heard with restore plus `0x84` | yes |
-| `0x85` | end call, payload 0 | desktop `D89A4` | yes, telephone stage |
-| `0x86` | reject incoming, payload 0 | desktop `D89C4` | yes, telephone stage |
-| `0x87` | answer incoming, payload 0 | desktop `D8984` | yes, telephone stage |
-| `0x88` | play/pause, payload 0 | desktop `D8B54`/`D8B94` | yes, Bluetooth stage |
-| `0x8A` | next, payload 0 | desktop `D8BD8` | yes, Bluetooth stage |
-| `0x8B` | previous, payload 0 | desktop `D8BB8` | yes, Bluetooth stage |
-| `0x93` | call audio transfer, payload 0 | desktop `D8A44` | yes, telephone stage |
-| `0x8C` | keypad digit/`*`/`#` | desktop `D8A24` | optional, Abe selects |
-| `0x8D` | dial string | desktop `D8A04` | optional; never automatic |
-| `0x8F` | empty dial | desktop `D89E4` | optional; redial unproven |
-| `0x90` | get phonebook | desktop `D8A84` | optional, Abe selects |
-| `0x91` | get history | desktop `D8AC4` | optional, Abe selects |
+| Finding | Evidence on the original candidate | 0103R1 repair |
+|---|---|---|
+| 1. CRLF live marker and mixed mode | Exact `grep -qx ZCD_LIVE_PACKAGE=1` failed on the extracted `/etc/zcd-live.conf`. Other packaged text also had CR. | The build writes LF text and one exact marker line, then re-extracts and validates the gzip. The guide compares the marker byte for byte. Anything other than exact `1` or `0` refuses to start. Audio and FM helpers also require the exact marker. Simulation records `SIMULATED`. |
+| 2. Navigation ignored | After STOP the guide still requested `0x86 0x87 0x93 0x85`. | `z_step` owns RUN, SKIP, BACK, STOP and REPEAT for every test. SKIP sends nothing. STOP disarms and ends the session. BACK leaves the section. REPEAT reruns the test and keeps both attempts. Each call command needs a fresh matching call state and a separate ALLOW ONCE tap. |
+| 3. Optional TX authorization | `ZCD_MCU_TX_OPTIONAL` exported by the menu could not reach the running service. | Each request carries a sequence number, stage and nonce. Optional commands also need a one-shot consent file bound to that sequence. Phonebook and history have separate consent. Dial and redial are closed. |
+| 4. Audio order | Sequence was `83`, media plan, prepare, play, stop, `84`. Prepare rewrote raw `0x49`. | `83`, codec preparation with AuxDevice muted, `0x49` then `0x4D`, speakers, volume, `0x84`, tone, verified drain, hearing result, cleanup. Volume changes write only master volume. |
+| 5. FM standby before hearing | The FM helper restored standby before the hearing prompt. | FM is split into tune, route, status and stop. The tuner stays active through the hearing result. Station change is recorded NOT AVAILABLE without a prompt. |
+| 6. Results and recovery | Save failure was ignored, the report was invalid JSON, and NOT HEARD appeared under WORKING. | Exclusive categories, escaped JSON, every attempt kept, final cleanup in history, paged review of actual results, and key-off only after a confirmed safe state and a verified SD save. |
+| Reverse | Only a PE11 watch after the prompt. | Reverse signal discovery records baseline, during reverse and after park. Manual preview and camera audio restoration are separate tests. Automatic preview is NOT AVAILABLE. |
+| Steering, ADC and panel | No per-press evidence, only IIO directory names, all panel controls in one question. | One test per control with timestamped MCU, input, GPIO and LRADC events and live feedback. |
+| USB | Google vendor ID was treated as AOAP. | Device detection, accessory-mode ID, AOAP negotiation and projection are reported separately. |
+| Power hold | A hold was requested. | Prompts ask for brief presses and say not to hold. |
+| Phone audio | Earlier stages left audio muted. | Answer, call audio, keypad, transfer and music return open the Bluetooth audio route. |
 
-Still closed: `0x0F`, `0x80`, `0x81`, `0x82`, `0x92`, `0x94`, `0x95`, `0x96`, `0x97`, `0x98`, `0x99`, `0x9A`, `0x9B`, `0x9C`, `0x9D`, `0x9E`, `0x9F`, `0xA4`, `0xA8`, `0xA9`, `0xAA`, `0xB9`, `0xD0`, `0xD2`. Firmware update `0x9F` is never issued. Steering reset and learned-table writes stay closed. `0x9E` occurs before the cleared-table save on factory reset.
+## Runtime transmission coverage
 
-## Audio paths for the parked session
+The service sends only when `mcu-stage` holds the same stage and nonce as the request. `--tx-cmd` is refused in the 0103 profile. Every other command is closed.
 
-1. Known working Bluetooth restore plus `0x84`.
-2. Factory media `0x49` then `0x4D`, two-second tone, then `0x84`.
-3. Playback started while muted, then `0x84`.
-4. Mixer route versus DAC route.
-5. Left and right two-second tones.
-6. Fade 0 and 30; balance 0 and 30.
-7. MCU mute, then four two-second tones at volume 20.
-8. Volume 20 to 15 to 20 during playback. Gain is not raised.
-9. FM factory restore `0x42`/`0x46` plus `0x84`. Reception and hearing stay separate.
-10. FM to Bluetooth and FM to Linux media transitions.
+| TX | Stage | Condition |
+|---|---|---|
+| `0x83` | audio, bt, phone, fm, camera, cleanup | Active stage |
+| `0x84` | audio, bt, phone, fm, camera | Active stage |
+| `0x88`, `0x8A`, `0x8B` | bt | BT state 3 or 5 and MCU traffic within 5 s |
+| `0x86`, `0x87` | phone | One-shot `call` consent, fresh incoming call (`4/2`) |
+| `0x85` | phone | One-shot `call` consent, fresh call `4/3`, `4/4` or `4/6` |
+| `0x93` | phone | One-shot `call` consent, fresh speaking call `4/4` |
+| `0x8C` | phone | One-shot `keypad` consent, fresh speaking call, one digit |
+| `0x90` | phone | One-shot `phonebook` consent, BT connected |
+| `0x91` | phone | One-shot `history` consent, BT connected |
 
-0102 `OM_DACA` from the saved AUDIO log: factory analog `0xCC068614` has HPVOL 20, HPCOM 0, COMPTEN 0, DAC bits set. Before playback `0xCC048414` differs by `0x00020200`, matching the diagnostic DAC route that clears mixer DAC switches. During playback `0xCCE48414` sets COMPTEN and HPCOM 3. Those during-playback bits match Linux DAPM headphone power, not a measured analog waveform. 0100 wrote `0x4D` without `0x84` and stayed silent. 0102 wrote raw `0x49` with `0x84` and only blipped. Combined `0x49` then `0x4D` plus qualified `0x84` remains untested on the radio.
+A call state is fresh when RX `0x14` arrived within 4 s, or RX `0x15` arrived after that `0x14` and within 4 s. Saved 0102 calls showed `0x15` continuing through the call. No incoming call has been captured, so ringing may only stay fresh for the `0x14` burst.
 
-## Expected parked-session actions
+Closed: `0x0F`, `0x80`, `0x81`, `0x82`, `0x8D`, `0x8F`, `0x92`, `0x94`–`0x9F`, `0xA4`, `0xA8`, `0xA9`, `0xAA`, `0xB9`, `0xD0`, `0xD2`.
 
-Connect CAR-KIT and play music. Mark cabin hearing. Use Bluetooth play/pause, next and previous. Optionally place a consenting incoming call. Press each front-panel control. Press each steering-wheel button three times, then hold. Shift to reverse only while parked. Switch headlights while stationary. Plug the phone into the front USB-A host for detection only. Accessory key-off is last and only after results are saved. FINISH, wait for SAFE TO REMOVE, then boot factory firmware with the card removed.
+AuxDevice writes use `plan-mute`, `plan-media-factory`, `plan-fm-factory`, `plan-bt-factory`, `plan-speakers` and `plan-vol-only`. Each write requires every I2C acknowledgement. Volume never exceeds 20. PE2 and A5 stay undriven.
 
-## Recovery
+## Session
 
-FINISH writes the machine-readable report, saves to SD, and keeps the existing safe-detach path. Factory reboot remains the recovery. SPI and MCU firmware stay unread for write. PE2 and A5 stay undriven. Volume stays 20.
+Order: MCU, Bluetooth, audio, FM, front panel, steering, camera, vehicle, USB, telephone, review, key-off.
 
-## Remaining blockers
+- Audio: Bluetooth baseline, media, play before unmute, mixer, left, right, fade 0 and 30, balance 0 and 30, mute and unmute, volume 20/12/20, volume knob, sustained playback. Holds are measured by advancing PCM hardware pointers.
+- FM: active listening at 106.7, volume, mute, FM to media, FM to Bluetooth.
+- Panel: ten individual controls and five touch targets.
+- Steering: the eight factory assignments PREV `0x215`, MUTE `0x224`, NEXT `0x216`, VOLDOWN `0x20D`, POWER `0x26D`, VOLUP `0x20C`, HANGUP `0x218`, ANSWER `0x217`, plus other buttons. Observe only.
+- Camera and vehicle: preview, reverse signal discovery, audio restoration, headlights, other input, read-only SD check.
+- Telephone: incoming, reject, answer, call audio, keypad, transfer, end, music return, phonebook, history.
 
-Codex independent review of this offline package. Abe later approval of a named card write. Live effects of `0x85`–`0x88`, `0x8A`, `0x8B` and `0x93`. Combined factory media modifier plus `0x84`. Physical steering map. RX `0x30`–`0x34` title/artist/album/duration/position order. Android Auto production runtime. PE2, A5 and amplifier wiring. Cabin sustained Linux tone remains FAIL until a later session hears it.
+Results are `PASS`, `HEARD`, `OBSERVED`, `PARTIAL`, `WRONG_SPEAKER`, `BLIP_ONLY`, `NOT_HEARD`, `FAILED`, `NOT_AVAILABLE`, `SKIPPED`, `STOPPED` and `SIMULATED`. A failed protective cleanup locks hardware for the rest of the boot.
 
-Do not write the card. Do not send Abe to the car. Do not repeat 0102.
+## Memory and storage
+
+Raw UART is stored in `private/mcu-svc-rx.bin`. The service rotates its log at 768 KB and raw capture at 384 KB, spilling older segments to the SD card when mounted. Repeated frames are compacted. The collector bounds other logs at 384 KB. FINISH no longer copies results into `/tmp`. The session stops if results exceed 10 MB or available memory drops below 3 MB. Metadata text is displayed from `/tmp` and is not saved.
+
+## Offline test results
+
+`tools/diag/test_0103_package.py` extracts the final gzip and runs the packaged scripts in a chroot with a host build of the target BusyBox 1.38 configuration. The MCU service, AuxDevice helper and hit testing are host builds of the same sources. Player, FM tuner, codec, camera and touch are stand-ins.
+
+- `PACKAGE_TESTS passed=145 failed=0`, `PREDEPLOY_0103_OK`, `RUN_0103_OFFLINE_OK`, `STEER_MUSIC_OK`.
+- Full guided session: 69 prompted stages, 78 recorded results. 46 PASS, 17 HEARD, 6 OBSERVED, 9 NOT AVAILABLE, 0 FAILED.
+- Full-session mock TX: `0x83` 68, `0x84` 35, `0x88` 2, and one each of `0x85`, `0x86`, `0x87`, `0x8A`, `0x8B`, `0x8C`, `0x90`, `0x91`, `0x93`.
+- STOP was exercised before and inside each of the 68 section stages. SKIP was exercised at every stage.
+- Full-session results used 580 KB. Replaying 289746 bytes of the saved 0102 capture at one-eighth limits kept every raw byte and left 74400 bytes in RAM.
+- Existing tests: 34 of 35 Python test files passed, along with the drain, RAM init, AuxDevice protocol and packaged-command checks. `test_0099_routes.py` fails on `main` as well because it expects the superseded `zcd-tone-left.wav` name.
+
+To rerun: `ZCD_TEST_BUSYBOX=/path/to/busybox bash tools/run-0103-offline.sh`.
+
+## Remaining incomplete functions
+
+- Automatic reverse preview needs a verified reverse trigger.
+- FM station change has no verified path beyond 106.7.
+- AOAP negotiation and Android Auto projection are not implemented.
+- Dialing, redialing, record deletion and steering learning are excluded.
+- The keypad command's in-call behavior is unverified.
+- Incoming-call freshness has not been observed on the radio.
+- Physical speaker assignments, steering event mapping and metadata field order are unverified.
+- Combined media `0x49`/`0x4D` with `0x84` has not been tested on the radio. Linux AUDIO blip FAIL stands.
+
+Codex reviews 0103R1 before any card write. Do not write the card. Do not send Abe to the car. Do not repeat 0102.

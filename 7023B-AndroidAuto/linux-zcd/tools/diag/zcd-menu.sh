@@ -204,12 +204,6 @@ helper_path() {
 		echo "/usr/bin/$_helper_name"
 	elif [ -x "${0%/*}/$_helper_name" ]; then
 		echo "${0%/*}/$_helper_name"
-	elif [ -f "$BOOTMNT/$_helper_name" ]; then
-		echo "$BOOTMNT/$_helper_name"
-	elif [ -f "/usr/diag/$_helper_name" ]; then
-		echo "/usr/diag/$_helper_name"
-	elif [ -f "${0%/*}/$_helper_name" ]; then
-		echo "${0%/*}/$_helper_name"
 	fi
 }
 
@@ -723,9 +717,6 @@ live_stage_ok() {
 }
 
 mcu_tx_ok() {
-	if zcd_0103_active 2>/dev/null && live_package; then
-		return 0
-	fi
 	live_stage_ok && [ "${ZCD_MCU_TX:-0}" = 1 ]
 }
 
@@ -756,31 +747,18 @@ live_stage_end() {
 	unset ZCD_AUX_EXECUTE
 	unset ZCD_MCU_TX
 	if [ "${ZCD_HOST_TEST:-0}" != 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
-		if zcd_0103_active 2>/dev/null; then
-			log "0103 keeps the persistent MCU UART2 service"
-		else
-			stop_mcu_service
-			start_mcu_service || true
-		fi
+		stop_mcu_service
+		start_mcu_service || true
 	fi
 	log "LIVE STAGE end $_live_name"
 }
 
 mcu_tx_cmd() {
 	_mcu_cmd=$1
-	_mcu_pay=${2:-}
 	_mcu_hex=
 	case "$_mcu_cmd" in
 	83|0x83) _mcu_cmd=83; _mcu_hex="55 AA 01 83 00 7C" ;;
 	84|0x84) _mcu_cmd=84; _mcu_hex="55 AA 01 84 00 7B" ;;
-	85|0x85|86|0x86|87|0x87|88|0x88|8A|0x8A|8B|0x8B|8C|0x8C|8D|0x8D|8F|0x8F|90|0x90|91|0x91|93|0x93)
-		if ! zcd_0103_active 2>/dev/null; then
-			log "MCU TX refused; command $_mcu_cmd is not 0x83 or 0x84"
-			return 1
-		fi
-		_mcu_cmd=$(echo "$_mcu_cmd" | sed 's/^0x//;s/^0X//' | tr 'A-F' 'a-f')
-		_mcu_hex="0103 runtime 0x$_mcu_cmd"
-		;;
 	*)
 		log "MCU TX refused; command $_mcu_cmd is not 0x83 or 0x84"
 		return 1
@@ -789,7 +767,7 @@ mcu_tx_cmd() {
 	log "MCU TX request cmd=0x$_mcu_cmd frame=$_mcu_hex"
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
 		log "MCU TX host-test mock cmd=0x$_mcu_cmd frame=$_mcu_hex write=complete"
-		echo "OK 0x$_mcu_cmd" | tr 'A-F' 'a-f' > "$LOGROOT/mcu-tx.result" 2>/dev/null || true
+		echo "OK 0x$_mcu_cmd" > "$LOGROOT/mcu-tx.result" 2>/dev/null || true
 		echo "0x$_mcu_cmd $_mcu_hex" >> "$LOGROOT/mcu-tx-history.txt" 2>/dev/null || true
 		return 0
 	fi
@@ -803,25 +781,17 @@ mcu_tx_cmd() {
 		log "MCU TX failed; service missing"
 		return 1
 	fi
-	if zcd_0103_active 2>/dev/null && [ -f "$LOGROOT/mcu-svc.pid" ] && kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null; then
-		log "0103 MCU TX uses the persistent service"
-	else
-		stop_mcu_service
-		ZCD_MCU_TX=1 "$_svc" --tx-enable --device /dev/ttyS2 --baud 460800 --dir "$LOGROOT" --seconds 0 \
-			>> "$LOG" 2>&1 &
-		echo $! > "$LOGROOT/mcu-svc.pid"
-		sleep 1
-		if ! kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null; then
-			log "MCU TX failed; exclusive UART owner did not start"
-			return 1
-		fi
+	stop_mcu_service
+	ZCD_MCU_TX=1 "$_svc" --tx-enable --device /dev/ttyS2 --baud 460800 --dir "$LOGROOT" --seconds 0 \
+		>> "$LOG" 2>&1 &
+	echo $! > "$LOGROOT/mcu-svc.pid"
+	sleep 1
+	if ! kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null; then
+		log "MCU TX failed; exclusive UART owner did not start"
+		return 1
 	fi
 	rm -f "$LOGROOT/mcu-tx.result"
-	if [ -n "$_mcu_pay" ]; then
-		echo "0x$_mcu_cmd $_mcu_pay" > "$LOGROOT/mcu-tx.cmd"
-	else
-		echo "0x$_mcu_cmd" > "$LOGROOT/mcu-tx.cmd"
-	fi
+	echo "0x$_mcu_cmd" > "$LOGROOT/mcu-tx.cmd"
 	_wait=0
 	while [ "$_wait" -lt 20 ]; do
 		if [ -f "$LOGROOT/mcu-tx.result" ]; then
@@ -834,16 +804,12 @@ mcu_tx_cmd() {
 			sleep 1
 		fi
 	done
-	if ! grep -qi "OK 0x$_mcu_cmd" "$LOGROOT/mcu-tx.result" 2>/dev/null; then
-		if [ "$_mcu_cmd" = 83 ]; then
-			log "MCU TX failed; mute write did not complete"
-			return 1
-		fi
-		if [ "$_mcu_cmd" = 84 ]; then
-			log "MCU TX failed; unmute write did not complete"
-			return 1
-		fi
-		log "MCU TX failed; write did not complete cmd=0x$_mcu_cmd"
+	if [ "$_mcu_cmd" = 83 ] && ! grep -q 'OK 0x83' "$LOGROOT/mcu-tx.result" 2>/dev/null; then
+		log "MCU TX failed; mute write did not complete"
+		return 1
+	fi
+	if [ "$_mcu_cmd" = 84 ] && ! grep -q 'OK 0x84' "$LOGROOT/mcu-tx.result" 2>/dev/null; then
+		log "MCU TX failed; unmute write did not complete"
 		return 1
 	fi
 	log "MCU TX menu complete cmd=0x$_mcu_cmd"
@@ -868,13 +834,7 @@ start_mcu_service() {
 	if [ -f "$LOGROOT/mcu-svc.pid" ] && kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null; then
 		return 0
 	fi
-	if mcu_tx_ok || { zcd_0103_active 2>/dev/null && live_package; }; then
-		export ZCD_MCU_TX=1
-		if zcd_0103_active 2>/dev/null; then
-			export ZCD_MCU_TX_PROFILE=0103
-			export ZCD_MCU_REDACT=1
-			export ZCD_LIVE_STAGE=1
-		fi
+	if mcu_tx_ok; then
 		ZCD_MCU_TX=1 "$_svc" --tx-enable --device /dev/ttyS2 --baud 460800 --dir "$LOGROOT" --seconds 0 \
 			>> "$LOG" 2>&1 &
 	else
@@ -2714,8 +2674,8 @@ FM write and guided Bluetooth stay on their screens"
 finish_menu() {
 	log "MENU FINISH"
 	if zcd_0103_active 2>/dev/null; then
-		zcd_0103_write_report
-		zcd_0103_stop_collect
+		zcd_0103_finish
+		return 0
 	fi
 	if live_package; then
 		export ZCD_LIVE_STAGE=1
@@ -2953,13 +2913,20 @@ read_menu_choice() {
 	esac
 }
 
-_0103_src=$(helper_path zcd-0103.sh)
-if [ -n "$_0103_src" ]; then
+case "$REV" in
+*0103*)
+	_0103_src=$BOOTMNT/zcd-0103.sh
+	[ -f "$_0103_src" ] || _0103_src=${0%/*}/zcd-0103.sh
+	if [ ! -f "$_0103_src" ]; then
+		screen "0103 GUIDE MISSING
+POWER OFF THE RADIO"
+		exit 1
+	fi
 	# shellcheck disable=SC1090
 	. "$_0103_src"
-elif [ -f "${0%/*}/zcd-0103.sh" ]; then
-	. "${0%/*}/zcd-0103.sh"
-fi
+	zcd_0103_boot || exit 1
+	;;
+esac
 
 if [ "$LOG_FAIL" = 1 ]; then
 	note_log_fail
@@ -2972,18 +2939,12 @@ if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
 	for _choice in ${ZCD_MENU_SCRIPT:-1 2 3 4 5 6 7 8 9 10 12}; do
 		run_choice "$_choice" || break
 	done
-	if zcd_0103_active 2>/dev/null; then
-		zcd_0103_write_report
-	fi
 	finish_menu
 	exit 0
 fi
 
 calibrate_touch
 start_mcu_service || true
-if zcd_0103_active 2>/dev/null; then
-	zcd_0103_start_collect || true
-fi
 while true; do
 	show_menu
 	_choice=$(read_menu_choice menu)

@@ -450,26 +450,21 @@ static void menu_0103_buttons(struct rect *out)
 		"full", "audio", "bt", "phone",
 		"fm", "panel", "steer", "camera",
 		"vehicle", "usb", "mcu", "review",
-		"finish", "", "", ""
+		"keyoff", "finish", "", ""
 	};
 	static const char *labels[] = {
 		"START FULL TEST", "AUDIO", "BLUETOOTH", "TELEPHONE",
 		"FM RADIO", "FRONT PANEL", "STEERING", "CAMERA",
 		"VEHICLE", "USB AND AA", "MCU MONITOR", "REVIEW",
-		"FINISH", "", "", ""
+		"KEY OFF", "FINISH", "", ""
 	};
-	int cols = 4;
-	int rows = 4;
-	int bw = (PANEL_W - GAP * (cols + 1)) / cols;
-	int bh = (PANEL_H - TITLE_H - GAP * (rows + 1)) / rows;
+	int bw = (PANEL_W - GAP * 5) / 4;
+	int bh = (PANEL_H - TITLE_H - GAP * 5) / 4;
 	int i;
 
-	for (i = 0; i < cols * rows; i++) {
-		int col = i % cols;
-		int row = i / cols;
-
-		out[i].x0 = GAP + col * (bw + GAP);
-		out[i].y0 = TITLE_H + GAP + row * (bh + GAP);
+	for (i = 0; i < 16; i++) {
+		out[i].x0 = GAP + (i % 4) * (bw + GAP);
+		out[i].y0 = TITLE_H + GAP + (i / 4) * (bh + GAP);
 		out[i].x1 = out[i].x0 + bw;
 		out[i].y1 = out[i].y0 + bh;
 		out[i].id = ids[i];
@@ -477,121 +472,155 @@ static void menu_0103_buttons(struct rect *out)
 	}
 }
 
-static void draw_menu_0103(struct canvas *cv)
+/* One file-driven 0103 page. Line 1 is the title, line 2 the layout,
+ * and the remaining lines are body text. */
+static int page_0103_buttons(const char *layout, struct rect *out)
 {
-	struct rect buttons[16];
-	unsigned fill = rgb(28, 92, 156, cv->bpp);
-	unsigned text = rgb(255, 255, 255, cv->bpp);
+	static const char *run_ids[] = { "run", "skip", "back", "stop" };
+	static const char *run_l[] = { "RUN", "SKIP", "BACK", "STOP" };
+	static const char *consent_ids[] = { "run", "skip", "back", "stop" };
+	static const char *consent_l[] = { "ALLOW ONCE", "SKIP", "BACK", "STOP" };
+	static const char *watch_ids[] = { "done", "skip", "back", "stop" };
+	static const char *watch_l[] = { "DONE", "SKIP", "BACK", "STOP" };
+	static const char *heard_ids[] = { "heard", "notheard", "blip", "wrong", "partial",
+					   "na", "repeat", "skip", "back", "stop" };
+	static const char *heard_l[] = { "HEARD", "NOT HEARD", "BLIP ONLY", "WRONG SPEAKER", "PARTIAL",
+					 "NOT AVAILABLE", "REPEAT", "SKIP", "BACK", "STOP" };
+	static const char *ask_ids[] = { "pass", "fail", "partial", "na",
+					 "repeat", "skip", "back", "stop" };
+	static const char *ask_l[] = { "PASS", "FAILED", "PARTIAL", "NOT AVAILABLE",
+				       "REPEAT", "SKIP", "BACK", "STOP" };
+	static const char *after_ids[] = { "next", "repeat", "back", "stop" };
+	static const char *after_l[] = { "NEXT", "REPEAT", "BACK", "STOP" };
+	static const char *review_ids[] = { "next", "prev", "back" };
+	static const char *review_l[] = { "NEXT PAGE", "PREV PAGE", "BACK" };
+	static const char *info_ids[] = { "next" };
+	static const char *info_l[] = { "CONTINUE" };
+	static const char *stop_ids[] = { "stop" };
+	static const char *stop_l[] = { "STOP" };
+	const char **ids = info_ids, **labels = info_l;
+	int n = 1, cols = 1, i, rows, w, h = 62;
 
-	menu_0103_buttons(buttons);
-	paint_title(cv, "ZCD7106 0103 HARDWARE TEST");
-	paint_buttons(cv, buttons, 16, fill, text);
-}
-
-static void heard_0103_buttons(struct rect *out)
-{
-	static const char *ids[] = { "heard", "notheard", "blip", "wrong", "repeat", "skip" };
-	static const char *labels[] = { "HEARD", "NOT HEARD", "BLIP ONLY", "WRONG SPEAKER", "REPEAT", "SKIP" };
-	int i;
-
-	for (i = 0; i < 6; i++) {
-		int col = i % 3;
-		int row = i / 3;
-
-		out[i].x0 = GAP + col * ((PANEL_W - GAP) / 3);
-		out[i].y0 = 150 + row * 140;
-		out[i].x1 = out[i].x0 + ((PANEL_W - GAP) / 3) - GAP;
-		out[i].y1 = out[i].y0 + 125;
+	if (!strcmp(layout, "run")) {
+		ids = run_ids; labels = run_l; n = cols = 4;
+	} else if (!strcmp(layout, "consent")) {
+		ids = consent_ids; labels = consent_l; n = cols = 4;
+	} else if (!strcmp(layout, "watch")) {
+		ids = watch_ids; labels = watch_l; n = cols = 4;
+	} else if (!strcmp(layout, "heard")) {
+		ids = heard_ids; labels = heard_l; n = 10; cols = 5;
+	} else if (!strcmp(layout, "ask")) {
+		ids = ask_ids; labels = ask_l; n = 8; cols = 4;
+	} else if (!strcmp(layout, "after")) {
+		ids = after_ids; labels = after_l; n = cols = 4;
+	} else if (!strcmp(layout, "review")) {
+		ids = review_ids; labels = review_l; n = cols = 3;
+	} else if (!strcmp(layout, "busy") || !strncmp(layout, "target:", 7)) {
+		ids = stop_ids; labels = stop_l; n = cols = 1;
+	} else if (!strcmp(layout, "none")) {
+		return 0;
+	}
+	rows = (n + cols - 1) / cols;
+	w = (PANEL_W - GAP) / cols;
+	for (i = 0; i < n; i++) {
+		out[i].x0 = GAP + (i % cols) * w;
+		out[i].x1 = out[i].x0 + w - GAP;
+		out[i].y0 = PANEL_H - (rows - i / cols) * (h + GAP);
+		out[i].y1 = out[i].y0 + h;
 		out[i].id = ids[i];
 		out[i].label = labels[i];
 	}
+	return n;
 }
 
-static void draw_heard_0103(struct canvas *cv, const char *step)
+static void chomp(char *s)
 {
-	struct rect buttons[6];
-	unsigned fill = rgb(28, 92, 156, cv->bpp);
-	unsigned text = rgb(255, 255, 255, cv->bpp);
-
-	heard_0103_buttons(buttons);
-	paint_title(cv, "DID YOU HEAR THAT?");
-	draw_text(cv, 24, 70, step && step[0] ? step : "AUDIO STEP", 2,
-		  rgb(255, 220, 80, cv->bpp));
-	draw_text(cv, 24, 100, "A SOFTWARE RETURN IS NOT CABIN PROOF", 2,
-		  rgb(240, 240, 240, cv->bpp));
-	paint_buttons(cv, buttons, 6, fill, text);
+	s[strcspn(s, "\r\n")] = 0;
 }
 
-static void ask_0103_buttons(struct rect *out)
+static void draw_page_0103(struct canvas *cv, const char *path)
 {
-	static const char *ids[] = { "pass", "fail", "partial", "na", "repeat", "skip" };
-	static const char *labels[] = { "PASS", "FAIL", "PARTIAL", "NOT AVAILABLE", "REPEAT", "SKIP" };
-	int i;
+	struct rect buttons[10];
+	char title[128] = "0103", layout[32] = "none", line[512], row[80];
+	FILE *fp = fopen(path, "r");
+	int n, y = 50, bottom, cols = 64;
 
-	for (i = 0; i < 6; i++) {
-		int col = i % 3;
-		int row = i / 3;
-
-		out[i].x0 = GAP + col * ((PANEL_W - GAP) / 3);
-		out[i].y0 = 150 + row * 140;
-		out[i].x1 = out[i].x0 + ((PANEL_W - GAP) / 3) - GAP;
-		out[i].y1 = out[i].y0 + 125;
-		out[i].id = ids[i];
-		out[i].label = labels[i];
+	if (fp) {
+		if (!fgets(title, sizeof(title), fp))
+			title[0] = 0;
+		if (!fgets(layout, sizeof(layout), fp))
+			strcpy(layout, "none");
 	}
-}
+	chomp(title);
+	chomp(layout);
+	n = page_0103_buttons(layout, buttons);
+	bottom = n ? buttons[0].y0 - 6 : PANEL_H - 6;
+	paint_title(cv, title);
+	while (fp && fgets(line, sizeof(line), fp)) {
+		char *p = line;
+		unsigned color = rgb(240, 240, 240, cv->bpp);
 
-static void draw_ask_0103(struct canvas *cv, const char *step)
-{
-	struct rect buttons[6];
-	unsigned fill = rgb(28, 92, 156, cv->bpp);
-	unsigned text = rgb(255, 255, 255, cv->bpp);
+		chomp(line);
+		for (char *u = line; *u; u++)
+			if (*u == '_')
+				*u = '-';
+		if (*p == '!') {
+			color = rgb(255, 220, 80, cv->bpp);
+			p++;
+		} else if (*p == '>') {
+			color = rgb(150, 230, 160, cv->bpp);
+			p++;
+		}
+		while (*p && y + 14 <= bottom) {
+			int len = (int)strlen(p), cut = len;
 
-	ask_0103_buttons(buttons);
-	paint_title(cv, "MARK THIS TEST");
-	draw_text(cv, 24, 70, step && step[0] ? step : "TEST", 2,
-		  rgb(255, 220, 80, cv->bpp));
-	draw_text(cv, 24, 100, "A SOFTWARE RETURN IS NOT PHYSICAL PROOF", 2,
-		  rgb(240, 240, 240, cv->bpp));
-	paint_buttons(cv, buttons, 6, fill, text);
-}
-
-static void guide_0103_buttons(struct rect *out)
-{
-	static const char *ids[] = { "next", "repeat", "skip", "stop", "back" };
-	static const char *labels[] = { "NEXT", "REPEAT", "SKIP", "STOP", "BACK" };
-	int i;
-
-	for (i = 0; i < 5; i++) {
-		out[i].x0 = GAP + i * ((PANEL_W - GAP) / 5);
-		out[i].y0 = 360;
-		out[i].x1 = out[i].x0 + ((PANEL_W - GAP) / 5) - GAP;
-		out[i].y1 = 460;
-		out[i].id = ids[i];
-		out[i].label = labels[i];
+			if (len > cols) {
+				cut = cols;
+				while (cut > 20 && p[cut] != ' ')
+					cut--;
+				if (cut == 20)
+					cut = cols;
+			}
+			memcpy(row, p, (size_t)cut);
+			row[cut] = 0;
+			draw_text(cv, 14, y, row, 2, color);
+			y += 19;
+			p += cut;
+			while (*p == ' ')
+				p++;
+		}
 	}
-}
+	if (fp)
+		fclose(fp);
+	{
+		int tx, ty;
 
-static void draw_guide_0103(struct canvas *cv, const char *title, const char *progress,
-			    const char *instruction, const char *detected)
-{
-	struct rect buttons[5];
-	unsigned fill = rgb(28, 92, 156, cv->bpp);
-	unsigned text = rgb(255, 255, 255, cv->bpp);
+		if (sscanf(layout, "target:%d:%d", &tx, &ty) == 2)
+			fill_rect(cv, tx - 25, ty - 25, tx + 25, ty + 25, rgb(255, 220, 80, cv->bpp));
+	}
+	for (int i = 0; i < n; i++) {
+		unsigned fill = !strcmp(buttons[i].id, "stop") ? rgb(170, 40, 40, cv->bpp) :
+				rgb(28, 92, 156, cv->bpp);
 
-	guide_0103_buttons(buttons);
-	paint_title(cv, title && title[0] ? title : "0103 GUIDE");
-	draw_text(cv, 24, 60, progress && progress[0] ? progress : "TEST", 2,
-		  rgb(255, 220, 80, cv->bpp));
-	draw_text(cv, 24, 100, instruction && instruction[0] ? instruction : "FOLLOW THE PROMPT", 2,
-		  rgb(240, 240, 240, cv->bpp));
-	draw_text(cv, 24, 140, "WAITING FOR THE NAMED ACTION", 2,
-		  rgb(255, 220, 80, cv->bpp));
-	draw_text(cv, 24, 180, detected && detected[0] ? detected : "DETECTED NONE YET", 2,
-		  rgb(180, 220, 255, cv->bpp));
-	draw_text(cv, 24, 220, "SOFTWARE RETURN IS NOT PHYSICAL PROOF", 2,
-		  rgb(240, 240, 240, cv->bpp));
-	paint_buttons(cv, buttons, 5, fill, text);
+		const char *sp = strchr(buttons[i].label, ' ');
+		unsigned white = rgb(255, 255, 255, cv->bpp);
+
+		if (sp && text_width(buttons[i].label, 2) >= buttons[i].x1 - buttons[i].x0 - 8) {
+			struct rect half = buttons[i];
+			char first[32];
+			int mid = (half.y0 + half.y1) / 2;
+
+			fill_rect(cv, half.x0, half.y0, half.x1, half.y1, fill);
+			snprintf(first, sizeof(first), "%.*s", (int)(sp - buttons[i].label), buttons[i].label);
+			half.y1 = mid;
+			draw_centered(cv, &half, first, 2, white);
+			half.y0 = mid;
+			half.y1 = buttons[i].y1;
+			draw_centered(cv, &half, sp + 1, 2, white);
+			continue;
+		}
+		paint_buttons(cv, &buttons[i], 1, fill, white);
+	}
 }
 
 static void route_buttons(struct rect *out)
@@ -1118,7 +1147,7 @@ static void draw_message(struct canvas *cv, const char *text)
 	int y = 70;
 	int n = 0;
 
-	paint_title(cv, "ZCD7106 0100");
+	paint_title(cv, access("/etc/zcd-0103", F_OK) == 0 ? "ZCD7106 0103R1" : "ZCD7106 0100");
 	while (*text && y < PANEL_H - 20) {
 		if (*text == '\n' || n == 40) {
 			line[n] = 0;
@@ -1166,28 +1195,23 @@ int main(int argc, char **argv)
 			host = 1;
 		else if (strcmp(argv[i], "--menu") == 0)
 			mode = "menu";
-		else if (strcmp(argv[i], "--menu-0103") == 0)
+		else if (strcmp(argv[i], "--menu-0103") == 0) {
 			mode = "menu-0103";
-		else if (strcmp(argv[i], "--heard-0103") == 0) {
-			mode = "heard-0103";
 			if (i + 1 < argc)
 				arg1 = argv[++i];
-		} else if (strcmp(argv[i], "--ask-0103") == 0) {
-			mode = "ask-0103";
-			if (i + 1 < argc)
-				arg1 = argv[++i];
-		} else if (strcmp(argv[i], "--guide-0103") == 0) {
-			mode = "guide-0103";
-			if (i + 1 < argc)
-				arg1 = argv[++i];
-			if (i + 1 < argc)
-				arg2 = argv[++i];
-			if (i + 1 < argc)
-				arg3 = argv[++i];
-			if (i + 1 < argc)
-				arg4 = argv[++i];
-		} else if (strcmp(argv[i], "--summary-0103") == 0)
-			mode = "summary-0103";
+		} else if (strcmp(argv[i], "--page-0103") == 0 && i + 1 < argc) {
+			mode = "page-0103";
+			arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--hit-menu-0103") == 0 && i + 2 < argc) {
+			mode = "hit-menu-0103";
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		} else if (strcmp(argv[i], "--hit-page-0103") == 0 && i + 3 < argc) {
+			mode = "hit-page-0103";
+			arg1 = argv[++i];
+			x = atoi(argv[++i]);
+			y = atoi(argv[++i]);
+		}
 		else if (strcmp(argv[i], "--actions") == 0) {
 			mode = "actions";
 			if (i + 1 < argc)
@@ -1286,22 +1310,6 @@ int main(int argc, char **argv)
 			mode = "hit-menu";
 			x = atoi(argv[++i]);
 			y = atoi(argv[++i]);
-		} else if (strcmp(argv[i], "--hit-menu-0103") == 0 && i + 2 < argc) {
-			mode = "hit-menu-0103";
-			x = atoi(argv[++i]);
-			y = atoi(argv[++i]);
-		} else if (strcmp(argv[i], "--hit-heard-0103") == 0 && i + 2 < argc) {
-			mode = "hit-heard-0103";
-			x = atoi(argv[++i]);
-			y = atoi(argv[++i]);
-		} else if (strcmp(argv[i], "--hit-ask-0103") == 0 && i + 2 < argc) {
-			mode = "hit-ask-0103";
-			x = atoi(argv[++i]);
-			y = atoi(argv[++i]);
-		} else if (strcmp(argv[i], "--hit-guide-0103") == 0 && i + 2 < argc) {
-			mode = "hit-guide-0103";
-			x = atoi(argv[++i]);
-			y = atoi(argv[++i]);
 		} else if (strcmp(argv[i], "--hit-actions") == 0 && i + 2 < argc) {
 			mode = "hit-actions";
 			x = atoi(argv[++i]);
@@ -1374,7 +1382,7 @@ int main(int argc, char **argv)
 	}
 
 	if (mode && strncmp(mode, "hit-", 4) == 0) {
-		struct rect buttons[16];
+		struct rect buttons[12];
 
 		if (strcmp(mode, "hit-menu") == 0) {
 			menu_buttons(buttons);
@@ -1382,15 +1390,10 @@ int main(int argc, char **argv)
 		} else if (strcmp(mode, "hit-menu-0103") == 0) {
 			menu_0103_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 16, x, y));
-		} else if (strcmp(mode, "hit-heard-0103") == 0) {
-			heard_0103_buttons(buttons);
-			printf("%s\n", hit_rects(buttons, 6, x, y));
-		} else if (strcmp(mode, "hit-ask-0103") == 0) {
-			ask_0103_buttons(buttons);
-			printf("%s\n", hit_rects(buttons, 6, x, y));
-		} else if (strcmp(mode, "hit-guide-0103") == 0) {
-			guide_0103_buttons(buttons);
-			printf("%s\n", hit_rects(buttons, 5, x, y));
+		} else if (strcmp(mode, "hit-page-0103") == 0) {
+			int n = page_0103_buttons(arg1, buttons);
+
+			printf("%s\n", hit_rects(buttons, n, x, y));
 		} else if (strcmp(mode, "hit-actions") == 0) {
 			action_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 6, x, y));
@@ -1447,7 +1450,7 @@ int main(int argc, char **argv)
 	}
 
 	if (!mode) {
-		fprintf(stderr, "usage: zcd-fb-menu --menu|--menu-0103|--actions|--confirm|--cal-corner|--cal-center|--cal-result|--text|--hit-*\n");
+		fprintf(stderr, "usage: zcd-fb-menu --menu|--actions|--confirm|--cal-corner|--cal-center|--cal-result|--text|--hit-*\n");
 		return 1;
 	}
 
@@ -1460,16 +1463,14 @@ int main(int argc, char **argv)
 
 	if (strcmp(mode, "menu") == 0)
 		draw_menu(&cv);
-	else if (strcmp(mode, "menu-0103") == 0)
-		draw_menu_0103(&cv);
-	else if (strcmp(mode, "heard-0103") == 0)
-		draw_heard_0103(&cv, arg1);
-	else if (strcmp(mode, "ask-0103") == 0)
-		draw_ask_0103(&cv, arg1);
-	else if (strcmp(mode, "guide-0103") == 0)
-		draw_guide_0103(&cv, arg1, arg2, arg3, arg4);
-	else if (strcmp(mode, "summary-0103") == 0)
-		draw_message(&cv, arg1[0] ? arg1 : "0103 SUMMARY");
+	else if (strcmp(mode, "menu-0103") == 0) {
+		struct rect buttons[16];
+
+		menu_0103_buttons(buttons);
+		paint_title(&cv, arg1[0] ? arg1 : "ZCD7106 0103R1 HARDWARE TEST");
+		paint_buttons(&cv, buttons, 16, rgb(28, 92, 156, cv.bpp), rgb(255, 255, 255, cv.bpp));
+	} else if (strcmp(mode, "page-0103") == 0)
+		draw_page_0103(&cv, arg1);
 	else if (strcmp(mode, "actions") == 0)
 		draw_actions(&cv, arg1);
 	else if (strcmp(mode, "routes") == 0)

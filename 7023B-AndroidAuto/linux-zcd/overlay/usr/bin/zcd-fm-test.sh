@@ -16,11 +16,28 @@ BOOTMNT=${ZCD_BOOTMNT:-/mnt/zcd-boot}
 HOST=${ZCD_HOST_TEST:-0}
 LISTEN=${ZCD_FM_LISTEN:-15}
 
+P0103=0
+if [ -f /etc/zcd-0103 ]; then
+	P0103=1
+	if [ "$(cksum < /etc/zcd-live.conf 2>/dev/null)" != "$(printf 'ZCD_LIVE_PACKAGE=1\n' | cksum)" ] || [ "$HOST" = 1 ]; then
+		echo "zcd-fm-test: 0103 live marker absent; no hardware write" >&2
+		exit 3
+	fi
+fi
+
 mkdir -p "$LOGROOT"
 CMDLOG=$LOGROOT/fm-commands.log
-: > "$CMDLOG"
+if [ "$P0103" = 1 ]; then
+	: >> "$CMDLOG"
+else
+	: > "$CMDLOG"
+fi
 
 log() {
+	if [ "$P0103" = 1 ]; then
+		echo "$*" >> "$CMDLOG"
+		return
+	fi
 	echo "$*" | tee -a "$CMDLOG"
 }
 
@@ -66,7 +83,11 @@ fm_run() {
 		echo "host-test fm $*"
 		return 0
 	fi
-	ZCD_FM_EXECUTE=1 "$_bin" "$@" --execute
+	if [ "$P0103" = 1 ]; then
+		ZCD_FM_EXECUTE=1 "$_bin" "$@" --execute >> "$CMDLOG" 2>&1
+	else
+		ZCD_FM_EXECUTE=1 "$_bin" "$@" --execute
+	fi
 	_rc=$?
 	log "fm result rc=$_rc $*"
 	return $_rc
@@ -83,7 +104,16 @@ aux_run() {
 		echo "host-test aux $*"
 		return 0
 	fi
-	ZCD_AUX_EXECUTE=1 "$_bin" "$@" --execute
+	if [ "$P0103" = 1 ]; then
+		_out=$(ZCD_AUX_EXECUTE=1 "$_bin" "$@" --execute 2>&1)
+		_rc=$?
+		printf '%s\n' "$_out" >> "$CMDLOG"
+		_want=$(printf '%s\n' "$_out" | grep -c '^  i2c ')
+		_got=$(printf '%s\n' "$_out" | grep -c '^ack i2c ')
+		[ "$_want" -gt 0 ] && [ "$_want" = "$_got" ] && [ "$_rc" = 0 ]
+	else
+		ZCD_AUX_EXECUTE=1 "$_bin" "$@" --execute
+	fi
 	_rc=$?
 	log "aux result rc=$_rc $*"
 	return $_rc
@@ -223,6 +253,71 @@ Listen at the cabin speakers"
 	log "FM listen done gain=$_gain"
 	restore_mute
 }
+
+# 0103 splits tuning, routing and cleanup so the tuner stays in RX while
+# the menu unmutes and collects the hearing result.
+mix_0103() {
+	log "codec set $*"
+	tinymix -D 0 set "$@" >> "$CMDLOG" 2>&1
+}
+
+stop_0103() {
+	_bad=0
+	aux_run plan-mute || _bad=1
+	fm_run standby || _bad=1
+	mix_0103 "Headphone Playback Switch" 0 0 || _bad=1
+	mix_0103 "Left Mixer FM In Playback Switch" 0 || _bad=1
+	mix_0103 "Right Mixer FM In Playback Switch" 0 || _bad=1
+	mix_0103 "Headphone Source Playback Route" DAC || _bad=1
+	log "FM 0103 stopped rc=$_bad"
+	return $_bad
+}
+
+if [ "$P0103" = 1 ]; then
+	log "FM 0103 ${1:-none} $(date '+%Y-%m-%d %H:%M:%S')"
+	case "${1:-}" in
+	tune)
+		aux_run plan-mute || exit 1
+		mix_0103 "Headphone Playback Switch" 0 0 || exit 1
+		phase1_standard || phase2_complete || exit 1
+		exit 0
+		;;
+	route)
+		fm_run gain --gain 3 || exit 1
+		mix_0103 "Headphone Source Playback Route" Mixer || exit 1
+		mix_0103 "Left Mixer FM In Playback Switch" 1 || exit 1
+		mix_0103 "Right Mixer FM In Playback Switch" 1 || exit 1
+		mix_0103 "FM In Playback Volume" 4 || exit 1
+		mix_0103 "Headphone Playback Volume" 20 || exit 1
+		apply_factory_fm_analog || exit 1
+		mix_0103 "Headphone Playback Switch" 1 1 || exit 1
+		apply_factory_fm_analog || exit 1
+		log "AUX PLAN plan-fm-factory src=0x42 then 0x46"
+		aux_run plan-fm-factory --vol 20 || exit 1
+		aux_run plan-speakers --bal 15 --fad 15 || exit 1
+		aux_run plan-vol-only --vol 20 || exit 1
+		log "FM 0103 routed final_src=0x46 OM_DACA=$(devmem 0x01C23C20 32)"
+		exit 0
+		;;
+	status)
+		_status=$(ZCD_FM_EXECUTE=1 "$(find_fm)" status --execute 2>&1) || {
+			log "$_status"
+			exit 1
+		}
+		log "$_status"
+		printf '%s\n' "$_status" | grep '^fm reception established '
+		exit $?
+		;;
+	stop)
+		stop_0103
+		exit $?
+		;;
+	*)
+		echo "usage: zcd-fm-test.sh tune|route|status|stop" >&2
+		exit 2
+		;;
+	esac
+fi
 
 trap restore_mute EXIT INT TERM
 

@@ -18,7 +18,8 @@ strip_cr \
 	"$ROOT/tools/diag/zcd-menu.sh" "$ROOT/tools/diag/zcd-0103.sh" \
 	"$ROOT/tools/diag/zcd-0103-collect.sh" "$ROOT/tools/diag/zcd-audio-func.sh" \
 	"$ROOT/tools/build-0103-initramfs.sh" "$ROOT/tools/host-0103-ram.sh" \
-	"$ROOT/tools/run-0103-offline.sh"
+	"$ROOT/tools/run-0103-offline.sh" "$ROOT/tools/diag/zcd-camera-preview.sh" \
+	"$ROOT/overlay/usr/bin/zcd-fm-test.sh" "$ROOT/diag-fat/zcd-fm-test.sh"
 
 echo "=== SPI hashes ==="
 sha256sum "$SPI" "$BACKUP"

@@ -1,900 +1,1719 @@
 #!/bin/sh
-# 0103 comprehensive factory hardware diagnostic.
-# Extends the existing menu. Does not create a second framework.
-# Physical success is never inferred from a software return.
-# Repeats append history and do not erase an earlier result.
+# 0103R1 comprehensive parked-vehicle hardware diagnostic.
+# Sourced by zcd-menu.sh. Every test goes through z_step, which owns
+# RUN, SKIP, BACK, STOP and REPEAT. Hardware writes need the exact live
+# marker and an armed stage. PE2 and A5 stay undriven.
 
-zcd_0103_active() {
-	case "${REV:-}" in
-	*0103*) return 0 ;;
-	esac
-	[ -f /etc/zcd-0103 ]
+Z_BUILD=ZCD7106-20261228-0103R1
+Z_TMP=/tmp/zcd0103
+Z_ATT=$LOGROOT/attempts.tsv
+Z_CMD=$LOGROOT/commands.log
+Z_OBS=$LOGROOT/observations.log
+Z_MODE=
+Z_STOP=0
+Z_BACK=0
+Z_STAGE=
+Z_NONCE=
+Z_SEQ=0
+Z_ID=none
+Z_TRY=0
+Z_PLAYER=
+Z_AUDIO=0
+Z_FM=0
+Z_AUXON=0
+Z_SAFE=1
+Z_MUTED=1
+Z_TAP=0
+Z_ROUTE=dac
+Z_BAL=15
+Z_FAD=15
+Z_WATCH_S=${ZCD_0103_WATCH_S:-45}
+Z_HOLD_S=${ZCD_0103_HOLD_S:-2}
+Z_PCM=/proc/asound/card0/pcm0p/sub0/status
+
+zcd_0103_active() { [ -n "$Z_MODE" ]; }
+
+z_now() { date '+%Y-%m-%dT%H:%M:%S'; }
+
+z_ms() {
+	read -r _up _rest < /proc/uptime
+	_cs=${_up#*.}
+	_cs=${_cs#0}
+	echo $(( ${_up%.*} * 1000 + ${_cs:-0} * 10 ))
 }
 
-zcd_0103_mark() {
-	echo "$1" > "$LOGROOT/collect.testid" 2>/dev/null || true
-	echo "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date) MARK $1 $2" >> "$LOGROOT/user-markers.log"
-	log "USER MARK $1 $2"
-}
+z_pause() { usleep "${1:-100000}"; }
 
-zcd_0103_start_collect() {
-	_col=$(helper_path zcd-0103-collect.sh)
-	if [ -z "$_col" ]; then
-		log "0103 collector missing"
+z_live() { [ "$Z_MODE" = hardware ]; }
+
+# Exact bytes only. CRLF, comments or extra lines fail closed.
+z_read_mode() {
+	_conf=/etc/zcd-live.conf
+	[ -f "$_conf" ] || return 1
+	printf 'ZCD_LIVE_PACKAGE=1\n' > "$Z_TMP/m1"
+	printf 'ZCD_LIVE_PACKAGE=0\n' > "$Z_TMP/m0"
+	if cmp -s "$_conf" "$Z_TMP/m1"; then
+		Z_MODE=hardware
+	elif cmp -s "$_conf" "$Z_TMP/m0"; then
+		Z_MODE=simulation
+	else
 		return 1
 	fi
-	if [ -f "$LOGROOT/collect.pid" ] && kill -0 "$(cat "$LOGROOT/collect.pid")" 2>/dev/null; then
-		return 0
+}
+
+zcd_0103_boot() {
+	mkdir -p "$Z_TMP" || return 1
+	if [ "$REV" != "$Z_BUILD" ] || [ "$(cat /etc/zcd-0103 2>/dev/null)" != "$Z_BUILD" ]; then
+		screen "0103 BUILD MISMATCH
+POWER OFF THE RADIO"
+		log "0103 boot refused build mismatch rev=$REV"
+		return 1
+	fi
+	if ! z_read_mode; then
+		screen "0103 LIVE CONFIG INVALID
+NO HARDWARE OPERATION
+POWER OFF THE RADIO"
+		log "0103 boot refused invalid /etc/zcd-live.conf"
+		return 1
 	fi
 	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-		ZCD_HOST_TEST=1 ZCD_LOGROOT="$LOGROOT" /bin/sh "$_col" once >> "$LOG" 2>&1 || true
-		return 0
+		Z_MODE=simulation
 	fi
-	ZCD_LOGROOT="$LOGROOT" /bin/sh "$_col" >> "$LOG" 2>&1 &
-	echo $! > "$LOGROOT/collect.pid"
-	log "0103 collector started pid=$(cat "$LOGROOT/collect.pid")"
-}
-
-zcd_0103_stop_collect() {
-	if [ -f "$LOGROOT/collect.pid" ]; then
-		kill "$(cat "$LOGROOT/collect.pid")" 2>/dev/null || true
-		rm -f "$LOGROOT/collect.pid"
-	fi
-}
-
-zcd_0103_prev() {
-	_n=$1
-	if [ -f "$LOGROOT/${_n}.hw" ]; then
-		cat "$LOGROOT/${_n}.hw"
-	else
-		echo "NOT TESTED"
-	fi
-}
-
-zcd_0103_map_heard() {
-	case "$1" in
-	heard) echo HEARD ;;
-	notheard) echo "NOT HEARD" ;;
-	blip) echo "BLIP ONLY" ;;
-	wrong) echo "WRONG SPEAKER" ;;
-	skip) echo SKIP ;;
-	*) echo "$1" ;;
-	esac
-}
-
-zcd_0103_map_ask() {
-	case "$1" in
-	pass) echo PASS ;;
-	fail) echo FAIL ;;
-	partial) echo PARTIAL ;;
-	na) echo "NOT AVAILABLE" ;;
-	skip) echo SKIP ;;
-	*) echo "$1" ;;
-	esac
-}
-
-zcd_0103_save() {
-	_n=$1
-	_hw=$2
-	_note=$3
-	_old=$(zcd_0103_prev "$_n")
-	append_history "$_n" PASS "$_hw" "$_note previous=$_old"
-	# Keep the first explicit physical result. Later repeats stay in history.
-	case "$_old" in
-	PASS|FAIL|PARTIAL|HEARD|NOT\ HEARD|BLIP\ ONLY|WRONG\ SPEAKER|NOT\ AVAILABLE)
-		log "RESULT $_n retained $_old new=$_hw"
-		;;
-	*)
-		echo "$_hw" > "$LOGROOT/${_n}.hw"
-		echo PASS > "$LOGROOT/${_n}.diag"
-		;;
-	esac
-	save_result "$_n" "$_hw" "$_note previous=$_old"
-}
-
-zcd_0103_last_rx() {
-	_cmd=$1
-	if [ -f "$LOGROOT/mcu-svc.log" ]; then
-		grep "cmd=$_cmd" "$LOGROOT/mcu-svc.log" | sed -n '$p'
-	fi
-}
-
-zcd_0103_decode() {
-	_bt=$(zcd_0103_last_rx 0x14)
-	_key=$(zcd_0103_last_rx 0x13)
-	_meta=$(zcd_0103_last_rx 0x33)
-	_pos=$(zcd_0103_last_rx 0x34)
-	_clk=$(zcd_0103_last_rx 0x12)
+	unset ZCD_LIVE_PACKAGE ZCD_LIVE_STAGE ZCD_MCU_TX ZCD_MCU_TX_OPTIONAL ZCD_AUX_EXECUTE \
+		ZCD_FM_EXECUTE ZCD_BT_SPEAKER_EXECUTE ZCD_GAIN_EXPERIMENT
+	export ZCD_MCU_TX_PROFILE=0103 ZCD_MCU_REDACT=1 ZCD_LOGROOT="$LOGROOT"
+	export ZCD_BOOTMNT="$BOOTMNT" ZCD_AUDIO_REV="$REV" ZCD_FM_REV="$REV" ZCD_MENU_REV="$REV"
+	rm -f "$LOGROOT"/*.diag "$LOGROOT"/*.hw
 	{
-		echo "DETECTED 0103"
-		echo "RX14 ${_bt:-none}"
-		echo "RX13 ${_key:-none}"
-		echo "RX33 ${_meta:-none}"
-		echo "RX34 ${_pos:-none}"
-		echo "RX12 ${_clk:-none}"
-	} > "$LOGROOT/detected.txt"
-	log "DETECTED last RX14=${_bt:-none}"
-	if [ -n "$_bt" ]; then
-		echo "$_bt" | sed 's/^/MCU /'
+		echo "revision $REV"
+		echo "mode $Z_MODE"
+		echo "MCU TX only inside an armed stage; optional commands need one-shot consent"
+		echo "PE2 observe-only; A5 undriven; volume ceiling 20"
+	} > "$LOGROOT/test-classes.txt"
+	: >> "$Z_ATT"
+	: >> "$Z_CMD"
+	: >> "$Z_OBS"
+	cp "$BOOTMNT/zcd-0103-coverage.csv" "$LOGROOT/mcu-coverage.csv" 2>/dev/null || note_log_fail
+	Z_FB=$(helper_path zcd-fb-menu)
+	Z_TOUCH=$(helper_path zcd-touch-choice)
+	log "0103 MODE $Z_MODE build=$REV"
+	echo "$Z_MODE" > "$LOGROOT/mode"
+	return 0
+}
+
+z_sd_mounted() {
+	[ -n "$SDROOT" ] || return 1
+	case "$SDROOT" in
+	/var/log/*) grep -q '^/dev/mmcblk0p3 /var/log ext4 rw' /proc/mounts ;;
+	*) return 1 ;;
+	esac
+}
+
+# Overrides the legacy starter. The service owns UART2 for the whole boot.
+start_mcu_service() {
+	_spill=
+	if z_sd_mounted && mkdir -p "$SDROOT/spill"; then
+		_spill=$SDROOT/spill
+	fi
+	if [ -n "$Z_TOUCH" ] && [ -z "${Z_TOUCH_PID:-}" ]; then
+		"$Z_TOUCH" --stream "$Z_TMP/tap" 2>>"$ERRDST" &
+		Z_TOUCH_PID=$!
+	fi
+	if ! z_live; then
+		log "0103 SIMULATION: MCU, observer and collector stay off"
+		return 0
+	fi
+	_svc=$(helper_path zcd-mcu-svc)
+	rm -f "$LOGROOT/mcu-stage" "$LOGROOT/mcu-tx.cmd" "$LOGROOT/mcu-consent"
+	if [ -n "$_svc" ]; then
+		ZCD_MCU_TX=1 ZCD_MCU_SPILL="$_spill" ZCD_MCU_DISPLAY="$Z_TMP/meta" \
+			"$_svc" --tx-enable --device /dev/ttyS2 --baud 460800 --dir "$LOGROOT" --seconds 0 \
+			>> "$ERRDST" 2>&1 &
+		echo $! > "$LOGROOT/mcu-svc.pid"
+		z_pause 300000
+		if z_svc_ok; then
+			log "0103 MCU SERVICE persistent pid=$(cat "$LOGROOT/mcu-svc.pid")"
+		else
+			log "0103 MCU SERVICE failed to start"
+		fi
+	fi
+	_w=$(helper_path zcd-input-watch)
+	if [ -n "$_w" ]; then
+		ZCD_MCU_SPILL="$_spill" "$_w" --observe "$LOGROOT/input-events.log" 2>>"$ERRDST" &
+		Z_OBS_PID=$!
+	fi
+	_c=$(helper_path zcd-0103-collect.sh)
+	if [ -n "$_c" ]; then
+		ZCD_MCU_SPILL="$_spill" /bin/sh "$_c" 2>>"$ERRDST" &
+		Z_COL_PID=$!
+	fi
+	z_svc_ok
+}
+
+z_svc_ok() {
+	[ -f "$LOGROOT/mcu-svc.pid" ] && kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null
+}
+
+z_kill() {
+	[ -n "${1:-}" ] || return 0
+	kill "$1" 2>/dev/null
+	wait "$1" 2>/dev/null
+	return 0
+}
+
+# ---------- UI ----------
+
+z_tap_read() {
+	Z_X=
+	[ -f "$Z_TMP/tap" ] || return 1
+	read -r _ts _tx _ty < "$Z_TMP/tap" || return 1
+	[ "$_ts" != "$Z_TAP" ] || return 1
+	Z_TAP=$_ts
+	Z_X=$_tx
+	Z_Y=$_ty
+	return 0
+}
+
+z_draw() {
+	# z_draw layout title body
+	printf '%s\n%s\n%s\n' "$2" "$1" "$3" > "$Z_TMP/page"
+	Z_LAYOUT=$1
+	if [ -n "$Z_FB" ] && [ -e /dev/fb0 ]; then
+		"$Z_FB" --page-0103 "$Z_TMP/page" 2>>"$ERRDST" || log "0103 draw failed"
 	else
-		echo "NO RX 0x14 YET"
+		screen "$2
+$3"
 	fi
 }
 
-zcd_0103_guide() {
-	_title=$1
-	_prog=$2
-	_inst=$3
-	_prev=$4
-	_fb=$(fb_helper)
-	_det=$(zcd_0103_decode)
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
-		screen "$_title
-$_prog
-$_inst
-PREVIOUS $_prev
-DETECTED $_det
-NEXT REPEAT SKIP STOP BACK"
-		echo "${ZCD_0103_GUIDE:-next}"
-		return 0
-	fi
-	if fb_ready; then
-		fb_draw --guide-0103 "$_title" "$_prog PREV $_prev" "$_inst" "$_det" || true
-	else
-		screen "$_title
-$_prog
-$_inst
-PREVIOUS $_prev
-DETECTED $_det"
-	fi
-	while true; do
-		_xy=$(read_touch_xy)
-		[ -z "$_xy" ] && continue
-		set -- $_xy
-		_hit=$("$_fb" --hit-guide-0103 "$1" "$2" 2>>"$ERRDST" || true)
-		case "$_hit" in
-		next|repeat|skip|stop|back)
-			log "tap guide x=$1 y=$2 hit=$_hit"
-			echo "$_hit"
+z_hit() {
+	z_tap_read || return 1
+	Z_HIT=$("$Z_FB" --hit-page-0103 "$Z_LAYOUT" "$Z_X" "$Z_Y" 2>>"$ERRDST")
+	[ -n "$Z_HIT" ] || return 1
+	log "0103 tap id=$Z_ID layout=$Z_LAYOUT hit=$Z_HIT x=$Z_X y=$Z_Y"
+	return 0
+}
+
+z_flush_tap() {
+	z_tap_read
+	return 0
+}
+
+# Waits for a button. A timeout becomes stop so an unattended radio is muted.
+z_ask() {
+	z_flush_tap
+	z_draw "$1" "$2" "$3"
+	_t0=$(z_ms)
+	while :; do
+		if z_hit; then
 			return 0
-			;;
-		esac
+		fi
+		if [ $(( $(z_ms) - _t0 )) -gt $(( ${ZCD_0103_IDLE_S:-600} * 1000 )) ]; then
+			log "0103 idle timeout id=$Z_ID"
+			Z_HIT=stop
+			return 0
+		fi
+		z_pause 50000
 	done
 }
 
-zcd_0103_nav_stop() {
+z_busy() {
+	z_draw busy "$Z_TITLE" "$1"
+}
+
+z_poll_stop() {
+	if z_hit && [ "$Z_HIT" = stop ]; then
+		z_nav stop
+		return 0
+	fi
+	return 1
+}
+
+z_nav() {
 	case "$1" in
-	stop|back) return 0 ;;
+	stop)
+		Z_STOP=1
+		z_disarm
+		log "0103 STOP id=$Z_ID"
+		;;
+	back)
+		Z_BACK=1
+		z_disarm
+		log "0103 BACK id=$Z_ID"
+		;;
+	esac
+}
+
+z_going() { [ "$Z_STOP" = 0 ] && [ "$Z_BACK" = 0 ]; }
+
+# ---------- results ----------
+
+z_record() {
+	# z_record id category note
+	_cat=$2
+	case "$_cat" in
+	PASS|HEARD|NOT_HEARD|WRONG_SPEAKER|BLIP_ONLY|PARTIAL|NOT_AVAILABLE|FAILED|SKIPPED|OBSERVED|STOPPED|SIMULATED) ;;
+	*) _cat=FAILED ;;
+	esac
+	if ! z_live; then
+		case "$_cat" in
+		SKIPPED|NOT_AVAILABLE|STOPPED) ;;
+		*) _cat=SIMULATED ;;
+		esac
+	fi
+	_note=$(printf '%s' "$3" | tr '\t\r\n' '   ')
+	_n=$(awk -F '\t' -v i="$1" '$2==i{c++} END{print c+1}' "$Z_ATT")
+	printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(z_now)" "$1" "$_n" "$_cat" "$Z_MODE" "$_note" >> "$Z_ATT" || note_log_fail
+	log "0103 RESULT $1 attempt=$_n $_cat $_note"
+}
+
+z_cat_of() {
+	case "$1" in
+	heard) echo HEARD ;;
+	notheard) echo NOT_HEARD ;;
+	blip) echo BLIP_ONLY ;;
+	wrong) echo WRONG_SPEAKER ;;
+	pass) echo PASS ;;
+	fail) echo FAILED ;;
+	partial) echo PARTIAL ;;
+	na) echo NOT_AVAILABLE ;;
+	skip) echo SKIPPED ;;
+	repeat) echo OBSERVED ;;
+	back|stop) echo STOPPED ;;
+	*) echo FAILED ;;
+	esac
+}
+
+# Collect a human result. Navigation is applied by z_step after cleanup.
+z_result() {
+	z_ask "$1" "$Z_TITLE" "$2"
+	Z_RES=$(z_cat_of "$Z_HIT")
+	case "$Z_HIT" in
+	repeat|back|stop) Z_AFTER=$Z_HIT ;;
+	esac
+	Z_ASKED=1
+}
+
+z_fail() {
+	Z_RES=FAILED
+	Z_NOTE=$1
+	log "0103 FAIL $Z_ID $1"
+	return 1
+}
+
+z_na() {
+	Z_RES=NOT_AVAILABLE
+	Z_NOTE=$1
+	return 1
+}
+
+# z_step id title prompt action [layout]
+z_step() {
+	z_going || return 1
+	Z_ID=$1
+	Z_TITLE=$2
+	_prompt=$3
+	_action=$4
+	_lay=${5:-run}
+	Z_TRY=0
+	echo "$Z_ID" > "$LOGROOT/collect.testid"
+	z_ask "$_lay" "$Z_TITLE" "$_prompt"
+	case "$Z_HIT" in
+	run) ;;
+	skip)
+		z_record "$Z_ID" SKIPPED "skipped before any hardware action"
+		return 0
+		;;
+	back|stop)
+		z_nav "$Z_HIT"
+		z_record "$Z_ID" STOPPED "$Z_HIT before any hardware action"
+		return 1
+		;;
+	esac
+	while :; do
+		Z_TRY=$((Z_TRY + 1))
+		Z_RES=
+		Z_NOTE=
+		Z_AFTER=
+		Z_ASKED=0
+		log "0103 STEP begin $Z_ID try=$Z_TRY"
+		z_flush_tap
+		"$_action"
+		_src_rc=$?
+		if [ "$Z_STOP" = 1 ]; then
+			Z_AFTER=stop
+			Z_RES=STOPPED
+		fi
+		if ! z_cleanup; then
+			Z_NOTE="$Z_NOTE cleanup failed"
+			Z_RES=FAILED
+		fi
+		if [ -z "$Z_RES" ]; then
+			if [ "$_src_rc" = 0 ]; then Z_RES=OBSERVED; else Z_RES=FAILED; fi
+		fi
+		[ "$Z_AFTER" = repeat ] && Z_NOTE="$Z_NOTE repeated by user"
+		z_record "$Z_ID" "$Z_RES" "$Z_NOTE"
+		if [ "$Z_SAFE" = 0 ]; then
+			z_nav stop
+			z_draw none "CLEANUP FAILED" "!The protective mute did not complete. The session is stopped."
+			sleep 2
+			return 1
+		fi
+		if [ -z "$Z_AFTER" ] && [ "$Z_ASKED" = 0 ]; then
+			z_ask after "$Z_TITLE" "!RESULT: $Z_RES
+$Z_NOTE"
+			Z_AFTER=$Z_HIT
+		fi
+		case "$Z_AFTER" in
+		repeat)
+			log "0103 REPEAT $Z_ID"
+			continue
+			;;
+		back|stop)
+			z_nav "$Z_AFTER"
+			return 1
+			;;
+		esac
+		return 0
+	done
+}
+
+# Records a function this package cannot perform, without asking.
+z_absent() {
+	z_going || return 1
+	z_record "$1" NOT_AVAILABLE "$2"
+}
+
+# ---------- hardware ----------
+
+z_cmd() {
+	echo "$(z_now) id=$Z_ID try=$Z_TRY stage=${Z_STAGE:-none} mode=$Z_MODE $*" >> "$Z_CMD" || note_log_fail
+}
+
+z_arm() {
+	z_going || return 1
+	Z_STAGE=$1
+	Z_NONCE=$$-$(z_ms)-$Z_SEQ
+	if z_live; then
+		echo "$Z_STAGE $Z_NONCE" > "$LOGROOT/mcu-stage.tmp" && mv "$LOGROOT/mcu-stage.tmp" "$LOGROOT/mcu-stage" || return 1
+	fi
+	z_cmd "ARM $Z_STAGE"
+}
+
+z_disarm() {
+	rm -f "$LOGROOT/mcu-stage" "$LOGROOT/mcu-tx.cmd" "$LOGROOT/mcu-consent"
+	[ -n "$Z_STAGE" ] && z_cmd "DISARM $Z_STAGE"
+	Z_STAGE=
+	Z_NONCE=
+}
+
+z_can_write() {
+	[ -n "$Z_STAGE" ] || return 1
+	[ "$Z_STAGE" = cleanup ] && return 0
+	# A STOP tap on a busy screen cancels before the next write.
+	if [ "${Z_LAYOUT:-}" = busy ]; then
+		z_poll_stop
+	fi
+	z_going
+}
+
+# z_tx cmd [consent [payload]]
+z_tx() {
+	_c=$1
+	_k=${2:-none}
+	_p=${3:-}
+	if ! z_can_write; then
+		z_cmd "TX 0x$_c REFUSED no_active_stage"
+		return 1
+	fi
+	[ "$_c" = 84 ] && Z_MUTED=0
+	if ! z_live; then
+		z_cmd "TX 0x$_c SIMULATED"
+		[ "$_c" = 83 ] && Z_MUTED=1
+		return 0
+	fi
+	if ! z_svc_ok; then
+		z_cmd "TX 0x$_c FAIL service_down"
+		return 1
+	fi
+	Z_SEQ=$((Z_SEQ + 1))
+	rm -f "$LOGROOT/mcu-tx.result"
+	if [ "$_k" != none ]; then
+		echo "$Z_SEQ $_k" > "$LOGROOT/mcu-consent"
+	fi
+	echo "$Z_SEQ $_c $Z_STAGE $Z_NONCE $_k $_p" > "$LOGROOT/mcu-tx.cmd.tmp" &&
+		mv "$LOGROOT/mcu-tx.cmd.tmp" "$LOGROOT/mcu-tx.cmd" || return 1
+	_i=0
+	_r=
+	while [ "$_i" -lt 60 ]; do
+		if [ -f "$LOGROOT/mcu-tx.result" ]; then
+			_r=$(cat "$LOGROOT/mcu-tx.result")
+			break
+		fi
+		_i=$((_i + 1))
+		z_pause 50000
+	done
+	_lc=$(echo "$_c" | tr 'A-F' 'a-f')
+	if [ "$_r" = "OK $Z_SEQ 0x$_lc sent" ]; then
+		z_cmd "TX 0x$_c OK seq=$Z_SEQ consent=$_k"
+		[ "$_c" = 83 ] && Z_MUTED=1
+		return 0
+	fi
+	rm -f "$LOGROOT/mcu-tx.cmd" "$LOGROOT/mcu-consent"
+	z_cmd "TX 0x$_c FAIL seq=$Z_SEQ ${_r:-timeout}"
+	return 1
+}
+
+z_aux() {
+	z_can_write || { z_cmd "AUX $* REFUSED"; return 1; }
+	z_live || { z_cmd "AUX $* SIMULATED"; return 0; }
+	_a=$(helper_path zcd-aux.bin)
+	[ -n "$_a" ] || { z_cmd "AUX $* FAIL missing"; return 1; }
+	Z_AUXON=1
+	ZCD_AUX_EXECUTE=1 "$_a" "$@" --execute > "$Z_TMP/aux.out" 2>&1
+	_rc=$?
+	cat "$Z_TMP/aux.out" >> "$LOGROOT/audio-commands.log"
+	_aw=$(grep -c '^  i2c ' "$Z_TMP/aux.out")
+	_got=$(grep -c '^ack i2c ' "$Z_TMP/aux.out")
+	if [ "$_rc" = 0 ] && [ "$_aw" -gt 0 ] && [ "$_aw" = "$_got" ]; then
+		z_cmd "AUX $* OK acks=$_got"
+		return 0
+	fi
+	z_cmd "AUX $* FAIL rc=$_rc acks=$_got/$_aw"
+	return 1
+}
+
+z_audio() {
+	z_can_write || { z_cmd "AUDIO $* REFUSED"; return 1; }
+	z_live || { z_cmd "AUDIO $* SIMULATED"; return 0; }
+	_f=$(helper_path zcd-audio-func.sh)
+	[ -n "$_f" ] || { z_cmd "AUDIO $* FAIL missing"; return 1; }
+	Z_AUDIO=1
+	ZCD_AUDIO_TESTID="$Z_ID" ZCD_AUDIO_ROUTE="$Z_ROUTE" ZCD_AUDIO_BAL="$Z_BAL" ZCD_AUDIO_FAD="$Z_FAD" \
+		ZCD_PLAYER_PID="$Z_PLAYER" /bin/sh "$_f" "$@" >> "$ERRDST" 2>&1
+	_rc=$?
+	z_cmd "AUDIO $* rc=$_rc route=$Z_ROUTE bal=$Z_BAL fad=$Z_FAD"
+	return "$_rc"
+}
+
+z_fm() {
+	z_can_write || { z_cmd "FM $* REFUSED"; return 1; }
+	z_live || { z_cmd "FM $* SIMULATED"; return 0; }
+	_f=$(helper_path zcd-fm-test.sh)
+	[ -n "$_f" ] || { z_cmd "FM $* FAIL missing"; return 1; }
+	Z_FM=1
+	/bin/sh "$_f" "$@" > "$Z_TMP/fm.out" 2>>"$ERRDST"
+	_rc=$?
+	z_cmd "FM $* rc=$_rc $(head -n 1 "$Z_TMP/fm.out")"
+	return "$_rc"
+}
+
+z_cleanup() {
+	_need=0
+	[ -n "$Z_PLAYER" ] && _need=1
+	[ "$Z_AUDIO" = 1 ] || [ "$Z_FM" = 1 ] || [ "$Z_AUXON" = 1 ] || [ "$Z_MUTED" = 0 ] && _need=1
+	z_disarm
+	if [ -n "$Z_PLAYER" ]; then
+		z_kill "$Z_PLAYER"
+		Z_PLAYER=
+		z_cmd "CLEANUP player stopped"
+	fi
+	[ "$_need" = 1 ] || return 0
+	Z_STAGE=cleanup
+	Z_NONCE=$$-$(z_ms)-c$Z_SEQ
+	z_live && echo "cleanup $Z_NONCE" > "$LOGROOT/mcu-stage"
+	_ok=0
+	z_tx 83 || _ok=1
+	if [ "$Z_FM" = 1 ]; then
+		z_fm stop || _ok=1
+	fi
+	if [ "$Z_AUDIO" = 1 ]; then
+		z_audio stop || _ok=1
+	elif [ "$Z_AUXON" = 1 ]; then
+		z_aux plan-mute || _ok=1
+	fi
+	Z_FM=0
+	Z_AUDIO=0
+	Z_AUXON=0
+	z_cmd "CLEANUP done rc=$_ok"
+	z_disarm
+	if [ "$_ok" != 0 ]; then
+		Z_SAFE=0
+		return 1
+	fi
+	return 0
+}
+
+# ---------- state ----------
+
+z_st() {
+	_v=$(sed -n "s/^$1=//p" "$LOGROOT/mcu-state" 2>/dev/null)
+	echo "${_v:--1}"
+}
+
+z_bt_name() {
+	case "$(z_st bt)" in
+	5) echo PLAYING ;;
+	3) echo CONNECTED ;;
+	4)
+		case "$(z_st call)" in
+		2) echo INCOMING CALL ;;
+		3|6) echo OUTGOING CALL ;;
+		4) echo SPEAKING ;;
+		*) echo CALL ;;
+		esac
+		;;
+	-1) echo NO REPORT YET ;;
+	*) echo NOT CONNECTED ;;
+	esac
+}
+
+z_bt_up() {
+	z_live || return 0
+	case "$(z_st bt)" in 3|5) ;; *) return 1 ;; esac
+	_l=$(z_st link_ms)
+	[ "$_l" -ge 0 ] && [ $(( $(z_ms) - _l )) -le 5000 ]
+}
+
+z_call_is() {
+	z_live || return 0
+	[ "$(z_st bt)" = 4 ] || return 1
+	case " $1 " in *" $(z_st call) "*) ;; *) return 1 ;; esac
+	_a=$(z_st rx14_ms)
+	_b=$(z_st rx15_ms)
+	_n=$(z_ms)
+	[ "$_a" -ge 0 ] || return 1
+	[ $((_n - _a)) -le 4000 ] && return 0
+	[ "$_b" -ge "$_a" ] && [ $((_n - _b)) -le 4000 ]
+}
+
+z_ev_last() {
+	[ -f "$1" ] || { echo 0; return; }
+	awk '$1=="EV"{n=$2} END{print n+0}' "$1"
+}
+
+z_mark() {
+	Z_M0=$(z_ev_last "$LOGROOT/mcu-events.log")
+	Z_I0=$(z_ev_last "$LOGROOT/input-events.log")
+	echo "$(z_now) BEGIN $Z_ID try=$Z_TRY mcu_ev=$Z_M0 input_ev=$Z_I0 $(z_gpio)" >> "$Z_OBS"
+}
+
+z_events() {
+	[ -f "$LOGROOT/mcu-events.log" ] && awk -v n="$Z_M0" -v f="${Z_FILTER:-}" '$1=="EV" && $2>n{
+		if (f == "press" && $6 ~ /^cmd=0x(14|16|17|19|30|31|32|33)$/) next
+		print "MCU " $0 }' "$LOGROOT/mcu-events.log"
+	[ -f "$LOGROOT/input-events.log" ] && awk -v n="$Z_I0" '$1=="EV" && $2>n{print "IN " $0}' "$LOGROOT/input-events.log"
+	return 0
+}
+
+z_capture() {
+	z_events | sed "s/^/$Z_ID try=$Z_TRY /" >> "$Z_OBS"
+	Z_COUNT=$(z_events | wc -l | tr -d ' ')
+	echo "$(z_now) END $Z_ID try=$Z_TRY events=$Z_COUNT $(z_gpio)" >> "$Z_OBS"
+}
+
+z_gpio() {
+	z_live || { echo "gpio=simulated"; return; }
+	_pe=$(devmem 0x01C208A0 32 2>/dev/null || echo unread)
+	_pf=$(devmem 0x01C208C4 32 2>/dev/null || echo unread)
+	_adc=unread
+	[ -e /sys/bus/platform/devices/1c23400.lradc/driver ] && _adc=$(devmem 0x01C2340C 32 2>/dev/null || echo unread)
+	_p11=unread
+	case "$_pe" in 0x*) _p11=$(( (_pe >> 11) & 1 )) ;; esac
+	echo "PE_DAT=$_pe PE11=$_p11 PF_DAT=$_pf LRADC=$_adc mcu_key=$(z_st key) flags=$(z_st flags) map=$(z_st map)"
+}
+
+z_feed() {
+	z_events | tail -n "${1:-6}" | awk '{
+		s = ">" $1
+		for (i = 5; i <= NF; i++) {
+			if ($i ~ /^time=/) { $i = substr($i, 6); if ($i ~ /^[0-9]+-/) continue }
+			s = s " " $i
+		}
+		print s }'
+}
+
+# Live observation window. Returns 0 on DONE, 1 on navigation.
+z_watch() {
+	_wtext=$1
+	_wmax=${2:-$Z_WATCH_S}
+	_wfn=${3:-z_feed}
+	z_mark
+	z_flush_tap
+	_w0=$(z_ms)
+	_last=-10000
+	Z_WHIT=timeout
+	while :; do
+		_wn=$(z_ms)
+		if [ $((_wn - _last)) -ge 700 ]; then
+			_last=$_wn
+			_fb_text=$("$_wfn")
+			z_draw watch "$Z_TITLE" "$_wtext
+!DETECTED EVENTS: $(z_events | wc -l | tr -d ' ')
+${_fb_text:->NONE YET}"
+		fi
+		if z_hit; then
+			Z_WHIT=$Z_HIT
+			break
+		fi
+		[ $((_wn - _w0)) -ge $((_wmax * 1000)) ] && break
+		z_pause 50000
+	done
+	z_capture
+	case "$Z_WHIT" in
+	done|timeout) return 0 ;;
+	skip) Z_RES=SKIPPED; Z_NOTE="skipped during observation"; Z_ASKED=1 ;;
+	*) Z_RES=STOPPED; Z_AFTER=$Z_WHIT; Z_ASKED=1 ;;
 	esac
 	return 1
 }
 
-zcd_0103_ask() {
-	_title=$1
-	_fb=$(fb_helper)
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
-		echo "${ZCD_0103_ASK:-pass}"
-		return 0
-	fi
-	if fb_ready; then
-		fb_draw --ask-0103 "$_title" || true
-	fi
-	while true; do
-		_xy=$(read_touch_xy)
-		[ -z "$_xy" ] && continue
-		set -- $_xy
-		_hit=$("$_fb" --hit-ask-0103 "$1" "$2" 2>>"$ERRDST" || true)
-		case "$_hit" in
-		pass|fail|partial|na|repeat|skip)
-			echo "$_hit"
-			return 0
-			;;
+# ---------- audio ----------
+
+z_pcm_hw() {
+	Z_HW=
+	[ -r "$Z_PCM" ] || return 1
+	_s=
+	_h=
+	while read -r _k _a _b; do
+		case "$_k" in
+		state:) _s=$_a ;;
+		hw_ptr) _h=$_b ;;
+		hw_ptr:) _h=$_a ;;
 		esac
-	done
+	done < "$Z_PCM"
+	[ "$_s" = RUNNING ] && [ -n "$_h" ] || return 1
+	Z_HW=$_h
 }
 
-zcd_0103_heard() {
-	_title=$1
-	_fb=$(fb_helper)
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
-		echo "${ZCD_0103_HEARD:-notheard}"
+z_play_start() {
+	_rep=${1:-1}
+	Z_REP=$_rep
+	Z_PLOG=$LOGROOT/play-$Z_ID-$Z_TRY-$(z_ms).log
+	rm -f "$Z_TMP/play.end"
+	z_can_write || return 1
+	if ! z_live; then
+		z_cmd "PLAY SIMULATED repeat=$_rep"
 		return 0
 	fi
-	if fb_ready; then
-		fb_draw --heard-0103 "$_title" || true
-	fi
-	while true; do
-		_xy=$(read_touch_xy)
-		[ -z "$_xy" ] && continue
-		set -- $_xy
-		_hit=$("$_fb" --hit-heard-0103 "$1" "$2" 2>>"$ERRDST" || true)
-		case "$_hit" in
-		heard|notheard|blip|wrong|repeat|skip)
-			echo "$_hit"
-			return 0
-			;;
-		esac
-	done
-}
-
-zcd_0103_aux() {
-	_aux=$(helper_path zcd-aux.bin)
-	[ -n "$_aux" ] || _aux=$(helper_path zcd-aux)
-	log "AUX PLAN $*"
-	if [ -z "$_aux" ]; then
-		log "zcd-aux missing"
+	_f=$(helper_path zcd-audio-func.sh)
+	[ -n "$_f" ] || return 1
+	ZCD_PLAY_CAPTURE=1 ZCD_PLAY_REPEAT="$_rep" ZCD_PLAY_END="$Z_TMP/play.end" ZCD_AUDIO_ROUTE="$Z_ROUTE" \
+		/bin/sh "$_f" play > "$Z_PLOG" 2>&1 &
+	Z_PLAYER=$!
+	z_cmd "PLAY start pid=$Z_PLAYER repeat=$_rep route=$Z_ROUTE"
+	if ! ZCD_FIRST_PCM=1 ZCD_PLAYER_PID="$Z_PLAYER" /bin/sh "$_f" wait-ready "$Z_PLAYER" >> "$ERRDST" 2>&1; then
+		z_cmd "PLAY not ready $(cat "$LOGROOT/audio.pcm" 2>/dev/null)"
 		return 1
 	fi
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ] || ! live_package; then
-		"$_aux" "$@" --vol 20 >> "$LOG" 2>&1 || true
-		log "AUX dry-run $*"
-		return 0
-	fi
-	ZCD_AUX_EXECUTE=1 "$_aux" "$@" --vol 20 --execute >> "$LOG" 2>&1
+	z_cmd "PLAY ready $(cat "$LOGROOT/audio.pcm")"
+	z_audio snapshot during-playback
 }
 
-zcd_0103_play() {
-	_route=$1
-	_loops=${2:-1}
-	_func=$(helper_path zcd-audio-func.sh)
-	_i=0
-	if [ -z "$_func" ]; then
-		log "audio helper missing"
-		return 1
-	fi
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-		log "AUDIO host-test route=$_route loops=$_loops"
-		return 0
-	fi
-	ZCD_AUDIO_ROUTE="$_route" ZCD_AUDIO_VOL=20 ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" \
-		/bin/sh "$_func" prepare >> "$LOG" 2>&1 || return 1
-	while [ "$_i" -lt "$_loops" ]; do
-		ZCD_PLAY_CAPTURE=1 ZCD_AUDIO_ROUTE="$_route" ZCD_LOGROOT="$LOGROOT" \
-			/bin/sh "$_func" play >> "$LOG" 2>&1 || return 1
-		_i=$((_i + 1))
+# Hold while PCM advances by the requested frames. STOP is polled.
+z_hold() {
+	z_live || return 0
+	_need=$(( $1 * 48000 ))
+	z_pcm_hw || return 1
+	_h0=$Z_HW
+	_t0=$(z_ms)
+	while :; do
+		z_poll_stop && return 1
+		kill -0 "$Z_PLAYER" 2>/dev/null || return 1
+		z_pcm_hw || return 1
+		[ $((Z_HW - _h0)) -ge "$_need" ] && break
+		[ $(( $(z_ms) - _t0 )) -gt $(( $1 * 1000 + 3000 )) ] && return 1
+		z_pause 50000
 	done
-	ZCD_AUDIO_ROUTE="$_route" ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || true
+	z_cmd "PCM active hw_ptr=$_h0->$Z_HW"
 }
 
-zcd_0103_play_vol() {
-	_func=$(helper_path zcd-audio-func.sh)
-	if [ -z "$_func" ]; then
-		return 1
-	fi
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-		log "AUDIO host-test volume during playback"
-		return 0
-	fi
-	ZCD_AUDIO_ROUTE=dac ZCD_AUDIO_VOL=20 ZCD_LOGROOT="$LOGROOT" ZCD_AUDIO_REV="$REV" \
-		/bin/sh "$_func" prepare >> "$LOG" 2>&1 || return 1
-	ZCD_PLAY_CAPTURE=1 ZCD_AUDIO_ROUTE=dac ZCD_LOGROOT="$LOGROOT" \
-		/bin/sh "$_func" play >> "$LOG" 2>&1 &
-	_pid=$!
-	sleep 1
-	echo 15 > "$LOGROOT/audio.vol"
-	ZCD_AUDIO_ROUTE=dac ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" apply >> "$LOG" 2>&1 || true
-	log "VOLUME during playback requested 15; ceiling remains 20"
-	sleep 1
-	echo 20 > "$LOGROOT/audio.vol"
-	ZCD_AUDIO_ROUTE=dac ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" apply >> "$LOG" 2>&1 || true
-	log "VOLUME during playback restored 20"
-	wait "$_pid" 2>/dev/null || true
-	ZCD_AUDIO_ROUTE=dac ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || true
-}
-
-zcd_0103_mcu_snap() {
-	if [ -f "$LOGROOT/mcu-svc.log" ]; then
-		tail -n 8 "$LOGROOT/mcu-svc.log" >> "$LOGROOT/mcu-snaps.log" 2>/dev/null || true
-		grep -E 'cmd=0x1[0-9a-f]|cmd=0x3[0-4]|cmd=0x4[0-2]|cmd=0x50|paired_key_map|MCU SOURCE|MCU KEY' \
-			"$LOGROOT/mcu-svc.log" | tail -n 12 >> "$LOGROOT/mcu-snaps.log" 2>/dev/null || true
-	fi
-	zcd_0103_decode >/dev/null
-}
-
-zcd_0103_tx() {
-	_cmd=$1
-	_pay=${2:-}
-	if [ -n "$_pay" ]; then
-		mcu_tx_cmd "$_cmd" "$_pay"
-	else
-		mcu_tx_cmd "$_cmd"
-	fi
-}
-
-zcd_0103_step_guide() {
-	# $1 title $2 progress $3 instruction $4 previous-id
-	while true; do
-		_g=$(zcd_0103_guide "$1" "$2" "$3" "$(zcd_0103_prev "$4")")
-		if [ "$_g" = repeat ]; then
-			log "GUIDE REPEAT $1 $2"
-			continue
+z_play_end() {
+	z_live || return 0
+	: > "$Z_TMP/play.end"
+	_t0=$(z_ms)
+	while kill -0 "$Z_PLAYER" 2>/dev/null; do
+		z_poll_stop && return 1
+		if [ $(( $(z_ms) - _t0 )) -gt 8000 ]; then
+			z_cmd "PLAY timeout"
+			return 1
 		fi
-		echo "$_g"
-		return 0
+		z_pause 50000
 	done
+	wait "$Z_PLAYER"
+	_rc=$?
+	_pid=$Z_PLAYER
+	Z_PLAYER=
+	cat "$Z_PLOG" >> "$LOGROOT/audio-commands.log"
+	_req=$(sed -n 's/^ZCD_PLAY requested=\([0-9]*\) accepted=\([0-9]*\) .*/\1 \2/p' "$Z_PLOG")
+	set -- $_req
+	if [ "$_rc" != 0 ] || ! grep -qx 'ZCD_PLAY result=OK' "$Z_PLOG" ||
+	   ! grep -q "^ZCD_PLAY pid=$_pid wav_frames=96000 " "$Z_PLOG" ||
+	   [ -z "${1:-}" ] || [ "$1" != "${2:-}" ] || [ "$1" -lt 96000 ] ||
+	   ! grep -q 'drain=OK' "$Z_PLOG" || ! grep -q 'xruns=0 ' "$Z_PLOG"; then
+		z_cmd "PLAY verify FAIL rc=$_rc"
+		return 1
+	fi
+	if [ "$Z_REP" = 1 ] && [ "$1" != 96000 ]; then
+		z_cmd "PLAY verify FAIL frames=$1"
+		return 1
+	fi
+	z_cmd "PLAY verify OK frames=$1 drain=OK"
+	Z_NOTE="pcm frames=$1 drain=OK route=$Z_ROUTE bal=$Z_BAL fad=$Z_FAD"
+}
+
+z_media_setup() {
+	Z_ROUTE=${1:-dac}
+	Z_BAL=${2:-15}
+	Z_FAD=${3:-15}
+	z_busy "PREPARING AUDIO"
+	z_arm "${4:-audio}" || return 1
+	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
+	z_audio prepare-codec || { z_fail "codec preparation failed"; return 1; }
+	z_audio restore-media || { z_fail "factory media restoration failed"; return 1; }
+}
+
+z_media() {
+	z_media_setup "$@" || return 1
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	z_busy "PLAYING TWO SECOND TONE"
+	z_play_start 1 || { z_fail "playback did not become active"; return 1; }
+	z_play_end || { z_fail "playback or drain not verified"; return 1; }
+	z_result heard "!DID YOU HEAR THE TONE?
+$Z_NOTE"
+}
+
+z_bt_setup() {
+	z_busy "PREPARING BLUETOOTH AUDIO"
+	z_arm "${1:-bt}" || return 1
+	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
+	z_aux plan-mute || { z_fail "AuxDevice mute failed"; return 1; }
+	z_aux plan-bt-factory --vol 20 || { z_fail "Bluetooth route failed"; return 1; }
+	z_aux plan-speakers --bal 15 --fad 15 || { z_fail "speaker restore failed"; return 1; }
+	z_aux plan-vol-only --vol 20 || { z_fail "volume restore failed"; return 1; }
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+}
+
+a_btbase() {
+	z_bt_setup audio || return 1
+	Z_NOTE="factory BT 0x50 then 0x54 plus MCU 0x84; bt=$(z_bt_name)"
+	z_result heard "!IS PHONE MUSIC AUDIBLE IN THE CABIN?
+BLUETOOTH: $(z_bt_name)"
+}
+a_media() { z_media dac; }
+a_mixer() { z_media mixer; }
+a_left() { z_media left; }
+a_right() { z_media right; }
+a_fad0() { z_media dac 15 0; }
+a_fad30() { z_media dac 15 30; }
+a_bal0() { z_media dac 0 15; }
+a_bal30() { z_media dac 30 15; }
+
+a_pre() {
+	z_media_setup dac || return 1
+	z_busy "TONE STARTING WHILE MUTED"
+	z_play_start 3 || { z_fail "playback did not become active"; return 1; }
+	z_hold 1 || { z_fail "playback stopped before unmute"; return 1; }
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	z_busy "UNMUTED DURING PLAYBACK"
+	z_hold "$Z_HOLD_S" || { z_fail "playback stopped after unmute"; return 1; }
+	z_play_end || { z_fail "playback or drain not verified"; return 1; }
+	z_result heard "!DID YOU HEAR THE TONE AFTER UNMUTE?
+$Z_NOTE"
+}
+
+a_mute() {
+	z_media_setup dac || return 1
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	z_busy "TONE PLAYING"
+	z_play_start 8 || { z_fail "playback did not become active"; return 1; }
+	z_hold "$Z_HOLD_S" || { z_fail "playback stopped"; return 1; }
+	z_busy "MUTED WHILE TONE CONTINUES"
+	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
+	z_hold "$Z_HOLD_S" || { z_fail "playback stopped during mute"; return 1; }
+	z_busy "UNMUTED WHILE TONE CONTINUES"
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	z_hold "$Z_HOLD_S" || { z_fail "playback stopped during unmute"; return 1; }
+	z_play_end || { z_fail "playback or drain not verified"; return 1; }
+	z_result ask "!DID MUTE SILENCE THE TONE AND UNMUTE BRING IT BACK?
+$Z_NOTE"
+}
+
+z_vol() {
+	z_live && echo "$1" > "$LOGROOT/audio.vol"
+	z_audio apply
+}
+
+a_vol() {
+	z_media_setup dac || return 1
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	z_busy "VOLUME 20"
+	z_play_start 8 || { z_fail "playback did not become active"; return 1; }
+	z_hold "$Z_HOLD_S" || { z_fail "playback stopped"; return 1; }
+	z_busy "VOLUME 12"
+	z_vol 12 || { z_fail "volume change failed"; return 1; }
+	z_hold "$Z_HOLD_S" || { z_fail "playback stopped during volume change"; return 1; }
+	z_busy "VOLUME 20"
+	z_vol 20 || { z_fail "volume restore failed"; return 1; }
+	z_hold "$Z_HOLD_S" || { z_fail "playback stopped during volume change"; return 1; }
+	z_play_end || { z_fail "playback or drain not verified"; return 1; }
+	z_result ask "!DID THE TONE GET QUIETER AND THEN RETURN?
+$Z_NOTE"
+}
+
+a_long() {
+	z_media_setup dac || return 1
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	z_busy "SUSTAINED PLAYBACK"
+	z_play_start 6 || { z_fail "playback did not become active"; return 1; }
+	z_hold $((Z_HOLD_S * 3)) || { z_fail "sustained playback stopped"; return 1; }
+	z_audio snapshot during-sustained || { z_fail "snapshot failed"; return 1; }
+	z_play_end || { z_fail "playback or drain not verified"; return 1; }
+	z_result heard "!DID THE TONE PLAY STEADILY?
+$Z_NOTE"
+}
+
+a_knob() {
+	z_media_setup dac || return 1
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	z_play_start 12 || { z_fail "playback did not become active"; return 1; }
+	z_mark
+	_kv=20
+	_seen=$Z_I0
+	_t0=$(z_ms)
+	_chg=0
+	z_flush_tap
+	z_draw watch "$Z_TITLE" "TURN THE VOLUME KNOB WHILE THE TONE PLAYS
+!VOLUME $_kv"
+	while [ $(( $(z_ms) - _t0 )) -lt 16000 ]; do
+		_kh=
+		if z_hit; then
+			_kh=$Z_HIT
+			case "$_kh" in
+			done) ;;
+			skip) Z_RES=SKIPPED; Z_NOTE="skipped during knob test"; Z_ASKED=1; return 1 ;;
+			*) Z_RES=STOPPED; Z_AFTER=$_kh; Z_ASKED=1; return 1 ;;
+			esac
+		fi
+		if z_live; then
+			kill -0 "$Z_PLAYER" 2>/dev/null || break
+			_upto=$(z_ev_last "$LOGROOT/input-events.log")
+			_d=$(awk -v n="$_seen" -v u="$_upto" '$1=="EV" && $2>n && $2<=u && $5=="KNOB" && $7=="code=8"{split($8,a,"="); d-=a[2]} END{print d+0}' "$LOGROOT/input-events.log" 2>/dev/null)
+			_seen=$_upto
+			if [ "${_d:-0}" != 0 ]; then
+				_nv=$((_kv + _d))
+				[ "$_nv" -gt 20 ] && _nv=20
+				[ "$_nv" -lt 1 ] && _nv=1
+				if [ "$_nv" != "$_kv" ]; then
+					z_pcm_hw || { z_fail "playback inactive during knob change"; return 1; }
+					z_vol "$_nv" || { z_fail "knob volume change failed"; return 1; }
+					_kv=$_nv
+					_chg=$((_chg + 1))
+					z_draw watch "$Z_TITLE" "TURN THE VOLUME KNOB WHILE THE TONE PLAYS
+!VOLUME $_kv"
+				fi
+			fi
+		fi
+		[ -n "$_kh" ] && break
+		z_pause 100000
+	done
+	z_capture
+	z_play_end || { z_fail "playback or drain not verified"; return 1; }
+	Z_NOTE="$Z_NOTE knob_changes=$_chg"
+	if z_live && [ "$_chg" = 0 ]; then
+		z_fail "$Z_NOTE no knob change applied"
+		return 1
+	fi
+	z_result ask "!DID THE KNOB CHANGE THE VOLUME?
+CHANGES APPLIED: $_chg"
 }
 
 run_0103_audio() {
-	log "MENU 0103 AUDIO START"
-	log "A94610 is the optional boot-logo path; music handler is A65970 A65A04 A65A0C source 0x49 A65A1C ON D8408 D8484 D8FC D974"
-	live_stage_begin "0103 AUDIO"
-	zcd_0103_mark A0103-BTBASE "Bluetooth restore baseline"
-	_g=$(zcd_0103_step_guide "AUDIO" "1 OF 16 BASELINE" "CONNECT CAR-KIT AND PLAY MUSIC" a0103_btbase)
-	if zcd_0103_nav_stop "$_g"; then live_stage_end audio; return 0; fi
-	if [ "$_g" != skip ]; then
-		mcu_tx_cmd 83 || true
-		zcd_0103_aux plan-bt-factory
-		mcu_tx_cmd 84 || true
-		while true; do
-			_h=$(zcd_0103_heard "BT RESTORE PLUS 0x84")
-			[ "$_h" = repeat ] || break
-			mcu_tx_cmd 83 || true
-			zcd_0103_aux plan-bt-factory
-			mcu_tx_cmd 84 || true
-		done
-		zcd_0103_save a0103_btbase "$(zcd_0103_map_heard "$_h")" "factory BT restore plus MCU 0x84"
-	else
-		zcd_0103_save a0103_btbase SKIP "baseline skipped"
-	fi
-
-	zcd_0103_mark A0103-MEDIA "factory media 0x49 then 0x4D"
-	_g=$(zcd_0103_step_guide "AUDIO" "2 OF 16 MEDIA" "LISTEN FOR A TWO SECOND TONE" a0103_media)
-	if zcd_0103_nav_stop "$_g"; then live_stage_end audio; return 0; fi
-	if [ "$_g" != skip ]; then
-		mcu_tx_cmd 83 || true
-		zcd_0103_aux plan-media-factory
-		zcd_0103_play dac 1
-		mcu_tx_cmd 84 || true
-		_h=$(zcd_0103_heard "MEDIA 0x49 THEN 0x4D")
-		zcd_0103_save a0103_media "$(zcd_0103_map_heard "$_h")" "A65A0C 0x49 then ioctl 9 0x4D"
-	else
-		zcd_0103_save a0103_media SKIP "media path skipped"
-	fi
-
-	zcd_0103_mark A0103-PREUNMUTE "playback before unmute"
-	_g=$(zcd_0103_step_guide "AUDIO" "3 OF 16 PRE UNMUTE" "TONE STARTS MUTED THEN UNMUTE" a0103_preunmute)
-	if zcd_0103_nav_stop "$_g"; then live_stage_end audio; return 0; fi
-	if [ "$_g" != skip ]; then
-		mcu_tx_cmd 83 || true
-		zcd_0103_aux plan-media-factory
-		_func=$(helper_path zcd-audio-func.sh)
-		if [ -n "$_func" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
-			ZCD_AUDIO_ROUTE=dac ZCD_AUDIO_VOL=20 ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" prepare >> "$LOG" 2>&1 || true
-			ZCD_PLAY_CAPTURE=1 ZCD_AUDIO_ROUTE=dac ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" play >> "$LOG" 2>&1 &
-			_pid=$!
-			sleep 1
-			mcu_tx_cmd 84 || true
-			wait "$_pid" 2>/dev/null || true
-			ZCD_AUDIO_ROUTE=dac ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" stop >> "$LOG" 2>&1 || true
-		fi
-		_h=$(zcd_0103_heard "PLAYBACK BEFORE UNMUTE")
-		zcd_0103_save a0103_preunmute "$(zcd_0103_map_heard "$_h")" "player started while muted then 0x84"
-	else
-		zcd_0103_save a0103_preunmute SKIP "pre-unmute skipped"
-	fi
-
-	zcd_0103_mark A0103-MIXER "mixer route"
-	_g=$(zcd_0103_step_guide "AUDIO" "4 OF 16 MIXER" "LISTEN ON THE MIXER ROUTE" a0103_mixer)
-	if zcd_0103_nav_stop "$_g"; then live_stage_end audio; return 0; fi
-	if [ "$_g" != skip ]; then
-		zcd_0103_play mixer 1
-		_h=$(zcd_0103_heard "MIXER ROUTE TONE")
-		zcd_0103_save a0103_mixer "$(zcd_0103_map_heard "$_h")" "Headphone Source Playback Route Mixer"
-	else
-		zcd_0103_save a0103_mixer SKIP "mixer skipped"
-	fi
-
-	zcd_0103_mark A0103-LEFT "left channel"
-	zcd_0103_play left 1
-	_h=$(zcd_0103_heard "LEFT CHANNEL TONE")
-	zcd_0103_save a0103_left "$(zcd_0103_map_heard "$_h")" "two-second left tone"
-
-	zcd_0103_mark A0103-RIGHT "right channel"
-	zcd_0103_play right 1
-	_h=$(zcd_0103_heard "RIGHT CHANNEL TONE")
-	zcd_0103_save a0103_right "$(zcd_0103_map_heard "$_h")" "two-second right tone"
-
-	zcd_0103_mark A0103-FADE "front rear fade"
-	zcd_0103_aux plan-speakers --bal 15 --fad 0 || true
-	zcd_0103_play dac 1
-	_h=$(zcd_0103_heard "FADE FRONT")
-	zcd_0103_save a0103_front "$(zcd_0103_map_heard "$_h")" "factory fade 0"
-	zcd_0103_aux plan-speakers --bal 15 --fad 30 || true
-	zcd_0103_play dac 1
-	_h=$(zcd_0103_heard "FADE REAR")
-	zcd_0103_save a0103_rear "$(zcd_0103_map_heard "$_h")" "factory fade 30"
-	zcd_0103_aux plan-speakers --bal 15 --fad 15 || true
-
-	zcd_0103_mark A0103-BAL "balance"
-	zcd_0103_aux plan-speakers --bal 0 --fad 15 || true
-	zcd_0103_play dac 1
-	_h=$(zcd_0103_heard "BALANCE LEFT")
-	zcd_0103_save a0103_bal0 "$(zcd_0103_map_heard "$_h")" "factory balance 0"
-	zcd_0103_aux plan-speakers --bal 30 --fad 15 || true
-	zcd_0103_play dac 1
-	_h=$(zcd_0103_heard "BALANCE RIGHT")
-	zcd_0103_save a0103_bal30 "$(zcd_0103_map_heard "$_h")" "factory balance 30"
-	zcd_0103_aux plan-speakers --bal 15 --fad 15 || true
-
-	zcd_0103_mark A0103-MUTE "mute unmute"
-	mcu_tx_cmd 83 || true
-	_h=$(zcd_0103_heard "AFTER MCU MUTE")
-	zcd_0103_save a0103_mute "$(zcd_0103_map_heard "$_h")" "MCU 0x83 during session"
-	mcu_tx_cmd 84 || true
-	zcd_0103_play dac 4
-	_h=$(zcd_0103_heard "SUSTAINED PLAYBACK VOLUME 20")
-	zcd_0103_save a0103_volume "$(zcd_0103_map_heard "$_h")" "four two-second tones; volume stays 20"
-
-	zcd_0103_mark A0103-VOLDUR "volume during playback"
-	_g=$(zcd_0103_step_guide "AUDIO" "VOLUME LIVE" "LISTEN WHILE VOLUME MOVES 20 TO 15 TO 20" a0103_voldur)
-	if [ "$_g" != skip ]; then
-		zcd_0103_play_vol
-		_h=$(zcd_0103_heard "VOLUME CHANGED DURING PLAYBACK")
-		zcd_0103_save a0103_voldur "$(zcd_0103_map_heard "$_h")" "volume 20 to 15 to 20; no gain increase"
-	else
-		zcd_0103_save a0103_voldur SKIP "volume during playback skipped"
-	fi
-
-	zcd_0103_mark A0103-OM "OM_DACA snapshots"
-	_func=$(helper_path zcd-audio-func.sh)
-	if [ -n "$_func" ]; then
-		ZCD_LOGROOT="$LOGROOT" /bin/sh "$_func" snapshot 0103-audio >> "$LOG" 2>&1 || true
-	fi
-	log "OM_DACA 0102 factory 0xCC068614 before 0xCC048414 during 0xCCE48414"
-	log "OM_DACA 0102 before-playback cleared mixer DAC bits; during-playback set COMPTEN and HPCOM 3 from Linux DAPM"
-	zcd_0103_save a0103_omdac UNKNOWN "register observe only; analog waveform unmeasured"
-
-	live_stage_end audio
-	record_pair audio PASS UNKNOWN FUNCTIONAL "0103 audio paths recorded; cabin stays a human result"
+	z_step a_btbase "AUDIO: BLUETOOTH BASELINE" "Play music on the connected phone. This reapplies the Bluetooth route heard on 0102." a_btbase
+	z_step a_media "AUDIO: LINUX MEDIA" "A two second tone plays on the factory media route 0x49 then 0x4D." a_media
+	z_step a_pre "AUDIO: PLAY BEFORE UNMUTE" "The tone starts while muted and is unmuted during playback." a_pre
+	z_step a_mixer "AUDIO: MIXER ROUTE" "A two second tone plays through the codec mixer route." a_mixer
+	z_step a_left "AUDIO: LEFT CHANNEL" "A tone plays on the left channel only." a_left
+	z_step a_right "AUDIO: RIGHT CHANNEL" "A tone plays on the right channel only." a_right
+	z_step a_fad0 "AUDIO: FADE 0" "A tone plays with factory fade 0. Note which speakers sound." a_fad0
+	z_step a_fad30 "AUDIO: FADE 30" "A tone plays with factory fade 30. Note which speakers sound." a_fad30
+	z_step a_bal0 "AUDIO: BALANCE 0" "A tone plays with factory balance 0. Note which speakers sound." a_bal0
+	z_step a_bal30 "AUDIO: BALANCE 30" "A tone plays with factory balance 30. Note which speakers sound." a_bal30
+	z_step a_mute "AUDIO: MUTE AND UNMUTE" "A continuous tone is muted and then unmuted." a_mute
+	z_step a_vol "AUDIO: VOLUME STEPS" "A continuous tone goes from volume 20 to 12 and back to 20." a_vol
+	z_step a_knob "AUDIO: VOLUME KNOB" "Turn the volume knob while a continuous tone plays." a_knob
+	z_step a_long "AUDIO: SUSTAINED" "A continuous tone plays for several seconds." a_long
 }
+
+# ---------- bluetooth ----------
+
+z_bt_feed() {
+	echo ">BLUETOOTH: $(z_bt_name)"
+	if [ -f "$Z_TMP/meta" ]; then
+		sed -n 's/^19=\(..*\)/>NAME: \1/p; s/^30=\(..*\)/>30: \1/p; s/^31=\(..*\)/>31: \1/p; s/^32=\(..*\)/>32: \1/p' "$Z_TMP/meta"
+	fi
+	echo ">TIME WORDS: $(z_st w33) $(z_st w34)"
+	z_feed 3
+}
+
+z_bt_watch() {
+	z_watch "$1" "$Z_WATCH_S" z_bt_feed || return 1
+	Z_NOTE="bt=$(z_bt_name) events=$Z_COUNT"
+	z_result ask "!$2
+BLUETOOTH: $(z_bt_name)
+EVENTS: $Z_COUNT"
+}
+
+b_connect() { z_bt_watch "Connect the phone to CAR-KIT. Tap DONE when connected." "DID THE PHONE CONNECT?"; }
+b_seek() { z_bt_watch "Seek forward and back on the phone. Tap DONE." "DID THE TIME WORDS FOLLOW THE SEEK?"; }
+b_manual() { z_bt_watch "Change the track on the phone. Tap DONE." "DID THE METADATA CHANGE WITH THE TRACK?"; }
+b_meta() { z_bt_watch "Compare the metadata shown here with the phone. Tap DONE." "DOES THE METADATA MATCH THE PHONE?"; }
+b_disc() { z_bt_watch "Disconnect Bluetooth on the phone. Tap DONE." "DID THE STATE SHOW NOT CONNECTED?"; }
+b_reconn() { z_bt_watch "Reconnect the phone. Tap DONE." "DID THE PHONE RECONNECT?"; }
+
+b_play() {
+	z_bt_setup bt || return 1
+	Z_NOTE="factory BT route plus 0x84; bt=$(z_bt_name)"
+	z_result heard "!IS PHONE MUSIC AUDIBLE?
+BLUETOOTH: $(z_bt_name)"
+}
+
+z_bt_cmd() {
+	z_bt_up || { z_na "Bluetooth not connected: $(z_bt_name)"; return 1; }
+	z_bt_setup bt || return 1
+	z_mark
+	z_tx "$1" || { z_fail "TX 0x$1 failed"; return 1; }
+	z_busy "COMMAND 0x$1 SENT"
+	_t0=$(z_ms)
+	while [ $(( $(z_ms) - _t0 )) -lt $((Z_HOLD_S * 1000)) ]; do
+		z_poll_stop && return 1
+		z_pause 100000
+	done
+	z_capture
+	Z_NOTE="TX 0x$1 bt=$(z_bt_name) events=$Z_COUNT"
+	z_result ask "!$2
+$(z_bt_feed)"
+}
+
+b_pause() { z_bt_cmd 88 "DID THE MUSIC PAUSE?"; }
+b_resume() { z_bt_cmd 88 "DID THE MUSIC RESUME?"; }
+b_next() { z_bt_cmd 8a "DID THE NEXT TRACK START?"; }
+b_prev() { z_bt_cmd 8b "DID THE PREVIOUS TRACK START?"; }
 
 run_0103_bt() {
-	log "MENU 0103 BLUETOOTH START"
-	live_stage_begin "0103 BLUETOOTH"
-	zcd_0103_mark B0103-CONNECT "connect phone"
-	_g=$(zcd_0103_step_guide "BLUETOOTH" "CONNECT" "PAIR THE PHONE TO CAR-KIT" b0103_connect)
-	if zcd_0103_nav_stop "$_g"; then live_stage_end bt; return 0; fi
-	zcd_0103_mcu_snap
-	_a=$(zcd_0103_ask "PHONE CONNECTED")
-	zcd_0103_save b0103_connect "$(zcd_0103_map_ask "$_a")" "RX 0x14 connection observe"
-
-	zcd_0103_mark B0103-PLAY "start music"
-	_g=$(zcd_0103_step_guide "BLUETOOTH" "PLAY" "START MUSIC ON THE PHONE" b0103_play)
-	mcu_tx_cmd 83 || true
-	zcd_0103_aux plan-bt-factory
-	mcu_tx_cmd 84 || true
-	_h=$(zcd_0103_heard "CABIN BLUETOOTH MUSIC")
-	zcd_0103_save b0103_play "$(zcd_0103_map_heard "$_h")" "heard baseline restore plus 0x84"
-
-	zcd_0103_tx 0x88
-	_a=$(zcd_0103_ask "PAUSE AFTER 0x88")
-	zcd_0103_save b0103_pause "$(zcd_0103_map_ask "$_a")" "TX 0x88 play/pause"
-	zcd_0103_tx 0x88
-	_a=$(zcd_0103_ask "RESUME AFTER 0x88")
-	zcd_0103_save b0103_resume "$(zcd_0103_map_ask "$_a")" "TX 0x88 second press"
-	zcd_0103_tx 0x8A
-	_a=$(zcd_0103_ask "NEXT TRACK AFTER 0x8A")
-	zcd_0103_save b0103_next "$(zcd_0103_map_ask "$_a")" "TX 0x8A"
-	zcd_0103_tx 0x8B
-	_a=$(zcd_0103_ask "PREVIOUS TRACK AFTER 0x8B")
-	zcd_0103_save b0103_prev "$(zcd_0103_map_ask "$_a")" "TX 0x8B"
-	_g=$(zcd_0103_step_guide "BLUETOOTH" "SEEK" "SEEK FORWARD AND BACK ON THE PHONE" b0103_seek)
-	zcd_0103_mcu_snap
-	_a=$(zcd_0103_ask "SEEK CHANGED RX 0x34")
-	zcd_0103_save b0103_seek "$(zcd_0103_map_ask "$_a")" "phone seek; RX 0x33/0x34 observe"
-	_g=$(zcd_0103_step_guide "BLUETOOTH" "TRACK" "CHANGE TRACK ON THE PHONE" b0103_manual)
-	zcd_0103_mcu_snap
-	_a=$(zcd_0103_ask "MANUAL TRACK CHANGE SEEN")
-	zcd_0103_save b0103_manual "$(zcd_0103_map_ask "$_a")" "phone track change; metadata redacted"
-	_g=$(zcd_0103_step_guide "BLUETOOTH" "METADATA" "COMPARE PHONE TITLE ARTIST ALBUM TIME" b0103_meta)
-	zcd_0103_mcu_snap
-	_a=$(zcd_0103_ask "METADATA MATCHES PHONE")
-	zcd_0103_save b0103_meta "$(zcd_0103_map_ask "$_a")" "RX 0x30-0x34 redacted lengths only"
-	_g=$(zcd_0103_step_guide "BLUETOOTH" "DISCONNECT" "DISCONNECT THE PHONE" b0103_disc)
-	_a=$(zcd_0103_ask "PHONE DISCONNECTED")
-	zcd_0103_save b0103_disc "$(zcd_0103_map_ask "$_a")" "RX 0x14 state"
-	_g=$(zcd_0103_step_guide "BLUETOOTH" "RECONNECT" "RECONNECT THE PHONE" b0103_reconn)
-	_a=$(zcd_0103_ask "PHONE RECONNECTED")
-	zcd_0103_save b0103_reconn "$(zcd_0103_map_ask "$_a")" "RX 0x14 and redacted RX 0x19"
-	log "TX 0x94 and 0x95 stay unsent; 0x94 is UART_COM automatic; 0x95 would change saved identity"
-	live_stage_end bt
+	z_step b_connect "BLUETOOTH: CONNECT" "Observe the phone connecting to CAR-KIT." b_connect
+	z_step b_play "BLUETOOTH: MUSIC" "Start music on the phone. The cabin Bluetooth route is then opened." b_play
+	z_step b_pause "BLUETOOTH: PAUSE" "Sends the factory play/pause command 0x88." b_pause
+	z_step b_resume "BLUETOOTH: RESUME" "Sends the factory play/pause command 0x88 again." b_resume
+	z_step b_next "BLUETOOTH: NEXT" "Sends the factory next track command 0x8A." b_next
+	z_step b_prev "BLUETOOTH: PREVIOUS" "Sends the factory previous track command 0x8B." b_prev
+	z_step b_meta "BLUETOOTH: METADATA" "Shows received track metadata. Text is displayed only and not saved." b_meta
+	z_step b_seek "BLUETOOTH: SEEK" "Observe the time reports while seeking on the phone." b_seek
+	z_step b_manual "BLUETOOTH: PHONE TRACK CHANGE" "Observe a track change made on the phone." b_manual
+	z_step b_disc "BLUETOOTH: DISCONNECT" "Observe a Bluetooth disconnect." b_disc
+	z_step b_reconn "BLUETOOTH: RECONNECT" "Observe a Bluetooth reconnect." b_reconn
 }
 
-run_0103_phone() {
-	log "MENU 0103 TELEPHONE START"
-	_g=$(zcd_0103_step_guide "TELEPHONE" "OPTIONAL" "USE A CONSENTING CALLER OR SKIP" p0103_in)
-	if [ "$_g" = skip ] || [ "$_g" = back ] || [ "$_g" = stop ]; then
-		zcd_0103_save p0103_in SKIP "telephone skipped"
-		return 0
-	fi
-	live_stage_begin "0103 TELEPHONE"
-	zcd_0103_mark P0103-IN "incoming call"
-	_g=$(zcd_0103_step_guide "TELEPHONE" "INCOMING" "PLACE A CONTROLLED INCOMING CALL" p0103_in)
-	zcd_0103_mcu_snap
-	_a=$(zcd_0103_ask "INCOMING CALL STATE SEEN")
-	zcd_0103_save p0103_in "$(zcd_0103_map_ask "$_a")" "RX 0x14 call state; RX 0x15 redacted"
-	zcd_0103_tx 0x86
-	_a=$(zcd_0103_ask "REJECT 0x86 WORKED")
-	zcd_0103_save p0103_reject "$(zcd_0103_map_ask "$_a")" "TX 0x86"
-	_g=$(zcd_0103_step_guide "TELEPHONE" "ANSWER" "PLACE ANOTHER INCOMING CALL" p0103_answer)
-	zcd_0103_tx 0x87
-	_a=$(zcd_0103_ask "ANSWER 0x87 WORKED")
-	zcd_0103_save p0103_answer "$(zcd_0103_map_ask "$_a")" "TX 0x87"
-	_a=$(zcd_0103_ask "MICROPHONE AND CABIN CALL AUDIO")
-	zcd_0103_save p0103_mic "$(zcd_0103_map_ask "$_a")" "speaking state observe"
-	_g=$(zcd_0103_step_guide "TELEPHONE" "KEYPAD" "OPTIONAL DIGIT SEND OR SKIP" p0103_key)
-	if [ "$_g" = next ]; then
-		export ZCD_MCU_TX_OPTIONAL=1
-		zcd_0103_tx 0x8C 1
-		unset ZCD_MCU_TX_OPTIONAL
-		_a=$(zcd_0103_ask "KEYPAD DIGIT 0x8C")
-		zcd_0103_save p0103_key "$(zcd_0103_map_ask "$_a")" "optional TX 0x8C digit 1; never automatic"
-	else
-		zcd_0103_save p0103_key SKIP "keypad not requested"
-	fi
-	zcd_0103_tx 0x93
-	_a=$(zcd_0103_ask "CALL TRANSFER 0x93")
-	zcd_0103_save p0103_xfer "$(zcd_0103_map_ask "$_a")" "TX 0x93 direction unproven"
-	zcd_0103_tx 0x85
-	_a=$(zcd_0103_ask "END CALL 0x85")
-	zcd_0103_save p0103_end "$(zcd_0103_map_ask "$_a")" "TX 0x85"
-	_a=$(zcd_0103_ask "MUSIC RETURNED AFTER CALL")
-	zcd_0103_save p0103_return "$(zcd_0103_map_ask "$_a")" "return to music"
-	_g=$(zcd_0103_step_guide "TELEPHONE" "OPTIONAL DATA" "RETRIEVE BOOK OR HISTORY ONLY IF YOU CHOOSE" p0103_book)
-	if [ "$_g" = next ]; then
-		export ZCD_MCU_TX_OPTIONAL=1
-		zcd_0103_tx 0x90
-		zcd_0103_tx 0x91
-		unset ZCD_MCU_TX_OPTIONAL
-		_a=$(zcd_0103_ask "BOOK OR HISTORY ARRIVED")
-		zcd_0103_save p0103_book "$(zcd_0103_map_ask "$_a")" "optional 0x90/0x91; records stay redacted"
-	else
-		zcd_0103_save p0103_book SKIP "phonebook and history not requested"
-	fi
-	log "0x8D 0x8F 0x92 stay unsent; dial and clear are not automatic"
-	live_stage_end phone
-}
+# ---------- telephone ----------
 
-run_0103_fm() {
-	log "MENU 0103 FM START"
-	live_stage_begin "0103 FM"
-	zcd_0103_mark F0103 "FM 106.7"
-	mcu_tx_cmd 83 || true
-	_id=$(helper_path zcd-fm-identify.sh)
-	if [ -n "$_id" ]; then
-		/bin/sh "$_id" >> "$LOG" 2>&1 || log "fm identify failed"
-	fi
-	_fm_hw=UNKNOWN
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ] || [ "${ZCD_DISPATCH_TEST:-0}" = 1 ]; then
-		log "host-test FM skips live tuner writes"
-		_fm_hw=UNKNOWN
-	else
-		_fmtest=$(helper_path zcd-fm-test.sh)
-		if [ -n "$_fmtest" ]; then
-			ZCD_LOGROOT="$LOGROOT" ZCD_FM_REV="$REV" /bin/sh "$_fmtest" >> "$LOG" 2>&1 || true
-			if grep -q '^FM reception established on WLTW 106.7 phase' "$LOGROOT/fm-commands.log" 2>/dev/null; then
-				_fm_hw=PASS
-			else
-				_fm_hw=FAIL
-			fi
-		else
-			_fm_hw=FAIL
-			log "zcd-fm-test missing"
+# Wait for a fresh matching call state.
+z_call_wait() {
+	_want=$1
+	_what=$2
+	z_flush_tap
+	_t0=$(z_ms)
+	_last=-10000
+	while ! z_call_is "$_want"; do
+		_n=$(z_ms)
+		if [ $((_n - _last)) -ge 700 ]; then
+			_last=$_n
+			z_draw watch "$Z_TITLE" "$_what
+!WAITING FOR A FRESH MATCHING CALL STATE
+>NOW: $(z_bt_name)"
 		fi
-	fi
-	zcd_0103_save f0103_rx "$_fm_hw" "FM reception stays separate from cabin hearing"
-	zcd_0103_aux plan-fm-factory
-	mcu_tx_cmd 84 || true
-	_h=$(zcd_0103_heard "FM CABIN SOUND")
-	zcd_0103_save f0103_hear "$(zcd_0103_map_heard "$_h")" "factory FM 0x42 then 0x46 plus MCU 0x84"
-	_g=$(zcd_0103_step_guide "FM RADIO" "STEREO" "CONFIRM STEREO LOCK IF THE SCREEN SHOWS IT" f0103_stereo)
-	_a=$(zcd_0103_ask "STEREO RECEPTION")
-	zcd_0103_save f0103_stereo "$(zcd_0103_map_ask "$_a")" "stereo observe; reception already recorded"
-	_g=$(zcd_0103_step_guide "FM RADIO" "STATION" "OTHER STATIONS ARE UNVERIFIED; SKIP IF NEEDED" f0103_station)
-	if [ "$_g" = skip ]; then
-		zcd_0103_save f0103_station SKIP "only verified 106.7 path"
-	else
-		_a=$(zcd_0103_ask "STATION CHANGE AVAILABLE")
-		zcd_0103_save f0103_station "$(zcd_0103_map_ask "$_a")" "unverified stations stay optional"
-	fi
-	_g=$(zcd_0103_step_guide "FM RADIO" "VOLUME" "CHANGE VOLUME WHILE FM IS AUDIBLE" f0103_vol)
-	_a=$(zcd_0103_ask "FM VOLUME CHANGED")
-	zcd_0103_save f0103_vol "$(zcd_0103_map_ask "$_a")" "volume during FM"
-	mcu_tx_cmd 83 || true
-	_h=$(zcd_0103_heard "FM AFTER MUTE")
-	zcd_0103_save f0103_mute "$(zcd_0103_map_heard "$_h")" "MCU 0x83 during FM"
-	mcu_tx_cmd 84 || true
-	_g=$(zcd_0103_step_guide "FM RADIO" "TO BLUETOOTH" "SWITCH BACK TO PHONE MUSIC" f0103_to_bt)
-	mcu_tx_cmd 83 || true
-	zcd_0103_aux plan-bt-factory
-	mcu_tx_cmd 84 || true
-	_h=$(zcd_0103_heard "FM TO BLUETOOTH")
-	zcd_0103_save f0103_to_bt "$(zcd_0103_map_heard "$_h")" "source transition"
-	_g=$(zcd_0103_step_guide "FM RADIO" "TO LINUX" "LISTEN FOR THE LINUX TONE AFTER FM" f0103_to_linux)
-	mcu_tx_cmd 83 || true
-	zcd_0103_aux plan-media-factory
-	zcd_0103_play dac 1
-	mcu_tx_cmd 84 || true
-	_h=$(zcd_0103_heard "FM TO LINUX MEDIA")
-	zcd_0103_save f0103_to_linux "$(zcd_0103_map_heard "$_h")" "FM to Linux media transition"
-	live_stage_end fm
-}
-
-run_0103_panel() {
-	log "MENU 0103 FRONT PANEL START"
-	zcd_0103_mark C0103 "front panel"
-	_g=$(zcd_0103_step_guide "FRONT PANEL" "LIVE" "PRESS KNOB HOME MODE NEXT PREV MUTE VOL" c0103_panel)
-	if zcd_0103_nav_stop "$_g"; then return 0; fi
-	screen "FRONT PANEL LIVE
-PRESS EACH CONTROL
-WATCH THE LOG FOR DETECTED EVENTS
-KNOB PUSH HOLD VOLUME MUTE HOME MODE NEXT PREV"
-	_watch=$(helper_path zcd-input-watch)
-	if [ -n "$_watch" ] && [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
-		"$_watch" --seconds 20 >> "$LOGROOT/panel-events.log" 2>&1 || true
-	elif [ -n "$_watch" ]; then
-		"$_watch" --host-test --vol-start 20 --vol-max 30 --vol-file "$LOGROOT/audio.vol" \
-			--invert-knob --mute-file "$LOGROOT/audio.mute" >> "$LOGROOT/panel-events.log" 2>&1 || true
-	fi
-	if [ -f "$LOGROOT/panel-events.log" ]; then
-		tail -n 8 "$LOGROOT/panel-events.log" >> "$LOG"
-		_a=$(zcd_0103_ask "EVERY PANEL CONTROL DETECTED")
-	else
-		_a=$(zcd_0103_ask "EVERY PANEL CONTROL DETECTED")
-	fi
-	zcd_0103_save c0103_panel "$(zcd_0103_map_ask "$_a")" "Linux input events; unexpected button can be named"
-	_g=$(zcd_0103_step_guide "FRONT PANEL" "UNEXPECTED" "IF A BUTTON WAS MISSED MARK PARTIAL AND NAME IT" c0103_unexpected)
-	_a=$(zcd_0103_ask "UNEXPECTED BUTTON IDENTIFIED OR NONE")
-	zcd_0103_save c0103_unexpected "$(zcd_0103_map_ask "$_a")" "manual unexpected-button identification"
-}
-
-run_0103_steer() {
-	log "MENU 0103 STEERING START"
-	zcd_0103_mark S0103 "steering"
-	log "STEER assignments index0 PREV 0x215 mute 0x224 next 0x216 voldown 0x20D power 0x26D volup 0x20C hangup 0x218 answer 0x217 index8 unresolved 0x223"
-	log "STEER UI artwork is not the physical button map"
-	log "STEER TX 0x9C 0x9D 0x9E stay unsent; learned table is preserved"
-	_names="PREV MUTE NEXT VOLDOWN POWER VOLUP HANGUP ANSWER UNRESOLVED"
-	_i=0
-	for _name in $_names; do
-		_g=$(zcd_0103_step_guide "STEERING" "INDEX $_i $_name" "PRESS THIS WHEEL BUTTON THREE TIMES THEN HOLD" "s0103_$_i")
-		if [ "$_g" = skip ] || [ "$_g" = stop ] || [ "$_g" = back ]; then
-			zcd_0103_save "s0103_$_i" SKIP "steering index skipped"
-			_i=$((_i + 1))
-			continue
+		if z_hit; then
+			case "$Z_HIT" in
+			done) z_na "no matching call state: $(z_bt_name)"; return 1 ;;
+			skip) Z_RES=SKIPPED; Z_NOTE="skipped while waiting for call"; Z_ASKED=1; return 1 ;;
+			*) Z_RES=STOPPED; Z_AFTER=$Z_HIT; Z_ASKED=1; return 1 ;;
+			esac
 		fi
-		zcd_0103_mcu_snap
-		_a=$(zcd_0103_ask "INDEX $_i $_name DETECTED")
-		zcd_0103_save "s0103_$_i" "$(zcd_0103_map_ask "$_a")" "observe RX 0x10 0x11 0x13 0x1C 0x40 0x41 0x42; UI $_name is not proof of wiring"
-		_i=$((_i + 1))
+		if [ $((_n - _t0)) -ge $((Z_WATCH_S * 1000)) ]; then
+			z_na "no matching call state: $(z_bt_name)"
+			return 1
+		fi
+		z_pause 50000
 	done
 }
 
-run_0103_camera() {
-	log "MENU 0103 CAMERA START"
-	zcd_0103_mark R0103 "reverse camera"
-	log "CAMERA preview already working; this section tests automatic activation"
-	_g=$(zcd_0103_step_guide "REVERSE CAMERA" "STATIONARY" "SHIFT TO REVERSE ONLY WHILE PARKED" r0103_rev)
-	if zcd_0103_nav_stop "$_g" || [ "$_g" = skip ]; then
-		zcd_0103_save r0103_rev SKIP "reverse skipped"
+# Require a deliberate tap before each call command.
+z_call_cmd() {
+	_cc=$1
+	_ck=$3
+	_cp=$4
+	z_call_wait "$2" "$5" || return 1
+	z_ask consent "$Z_TITLE" "!CALL STATE: $(z_bt_name)
+Send command 0x$_cc once?"
+	case "$Z_HIT" in
+	run) ;;
+	skip) Z_RES=SKIPPED; Z_NOTE="call command not confirmed"; Z_ASKED=1; return 1 ;;
+	*) Z_RES=STOPPED; Z_AFTER=$Z_HIT; Z_ASKED=1; return 1 ;;
+	esac
+	z_call_is "$_want" || { z_na "call state changed before send"; return 1; }
+	if [ -n "${6:-}" ]; then
+		z_bt_setup phone || return 1
+		z_call_is "$_want" || { z_na "call state changed before send"; return 1; }
+	else
+		z_arm phone || return 1
+	fi
+	z_mark
+	z_tx "$_cc" "$_ck" "$_cp" || { z_fail "TX 0x$_cc failed"; return 1; }
+	z_busy "COMMAND 0x$_cc SENT"
+	_t0=$(z_ms)
+	while [ $(( $(z_ms) - _t0 )) -lt $((Z_HOLD_S * 1000)) ]; do
+		z_poll_stop && return 1
+		z_pause 100000
+	done
+	z_capture
+	Z_NOTE="TX 0x$_cc after=$(z_bt_name) events=$Z_COUNT"
+}
+
+p_in() {
+	z_watch "Have a consenting caller call the phone. Tap DONE while it rings." "$Z_WATCH_S" z_bt_feed || return 1
+	Z_NOTE="bt=$(z_bt_name) events=$Z_COUNT"
+	if z_live && ! z_call_is "2 3 4 6"; then
+		z_na "no fresh call state reported: $(z_bt_name)"
+		return 1
+	fi
+	z_result ask "!WAS THE INCOMING CALL REPORTED?
+NOW: $(z_bt_name)"
+}
+p_reject() { z_call_cmd 86 "2" call "" "Start an incoming call." && z_result ask "!DID THE CALL GET REJECTED?
+NOW: $(z_bt_name)"; }
+p_answer() { z_call_cmd 87 "2" call "" "Start another incoming call." audio && z_result ask "!WAS THE CALL ANSWERED?
+NOW: $(z_bt_name)"; }
+p_audio() {
+	z_call_wait 4 "Keep the call active." || return 1
+	z_bt_setup phone || return 1
+	Z_NOTE="call audio on BT route; $(z_bt_name)"
+	z_result ask "!CAN YOU HEAR THE CALLER AND CAN THE CALLER HEAR YOU?"
+}
+p_key() { z_call_cmd 8c "4" keypad 1 "Keep the call active." audio && z_result ask "!WAS KEYPAD DIGIT 1 SENT?
+NOW: $(z_bt_name)"; }
+p_xfer() { z_call_cmd 93 "4" call "" "Keep the call active." audio && z_result ask "!DID CALL AUDIO TRANSFER?
+NOW: $(z_bt_name)"; }
+p_end() { z_call_cmd 85 "3 4 6" call "" "Keep the call active." && z_result ask "!DID THE CALL END?
+NOW: $(z_bt_name)"; }
+p_return() {
+	z_bt_setup phone || return 1
+	Z_NOTE="music after call; $(z_bt_name)"
+	z_result heard "!DID PHONE MUSIC RETURN AFTER THE CALL?"
+}
+
+z_records() {
+	z_bt_up || { z_na "Bluetooth not connected: $(z_bt_name)"; return 1; }
+	z_arm phone || return 1
+	_r0=$(( $(z_st rec16) + $(z_st rec17) ))
+	z_mark
+	z_tx "$1" "$2" || { z_fail "TX 0x$1 failed"; return 1; }
+	z_busy "WAITING FOR RECORDS"
+	_t0=$(z_ms)
+	while [ $(( $(z_ms) - _t0 )) -lt $((Z_HOLD_S * 4000)) ]; do
+		z_poll_stop && return 1
+		z_pause 100000
+	done
+	z_capture
+	_rn=$(( $(z_st rec16) + $(z_st rec17) - _r0 ))
+	Z_NOTE="TX 0x$1 records=$_rn contents redacted"
+	if [ "$_rn" -gt 0 ]; then Z_RES=OBSERVED; else Z_RES=FAILED; fi
+}
+
+p_book() { z_records 90 phonebook; }
+p_hist() { z_records 91 history; }
+
+run_0103_phone() {
+	z_step p_in "PHONE: INCOMING CALL" "Needs a consenting caller. Skip if nobody is available." p_in
+	z_step p_reject "PHONE: REJECT" "Reject an incoming call with 0x86 after confirmation." p_reject
+	z_step p_answer "PHONE: ANSWER" "Answer an incoming call with 0x87 after confirmation." p_answer
+	z_step p_audio "PHONE: CALL AUDIO" "Opens the Bluetooth audio route during the call." p_audio
+	z_step p_key "PHONE: KEYPAD" "Optional. Sends keypad digit 1 during the call." p_key
+	z_step p_xfer "PHONE: TRANSFER" "Sends the call audio transfer command 0x93." p_xfer
+	z_step p_end "PHONE: END CALL" "Ends the call with 0x85 after confirmation." p_end
+	z_step p_return "PHONE: MUSIC RETURN" "Reopens Bluetooth music after the call." p_return
+	z_step p_book "PHONE: PHONEBOOK" "Optional. Requests the phonebook once. Only record counts are saved." p_book consent
+	z_step p_hist "PHONE: CALL HISTORY" "Optional. Requests call history once. Only record counts are saved." p_hist consent
+	z_absent p_dial "dial 0x8D and redial 0x8F are excluded"
+	z_absent p_clear "record deletion 0x92 is excluded"
+}
+
+# ---------- FM ----------
+
+z_fm_up() {
+	z_busy "TUNING FM 106.7"
+	z_arm fm || return 1
+	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
+	z_fm tune || { z_fail "FM reception not established"; return 1; }
+	z_fm route || { z_fail "FM routing failed"; return 1; }
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	z_fm status || { z_fail "FM tuner not active"; return 1; }
+	Z_FMST=$(cat "$Z_TMP/fm.out" 2>/dev/null)
+	z_live || Z_FMST=simulated
+}
+
+z_fm_hold() {
+	_t0=$(z_ms)
+	while [ $(( $(z_ms) - _t0 )) -lt $((Z_HOLD_S * 1000)) ]; do
+		z_poll_stop && return 1
+		z_pause 100000
+	done
+	z_fm status
+}
+
+f_listen() {
+	z_fm_up || return 1
+	z_result heard "!IS FM 106.7 AUDIBLE NOW?
+$Z_FMST"
+	[ -z "$Z_AFTER" ] || return 0
+	z_fm status || { z_fail "FM tuner stopped during listening"; return 1; }
+	Z_NOTE="FM active during listening; $(cat "$Z_TMP/fm.out" 2>/dev/null)"
+	case "$Z_NOTE" in
+	*stereo=1*) z_record f_stereo PASS "$Z_NOTE" ;;
+	*stereo=0*) z_record f_stereo PARTIAL "$Z_NOTE" ;;
+	*) z_record f_stereo OBSERVED "$Z_NOTE" ;;
+	esac
+}
+
+f_vol() {
+	z_fm_up || return 1
+	z_busy "FM VOLUME 20"
+	z_fm_hold || { z_fail "FM tuner not active"; return 1; }
+	z_busy "FM VOLUME 12"
+	z_aux plan-vol-only --vol 12 || { z_fail "FM volume change failed"; return 1; }
+	z_fm_hold || { z_fail "FM tuner not active"; return 1; }
+	z_busy "FM VOLUME 20"
+	z_aux plan-vol-only --vol 20 || { z_fail "FM volume restore failed"; return 1; }
+	z_fm_hold || { z_fail "FM tuner not active"; return 1; }
+	Z_NOTE="FM volume 20 12 20 while active"
+	z_result ask "!DID FM VOLUME DROP AND RETURN?"
+}
+
+f_mute() {
+	z_fm_up || return 1
+	z_busy "FM PLAYING"
+	z_fm_hold || { z_fail "FM tuner not active"; return 1; }
+	z_busy "FM MUTED"
+	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
+	z_fm_hold || { z_fail "FM tuner not active"; return 1; }
+	z_busy "FM UNMUTED"
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	z_fm_hold || { z_fail "FM tuner not active"; return 1; }
+	Z_NOTE="FM mute and unmute while active"
+	z_result ask "!DID FM MUTE AND RETURN?"
+}
+
+z_fm_leave() {
+	z_fm_up || return 1
+	z_busy "FM PLAYING BEFORE SOURCE CHANGE"
+	z_fm_hold || { z_fail "FM tuner not active"; return 1; }
+	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
+	z_fm stop || { z_fail "FM stop failed"; return 1; }
+	Z_FM=0
+}
+
+f_media() {
+	z_fm_leave || return 1
+	z_media dac 15 15 fm
+}
+
+f_bt() {
+	z_fm_leave || return 1
+	z_bt_setup fm || return 1
+	Z_NOTE="FM to Bluetooth; bt=$(z_bt_name)"
+	z_result heard "!IS PHONE MUSIC AUDIBLE AFTER FM?"
+}
+
+run_0103_fm() {
+	z_step f_listen "FM: LISTEN 106.7" "Tunes 106.7 and keeps the tuner on while you listen." f_listen
+	z_step f_vol "FM: VOLUME" "Lowers and restores FM volume while the tuner stays on." f_vol
+	z_step f_mute "FM: MUTE" "Mutes and unmutes FM while the tuner stays on." f_mute
+	z_absent f_station "only the verified 106.7 MHz tuning path exists"
+	z_step f_media "FM TO LINUX MEDIA" "Plays FM, then switches to the Linux media tone." f_media
+	z_step f_bt "FM TO BLUETOOTH" "Plays FM, then switches to phone music." f_bt
+}
+
+# ---------- panel and steering ----------
+
+z_press_feed() {
+	echo ">$(z_gpio | awk '{print $4, $5, $6, $7}')"
+	z_feed 5
+}
+
+z_press() {
+	Z_FILTER=press
+	if ! z_watch "$1
+Tap DONE after pressing." "$Z_WATCH_S" z_press_feed; then
+		Z_FILTER=
+		return 1
+	fi
+	Z_NOTE="events=$Z_COUNT last=$(z_events | tail -n 1)"
+	_pf=$(z_feed)
+	Z_FILTER=
+	if z_live && [ "$Z_COUNT" = 0 ]; then
+		z_result ask "!NO EVENT WAS DETECTED. RECORD THE RESULT."
+		[ "$Z_RES" = PASS ] && Z_RES=PARTIAL
 		return 0
 	fi
-	_rev=$(helper_path zcd-reverse-watch.sh)
-	if [ -n "$_rev" ]; then
-		ZCD_REVERSE_SECONDS=8 /bin/sh "$_rev" >> "$LOG" 2>&1 || true
+	z_result ask "!WERE THE PRESSES DETECTED?
+EVENTS: $Z_COUNT
+$_pf"
+}
+
+c_one() { z_press "$Z_PRESS"; }
+
+z_control() {
+	Z_PRESS=$3
+	z_step "$1" "$2" "$3" c_one
+}
+
+c_touch() {
+	_hits=0
+	for _pt in "80 140" "720 140" "80 350" "720 350" "400 250"; do
+		set -- $_pt
+		z_flush_tap
+		z_draw "target:$1:$2" "$Z_TITLE" "TAP THE YELLOW TARGET
+!TARGETS HIT: $_hits OF 5"
+		_t0=$(z_ms)
+		while [ $(( $(z_ms) - _t0 )) -lt 15000 ]; do
+			if z_tap_read; then
+				if [ "$("$Z_FB" --hit-page-0103 "$Z_LAYOUT" "$Z_X" "$Z_Y" 2>>"$ERRDST")" = stop ]; then
+					z_nav stop
+					return 1
+				fi
+				echo "$(z_now) $Z_ID touch target=$1,$2 got=$Z_X,$Z_Y" >> "$Z_OBS"
+				_dx=$((Z_X - $1)); _dy=$((Z_Y - $2))
+				[ "${_dx#-}" -le 80 ] && [ "${_dy#-}" -le 80 ] && _hits=$((_hits + 1))
+				break
+			fi
+			z_pause 50000
+		done
+	done
+	Z_NOTE="touch targets hit=$_hits/5"
+	case "$_hits" in 5) Z_RES=PASS ;; 0) Z_RES=FAILED ;; *) Z_RES=PARTIAL ;; esac
+}
+
+run_0103_panel() {
+	z_control c_knob_cw "PANEL: KNOB CLOCKWISE" "Turn the volume knob clockwise three clicks."
+	z_control c_knob_ccw "PANEL: KNOB COUNTERCLOCKWISE" "Turn the volume knob counterclockwise three clicks."
+	z_control c_knob_push "PANEL: KNOB PUSH" "Press the volume knob briefly three times. Do not hold it."
+	z_control c_knob2 "PANEL: SECOND KNOB" "Turn the second knob each way if present."
+	z_control c_home "PANEL: HOME" "Press HOME briefly three times."
+	z_control c_mode "PANEL: MODE" "Press MODE briefly three times."
+	z_control c_next "PANEL: NEXT" "Press NEXT briefly three times."
+	z_control c_prev "PANEL: PREVIOUS" "Press PREVIOUS briefly three times."
+	z_control c_mute "PANEL: MUTE" "Press MUTE briefly three times."
+	z_control c_other "PANEL: OTHER BUTTONS" "Press any other panel button briefly. Do not hold POWER."
+	z_step c_touch "PANEL: TOUCHSCREEN" "Tap five positions on the screen." c_touch
+}
+
+run_0103_steer() {
+	log "0103 STEER observe only; 0x9C 0x9D 0x9E unsent"
+	_si=0
+	for _s in PREV:0x215 MUTE:0x224 NEXT:0x216 VOLDOWN:0x20D POWER:0x26D VOLUP:0x20C HANGUP:0x218 ANSWER:0x217; do
+		_sn=${_s%:*}
+		_sk=${_s#*:}
+		z_control "s_${_si}_$_sn" "STEERING: $_sn" "Factory index $_si $_sn key $_sk. Press the matching wheel button briefly three times. Do not hold it."
+		_si=$((_si + 1))
+	done
+	z_control s_other "STEERING: OTHER BUTTONS" "Press any remaining wheel button briefly."
+	z_absent s_learn "steering learning and reset are excluded; assignments preserved"
+}
+
+# ---------- camera and vehicle ----------
+
+z_preview() {
+	if ! z_live; then
+		z_cmd "CAMERA SIMULATED"
+		return 0
 	fi
-	zcd_0103_mcu_snap
-	if [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
-		echo "PE_DAT=$(devmem 0x01C208A0 32 2>/dev/null || echo unread)" >> "$LOG"
-	fi
-	_a=$(zcd_0103_ask "CAMERA OPENED ON REVERSE")
-	zcd_0103_save r0103_rev "$(zcd_0103_map_ask "$_a")" "PE11 observe; MCU reports compared"
-	_g=$(zcd_0103_step_guide "REVERSE CAMERA" "PARK" "RETURN TO PARK" r0103_park)
-	_a=$(zcd_0103_ask "CAMERA RELEASED AND AUDIO RESTORED")
-	zcd_0103_save r0103_park "$(zcd_0103_map_ask "$_a")" "audio during and after reverse"
+	_c=$(helper_path zcd-camera-preview.sh)
+	[ -n "$_c" ] || { z_cmd "CAMERA FAIL missing"; return 1; }
+	z_cmd "CAMERA open"
+	/bin/sh "$_c" > /dev/null 2>>"$ERRDST"
+	_rc=$?
+	z_cmd "CAMERA closed rc=$_rc"
+	return "$_rc"
+}
+
+r_preview() {
+	z_busy "OPENING CAMERA"
+	z_preview || { z_fail "camera preview failed"; return 1; }
+	Z_NOTE="manual TVD preview opened and closed"
+	z_result ask "!DID THE CAMERA IMAGE OPEN AND THEN CLOSE?"
+}
+
+z_signal() {
+	# baseline, action, release
+	Z_FILTER=press
+	z_signal_run "$@"
+	_sr=$?
+	Z_FILTER=
+	return "$_sr"
+}
+
+z_signal_feed() {
+	echo ">$(z_gpio | awk '{print $1, $2, $6}')"
+	z_feed 5
+}
+
+z_signal_run() {
+	z_busy "RECORDING BASELINE. WAIT."
+	z_mark
+	_base=$(z_gpio)
+	_t0=$(z_ms)
+	while [ $(( $(z_ms) - _t0 )) -lt $((Z_HOLD_S * 1000)) ]; do
+		z_poll_stop && return 1
+		z_pause 100000
+	done
+	z_capture
+	_nb=$Z_COUNT
+	z_watch "$1" "$Z_WATCH_S" z_signal_feed || return 1
+	_during=$(z_gpio)
+	_nd=$Z_COUNT
+	z_watch "$2" "$Z_WATCH_S" z_signal_feed || return 1
+	_after=$(z_gpio)
+	_na=$Z_COUNT
+	{
+		echo "$(z_now) $Z_ID baseline $_base"
+		echo "$(z_now) $Z_ID during $_during"
+		echo "$(z_now) $Z_ID after $_after"
+	} >> "$Z_OBS"
+	Z_NOTE="signal discovery baseline_events=$_nb during_events=$_nd after_events=$_na during=[$_during]"
+	if [ "$_during" != "$_base" ] || [ "$_nd" -gt 0 ]; then Z_RES=OBSERVED; else Z_RES=PARTIAL; fi
+}
+
+r_reverse() {
+	z_signal "Keep the brake pressed and shift into REVERSE. Tap DONE while still in reverse." \
+		"Shift back into PARK. Tap DONE."
+}
+
+r_audio() {
+	z_media_setup dac 15 15 camera || return 1
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	z_busy "TONE BEFORE CAMERA"
+	z_play_start 1 || { z_fail "playback did not become active"; return 1; }
+	z_play_end || { z_fail "playback before camera failed"; return 1; }
+	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
+	z_audio stop || { z_fail "audio stop failed"; return 1; }
+	z_preview || { z_fail "camera preview failed"; return 1; }
+	z_media dac 15 15 camera
+}
+
+run_0103_camera() {
+	z_step r_preview "CAMERA: PREVIEW" "Opens the reverse camera for eight seconds and closes it." r_preview
+	z_step r_reverse "CAMERA: REVERSE SIGNAL DISCOVERY" "Records signals before, during and after reverse. Stay parked with the brake pressed." r_reverse
+	z_absent r_auto "automatic reverse preview needs a verified reverse trigger"
+	z_step r_audio "CAMERA: AUDIO RESTORE" "Plays a tone, opens and closes the camera, then plays the tone again." r_audio
+}
+
+v_lights() { z_signal "Turn the headlights ON. Tap DONE." "Turn the headlights OFF. Tap DONE."; }
+v_other() { z_signal "Operate one other vehicle input. Tap DONE." "Release that input. Tap DONE."; }
+
+v_sd() {
+	z_live || { Z_NOTE=simulated; return 0; }
+	[ -b /dev/mmcblk0p2 ] || { z_na "SD block device missing"; return 1; }
+	_s1=$(dd if=/dev/mmcblk0p2 bs=65536 count=16 iflag=direct 2>/dev/null | cksum)
+	_s2=$(dd if=/dev/mmcblk0p2 bs=65536 count=16 iflag=direct 2>/dev/null | cksum)
+	Z_NOTE="read-only p2 cksum $_s1 / $_s2"
+	case "$_s1" in *" 1048576") ;; *) z_fail "SD read failed"; return 1 ;; esac
+	if [ "$_s1" = "$_s2" ]; then Z_RES=PASS; else Z_RES=FAILED; fi
 }
 
 run_0103_vehicle() {
-	log "MENU 0103 VEHICLE START"
-	zcd_0103_mark V0103 "vehicle inputs"
-	_g=$(zcd_0103_step_guide "VEHICLE INPUTS" "LIGHTS" "SWITCH HEADLIGHTS WHILE STATIONARY" v0103_lamp)
-	if zcd_0103_nav_stop "$_g" || [ "$_g" = skip ]; then
-		zcd_0103_save v0103_lamp SKIP "lights skipped"
+	z_step v_lights "VEHICLE: HEADLIGHTS" "Records signals before, during and after the headlights are on." v_lights
+	z_step v_other "VEHICLE: OTHER INPUT" "Records any other vehicle input you choose." v_other
+	z_step v_sd "VEHICLE: SD READ CHECK" "Reads the same SD blocks twice and compares them." v_sd
+}
+
+# ---------- USB ----------
+
+z_usb_list() {
+	for _d in /sys/bus/usb/devices/*; do
+		[ -r "$_d/idVendor" ] || continue
+		_vid=$(cat "$_d/idVendor")
+		_pid=$(cat "$_d/idProduct" 2>/dev/null)
+		[ "$_vid" = 1d6b ] && continue
+		echo "$_vid:$_pid"
+	done
+}
+
+z_usb_feed() { z_usb_list | sed 's/^/>USB /'; }
+
+u_usb() {
+	z_watch "Plug the phone into the front USB port. Tap DONE." "$Z_WATCH_S" z_usb_feed || return 1
+	_list=$(z_usb_list | tr '\n' ' ')
+	Z_NOTE="usb devices: ${_list:-none}"
+	if [ -n "$_list" ]; then Z_RES=PASS; else Z_RES=FAILED; fi
+	_acc=none
+	for _u in $_list; do
+		case "$_u" in 18d1:2d0[0-5]) _acc=$_u ;; esac
+	done
+	if [ "$_acc" != none ]; then
+		z_record u_accessory OBSERVED "accessory-mode device id $_acc present; this package did not negotiate it"
 	else
-		zcd_0103_mcu_snap
-		if [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
-			echo "PE_DAT=$(devmem 0x01C208A0 32 2>/dev/null || echo unread)" >> "$LOG"
-		fi
-		_a=$(zcd_0103_ask "ILLUMINATION CHANGED")
-		zcd_0103_save v0103_lamp "$(zcd_0103_map_ask "$_a")" "headlight observe; PE2 undriven"
+		z_record u_accessory NOT_AVAILABLE "no accessory-mode device; AOAP negotiation is not implemented here"
 	fi
-	log "STEERING AND REVERSE ARE NOT ASSUMED TO SHARE A CIRCUIT"
-	_g=$(zcd_0103_step_guide "VEHICLE INPUTS" "OTHER" "TRY ANY OTHER AVAILABLE VEHICLE INPUT OR SKIP" v0103_other)
-	if [ "$_g" = skip ]; then
-		zcd_0103_save v0103_other SKIP "other inputs skipped"
-	else
-		zcd_0103_mcu_snap
-		_a=$(zcd_0103_ask "OTHER VEHICLE INPUT SEEN")
-		zcd_0103_save v0103_other "$(zcd_0103_map_ask "$_a")" "observe only"
-	fi
-	log "KEY OFF is deferred until results are saved at the end of the session"
 }
 
 run_0103_usb() {
-	log "MENU 0103 USB START"
-	zcd_0103_mark U0103 "usb android auto"
-	_g=$(zcd_0103_step_guide "USB AND AA" "DETECT" "PLUG THE PHONE INTO THE FRONT USB-A HOST" u0103_usb)
-	run_usb
-	_aoap=0
-	if [ -d /sys/bus/usb/devices ]; then
-		for _d in /sys/bus/usb/devices/*; do
-			_vid=$(cat "$_d/idVendor" 2>/dev/null || true)
-			_pid=$(cat "$_d/idProduct" 2>/dev/null || true)
-			if [ "$_vid" = 18d1 ]; then
-				_aoap=1
-				log "USB AOAP id $_vid:$_pid"
-			elif [ -n "$_vid" ]; then
-				log "USB device id $_vid:$_pid"
-			fi
-		done
+	z_step u_usb "USB: DEVICE DETECTION" "Detects a device on the front USB port." u_usb
+	z_absent u_aoap "AOAP negotiation is not implemented in this diagnostic"
+	z_absent u_projection "Android Auto projection is not packaged in this diagnostic"
+}
+
+# ---------- MCU ----------
+
+z_mcu_feed() {
+	echo ">FRAMES $(z_st frames) BAD $(z_st bad) UNKNOWN $(z_st unknown)"
+	echo ">BLUETOOTH $(z_bt_name)"
+	z_feed
+}
+
+m_link() {
+	if z_live && ! z_svc_ok; then
+		z_fail "MCU service is not running"
+		return 1
 	fi
-	log "ANDROID AUTO projection is not packaged in this diagnostic initramfs"
-	log "REASON diagnostic RAM boot skips LEHU; saved Linux logs show no completed AOAP session"
-	log "REMAINING production runtime with AOAP H.264 touch and audio on the front USB-A host"
-	_a=$(zcd_0103_ask "PHONE USB DETECTED")
-	zcd_0103_save u0103_usb "$(zcd_0103_map_ask "$_a")" "AOAP seen=$_aoap; projection not started"
-	zcd_0103_save u0103_aa "NOT AVAILABLE" "Android Auto runtime is not in the diagnostic initramfs"
+	_f0=$(z_st frames)
+	z_watch "Watching MCU traffic on UART2. Tap DONE." "$Z_WATCH_S" z_mcu_feed || return 1
+	_f1=$(z_st frames)
+	Z_NOTE="frames $_f0->$_f1 bad=$(z_st bad) unknown=$(z_st unknown)"
+	_l=$(z_st link_ms)
+	if [ "$_f1" -gt 0 ] && [ "$_l" -ge 0 ] && [ $(( $(z_ms) - _l )) -le 5000 ]; then
+		Z_RES=PASS
+	else
+		Z_RES=FAILED
+	fi
 }
 
 run_0103_mcu() {
-	log "MENU 0103 MCU MONITOR START"
-	run_mcu
-	zcd_0103_mcu_snap
-	_cov=$(helper_path zcd-0103-coverage.csv)
-	[ -n "$_cov" ] && cp "$_cov" "$LOGROOT/mcu-coverage.csv" 2>/dev/null || true
-	screen "MCU MONITOR
-UART2 460800
-64 COMMANDS ACCOUNTED
-TX ONLY ORDINARY RUNTIME"
-	_a=$(zcd_0103_ask "MCU FRAMES STILL ARRIVING")
-	zcd_0103_save m0103 "$(zcd_0103_map_ask "$_a")" "persistent receive; coverage matrix saved"
+	z_step m_link "MCU: LINK MONITOR" "Checks that MCU reports are arriving." m_link
 }
 
-zcd_0103_write_report() {
-	_rep=$LOGROOT/zcd-0103-report.json
-	_hashfile=/etc/zcd-0103-hashes
-	[ -f "$_hashfile" ] || _hashfile=$LOGROOT/zcd-0103-hashes
-	{
-		echo "{"
-		echo "  \"build\": \"$REV\","
-		echo "  \"time\": \"$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date)\","
-		echo "  \"volume\": 20,"
-		echo "  \"pe2\": \"observe-only\","
-		echo "  \"redaction\": \"phone names numbers contacts media and bluetooth addresses stay off GitHub\","
-		echo "  \"hashes\": {"
-		if [ -f "$_hashfile" ]; then
-			sed 's/^/    /' "$_hashfile"
-		else
-			echo "    \"note\": \"hashes file missing\""
-		fi
-		echo "  },"
-		echo "  \"results\": {"
-		_first=1
-		for _f in "$LOGROOT"/*.hw; do
-			[ -f "$_f" ] || continue
-			_n=$(basename "$_f" .hw)
-			_v=$(cat "$_f")
-			if [ "$_first" = 1 ]; then
-				_first=0
-			else
-				echo ","
-			fi
-			printf '    "%s": "%s"' "$_n" "$_v"
-		done
-		echo
-		echo "  },"
-		echo "  \"tx_history\": ["
-		if [ -f "$LOGROOT/mcu-tx-history.txt" ]; then
-			sed 's/.*/    "&"/' "$LOGROOT/mcu-tx-history.txt" | sed '$!s/$/,/'
-		fi
-		echo "  ]"
-		echo "}"
-	} > "$_rep"
-	{
-		echo "WORKING"
-		grep -l -E 'PASS|HEARD' "$LOGROOT"/*.hw 2>/dev/null || true
-		echo "PARTIALLY WORKING"
-		grep -l PARTIAL "$LOGROOT"/*.hw 2>/dev/null || true
-		echo "FAILED"
-		grep -l -E 'FAIL|NOT HEARD|BLIP' "$LOGROOT"/*.hw 2>/dev/null || true
-		echo "SKIPPED"
-		grep -l SKIP "$LOGROOT"/*.hw 2>/dev/null || true
-		echo "NOT TESTED"
-		grep -l 'NOT TESTED' "$LOGROOT"/*.hw 2>/dev/null || true
-		echo "UNKNOWN"
-		grep -l UNKNOWN "$LOGROOT"/*.hw 2>/dev/null || true
-	} > "$LOGROOT/zcd-0103-summary.txt"
-	log "0103 report written"
+# ---------- report and save ----------
+
+z_mem() {
+	_m=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo 2>/dev/null)
+	_u=$(du -sk "$LOGROOT" 2>/dev/null | awk '{print $1}')
+	_r=$(du -sk "$LOGROOT/private" 2>/dev/null | awk '{print $1}')
+	echo "$(z_now) $1 mem_available_kb=${_m:-0} results_kb=${_u:-0} raw_uart_kb=${_r:-0}" >> "$LOGROOT/memory.log"
+	# Preserve evidence on SD and stop before the RAM results area fills.
+	if [ "${_u:-0}" -gt 10240 ] || { [ -n "$_m" ] && [ "$_m" -lt 3072 ]; }; then
+		log "0103 LOW MEMORY results_kb=${_u:-0} mem_available_kb=${_m:-0}"
+		Z_LOWMEM=1
+	fi
+}
+
+z_report() {
+	awk -F '\t' -v b="$REV" -v md="$Z_MODE" -v now="$(z_now)" -v sf="$Z_SAFE" '
+	function q(s) { gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s); gsub(/[\001-\037]/, " ", s); return "\"" s "\"" }
+	FILENAME == ARGV[1] { split($0, h, " "); if (h[1] != "") { hn++; hk[hn]=h[1]; hv[hn]=h[2] } next }
+	FILENAME == ARGV[2] { if ($2 == "") next; n++; t[n]=$1; id[n]=$2; a[n]=$3; c[n]=$4; m[n]=$5; o[n]=$6
+		if (!($2 in last)) order[++k]=$2; last[$2]=$4; next }
+	FILENAME == ARGV[3] { cmd[++cn]=$0; next }
+	END {
+		printf "{\n  \"build\": %s,\n  \"mode\": %s,\n  \"time\": %s,\n  \"volume_ceiling\": 20,\n  \"pe2\": \"observe-only\",\n", q(b), q(md), q(now)
+		printf "  \"safe_state\": %s,\n  \"hashes\": {", (sf == 1 ? "true" : "false")
+		for (i=1; i<=hn; i++) printf "%s\n    %s: %s", (i>1?",":""), q(hk[i]), q(hv[i])
+		printf "\n  },\n  \"results\": {"
+		for (i=1; i<=k; i++) printf "%s\n    %s: %s", (i>1?",":""), q(order[i]), q(last[order[i]])
+		printf "\n  },\n  \"attempts\": ["
+		for (i=1; i<=n; i++) printf "%s\n    {\"time\": %s, \"test\": %s, \"attempt\": %d, \"result\": %s, \"mode\": %s, \"note\": %s}", (i>1?",":""), q(t[i]), q(id[i]), a[i], q(c[i]), q(m[i]), q(o[i])
+		printf "\n  ],\n  \"commands\": ["
+		for (i=1; i<=cn; i++) printf "%s\n    %s", (i>1?",":""), q(cmd[i])
+		printf "\n  ]\n}\n"
+	}' /etc/zcd-0103-hashes "$Z_ATT" "$Z_CMD" > "$LOGROOT/zcd-0103-report.json.tmp" || return 1
+	mv "$LOGROOT/zcd-0103-report.json.tmp" "$LOGROOT/zcd-0103-report.json" || return 1
+	awk -F '\t' '
+	$2 != "" { if (!($2 in l)) o[++k]=$2; l[$2]=$4; n[$2]++ }
+	END {
+		split("PASS HEARD OBSERVED PARTIAL WRONG_SPEAKER BLIP_ONLY NOT_HEARD FAILED NOT_AVAILABLE SKIPPED STOPPED SIMULATED", cats, " ")
+		for (i=1; i<=12; i++) {
+			cnt=0
+			for (j=1; j<=k; j++) if (l[o[j]] == cats[i]) cnt++
+			printf "%s: %d\n", cats[i], cnt
+			for (j=1; j<=k; j++) if (l[o[j]] == cats[i]) printf "  %s attempts=%d\n", o[j], n[o[j]]
+		}
+	}' "$Z_ATT" > "$LOGROOT/zcd-0103-summary.txt"
+}
+
+z_save() {
+	z_mem save
+	z_report || { log "0103 SAVE FAIL report"; return 1; }
+	[ "${LOG_FAIL:-0}" = 0 ] || { log "0103 SAVE FAIL earlier log write"; return 1; }
+	z_sd_mounted || { log "0103 SAVE FAIL SD not mounted"; return 1; }
+	mkdir -p "$SDROOT" 2>/dev/null || { log "0103 SAVE FAIL mkdir"; return 1; }
+	# One retry covers a transient service file renamed during the copy.
+	cp -R "$LOGROOT/." "$SDROOT/" 2>/dev/null || cp -R "$LOGROOT/." "$SDROOT/" 2>/dev/null ||
+		{ log "0103 SAVE FAIL copy"; return 1; }
+	sync || { log "0103 SAVE FAIL sync"; return 1; }
+	for _f in attempts.tsv commands.log zcd-0103-report.json zcd-0103-summary.txt; do
+		cmp -s "$LOGROOT/$_f" "$SDROOT/$_f" || { log "0103 SAVE FAIL verify $_f"; return 1; }
+	done
+	log "0103 SAVE OK"
 }
 
 run_0103_review() {
-	log "MENU 0103 REVIEW START"
-	zcd_0103_write_report
-	screen "REVIEW RESULTS
-WORKING PARTIAL FAILED
-NOT TESTED SKIPPED UNKNOWN
-REPORT SAVED"
-	if [ "${ZCD_HOST_TEST:-0}" != 1 ]; then
-		fb_draw --summary-0103 "REVIEW SEE SAVED 0103 REPORT TAP TO RETURN" || true
-		read_touch_xy >/dev/null || true
-	fi
+	Z_ID=review
+	echo review > "$LOGROOT/collect.testid"
+	z_report || note_log_fail
+	_total=$(wc -l < "$LOGROOT/zcd-0103-summary.txt")
+	_pg=0
+	while :; do
+		_from=$((_pg * 17 + 1))
+		_to=$((_from + 16))
+		_body=$(sed -n "${_from},${_to}p" "$LOGROOT/zcd-0103-summary.txt" | sed 's/^\([A-Z]\)/!\1/')
+		z_ask review "REVIEW PAGE $((_pg + 1)) OF $(( (_total + 16) / 17 ))" "$_body"
+		case "$Z_HIT" in
+		next) [ "$_to" -lt "$_total" ] && _pg=$((_pg + 1)) ;;
+		prev) [ "$_pg" -gt 0 ] && _pg=$((_pg - 1)) ;;
+		*) return 0 ;;
+		esac
+	done
+}
+
+z_safe_state() {
+	z_cleanup || return 1
+	[ "$Z_SAFE" = 1 ] && [ -z "$Z_STAGE" ] && [ -z "$Z_PLAYER" ] && [ ! -f "$LOGROOT/mcu-stage" ]
 }
 
 run_0103_keyoff() {
-	log "MENU 0103 KEY OFF LAST"
-	zcd_0103_write_report
-	save_results_to_sd || true
-	_g=$(zcd_0103_step_guide "VEHICLE INPUTS" "KEY OFF LAST" "ACCESSORY KEY-OFF ONLY AFTER RESULTS ARE SAVED" v0103_keyoff)
-	if [ "$_g" = next ]; then
-		zcd_0103_mcu_snap
-		zcd_0103_save v0103_keyoff UNKNOWN "key-off requested after save; observe only"
-	else
-		zcd_0103_save v0103_keyoff SKIP "key-off skipped"
+	Z_ID=v_keyoff
+	Z_TITLE="KEY OFF"
+	echo v_keyoff > "$LOGROOT/collect.testid"
+	if ! z_safe_state; then
+		z_record v_keyoff FAILED "key-off withheld: safe state not confirmed"
+		z_ask info "$Z_TITLE" "!KEY OFF WITHHELD. SAFE STATE NOT CONFIRMED."
+		return 1
 	fi
+	if ! z_save; then
+		z_record v_keyoff FAILED "key-off withheld: SD save failed"
+		z_ask info "$Z_TITLE" "!KEY OFF WITHHELD. RESULTS WERE NOT SAVED TO SD."
+		return 1
+	fi
+	z_ask run "$Z_TITLE" "Results are saved to SD and audio is muted.
+Run this only when you are ready to switch the ignition off."
+	case "$Z_HIT" in
+	run) ;;
+	skip) z_record v_keyoff SKIPPED "key-off skipped"; z_save; return $? ;;
+	*) z_nav "$Z_HIT"; return 1 ;;
+	esac
+	z_record v_keyoff OBSERVED "key-off observation started after verified save"
+	z_save || { z_ask info "$Z_TITLE" "!KEY OFF WITHHELD. SAVE FAILED."; return 1; }
+	z_mark
+	z_flush_tap
+	_t0=$(z_ms)
+	_last=-10000
+	while [ $(( $(z_ms) - _t0 )) -lt $((Z_WATCH_S * 1000)) ]; do
+		if [ $(( $(z_ms) - _last )) -ge 1000 ]; then
+			_last=$(z_ms)
+			{
+				echo "$(z_now) $(z_gpio)"
+				z_events
+			} > "$SDROOT/keyoff-events.log" 2>/dev/null && sync || {
+				z_record v_keyoff FAILED "key-off log write failed"
+				z_ask info "$Z_TITLE" "!KEY OFF LOG WRITE FAILED. DO NOT SWITCH OFF."
+				return 1
+			}
+			z_draw watch "$Z_TITLE" "Switch the ignition off now. Tap DONE to cancel.
+$(z_feed)"
+		fi
+		if z_hit; then
+			case "$Z_HIT" in stop|back) z_nav "$Z_HIT" ;; esac
+			break
+		fi
+		z_pause 100000
+	done
+	z_capture
+	z_save
+}
+
+z_section() {
+	z_going || return 1
+	log "0103 SECTION $1"
+	"run_0103_$1"
+	z_cleanup
+	z_mem "$1"
+	z_save || log "0103 checkpoint after $1 not saved"
+	if [ "${Z_LOWMEM:-0}" = 1 ] && [ "$Z_STOP" = 0 ]; then
+		z_nav stop
+		z_ask info "LOW MEMORY" "!The session stopped to protect the saved results. Choose FINISH."
+	fi
+	Z_BACK=0
+	[ "$Z_STOP" = 0 ]
 }
 
 run_0103_full() {
-	log "MENU 0103 FULL HARDWARE TEST START"
-	run_0103_mcu
-	run_0103_bt
-	run_0103_audio
-	run_0103_fm
-	run_0103_panel
-	run_0103_steer
-	run_0103_camera
-	run_0103_vehicle
-	run_0103_usb
-	run_0103_phone
+	for _sec in mcu bt audio fm panel steer camera vehicle usb phone; do
+		z_section "$_sec" || break
+	done
 	run_0103_review
-	run_0103_keyoff
+	if [ "$Z_STOP" = 0 ]; then
+		run_0103_keyoff
+	fi
 }
 
 show_menu_0103() {
-	if [ "${ZCD_HOST_TEST:-0}" = 1 ] && [ "${ZCD_DISPATCH_TEST:-0}" != 1 ]; then
-		screen "ZCD7106 0103
-START FULL HARDWARE TEST
-AUDIO BLUETOOTH TELEPHONE
-FM RADIO FRONT PANEL STEERING CAMERA
-VEHICLE USB MCU REVIEW FINISH"
-		return 0
+	_t="ZCD7106 0103R1 HARDWARE TEST"
+	z_live || _t="ZCD7106 0103R1 SIMULATION"
+	if [ -n "$Z_FB" ] && [ -e /dev/fb0 ]; then
+		"$Z_FB" --menu-0103 "$_t" 2>>"$ERRDST" && return 0
 	fi
-	if fb_ready; then
-		fb_draw --menu-0103 && return 0
-	fi
-	screen "ZCD7106 0103"
+	screen "$_t"
 }
 
 run_choice_0103() {
+	Z_STOP=0
+	Z_BACK=0
+	if [ "$Z_SAFE" = 0 ]; then
+		case "$1" in
+		review|finish) ;;
+		*)
+			z_ask info "HARDWARE LOCKED" "!A protective cleanup failed. Only REVIEW and FINISH remain."
+			return 0
+			;;
+		esac
+	fi
 	case "$1" in
-	full|start) run_0103_full ;;
-	audio) run_0103_audio ;;
-	bt|bluetooth) run_0103_bt ;;
-	phone|telephone) run_0103_phone ;;
-	fm) run_0103_fm ;;
-	panel|controls) run_0103_panel ;;
-	steer|steering) run_0103_steer ;;
-	camera) run_0103_camera ;;
-	vehicle) run_0103_vehicle; run_0103_keyoff ;;
-	usb) run_0103_usb ;;
-	mcu) run_0103_mcu ;;
+	full) run_0103_full ;;
+	audio|bt|phone|fm|panel|steer|camera|vehicle|usb|mcu) z_section "$1" ;;
 	review) run_0103_review ;;
+	keyoff) run_0103_keyoff ;;
 	finish)
-		zcd_0103_write_report
-		if confirm_finish; then
-			return 1
-		fi
+		confirm_finish && return 1
 		;;
 	*) log "ignored 0103 choice $1" ;;
 	esac
+	z_cleanup
+	echo none > "$LOGROOT/collect.testid"
 	return 0
+}
+
+zcd_0103_finish() {
+	Z_ID=finish
+	z_cleanup
+	z_disarm
+	z_draw none "FINISH" "SAVING RESULTS"
+	z_kill "${Z_COL_PID:-}"
+	z_kill "${Z_OBS_PID:-}"
+	z_cmd "CLEANUP collector and observer stopped"
+	stop_mcu_service
+	z_cmd "FINISH services stopped"
+	z_kill "${Z_TOUCH_PID:-}"
+	rm -f "$Z_TMP/meta"
+	if ! z_save; then
+		log "0103 FINISH save failed"
+		z_draw none "FINISH" "!SD SAVE FAILED"
+		sleep 3
+	fi
+	sync
 }

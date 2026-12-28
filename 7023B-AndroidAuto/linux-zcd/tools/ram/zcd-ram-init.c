@@ -35,9 +35,9 @@ static void select_build(void)
 {
 	if (access("/etc/zcd-0103", F_OK) == 0) {
 		g_0103 = 1;
-		g_rev = "ZCD7106-20261228-0103";
-		g_ramdir = "/ram/ZCD7106-20261228-0103";
-		g_sddir = "/var/log/ZCD7106-20261228-0103";
+		g_rev = "ZCD7106-20261228-0103R1";
+		g_ramdir = "/ram/ZCD7106-20261228-0103R1";
+		g_sddir = "/var/log/ZCD7106-20261228-0103R1";
 	}
 }
 

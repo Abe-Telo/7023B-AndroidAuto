@@ -46,7 +46,9 @@ class Offline0103(unittest.TestCase):
             "0x83", "0x84", "0x85", "0x86", "0x87", "0x88", "0x8A", "0x8B", "0x93"
         })
         excluded = {r["command"] for r in cov if r["live_tx"] == "no" and r["direction"] == "TX"}
-        for cmd in ("0x0F", "0x80", "0x81", "0x82", "0x92", "0x94", "0x95",
+        optional = {r["command"] for r in cov if r["live_tx"] == "optional"}
+        self.assertEqual(optional, {"0x8C", "0x90", "0x91"})
+        for cmd in ("0x8D", "0x8F", "0x0F", "0x80", "0x81", "0x82", "0x92", "0x94", "0x95",
                     "0x96", "0x97", "0x98", "0x99", "0x9A", "0x9B", "0x9C",
                     "0x9D", "0x9E", "0x9F", "0xA4", "0xA8", "0xA9", "0xAA",
                     "0xB9", "0xD0", "0xD2"):
@@ -57,19 +59,22 @@ class Offline0103(unittest.TestCase):
         self.assertIn("START FULL TEST", (DIAG / "zcd-fb-menu.c").read_text(encoding="utf-8"))
         self.assertIn("BLIP ONLY", (DIAG / "zcd-fb-menu.c").read_text(encoding="utf-8"))
         self.assertIn("WRONG SPEAKER", (DIAG / "zcd-fb-menu.c").read_text(encoding="utf-8"))
-        self.assertIn("plan-media-factory", GUIDE)
-        self.assertIn("0x49", GUIDE)
-        self.assertIn("0x4D", GUIDE)
-        self.assertIn("A94610", GUIDE)
+        audio = (DIAG / "zcd-audio-func.sh").read_text(encoding="utf-8")
+        fm = (ROOT / "overlay/usr/bin/zcd-fm-test.sh").read_text(encoding="utf-8")
+        self.assertIn("aux_run plan-media-factory", audio)
+        self.assertIn("aux_run plan-fm-factory", fm)
         self.assertIn("0x9E", GUIDE)
         self.assertIn("projection is not packaged", GUIDE)
-        self.assertIn("retained", GUIDE)
         self.assertIn("Never issue firmware-update", COVER.read_text(encoding="utf-8"))
-        self.assertIn("plan-fm-factory", GUIDE)
-        self.assertIn("playback before unmute", GUIDE)
-        self.assertIn("KEY OFF is deferred", GUIDE)
-        self.assertIn("NOT AVAILABLE", GUIDE)
-        self.assertIn("0x8C", GUIDE)
+        self.assertIn("AUDIO: PLAY BEFORE UNMUTE", GUIDE)
+        self.assertIn("KEY OFF WITHHELD", GUIDE)
+        self.assertIn("NOT_AVAILABLE", GUIDE)
+        self.assertIn("ZCD7106-20261228-0103R1", GUIDE)
+        self.assertNotIn("|| true", GUIDE)
+        self.assertNotIn("ZCD_MCU_TX_OPTIONAL=1", GUIDE)
+        self.assertNotIn('getenv("ZCD_MCU_TX_OPTIONAL")', SVC)
+        for cmd in ("8d", "8f", "92", "9c", "9d", "9e", "9f"):
+            self.assertNotIn(f"z_tx {cmd}", GUIDE.lower())
 
     def test_media_and_fm_plans(self):
         aux = AUDIO / "zcd-aux"
@@ -88,19 +93,14 @@ class Offline0103(unittest.TestCase):
         env["ZCD_MCU_TX_PROFILE"] = "0103"
         svc = MCU / "zcd-mcu-svc"
         with tempfile.TemporaryDirectory() as work:
-            for cmd in ("0x9F", "0x9E", "0xB9", "0x95", "0x0F"):
+            # 0103 sends only through a staged request file.
+            for cmd in ("0x9F", "0x9E", "0xB9", "0x95", "0x0F", "0x83", "0x84", "0x88"):
                 result = subprocess.run(
                     [str(svc), "--tx-enable", "--tx-cmd", cmd, "--dir", work,
                      "--mock-uart", "--seconds", "1"],
                     env=env, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
-            result = subprocess.run(
-                [str(svc), "--tx-enable", "--tx-cmd", "0x88", "--dir", work,
-                 "--mock-uart", "--seconds", "1"],
-                env=env, capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            tx = Path(work, "mcu-mock-tx.bin").read_bytes()
-            self.assertEqual(tx[:4], bytes.fromhex("55aa0188"))
+            self.assertFalse(Path(work, "mcu-mock-tx.bin").exists())
 
     def test_default_profile_still_refuses_88(self):
         env = os.environ.copy()
@@ -113,30 +113,27 @@ class Offline0103(unittest.TestCase):
                 env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 3)
 
-    def test_host_menu_full_skip_guide(self):
+    def test_menu_outside_package_refuses(self):
+        # The full guided session runs in test_0103_package.py over the
+        # extracted image. Outside that image the guide must refuse to start.
         fb = DIAG / "zcd-fb-menu"
         self.assertEqual(subprocess.check_output(
             [str(fb), "--hit-menu-0103", "100", "100"], text=True).strip(), "full")
         self.assertEqual(subprocess.check_output(
-            [str(fb), "--hit-heard-0103", "140", "200"], text=True).strip(), "heard")
-        work = Path(tempfile.mkdtemp(prefix="zcd-0103-host-"))
-        env = os.environ.copy()
-        env.update({
-            "ZCD_HOST_TEST": "1",
-            "ZCD_MENU_REV": "ZCD7106-20261228-0103",
-            "ZCD_LOGROOT": str(work),
-            "ZCD_BOOTMNT": str(DIAG),
-            "ZCD_MENU_SCRIPT": "mcu review finish",
-            "ZCD_FINISH_CONFIRM": "1",
-            "ZCD_0103_ASK": "pass",
-            "ZCD_MCU_TX_PROFILE": "0103",
-        })
-        result = subprocess.run(["sh", str(DIAG / "zcd-menu.sh")], env=env,
-                                capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertTrue((work / "zcd-0103-report.json").exists())
-        report = (work / "zcd-0103-report.json").read_text(encoding="utf-8")
-        self.assertIn("ZCD7106-20261228-0103", report)
+            [str(fb), "--hit-page-0103", "heard", "30", "360"], text=True).strip(), "heard")
+        with tempfile.TemporaryDirectory(prefix="zcd-0103-host-") as work:
+            env = os.environ.copy()
+            env.update({
+                "ZCD_HOST_TEST": "1",
+                "ZCD_MENU_REV": "ZCD7106-20261228-0103R1",
+                "ZCD_LOGROOT": work,
+                "ZCD_BOOTMNT": str(DIAG),
+                "ZCD_MENU_SCRIPT": "full finish",
+            })
+            result = subprocess.run(["sh", str(DIAG / "zcd-menu.sh")], env=env,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("0103 boot refused", Path(work, "menu.log").read_text())
 
 
 if __name__ == "__main__":

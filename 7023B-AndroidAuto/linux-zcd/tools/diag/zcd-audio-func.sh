@@ -29,12 +29,29 @@ READY_MS=${ZCD_PLAY_READY_MS:-1200}
 SRC=0x49
 DAC_HOLD=$VOL_START
 
+# The 0103 package only touches hardware with an exact live marker.
+P0103=0
+if [ -f /etc/zcd-0103 ]; then
+	P0103=1
+	if [ "$(cksum < /etc/zcd-live.conf 2>/dev/null)" != "$(printf 'ZCD_LIVE_PACKAGE=1\n' | cksum)" ] || [ "$HOST" = 1 ]; then
+		echo "zcd-audio-func: 0103 live marker absent; no hardware write" >&2
+		exit 3
+	fi
+	VOL_START=20
+	DAC_HOLD=20
+	SRC=0x4D
+	BAL=${ZCD_AUDIO_BAL:-15}
+	FAD=${ZCD_AUDIO_FAD:-15}
+	case "$BAL" in 0|15|30) ;; *) exit 2 ;; esac
+	case "$FAD" in 0|15|30) ;; *) exit 2 ;; esac
+fi
+
 mkdir -p "$LOGROOT"
 : >> "$CMDLOG" 2>/dev/null || true
 
 log() {
 	echo "$*" >> "$CMDLOG"
-	echo "$*" >> "$LOGROOT/menu.log"
+	[ "$P0103" = 1 ] || echo "$*" >> "$LOGROOT/menu.log"
 }
 
 stamp() {
@@ -92,8 +109,19 @@ aux_run() {
 		log "COMMAND zcd-aux missing"
 		return 1
 	}
-	ZCD_AUX_EXECUTE=1 "$_aux" "$@" --execute >> "$CMDLOG" 2>&1
-	_rc=$?
+	if [ "$P0103" = 1 ]; then
+		_out=$(ZCD_AUX_EXECUTE=1 "$_aux" "$@" --execute 2>&1)
+		_rc=$?
+		printf '%s\n' "$_out" >> "$CMDLOG"
+		_want=$(printf '%s\n' "$_out" | grep -c '^  i2c ')
+		_got=$(printf '%s\n' "$_out" | grep -c '^ack i2c ')
+		if [ "$_want" -eq 0 ] || [ "$_want" != "$_got" ]; then
+			_rc=1
+		fi
+	else
+		ZCD_AUX_EXECUTE=1 "$_aux" "$@" --execute >> "$CMDLOG" 2>&1
+		_rc=$?
+	fi
 	log "AUX RESULT rc=$_rc $*"
 	return "$_rc"
 }
@@ -256,7 +284,9 @@ decode_codec() {
 mcu_observe() {
 	_tag=$1
 	_mcu=$LOGROOT/mcu-svc.log
-	if [ -f "$_mcu" ]; then
+	if [ "${P0103:-0}" = 1 ]; then
+		log "MCU $_tag observe-only $(tr '\n' ' ' < "$LOGROOT/mcu-state" 2>/dev/null)"
+	elif [ -f "$_mcu" ]; then
 		_bytes=$(wc -c < "$_mcu" | tr -d ' ')
 		_frames=$(grep -c 'cmd=0x' "$_mcu" 2>/dev/null || true)
 		_raw_bytes=unknown
@@ -603,6 +633,90 @@ stop_playback() {
 	snapshot_audio after-shutdown
 	log "AUDIO FUNCTIONAL playback stopped"
 }
+
+# 0103: codec preparation leaves AuxDevice muted. The final factory media
+# plan follows, then the requested speakers and master volume.
+prepare_codec_0103() {
+	refuse_gain_experiment || return 1
+	[ -f "$TONE" ] || return 1
+	log "EVIDENCE test=${ZCD_AUDIO_TESTID:-0103} route=$ROUTE bal=$BAL fad=$FAD"
+	echo "$VOL_START" > "$VOLFILE" || return 1
+	snapshot_audio before-prepare
+	protective_mute init || return 1
+	codec_set "Headphone Source Playback Route" DAC || return 1
+	apply_codec_analog || return 1
+	apply_route || return 1
+	hold_dac || return 1
+	codec_set "Headphone Playback Volume" "$VOL_START" || return 1
+	codec_set "Headphone Playback Switch" 1 1 || return 1
+	log "CODEC PREPARED aux=muted"
+}
+
+restore_media_0103() {
+	_v=$(cat "$VOLFILE") || return 1
+	case "$_v" in [1-9]|1[0-9]|20) ;; *) return 1 ;; esac
+	invalidate_aux_init || return 1
+	log "AUX PLAN plan-media-factory src=0x49 then 0x4D"
+	aux_run plan-media-factory --vol "$_v" || return 1
+	log "AUX PLAN plan-speakers bal=$BAL fad=$FAD"
+	aux_run plan-speakers --bal "$BAL" --fad "$FAD" || return 1
+	log "AUX PLAN plan-vol-only vol=$_v"
+	aux_run plan-vol-only --vol "$_v" || return 1
+	codec_set "Headphone Playback Volume" "$_v" || return 1
+	codec_set "Headphone Playback Switch" 1 1 || return 1
+	echo 0 > "$MUTEFILE" || return 1
+	echo 1 > "$INITFILE" || return 1
+	log "MEDIA RESTORED final_src=0x4D bal=$BAL fad=$FAD vol=$_v"
+}
+
+apply_0103() {
+	_v=$(cat "$VOLFILE") || return 1
+	case "$_v" in 0|[1-9]|1[0-9]|20) ;; *) return 1 ;; esac
+	if [ "$(cat "$MUTEFILE")" != 0 ] || [ "$_v" = 0 ]; then
+		invalidate_aux_init || return 1
+		aux_run plan-mute || return 1
+		codec_set "Headphone Playback Switch" 0 0
+		return $?
+	fi
+	if [ "$(cat "$INITFILE" 2>/dev/null)" != 1 ]; then
+		restore_media_0103
+		return $?
+	fi
+	codec_set "Headphone Playback Volume" "$_v" || return 1
+	aux_run plan-vol-only --vol "$_v" || return 1
+	log "VOLUME applied vol=$_v final_src=0x4D bal=$BAL fad=$FAD preserved"
+}
+
+if [ "${P0103:-0}" = 1 ]; then
+	_mode=${1:-}
+	case "$_mode" in
+	prepare|prepare-codec)
+		prepare_codec_0103 || { protective_mute failure; exit 1; }
+		exit 0
+		;;
+	restore-media)
+		restore_media_0103 || { protective_mute failure; exit 1; }
+		exit 0
+		;;
+	apply)
+		apply_0103 || { protective_mute failure; exit 1; }
+		exit 0
+		;;
+	mute|unmute)
+		if [ "$1" = mute ]; then echo 1; else echo 0; fi > "$MUTEFILE" || exit 1
+		apply_0103 || { protective_mute failure; exit 1; }
+		exit 0
+		;;
+	stop)
+		protective_mute shutdown || exit 1
+		restore_route || exit 1
+		snapshot_audio after-shutdown
+		log "AUDIO FUNCTIONAL playback stopped"
+		exit 0
+		;;
+	host-test) exit 3 ;;
+	esac
+fi
 
 case "${1:-}" in
 prepare) start_playback || { protective_mute failure; exit 1; } ;;
