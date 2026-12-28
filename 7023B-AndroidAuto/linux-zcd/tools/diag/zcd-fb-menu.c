@@ -528,6 +528,14 @@ static int page_0103_buttons(const char *layout, struct rect *out)
 	static const char *source_l[] = { "VOL DOWN", "VOL UP", "MUTE", "SKIP", "BACK", "STOP" };
 	static const char *resume_ids[] = { "resume", "restart", "back", "stop" };
 	static const char *resume_l[] = { "RESUME", "START OVER", "BACK", "STOP" };
+	static const char *scope_ids[] = { "new", "all", "back", "stop" };
+	static const char *scope_l[] = { "NEW TESTS ONLY", "ALL TESTS", "BACK", "STOP" };
+	static const char *tuner_ids[] = { "seekdn", "down", "up", "seekup", "mhz",
+					   "done", "repeat", "skip", "back", "stop" };
+	static const char *tuner_l[] = { "SEEK DOWN", "DOWN 0.1", "UP 0.1", "SEEK UP", "UP 1.0",
+					 "DONE", "REPEAT", "SKIP", "BACK", "STOP" };
+	static const char *preset_ids[] = { "prevst", "nextst", "done", "repeat", "skip", "stop" };
+	static const char *preset_l[] = { "PREV STATION", "NEXT STATION", "DONE", "REPEAT", "SKIP", "STOP" };
 	const char **ids = info_ids, **labels = info_l;
 	int n = 1, cols = 1, i, rows, w, h = 62;
 
@@ -561,6 +569,12 @@ static int page_0103_buttons(const char *layout, struct rect *out)
 		ids = call_ids; labels = call_l; n = 10; cols = 5;
 	} else if (!strcmp(layout, "source")) {
 		ids = source_ids; labels = source_l; n = 6; cols = 3;
+	} else if (!strcmp(layout, "scope")) {
+		ids = scope_ids; labels = scope_l; n = cols = 4;
+	} else if (!strcmp(layout, "tuner")) {
+		ids = tuner_ids; labels = tuner_l; n = 10; cols = 5;
+	} else if (!strcmp(layout, "preset")) {
+		ids = preset_ids; labels = preset_l; n = 6; cols = 3;
 	} else if (!strcmp(layout, "resume")) {
 		ids = resume_ids; labels = resume_l; n = cols = 4;
 	} else if (!strcmp(layout, "run")) {
@@ -1216,7 +1230,7 @@ static void draw_message(struct canvas *cv, const char *text)
 	int y = 70;
 	int n = 0;
 
-	paint_title(cv, access("/etc/zcd-0103", F_OK) == 0 ? "ZCD7106 0104" : "ZCD7106 0100");
+	paint_title(cv, access("/etc/zcd-0103", F_OK) == 0 ? "ZCD7106 0105" : "ZCD7106 0100");
 	while (*text && y < PANEL_H - 20) {
 		if (*text == '\n' || n == 40) {
 			line[n] = 0;
@@ -1536,7 +1550,7 @@ int main(int argc, char **argv)
 		struct rect buttons[16];
 
 		menu_0103_buttons(buttons);
-		paint_title(&cv, arg1[0] ? arg1 : "ZCD7106 0104 HARDWARE TEST");
+		paint_title(&cv, arg1[0] ? arg1 : "ZCD7106 0105 HARDWARE TEST");
 		paint_buttons(&cv, buttons, 16, rgb(28, 92, 156, cv.bpp), rgb(255, 255, 255, cv.bpp));
 	} else if (strcmp(mode, "page-0103") == 0)
 		draw_page_0103(&cv, arg1);

@@ -105,10 +105,20 @@ static const volatile uint32_t *map_ro(off_t base)
 	return p == MAP_FAILED ? NULL : (const volatile uint32_t *)p;
 }
 
+/* Factory app_root 0xbab8 classifies LRADC data0 and uses the result to
+ * change display brightness. */
+static int factory_lights(int adc)
+{
+	return adc <= 35 || (adc >= 46 && adc <= 57);
+}
+
 /* 0103 background observer. Read-only. Runs until SIGTERM. */
 static int observe(const char *path)
 {
 	int fds[16], n, i, seq = 0, lines = 0, adc = -1;
+	int low = 63, high = 0, samples = 0, reported = -1;
+	long long window = 0, report = 0;
+	char panel_flag[300] = "";
 	char names[16][64], prev[300];
 	const volatile uint32_t *pio = map_ro(0x01C20000);
 	const volatile uint32_t *lradc = NULL;
@@ -117,10 +127,13 @@ static int observe(const char *path)
 	static const uint32_t mask[2] = { 0x1E7F, 0x30 };
 	static const char *gname[2] = { "PE", "PF" };
 	uint32_t last[2] = { 0, 0 };
+	int touch_pos[2] = { -1, -1 };
+	int touch_edges[16] = { 0 };
 	FILE *fp = fopen(path, "a");
 
 	if (!fp)
 		return 1;
+	snprintf(panel_flag, sizeof(panel_flag), "%s.panel", path);
 	signal(SIGTERM, on_quit);
 	signal(SIGINT, on_quit);
 	if (access("/sys/bus/platform/devices/1c23400.lradc/driver", F_OK) == 0)
@@ -140,7 +153,8 @@ static int observe(const char *path)
 	}
 	if (lradc) {
 		adc = (int)(lradc[0x40C / 4] & 0x3f);
-		fprintf(fp, "OBS adc ctrl=0x%08x data0=%d\n", lradc[0x400 / 4], adc);
+		fprintf(fp, "OBS adc ctrl=0x%08x data0=%d factory_lights=%d\n", lradc[0x400 / 4], adc,
+			factory_lights(adc));
 	}
 	fflush(fp);
 	while (!g_quit) {
@@ -154,8 +168,28 @@ static int observe(const char *path)
 		if (lradc) {
 			int v = (int)(lradc[0x40C / 4] & 0x3f);
 
+			/* Keep sub-threshold excursions separate from scored EV records. */
+			if (!samples)
+				window = t;
+			if (v < low)
+				low = v;
+			if (v > high)
+				high = v;
+			samples++;
+			if (t - window >= 1000) {
+				if (low != high || v != reported || t - report >= 10000 || access(panel_flag, F_OK) == 0) {
+					fprintf(fp, "OBS adc_window start=%lld t=%lld time=%s samples=%d min=%d max=%d last=%d\n",
+						window, t, when, samples, low, high, v);
+					reported = v;
+					report = t;
+					lines++;
+				}
+				low = 63;
+				high = samples = 0;
+			}
 			if (v > adc + 2 || v < adc - 2) {
-				fprintf(fp, "EV %d t=%lld time=%s ADC data0=%d prev=%d\n", ++seq, t, when, v, adc);
+				fprintf(fp, "EV %d t=%lld time=%s ADC data0=%d prev=%d factory_lights=%d\n",
+					++seq, t, when, v, adc, factory_lights(v));
 				lines++;
 				adc = v;
 			}
@@ -174,9 +208,29 @@ static int observe(const char *path)
 		}
 		for (i = 0; i < n; i++) {
 			struct input_event ev;
+			int *touch_edge = &touch_edges[i];
 
 			while (read(fds[i], &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
 				const char *kind;
+
+				/* Raw touch positions, for a factory touch-strip key. */
+				if (ev.type == EV_ABS && (ev.code == ABS_X || ev.code == ABS_Y)) {
+					touch_pos[ev.code == ABS_Y] = ev.value;
+					continue;
+				}
+				if (ev.type == EV_KEY && ev.code == BTN_TOUCH && ev.value <= 1) {
+					*touch_edge = ev.value ? 1 : -1;
+					continue;
+				}
+				if (ev.type == EV_SYN && ev.code == SYN_REPORT && *touch_edge) {
+					if (access(panel_flag, F_OK) == 0) {
+						fprintf(fp, "OBS touch t=%lld time=%s %s dev=%s raw_x=%d raw_y=%d\n", t, when,
+							*touch_edge > 0 ? "down" : "up", names[i], touch_pos[0], touch_pos[1]);
+						lines++;
+					}
+					*touch_edge = 0;
+					continue;
+				}
 
 				if (ev.type == EV_REL)
 					kind = "KNOB";
@@ -229,6 +283,10 @@ static int observe(const char *path)
 
 int main(int argc, char **argv)
 {
+	if (argc == 3 && strcmp(argv[1], "--factory-lights") == 0) {
+		printf("%d\n", factory_lights(atoi(argv[2])));
+		return 0;
+	}
 	if (argc == 3 && strcmp(argv[1], "--observe") == 0)
 		return observe(argv[2]);
 	if (argc == 4 && strcmp(argv[1], "--angle-record") == 0)

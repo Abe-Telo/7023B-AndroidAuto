@@ -38,7 +38,7 @@ static void select_build(void)
 		FILE *fp = fopen("/etc/zcd-0103", "r");
 
 		g_0103 = 1;
-		g_rev = "ZCD7106-20261228-0104";
+		g_rev = "ZCD7106-20261228-0105";
 		if (fp && fgets(rev, sizeof rev, fp)) {
 			char *nl = strchr(rev, '\n');
 			if (nl)
@@ -50,7 +50,7 @@ static void select_build(void)
 		if (fp)
 			fclose(fp);
 		if (g_rev == NULL || strncmp(g_rev, "ZCD7106-", 8))
-			g_rev = "ZCD7106-20261228-0104";
+			g_rev = "ZCD7106-20261228-0105";
 		{
 			static char ramdir[64];
 			static char sddir[72];

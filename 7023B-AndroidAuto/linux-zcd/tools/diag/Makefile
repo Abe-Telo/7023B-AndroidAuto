@@ -28,7 +28,7 @@ zcd-fb-menu: zcd-fb-menu.c
 	$(CC) $(CFLAGS) -o $@ zcd-fb-menu.c
 
 zcd-reg: zcd-reg.c
-	$(CC) $(CFLAGS) -o $@ zcd-reg.c
+	$(CC) $(CFLAGS) -DZCD_REG_HOST -o $@ zcd-reg.c
 
 zcd-input-watch: zcd-input-watch.c zcd_angle.h
 	$(CC) $(CFLAGS) -o $@ zcd-input-watch.c

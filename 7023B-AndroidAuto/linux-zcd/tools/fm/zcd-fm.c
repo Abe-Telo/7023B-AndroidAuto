@@ -24,6 +24,10 @@
 #define ZCD_FM_RSSI_MIN 40
 
 static int g_execute;
+#ifdef ZCD_FM_TUNER
+static int g_quiet;
+static int g_brief;
+#endif
 static int g_fd = -1;
 static unsigned g_dry[256];
 static int g_dry_ready;
@@ -56,6 +60,18 @@ static void dry_init(void)
 
 static int allowed_write(unsigned reg)
 {
+#ifdef ZCD_FM_TUNER
+	/* Factory seek setup at fm.drv 0xbdc. */
+	switch (reg) {
+	case 0x27:
+	case 0x2f:
+	case 0x37:
+	case 0x38:
+	case 0x39:
+	case 0x3a:
+		return 1;
+	}
+#endif
 	switch (reg) {
 	case 0x00:
 	case 0x01:
@@ -100,6 +116,10 @@ static int require_identity(void);
 
 static void print_write(unsigned reg, unsigned val)
 {
+#ifdef ZCD_FM_TUNER
+	if (g_brief)
+		return;
+#endif
 	printf("fm write slave=0x%02x reg=0x%02x val=0x%02x\n",
 	       ZCD_FM_SLAVE, reg & 0xff, val & 0xff);
 }
@@ -172,6 +192,10 @@ static int fm_write(unsigned reg, unsigned val)
 				strerror(errno));
 			return 1;
 		}
+#ifdef ZCD_FM_TUNER
+		if (g_brief)
+			return 0;
+#endif
 		printf("ack fm write 0x%02x=0x%02x\n", reg & 0xff, val & 0xff);
 	}
 	return 0;
@@ -182,6 +206,18 @@ static int fm_write(unsigned reg, unsigned val)
 
 static int fm_read(unsigned reg, unsigned *val)
 {
+#ifdef ZCD_FM_TUNER
+	if (g_execute && (g_quiet || g_brief)) {
+		unsigned char addr = (unsigned char)reg, data = 0;
+
+		if (write(g_fd, &addr, 1) != 1 || read(g_fd, &data, 1) != 1) {
+			fprintf(stderr, "nack fm read 0x%02x\n", reg);
+			return 1;
+		}
+		*val = data;
+		return 0;
+	}
+#endif
 	printf("fm read slave=0x%02x reg=0x%02x\n", ZCD_FM_SLAVE, reg & 0xff);
 	if (!g_execute) {
 		dry_init();
@@ -222,6 +258,10 @@ static int fm_rmw(unsigned reg, unsigned mask, unsigned val)
 	if (fm_read(reg, &cur) != 0)
 		return 1;
 	next = (cur & ~mask) | (val & mask);
+#ifdef ZCD_FM_TUNER
+	if (g_brief)
+		return fm_write(reg, next);
+#endif
 	printf("fm rmw reg=0x%02x mask=0x%02x val=0x%02x cur=0x%02x next=0x%02x\n",
 	       reg & 0xff, mask & 0xff, val & 0xff, cur & 0xff, next & 0xff);
 	return fm_write(reg, next);

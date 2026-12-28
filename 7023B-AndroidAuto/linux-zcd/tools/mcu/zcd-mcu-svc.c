@@ -1343,8 +1343,10 @@ int main(int argc, char **argv)
 			tx_enable = 1;
 		} else if (strcmp(argv[i], "--tx-cmd") == 0 && i + 1 < argc) {
 			tx_cmd = (int)strtol(argv[++i], NULL, 0);
+#ifndef __arm__
 		} else if (strcmp(argv[i], "--mock-uart") == 0) {
 			mock_uart = 1;
+#endif
 		} else {
 			fprintf(stderr, "unsupported argument %s\n", argv[i]);
 			return 1;

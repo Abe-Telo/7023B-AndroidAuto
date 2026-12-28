@@ -2914,7 +2914,7 @@ read_menu_choice() {
 }
 
 case "$REV" in
-*0103*|*0104*)
+*0103*|*0104*|*0105*)
 	_0103_src=$BOOTMNT/zcd-0103.sh
 	[ -f "$_0103_src" ] || _0103_src=${0%/*}/zcd-0103.sh
 	if [ ! -f "$_0103_src" ]; then

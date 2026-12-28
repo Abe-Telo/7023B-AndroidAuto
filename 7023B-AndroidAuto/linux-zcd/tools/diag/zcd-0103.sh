@@ -1,10 +1,10 @@
 #!/bin/sh
-# 0104 comprehensive parked-vehicle hardware diagnostic.
+# 0105 comprehensive parked-vehicle hardware diagnostic.
 # Sourced by zcd-menu.sh. Every test goes through z_step, which owns
 # RUN, SKIP, BACK, STOP and REPEAT. Hardware writes need the exact live
 # marker and an armed stage. PE2 and A5 stay undriven.
 
-Z_BUILD=ZCD7106-20261228-0104
+Z_BUILD=ZCD7106-20261228-0105
 Z_TMP=/tmp/zcd0103
 Z_ATT=$LOGROOT/attempts.tsv
 Z_CMD=$LOGROOT/commands.log
@@ -53,6 +53,22 @@ Z_KEPT=0
 Z_RESUME=0
 Z_SECTION=none
 Z_EVID=
+Z_NEWONLY=0
+Z_PE11=
+Z_TUNER=0
+Z_GAIN=0
+Z_PANEL0=
+# Window for each guided panel press.
+Z_PRESS_S=${ZCD_0105_PRESS_S:-4}
+# The 0105 objectives first. Earlier audio checks stay in ALL TESTS and
+# the audio menu.
+Z_NEW_TESTS=" f_daconfm f_station f_scan c_idle c_knob_push c_home c_mode c_next c_prev c_power a_media a_mixer r_preview r_pe11 v_lights "
+
+z_in_scope() {
+	[ "$Z_NEWONLY" = 1 ] || return 0
+	case "$Z_NEW_TESTS" in *" $1 "*) return 0 ;; esac
+	return 1
+}
 
 zcd_0103_active() { [ -n "$Z_MODE" ]; }
 
@@ -103,7 +119,15 @@ POWER OFF THE RADIO"
 		Z_MODE=simulation
 	fi
 	unset ZCD_LIVE_PACKAGE ZCD_LIVE_STAGE ZCD_MCU_TX ZCD_MCU_TX_OPTIONAL ZCD_AUX_EXECUTE \
-		ZCD_FM_EXECUTE ZCD_BT_SPEAKER_EXECUTE ZCD_GAIN_EXPERIMENT
+		ZCD_FM_EXECUTE ZCD_FM_TUNER_CONSENT ZCD_PE11_EXECUTE ZCD_BT_SPEAKER_EXECUTE ZCD_GAIN_EXPERIMENT \
+		ZCD_GAIN_CONSENT
+	if z_live; then
+		# Hardware mode reads and drives the radio's own devices.
+		unset ZCD_ASOUND_ROOT ZCD_PCM_STATUS ZCD_TONE ZCD_FM_BIN ZCD_AUX_BIN ZCD_AUDIO_VOL \
+			ZCD_AUDIO_VOLFILE ZCD_AUDIO_MUTEFILE ZCD_AUDIO_INITFILE ZCD_AUDIO_PLAYERFILE \
+			ZCD_PLAY_READY_MS ZCD_CAMERA_DEVROOT ZCD_CAMERA_SYSFS ZCD_MODDIR ZCD_CAMERA_SELECT_ONLY \
+			ZCD_AUX_MOCK_LOG ZCD_PE11_MOCK ZCD_ANGLE_PIO ZCD_ANGLE_ADC
+	fi
 	export ZCD_MCU_TX_PROFILE=0103 ZCD_MCU_REDACT=1 ZCD_LOGROOT="$LOGROOT"
 	export ZCD_BOOTMNT="$BOOTMNT" ZCD_AUDIO_REV="$REV" ZCD_FM_REV="$REV" ZCD_MENU_REV="$REV"
 	rm -f "$LOGROOT"/*.diag "$LOGROOT"/*.hw
@@ -113,6 +137,10 @@ POWER OFF THE RADIO"
 		echo "MCU TX only inside an armed stage; optional commands need one-shot consent"
 		echo "PE2 observe-only; A5 undriven; start volume 20"
 		echo "AuxDevice volume range 0..39; codec gain held at 20"
+		echo "Optional consented DAC comparison inside f_daconfm: DVOL 40 32 24 16 8 0, HPVOL 20, restored to DVOL 43"
+		echo "Front-panel tests are observe-only and send no MCU command"
+		echo "PE11 input-only with consent; restored afterward"
+		echo "FM station selection and scanning need consent"
 	} > "$LOGROOT/test-classes.txt"
 	: >> "$Z_ATT"
 	: >> "$Z_CMD"
@@ -123,6 +151,7 @@ POWER OFF THE RADIO"
 	log "0103 MODE $Z_MODE build=$REV"
 	echo "$Z_MODE" > "$LOGROOT/mode"
 	z_keep_previous
+	cp /etc/zcd-speaker-map.conf "$LOGROOT/speaker-map-verified.conf" 2>/dev/null || note_log_fail
 	return 0
 }
 
@@ -264,7 +293,10 @@ $3"
 z_hit() {
 	z_tap_read || return 1
 	Z_HIT=$("$Z_FB" --hit-page-0103 "$Z_LAYOUT" "$Z_X" "$Z_Y" 2>>"$ERRDST")
-	[ -n "$Z_HIT" ] || return 1
+	if [ -z "$Z_HIT" ]; then
+		[ "${Z_FILTER:-}" = press ] && echo "$(z_now) $Z_ID try=$Z_TRY off_button_touch t=$(z_ms) x=$Z_X y=$Z_Y" >> "$Z_OBS"
+		return 1
+	fi
 	log "0103 tap id=$Z_ID layout=$Z_LAYOUT hit=$Z_HIT x=$Z_X y=$Z_Y"
 	return 0
 }
@@ -426,7 +458,8 @@ z_progress() {
 	echo "section=$Z_SECTION last=$Z_ID time=$(z_now)" > "$LOGROOT/progress.txt"
 	z_sd_mounted || return 0
 	[ -d "$SDROOT" ] || mkdir -p "$SDROOT" 2>/dev/null || return 0
-	for _gf in attempts.tsv evidence.tsv progress.txt speaker-map.log speaker-channels.conf; do
+	for _gf in attempts.tsv evidence.tsv progress.txt speaker-map.log speaker-channels.conf \
+		audio-isolation.log panel-correlation.log; do
 		[ -f "$LOGROOT/$_gf" ] || continue
 		cp "$LOGROOT/$_gf" "$SDROOT/$_gf.tmp" 2>/dev/null && mv "$SDROOT/$_gf.tmp" "$SDROOT/$_gf" ||
 			log "0104 progress save failed $_gf"
@@ -486,6 +519,7 @@ z_na() {
 # z_step id title prompt action [layout]
 z_step() {
 	z_going || return 1
+	z_in_scope "$1" || { log "0105 left out $1; available from its menu"; return 0; }
 	if [ "$Z_RESUME" = 1 ] && grep -qx "$1" "$Z_TMP/resume" 2>/dev/null; then
 		log "0104 RESUME kept earlier result of $1"
 		return 0
@@ -577,6 +611,7 @@ $Z_NOTE"
 # Records a function this package cannot perform, without asking.
 z_absent() {
 	z_going || return 1
+	z_in_scope "$1" || return 0
 	if [ "$Z_RESUME" = 1 ] && grep -qx "$1" "$Z_TMP/resume" 2>/dev/null; then
 		return 0
 	fi
@@ -742,11 +777,33 @@ z_audio() {
 	[ -n "$_f" ] || { z_cmd "AUDIO $* FAIL missing"; return 1; }
 	Z_AUDIO=1
 	ZCD_AUDIO_TESTID="$Z_ID" ZCD_AUDIO_ROUTE="$Z_ROUTE" ZCD_AUDIO_BAL="$Z_BAL" ZCD_AUDIO_FAD="$Z_FAD" \
-		ZCD_PLAYER_PID="$Z_PLAYER" /bin/sh "$_f" "$@" >> "$ERRDST" 2>&1 &
+		ZCD_PLAYER_PID="$Z_PLAYER" ZCD_GAIN_CONSENT="$Z_GAIN" /bin/sh "$_f" "$@" >> "$ERRDST" 2>&1 &
 	z_wait_helper $! finish
 	_rc=$?
 	z_cmd "AUDIO $* rc=$_rc route=$Z_ROUTE bal=$Z_BAL fad=$Z_FAD"
 	return "$_rc"
+}
+
+# The kernel powers the codec path down five seconds after playback closes.
+# That late shutdown also clears the mixers and output amplifier FM uses.
+z_dac_idle() {
+	_di=0
+	while :; do
+		_dv=$(devmem 0x01C23C00 32 2>/dev/null)
+		case "$_dv" in 0x????????) ;; *) return 1 ;; esac
+		if [ $(( _dv >> 31 & 1 )) = 0 ]; then
+			if [ "$_di" != 0 ]; then
+				# The remaining supplies go down in the same kernel pass.
+				z_pause 100000
+				z_cmd "CODEC idle DAC_DPC=$_dv waited_ms=$(( _di * 100 ))"
+			fi
+			return 0
+		fi
+		[ "$_di" -lt 80 ] || return 1
+		z_poll_stop && return 1
+		z_pause 100000
+		_di=$((_di + 1))
+	done
 }
 
 z_fm() {
@@ -755,6 +812,10 @@ z_fm() {
 	_f=$(helper_path zcd-fm-test.sh)
 	[ -n "$_f" ] || { z_cmd "FM $* FAIL missing"; return 1; }
 	Z_FM=1
+	if [ "$1" = route ] && ! z_dac_idle; then
+		z_cmd "FM $* FAIL dac_still_powered"
+		return 1
+	fi
 	/bin/sh "$_f" "$@" > "$Z_TMP/fm.out" 2>>"$ERRDST" &
 	z_wait_helper $! finish
 	_rc=$?
@@ -764,6 +825,15 @@ z_fm() {
 
 z_cleanup() {
 	Z_KEPT=0
+	Z_TUNER=0
+	Z_GAIN=0
+	if z_live && [ -e "$LOGROOT/audio.gain" ]; then
+		Z_AUDIO=1
+	fi
+	if [ -n "$Z_PE11" ] && ! z_pe11_restore; then
+		Z_SAFE=0
+		return 1
+	fi
 	_need=0
 	[ -n "$Z_PLAYER" ] && _need=1
 	[ "$Z_AUDIO" = 1 ] || [ "$Z_FM" = 1 ] || [ "$Z_AUXON" = 1 ] || [ "$Z_MUTED" = 0 ] && _need=1
@@ -794,6 +864,10 @@ z_cleanup() {
 		z_audio stop || _ok=1
 	elif [ "$Z_AUXON" = 1 ]; then
 		z_aux plan-mute || _ok=1
+	fi
+	if z_live && [ -e "$LOGROOT/audio.gain" ]; then
+		z_cmd "GAIN restore FAIL"
+		_ok=1
 	fi
 	Z_FM=0
 	Z_AUDIO=0
@@ -879,7 +953,11 @@ z_call_is() {
 
 z_ev_last() {
 	[ -f "$1" ] || { echo 0; return; }
-	awk '$1=="EV"{n=$2} END{print n+0}' "$1"
+	_el=$(awk '$1=="EV"{n=$2} END{print n+0}' "$1")
+	if [ "$_el" = 0 ] && [ -f "$1.prev" ]; then
+		_el=$(awk '$1=="EV"{n=$2} END{print n+0}' "$1.prev")
+	fi
+	echo "$_el"
 }
 
 z_mark() {
@@ -902,6 +980,11 @@ z_capture() {
 	echo "$(z_now) END $Z_ID try=$Z_TRY events=$Z_COUNT $(z_gpio)" >> "$Z_OBS"
 }
 
+# Factory app_root 0xbab8 headlight classification of LRADC data0.
+z_lights() {
+	if [ "$1" -le 35 ] || { [ "$1" -ge 46 ] && [ "$1" -le 57 ]; }; then echo on; else echo off; fi
+}
+
 z_gpio() {
 	z_live || { echo "gpio=simulated"; return; }
 	_pe=$(devmem 0x01C208A0 32 2>/dev/null || echo unread)
@@ -916,7 +999,9 @@ z_gpio() {
 	_u11=unread
 	case "$_c1" in 0x*) _m11=$(( (_c1 >> 12) & 15 )) ;; esac
 	case "$_pu" in 0x*) _u11=$(( (_pu >> 22) & 3 )) ;; esac
-	echo "PE_DAT=$_pe PE11=$_p11 PF_DAT=$_pf LRADC=$_adc mcu_key=$(z_st key) flags=$(z_st flags) map=$(z_st map) PE11_MUX=$_m11 PE11_PULL=$_u11"
+	_lt=unread
+	case "$_adc" in 0x*) _lt=$(z_lights $(( _adc & 63 ))) ;; esac
+	echo "PE_DAT=$_pe PE11=$_p11 PF_DAT=$_pf LRADC=$_adc mcu_key=$(z_st key) flags=$(z_st flags) map=$(z_st map) PE11_MUX=$_m11 PE11_PULL=$_u11 factory_lights=$_lt"
 }
 
 z_feed() {
@@ -1001,8 +1086,9 @@ z_play_start() {
 	ZCD_PLAY_CAPTURE=1 ZCD_PLAY_REPEAT="$_rep" ZCD_PLAY_END="$Z_TMP/play.end" ZCD_AUDIO_ROUTE="$Z_ROUTE" \
 		/bin/sh "$_f" play > "$Z_PLOG" 2>&1 &
 	Z_PLAYER=$!
+	Z_PSTART=$(z_ms)
 	z_cmd "PLAY start pid=$Z_PLAYER repeat=$_rep route=$Z_ROUTE"
-	ZCD_AUDIO_TESTID="$Z_ID" ZCD_FIRST_PCM=1 ZCD_PLAYER_PID="$Z_PLAYER" /bin/sh "$_f" wait-ready "$Z_PLAYER" >> "$ERRDST" 2>&1 &
+	ZCD_AUDIO_TESTID="$Z_ID" ZCD_AUDIO_ROUTE="$Z_ROUTE" ZCD_FIRST_PCM=1 ZCD_PLAYER_PID="$Z_PLAYER" /bin/sh "$_f" wait-ready "$Z_PLAYER" >> "$ERRDST" 2>&1 &
 	if ! z_wait_helper $! finish; then
 		_pcm=$(cat "$LOGROOT/audio.pcm" 2>/dev/null)
 		case "$_pcm" in
@@ -1041,7 +1127,8 @@ z_hold() {
 
 z_play_end() {
 	z_live || return 0
-	: > "$Z_TMP/play.end"
+	_whole=${1:-}
+	[ "$_whole" = all ] || : > "$Z_TMP/play.end"
 	_t0=$(z_ms)
 	while kill -0 "$Z_PLAYER" 2>/dev/null; do
 		z_poll_stop && return 1
@@ -1065,7 +1152,18 @@ z_play_end() {
 		z_cmd "PLAY verify FAIL rc=$_rc"
 		return 1
 	fi
-	if [ "$Z_REP" = 1 ] && [ "$1" != 96000 ]; then
+	# Pointers: RUNNING at the start threshold with appl_ptr equal to the
+	# accepted frames, and a drained hardware pointer at the end.
+	if ! grep -q 'prepares=1 restarts=0 regressions=0$' "$Z_PLOG" ||
+	   ! grep -q ' discarded=0 ' "$Z_PLOG" ||
+	   ! grep -q '^ZCD_PLAY negotiated period=1024 periods=4 buffer=4096 rate=48000 ' "$Z_PLOG" ||
+	   ! grep -Eq '^ZCD_PLAY threshold state=3 appl=4096 hw=[0-9]+ accepted=4096$' "$Z_PLOG" ||
+	   ! grep -Eq "^ZCD_PLAY drain_setup hw=[0-9]+ appl=$1 draining=1$" "$Z_PLOG"; then
+		z_cmd "PLAY verify FAIL pointers"
+		return 1
+	fi
+	z_cmd "PLAY pointers ok elapsed_ms=$(( $(z_ms) - Z_PSTART )) expected_ms=$(( $1 / 48 ))"
+	if { [ "$Z_REP" = 1 ] || [ "$_whole" = all ]; } && [ "$1" != $(( Z_REP * 96000 )) ]; then
 		z_cmd "PLAY verify FAIL frames=$1"
 		return 1
 	fi
@@ -1435,7 +1533,7 @@ k_where() {
 	z_cmd "SPEAKERS bal=$K_BAL fad=$K_FAD open=$K_OPEN expected=$K_EXP"
 	_kn=$(k_name "$K_EXP")
 	z_part spk "!IS THE MUSIC COMING FROM $_kn?
->EXPECTED FROM THE FACTORY SCREEN. PHYSICAL WIRING IS UNVERIFIED.
+>LOCATION CONFIRMED BY LISTENING ON 0104.
 >PROCESSOR CHANNELS: $K_OPEN
 >BALANCE $K_BAL  FADE $K_FAD
 >BLUETOOTH: $(z_bt_name)" || return 1
@@ -1459,6 +1557,11 @@ k_where() {
 	k_center
 }
 
+k_mapped() {
+	_km=$(sed -n "s/^channel_$1=//p" /etc/zcd-speaker-map.conf 2>/dev/null)
+	case "$_km" in fl|fr|rl|rr) echo "$_km" ;; *) echo "$2" ;; esac
+}
+
 # k_spot id expected layout bal fad open
 k_spot() {
 	K_EXP=$2
@@ -1467,7 +1570,7 @@ k_spot() {
 	K_FAD=$5
 	K_OPEN=$6
 	_kt=$(k_name "$2")
-	z_step "$1" "SPEAKER: $_kt" "Bluetooth music plays on processor channels $6, which the factory screen places at $_kt. Confirm or correct the location. The speakers return to center afterward." k_where
+	z_step "$1" "SPEAKER: $_kt" "Bluetooth music plays on processor channels $6, confirmed at $_kt on 0104. Confirm or correct the location. The speakers return to center afterward." k_where
 }
 
 k_base() {
@@ -1684,11 +1787,11 @@ Volume is back at $Z_VOL0."
 run_0103_speakers() {
 	Z_KEEP=1
 	z_step k_base "SPEAKERS: ALL CENTERED" "Play familiar music on the connected phone. The music keeps playing through the speaker and EQ tests." k_base
-	# Factory balance pad: left is low balance and the top is high fade.
-	k_spot k_c80 fl where 0 30 80
-	k_spot k_ca0 fr where 30 30 A0
-	k_spot k_cc0 rl where 0 0 C0
-	k_spot k_ce0 rr where 30 0 E0
+	# Verified physical mapping from /etc/zcd-speaker-map.conf.
+	k_spot k_c80 "$(k_mapped 80 fl)" where 0 30 80
+	k_spot k_ca0 "$(k_mapped A0 fr)" where 30 30 A0
+	k_spot k_cc0 "$(k_mapped C0 rl)" where 0 0 C0
+	k_spot k_ce0 "$(k_mapped E0 rr)" where 30 0 E0
 	k_spot k_bal0 left side 0 15 "80+C0"
 	k_spot k_bal30 right side 30 15 "A0+E0"
 	k_spot k_fad30 front side 15 30 "80+A0"
@@ -2074,14 +2177,9 @@ z_src_close() {
 	[ "$Z_STAGE" = phone ] || z_arm phone || return 1
 	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
 	if [ -n "$Z_PLAYER" ]; then
-		: > "$Z_TMP/play.end"
-		_e0=$(z_ms)
-		while kill -0 "$Z_PLAYER" 2>/dev/null && [ $(( $(z_ms) - _e0 )) -lt 4000 ]; do
-			z_pause 50000
-		done
-		z_kill "$Z_PLAYER"
-		Z_PLAYER=
-		cat "$Z_PLOG" >> "$LOGROOT/audio-commands.log" 2>/dev/null
+		_snote=$Z_NOTE
+		z_play_end || { z_fail "$_snote playback or drain not verified"; return 1; }
+		Z_NOTE=$_snote
 		z_cmd "SOURCE player stopped"
 	fi
 	if [ "$Z_FM" = 1 ]; then
@@ -2138,9 +2236,9 @@ z_src_name() {
 z_src_keep() {
 	[ "$1" = linux ] && z_live || return 0
 	if [ -n "$Z_PLAYER" ] && ! kill -0 "$Z_PLAYER" 2>/dev/null; then
-		wait "$Z_PLAYER" 2>/dev/null
-		cat "$Z_PLOG" >> "$LOGROOT/audio-commands.log" 2>/dev/null
-		Z_PLAYER=
+		_snote=$Z_NOTE
+		z_play_end || { z_fail "$_snote playback or drain not verified"; return 1; }
+		Z_NOTE=$_snote
 		z_play_start 15 || { z_fail "playback restart failed"; return 1; }
 	fi
 	return 0
@@ -2647,29 +2745,207 @@ z_fm_leave() {
 	Z_FM=0
 }
 
-f_daconfm() {
-	z_fm_up || return 1
-	z_busy "FM PLAYING BEFORE LINUX DAC MIX"
-	z_fm_hold || { z_fail "FM tuner not active"; return 1; }
+# ---------- audio isolation ----------
+
+Z_ISOLOG=$LOGROOT/audio-isolation.log
+
+iso_log() {
+	echo "$(z_now) $Z_ID try=$Z_TRY $*" >> "$Z_ISOLOG" || note_log_fail
+	z_cmd "ISOLATION $*"
+}
+
+# Ask one isolation question and keep the answers together.
+iso_ask() {
+	z_part yesno "$2" || return 1
+	Z_ISO=$Z_HIT
+	z_answer "$1"
+	iso_log "heard $1=$Z_ISO"
+}
+
+# Add the Linux DAC to the FM path that is already playing. The optional
+# argument is one consented DVOL step.
+iso_mix() {
 	Z_ROUTE=mixer
 	Z_BAL=15
 	Z_FAD=15
+	z_busy "ADDING THE LINUX DAC TO THE FM MIXER"
 	z_arm fm || return 1
-	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
-	z_audio prepare-fm-dac || { z_fail "FM DAC mix preparation failed"; return 1; }
-	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
-	z_busy "LINUX TONE ON THE HEARD FM PATH"
-	z_play_start 1 || { z_fail "playback did not become active"; return 1; }
-	z_play_end || { z_fail "playback or drain not verified"; return 1; }
-	z_fm status || { z_fail "FM tuner stopped during DAC mix"; return 1; }
-	Z_NOTE="$Z_NOTE fm_src=0x46 dac_mix=stereo_registers_checked"
-	z_result heard "!DID YOU HEAR THE LINUX TONE WITH FM STILL SELECTED?
-$Z_NOTE"
+	z_tx 83 || { z_fail "$Z_NOTE MCU mute failed"; return 1; }
+	_keep=$Z_NOTE
+	if [ -n "${1:-}" ]; then
+		Z_GAIN=1
+		z_audio gain-fm-dac "$1"
+		_gr=$?
+		Z_GAIN=0
+		[ "$_gr" = 0 ] || { z_fail "$_keep gain step dvol=$1 failed"; return 1; }
+	else
+		z_audio prepare-fm-dac || { z_fail "$_keep FM DAC mix preparation failed"; return 1; }
+	fi
+	iso_log "diagnostic mode=fm-dac fm_src=0x46 dvol=${1:-43} hpvol=20 aux_vol=20"
+	z_tx 84 || { z_fail "$_keep MCU unmute failed"; return 1; }
+	z_busy "!LISTEN NOW
+FM 106.7 AND THE LINUX TONE SHARE ONE MIXER FOR FOUR SECONDS."
+	z_play_start 2 || { z_fail "$_keep playback or stereo mixer not verified"; return 1; }
+	if ! z_play_end all; then
+		z_fail "$_keep playback or drain not verified"
+		return 1
+	fi
+	iso_log "diagnostic pcm=verified mixer=stereo_verified dvol=${1:-43} $Z_NOTE"
+	Z_NOTE=$_keep
+	z_fm status || { z_fail "$Z_NOTE FM tuner stopped during DAC mix"; return 1; }
 }
 
-f_media() {
-	z_fm_leave || return 1
-	z_media dac 15 15 fm
+iso_restore_fm() {
+	z_busy "RESTORING FM"
+	z_tx 83 || { z_fail "$Z_NOTE MCU mute failed"; return 1; }
+	z_audio leave-fm-dac || { z_fail "$Z_NOTE could not release the DAC mix"; return 1; }
+	z_fm route || { z_fail "$Z_NOTE FM restoration failed"; return 1; }
+	z_tx 84 || { z_fail "$Z_NOTE MCU unmute failed"; return 1; }
+	z_fm status || { z_fail "$Z_NOTE FM tuner not active after restoration"; return 1; }
+	_iso_om=simulated
+	if z_live; then
+		_iso_om=$(devmem 0x01C23C20 32 2>/dev/null)
+		# The FM-only route recorded on the radio: mixer, FM input, HPVOL 20.
+		[ "$_iso_om" = 0x3F048414 ] || { z_fail "$Z_NOTE restored FM route differs OM_DACA=$_iso_om"; return 1; }
+	fi
+	iso_log "diagnostic fm_restored dvol=43 OM_DACA=$_iso_om"
+}
+
+# One DVOL at a time, toward the factory value 0. Each step needs its own
+# permission and is restored before the next question.
+iso_gain() {
+	_next=
+	for _dvol in 40 32 24 16 8 0; do
+		_step="DVOL $_dvol (DAC VOLUME $((63 - _dvol))), +$(iso_rise "$_dvol") DB"
+		z_ask consent "$Z_TITLE" "!GAIN STEP $_step
+Headphone gain and speaker volume stay at 20.
+FM and a four second tone play together.
+SKIP ends the comparison."
+		case "$Z_HIT" in
+		run) ;;
+		skip) Z_NOTE="$Z_NOTE gain=declined_at_$_dvol"; iso_log "gain declined dvol=$_dvol"; return 0 ;;
+		*) Z_RES=STOPPED; Z_AFTER=$Z_HIT; Z_ASKED=1; return 1 ;;
+		esac
+		iso_log "gain consent dvol=$_dvol"
+		iso_mix "$_dvol" || return 1
+		z_busy "RESTORING THE ORIGINAL GAIN"
+		z_tx 83 || { z_fail "$Z_NOTE MCU mute failed"; return 1; }
+		z_audio restore-gain || { z_fail "$Z_NOTE gain restoration failed"; return 1; }
+		iso_log "gain restored dvol=43"
+		iso_ask "gain_fm_$_dvol" "!WAS FM STILL AUDIBLE DURING THAT STEP?
+$_step" || return 1
+		if [ "$Z_ISO" != yes ]; then
+			Z_NOTE="$Z_NOTE gain=invalid_at_$_dvol"
+			iso_log "gain invalid dvol=$_dvol reason=fm_not_confirmed"
+			return 0
+		fi
+		iso_ask "gain_tone_$_dvol" "!DID YOU HEAR THE LINUX TONE DURING THAT STEP?
+$_step" || return 1
+		if [ "$Z_ISO" != no ]; then
+			Z_NOTE="$Z_NOTE gain=stopped_at_$_dvol"
+			iso_log "gain stopped dvol=$_dvol tone=$Z_ISO"
+			return 0
+		fi
+		_next=$_dvol
+	done
+	Z_NOTE="$Z_NOTE gain=silent_through_$_next"
+	iso_log "gain silent_through dvol=$_next"
+}
+
+# Level above the held DVOL 43: 1.16 dB per DVOL count.
+iso_rise() {
+	_h=$(( (43 - $1) * 116 ))
+	printf '%d.%02d' $((_h / 100)) $((_h % 100))
+}
+
+f_daconfm() {
+	iso_log "start steps=A-I dvol=43 hpvol=20 aux_vol=20"
+	z_fm_up || return 1
+	z_busy "FM BASELINE"
+	z_fm_hold || { z_fail "FM tuner not active"; return 1; }
+	Z_NOTE="isolation"
+	iso_ask baseline "!A. IS FM 106.7 AUDIBLE?
+>$Z_FMST" || return 1
+	if [ "$Z_ISO" != yes ]; then
+		z_na "$Z_NOTE isolation needs an audible FM baseline"
+		return 1
+	fi
+	iso_mix || return 1
+	iso_ask fm_during "!E. DID FM STAY AUDIBLE WHILE THE LINUX TONE WAS PLAYING?" || return 1
+	_fmd=$Z_ISO
+	iso_ask tone_mix "!F. DID YOU HEAR THE LINUX TONE OVER THE FM?" || return 1
+	_mix=$Z_ISO
+	iso_restore_fm || return 1
+	iso_ask fm_restored "!G. IS FM AUDIBLE AGAIN?" || return 1
+	_back=$Z_ISO
+	if [ "$_fmd" != yes ]; then
+		_cls=invalid_fm_lost
+		_why="FM was lost, so this comparison is invalid."
+	elif [ "$_mix" = yes ]; then
+		_cls=investigate_external_media_source
+		_why="Both were heard. Check the external media source."
+	elif [ "$_mix" = no ]; then
+		_cls=investigate_dac_delivery
+		_why="FM was heard and the tone was silent. Check DAC gain, routing and signal delivery."
+	else
+		_cls=inconclusive
+		_why="The tone answer was not definite."
+	fi
+	Z_NOTE="$Z_NOTE class=$_cls"
+	iso_log "class=$_cls"
+	if [ "$_back" != yes ]; then
+		Z_RES=FAILED
+		Z_ASKED=1
+		Z_NOTE="$Z_NOTE comparison stopped because FM did not return"
+		return 1
+	fi
+	_keep=$Z_NOTE
+	z_busy "SWITCHING TO THE DIRECT MEDIA ROUTE"
+	z_tx 83 || { z_fail "$_keep MCU mute failed"; return 1; }
+	z_fm stop || { z_fail "$_keep FM stop failed"; return 1; }
+	Z_FM=0
+	z_media_setup dac 15 15 fm || { Z_NOTE="$_keep $Z_NOTE"; return 1; }
+	z_tx 84 || { z_fail "$_keep MCU unmute failed"; return 1; }
+	z_busy "!H. DIRECT MEDIA ROUTE
+TWO SECOND LINUX TONE"
+	z_play_start 1 || { z_fail "$_keep direct playback did not become active"; return 1; }
+	z_play_end || { z_fail "$_keep direct playback or drain not verified"; return 1; }
+	iso_log "diagnostic mode=direct src=0x4D dvol=43 hpvol=20 aux_vol=20 $Z_NOTE"
+	Z_NOTE=$_keep
+	iso_ask tone_direct "!H. DID YOU HEAR THE LINUX TONE ON THE DIRECT MEDIA ROUTE?
+$_why" || return 1
+	Z_ASKED=1
+	case "$_cls" in
+	invalid_fm_lost|inconclusive) Z_RES=UNKNOWN; return 0 ;;
+	investigate_external_media_source) Z_RES=HEARD; return 0 ;;
+	esac
+	Z_RES=NOT_HEARD
+	if [ "$Z_ISO" = yes ]; then
+		Z_RES=PARTIAL
+		Z_NOTE="$Z_NOTE gain=skipped_direct_heard"
+		iso_log "gain skipped reason=direct_heard"
+		return 0
+	fi
+	z_tx 83 || { z_fail "$Z_NOTE MCU mute failed"; return 1; }
+	z_audio stop || { z_fail "$Z_NOTE audio stop failed"; return 1; }
+	z_ask consent "$Z_TITLE" "!I. OPTIONAL DAC GAIN COMPARISON
+$_why
+FM plays again. Only the DAC digital gain is raised, one confirmed step at a time, and restored after each step.
+SKIP leaves the gain unchanged."
+	case "$Z_HIT" in
+	run) ;;
+	skip) Z_NOTE="$Z_NOTE gain=declined"; iso_log "gain declined"; return 0 ;;
+	*) Z_RES=STOPPED; Z_AFTER=$Z_HIT; return 1 ;;
+	esac
+	_keep=$Z_NOTE
+	z_fm_up || { Z_NOTE="$_keep $Z_NOTE"; return 1; }
+	iso_ask gain_baseline "!IS FM 106.7 AUDIBLE AGAIN?" || return 1
+	[ "$Z_ISO" = yes ] || { Z_NOTE="$Z_NOTE gain=no_fm_baseline"; return 0; }
+	iso_gain || return 1
+	iso_restore_fm || return 1
+	iso_ask gain_fm_restored "!IS FM AUDIBLE AFTER THE GAIN COMPARISON?" || return 1
+	[ "$Z_ISO" = yes ] || Z_RES=FAILED
+	return 0
 }
 
 f_bt() {
@@ -2679,15 +2955,146 @@ f_bt() {
 	z_result heard "!IS PHONE MUSIC AUDIBLE AFTER FM?"
 }
 
+# FM station selection. Frequencies are in 10 kHz units.
+F_MIN=8750
+F_MAX=10800
+
+f_mhz() { printf '%d.%02d' $(( $1 / 100 )) $(( $1 % 100 )); }
+
+z_tuner() {
+	z_can_write && [ "$Z_TUNER" = 1 ] || { z_cmd "FM tuner $* REFUSED"; return 1; }
+	z_live || { z_cmd "FM tuner $* SIMULATED"; : > "$Z_TMP/tuner.out"; return 0; }
+	_f=$(helper_path zcd-fm-tuner)
+	[ -n "$_f" ] || { z_cmd "FM tuner $* FAIL missing"; return 1; }
+	Z_FM=1
+	ZCD_FM_EXECUTE=1 ZCD_FM_TUNER_CONSENT=1 "$_f" "$@" --execute > "$Z_TMP/tuner.out" 2>>"$ERRDST" &
+	z_wait_helper $! cancel
+	_rc=$?
+	cat "$Z_TMP/tuner.out" >> "$LOGROOT/fm-commands.log"
+	z_cmd "FM tuner $* rc=$_rc $(grep '^tuner ' "$Z_TMP/tuner.out" | tail -n 1)"
+	return "$_rc"
+}
+
+f_readback() {
+	z_live || return 0
+	_rb=$(sed -n 's/^tuner tuned freq=[0-9]* readback=\([0-9]*\)$/\1/p' "$Z_TMP/tuner.out" | tail -n 1)
+	case "$_rb" in [0-9]*) F_CUR=$_rb ;; *) return 1 ;; esac
+}
+
+# f_retune mode freq
+f_retune() {
+	case "$1" in seek-*) z_busy "SEEKING THE NEXT STATION
+This can take up to a minute." ;; *) z_busy "TUNING FM $(f_mhz "$3") MHZ" ;; esac
+	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
+	z_tuner "$@" || { z_fail "FM tuner $1 failed"; return 1; }
+	F_CUR=$3
+	f_readback || { z_fail "FM tuner readback missing"; return 1; }
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	f_status
+}
+
+f_status() {
+	z_tuner status || { z_fail "FM tuner status failed"; return 1; }
+	F_STAT=$(grep '^tuner status ' "$Z_TMP/tuner.out" | cut -d ' ' -f 3-)
+	z_live || F_STAT=simulated
+	return 0
+}
+
+f_open() {
+	z_busy "STARTING THE FM TUNER"
+	z_arm fm || return 1
+	Z_TUNER=1
+	z_cmd "FM TUNER consent"
+	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
+	z_aux plan-mute || { z_fail "AuxDevice mute failed"; return 1; }
+	F_CUR=10670
+	z_tuner open --freq "$F_CUR" || { z_fail "FM tuner open failed"; return 1; }
+	f_readback || { z_fail "FM tuner readback missing"; return 1; }
+	z_fm route || { z_fail "FM routing failed"; return 1; }
+}
+
+f_result_skip() {
+	Z_RES=SKIPPED
+	Z_NOTE="$Z_NOTE skipped while tuning"
+	Z_ASKED=1
+	return 1
+}
+
+f_station() {
+	f_open || return 1
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	f_status || return 1
+	_moves=0
+	while :; do
+		z_part tuner "!FM $(f_mhz "$F_CUR") MHZ
+>RANGE 87.50 TO 108.00
+>$F_STAT
+Choose a station, then tap DONE." || return 1
+		case "$Z_HIT" in
+		done) break ;;
+		skip) f_result_skip; return 1 ;;
+		seekup) _md=seek-up; _to=$F_CUR ;;
+		seekdn) _md=seek-down; _to=$F_CUR ;;
+		down|up|mhz)
+			_md=tune
+			case "$Z_HIT" in down) _to=$((F_CUR - 10)) ;; up) _to=$((F_CUR + 10)) ;; *) _to=$((F_CUR + 100)) ;; esac
+			[ "$_to" -gt "$F_MAX" ] && _to=$F_MAX
+			[ "$_to" -lt "$F_MIN" ] && _to=$F_MIN
+			;;
+		*) continue ;;
+		esac
+		f_retune "$_md" --freq "$_to" || return 1
+		_moves=$((_moves + 1))
+	done
+	Z_NOTE="FM selection final=$(f_mhz "$F_CUR") moves=$_moves $F_STAT"
+	z_result heard "!DID YOU HEAR FM $(f_mhz "$F_CUR") MHZ?
+>$F_STAT"
+}
+
+f_scan() {
+	f_open || return 1
+	z_busy "SCANNING 87.5 TO 108.0 MHZ
+This can take up to two minutes."
+	z_tuner scan || { z_fail "FM scan failed"; return 1; }
+	grep '^tuner station ' "$Z_TMP/tuner.out" > "$LOGROOT/fm-stations.log"
+	f_readback || { z_fail "FM tuner readback missing"; return 1; }
+	_cnt=$(wc -l < "$LOGROOT/fm-stations.log" | tr -d ' ')
+	Z_NOTE="FM scan stations=$_cnt"
+	if [ "$_cnt" = 0 ]; then
+		z_live || return 0
+		Z_RES=PARTIAL
+		return 0
+	fi
+	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
+	f_status || return 1
+	_ix=1
+	while :; do
+		z_part preset "!STATION $_ix OF $_cnt: $(f_mhz "$F_CUR") MHZ
+>$F_STAT
+Browse the stations found by the factory scan, then tap DONE." || return 1
+		case "$Z_HIT" in
+		done) break ;;
+		skip) f_result_skip; return 1 ;;
+		nextst) _ix=$(( _ix % _cnt + 1 )) ;;
+		prevst) _ix=$(( (_ix + _cnt - 2) % _cnt + 1 )) ;;
+		*) continue ;;
+		esac
+		_to=$(sed -n "${_ix}s/^tuner station freq=\([0-9]*\) .*/\1/p" "$LOGROOT/fm-stations.log")
+		f_retune tune --freq "$_to" || return 1
+	done
+	Z_NOTE="$Z_NOTE last=$(f_mhz "$F_CUR") $F_STAT"
+	z_result ask "!DID THE SCAN FIND WORKING STATIONS?"
+}
+
 run_0103_fm() {
 	z_step f_listen "FM: LISTEN 106.7" "Tunes 106.7 and keeps the tuner on while you listen." f_listen
 	z_step f_vol "FM: VOLUME" "Lowers and restores FM volume while the tuner stays on." f_vol
 	z_step f_mute "FM: MUTE" "Mutes and unmutes FM while the tuner stays on." f_mute
 	z_step f_loud "FM: LOUDNESS" "Turns loudness on and off from the FM base source 0x42 while the tuner stays on." f_loud
-	z_absent f_station "only the verified 106.7 MHz tuning path exists"
-	z_step f_daconfm "FM PATH LINUX DAC" "Keeps the heard FM source and mixer, then plays the Linux tone into that path." f_daconfm
-	z_step f_media "FM TO LINUX MEDIA" "Plays FM, then switches to the Linux media tone." f_media
+	z_step f_daconfm "AUDIO ISOLATION" "Confirms FM, mixes the Linux tone into that FM path, restores FM and compares the direct media route. Gain stays unchanged unless you allow the optional comparison afterward." f_daconfm
 	z_step f_bt "FM TO BLUETOOTH" "Plays FM, then switches to phone music." f_bt
+	z_step f_station "FM: SELECT STATION" "New. Uses the factory tuning and seek sequence from 87.5 to 108.0 MHz. Audio stays at volume 20." f_station consent
+	z_step f_scan "FM: STATION SCAN" "New. Runs the factory automatic station scan while muted, then plays the first station found." f_scan consent
 }
 
 # ---------- panel and steering ----------
@@ -2695,6 +3102,18 @@ run_0103_fm() {
 z_press_feed() {
 	echo ">$(z_gpio | awk '{print $4, $5, $6, $7}')"
 	z_feed 5
+}
+
+# Factory KEY_IC 0x1238 reads RX 0x10 and 0x11: byte 0 is the type and
+# byte 5 is the key index.
+z_panel_keys() {
+	[ -f "$LOGROOT/mcu-events.log" ] || return 0
+	awk -v n="$Z_M0" '$1=="EV" && $2>n && $6 ~ /^cmd=0x1[01]$/ {
+		type = substr($8, 6)
+		state = ($6 == "cmd=0x10") ? "press" : "release"
+		printf "PANELKEY %s %s type=%s index=%s\n", $3, state, type, (NF >= 13 ? $13 : "none")
+	}' "$LOGROOT/mcu-events.log"
+	return 0
 }
 
 z_press() {
@@ -2705,6 +3124,13 @@ Tap DONE after pressing." "$Z_WATCH_S" z_press_feed; then
 		return 1
 	fi
 	Z_NOTE="events=$Z_COUNT last=$(z_events | tail -n 1)"
+	_keys=$(z_panel_keys)
+	if [ -n "$_keys" ]; then
+		printf '%s\n' "$_keys" | sed "s/^/$Z_ID try=$Z_TRY /" >> "$Z_OBS"
+		Z_NOTE="$Z_NOTE panel_keys=$(printf '%s\n' "$_keys" | wc -l | tr -d ' ')"
+	else
+		Z_NOTE="$Z_NOTE panel_keys=0"
+	fi
 	_pf=$(z_feed)
 	Z_FILTER=
 	if z_live && [ "$Z_COUNT" = 0 ]; then
@@ -2718,6 +3144,230 @@ $_pf"
 }
 
 c_one() { z_press "$Z_PRESS"; }
+
+Z_PLOGF=$LOGROOT/panel-correlation.log
+Z_PFLAG=$LOGROOT/input-events.log.panel
+
+# One timeline for every input source seen since z_mark. MCU and observer
+# records share CLOCK_MONOTONIC milliseconds.
+panel_timeline() {
+	z_live || return 0
+	{
+		# Both sources can rotate their logs inside a window.
+		for _lg in mcu-events.log.prev mcu-events.log input-events.log.prev input-events.log; do
+			[ -f "$LOGROOT/$_lg" ] || continue
+			case "$_lg" in
+			mcu*) awk -v n="$Z_M0" '$1=="EV" && $2>n && $6 !~ /^cmd=0x(14|16|17|19|30|31|32|33)$/ { print substr($3, 3), "MCU", $0 }' "$LOGROOT/$_lg" ;;
+			*) awk -v n="$Z_I0" -v a="$1" -v b="$2" '
+			$1 == "EV" && $2 > n { print substr($3, 3), "IN", $0 }
+			$1 == "OBS" && $2 == "adc_window" { t = substr($4, 3); if (t >= a && substr($3, 7) <= b) print t, "IN", $0 }
+			$1 == "OBS" && $2 == "touch" { t = substr($3, 3); if (t >= a && t <= b) print t, "IN", $0 }' "$LOGROOT/$_lg" ;;
+			esac
+		done
+		cat "$Z_TMP/ptouch"
+	} | panel_sort
+	return 0
+}
+
+# Order records by their monotonic timestamp. Sources are merged.
+panel_sort() {
+	awk '{ n++; t[n] = $1 + 0; r[n] = $0 }
+	END {
+		for (i = 2; i <= n; i++) {
+			k = t[i]; v = r[i]
+			for (j = i - 1; j > 0 && t[j] > k; j--) { t[j + 1] = t[j]; r[j + 1] = r[j] }
+			t[j + 1] = k; r[j + 1] = v
+		}
+		for (i = 1; i <= n; i++) print r[i]
+	}'
+}
+
+# A fixed window. Touches during it are evidence, and only STOP acts.
+panel_window() {
+	: > "$Z_PFLAG"
+	Z_FILTER=press
+	z_mark
+	z_flush_tap
+	_wa=$(z_ms)
+	_left=-1
+	: > "$Z_TMP/ptouch"
+	while :; do
+		z_pending_stop
+		[ "$Z_STOP" = 1 ] && break
+		_now=$(z_ms)
+		_rem=$(( ($2 * 1000 - (_now - _wa) + 999) / 1000 ))
+		[ $((_now - _wa)) -ge $(($2 * 1000)) ] && break
+		if [ "$_rem" != "$_left" ]; then
+			_left=$_rem
+			z_busy "$1
+!$_left SECONDS"
+		fi
+		if z_tap_read; then
+			if [ "$("$Z_FB" --hit-page-0103 busy "$Z_X" "$Z_Y" 2>>"$ERRDST")" = stop ]; then
+				z_nav stop
+				break
+			fi
+			echo "$_now UI screen_touch x=$Z_X y=$Z_Y" >> "$Z_TMP/ptouch"
+		fi
+		z_pause 50000
+	done
+	_wb=$(z_ms)
+	# Let the observer close its current one-second ADC window.
+	[ "$Z_STOP" = 0 ] && z_live && [ "$Z_HOLD_S" != 0 ] && z_pause 1100000
+	z_capture
+	echo "$(z_now) $Z_ID try=$Z_TRY WINDOW $3 start=$_wa end=$_wb" >> "$Z_PLOGF" || note_log_fail
+	panel_timeline "$_wa" "$_wb" > "$Z_TMP/pline"
+	sed "s/^/$Z_ID try=$Z_TRY $3 /" "$Z_TMP/pline" >> "$Z_PLOGF" || note_log_fail
+	z_panel_keys | sed "s/^/$Z_ID try=$Z_TRY /" >> "$Z_OBS"
+	Z_PK=$(( Z_PK + $(z_panel_keys | wc -l) ))
+	Z_FILTER=
+	rm -f "$Z_PFLAG"
+	[ "$Z_STOP" = 0 ]
+}
+
+# Reduce one window to signal names.
+panel_signals() {
+	awk -v lo="$Z_ALO" -v hi="$Z_AHI" '
+	function val(s) { sub(/^[^=]*=/, "", s); return s }
+	function hex(s,   i, n, c, h) { h = "0123456789abcdef"; n = 0
+		for (i = 3; i <= length(s); i++) { c = index(h, substr(s, i, 1)) - 1; n = n * 16 + c }
+		return n }
+	function adc(v) { if (v < lo - 2) print "adc_low"; if (v > hi + 2) print "adc_high" }
+	{
+		if ($2 == "MCU") {
+			c = val($8)
+			if (c == "0x10" || c == "0x11")
+				print "mcu_" substr(c, 3) "_type" val($10) "_index" (NF >= 15 ? $15 : "none")
+			else if (c == "0x13") { if (val($9) != "0x00") print "mcu_13_key" val($9) }
+			else print "mcu_" substr(c, 3) "_" val($10)
+			next
+		}
+		if ($2 == "UI") { print "screen_touch"; next }
+		if ($3 == "OBS" && $4 == "adc_window") { adc(val($9)); adc(val($10)); next }
+		k = $7; a = $8; b = $9
+		if ($3 == "OBS" && $4 == "touch") {
+			if ($7 == "down") print "touch_" int(val($9) / 512) "_" int(val($10) / 512)
+			next
+		}
+		if (k == "ADC") adc(val(a))
+		else if (k == "KEY") print "key_" val(a) "_" val(b)
+		else if (k == "GPIO") {
+			port = substr(a, 1, 2)
+			ch = hex(val(b))
+			for (bit = 0; ch > 0; bit++) {
+				if (ch % 2 == 1 && port == "PE" && bit != 9 && bit != 10) print "gpio_PE" bit
+				ch = int(ch / 2)
+			}
+		}
+	}' "$Z_TMP/pline"
+}
+
+# Idle ADC range of the current window.
+panel_range() {
+	awk -v cur="$1" '
+	function val(s) { sub(/^[^=]*=/, "", s); return s + 0 }
+	function see(v) { if (!n || v < lo) lo = v; if (!n || v > hi) hi = v; n++ }
+	BEGIN { if (cur != "") see(cur) }
+	$3 == "OBS" && $4 == "adc_window" { see(val($9)); see(val($10)) }
+	$7 == "ADC" { see(val($8)); see(val($9)) }
+	END { if (n) print lo, hi; else print -100, 200 }' "$Z_TMP/pline"
+}
+
+# Factory profile 0 lookup indexed by MCU RX 0x10 payload byte 5.
+# KEY_IC 0xe0a03bc0.
+panel_factory_key() {
+	case "$1" in
+	00|0C|19) echo 0x223 ;; 01|11) echo 0x22f ;; 02) echo 0x212 ;;
+	03|13) echo 0x215 ;; 04|14) echo 0x216 ;; 07) echo 0x20c ;;
+	08) echo 0x20d ;; 09|17) echo 0x229 ;; 0A) echo 0x217 ;;
+	0B) echo 0x224 ;; 0D) echo 0x22b ;; 12) echo 0x202 ;;
+	15) echo 0x206 ;; 16) echo 0x207 ;; 18) echo 0x225 ;;
+	1A) echo 0x218 ;; 1B|1C) echo 0x211 ;; 1F) echo 0x22a ;;
+	*) echo none ;;
+	esac
+}
+
+panel_idle() {
+	if z_live && { [ -z "${Z_OBS_PID:-}" ] || ! kill -0 "$Z_OBS_PID" 2>/dev/null; }; then
+		z_fail "input observer is not running"
+		return 1
+	fi
+	panel_window "TOUCH NOTHING. HANDS OFF THE PANEL AND SCREEN." "${1:-$Z_PRESS_S}" idle || return 1
+	_adcnow=
+	if z_live && [ -e /sys/bus/platform/devices/1c23400.lradc/driver ]; then
+		_r=$(devmem 0x01C2340C 32 2>/dev/null)
+		case "$_r" in 0x*) _adcnow=$(( _r & 63 )) ;; esac
+	fi
+	set -- $(panel_range "$_adcnow")
+	Z_ALO=$1
+	Z_AHI=$2
+	panel_signals | awk '!s[$0]++' > "$Z_TMP/pidle"
+	Z_PANEL0=1
+	echo "$Z_ID try=$Z_TRY IDLE adc=$Z_ALO..$Z_AHI noise=$(tr '\n' ',' < "$Z_TMP/pidle")" >> "$Z_PLOGF" || note_log_fail
+}
+
+c_idle() {
+	Z_PK=0
+	panel_idle $((Z_PRESS_S * 2)) || return 1
+	Z_RES=OBSERVED
+	Z_NOTE="idle baseline adc=$Z_ALO..$Z_AHI events=$Z_COUNT panel_keys=$Z_PK"
+}
+
+c_button() {
+	Z_PK=0
+	if [ -z "$Z_PANEL0" ]; then
+		panel_idle || return 1
+	fi
+	: > "$Z_TMP/ppress"
+	_seen=0
+	for _pn in 1 2 3; do
+		panel_window "$Z_PRESS
+PRESS $_pn OF 3: PRESS ONCE, BRIEFLY, THEN RELEASE." "$Z_PRESS_S" "press$_pn" || return 1
+		_seen=$((_seen + Z_COUNT))
+		panel_signals | awk -v n="$_pn" '!s[$0]++ { print n, $0 }' >> "$Z_TMP/ppress"
+		panel_gap || return 1
+	done
+	Z_COUNT=$_seen
+	_cand=$(awk 'FILENAME == ARGV[1] { idle[$0] = 1; next }
+		!($2 in idle) { c[$2]++ }
+		END { for (s in c) if (c[s] > best || (c[s] == best && s < top)) { best = c[s]; top = s }
+			if (best == 0) print "none 0"; else print top, best }' "$Z_TMP/pidle" "$Z_TMP/ppress")
+	set -- $_cand
+	_cand=$1
+	_hits=$2
+	case "$_cand" in
+	mcu_1[01]_type0[01]_index*) _cand="$_cand/factory_key=$(panel_factory_key "${_cand##*_index}")" ;;
+	esac
+	echo "$Z_ID try=$Z_TRY RESULT candidate=$_cand presses=$_hits/3" >> "$Z_PLOGF" || note_log_fail
+	Z_NOTE="events=$_seen panel_keys=$Z_PK candidate=$_cand presses=$_hits/3 idle_adc=$Z_ALO..$Z_AHI"
+	z_result ask "!DID YOU MAKE THREE SEPARATE PRESSES?
+MATCHING SIGNAL: $_cand
+SEEN ON $_hits OF 3 PRESSES"
+	if [ "$Z_RES" = PASS ]; then
+		z_live || return 0
+		case "$_hits" in
+		3) Z_RES=PASS ;;
+		2) Z_RES=PARTIAL ;;
+		*) Z_RES=UNKNOWN ;;
+		esac
+	fi
+}
+
+panel_gap() {
+	z_busy "RELEASE THE BUTTON"
+	_g0=$(z_ms)
+	while [ $(( $(z_ms) - _g0 )) -lt $((Z_HOLD_S * 500)) ]; do
+		z_poll_stop && return 1
+		z_pause 50000
+	done
+	z_pending_stop
+	[ "$Z_STOP" = 0 ]
+}
+
+z_button() {
+	Z_PRESS=$3
+	z_step "$1" "$2" "$3" c_button
+}
 
 z_control() {
 	Z_PRESS=$3
@@ -2752,17 +3402,20 @@ c_touch() {
 }
 
 run_0103_panel() {
-	log "0104 front-panel tests were not completed during 0103R2"
+	log "0105 front-panel observe only; factory keys arrive as MCU RX 0x10 and 0x11"
 	z_control c_knob_cw "PANEL: KNOB CLOCKWISE" "Turn the volume knob clockwise three clicks."
 	z_control c_knob_ccw "PANEL: KNOB COUNTERCLOCKWISE" "Turn the volume knob counterclockwise three clicks."
-	z_control c_knob_push "PANEL: KNOB PUSH" "Press the volume knob briefly three times. Do not hold it."
 	z_control c_knob2 "PANEL: SECOND KNOB" "Turn the second knob each way if present."
-	z_control c_home "PANEL: HOME" "Press HOME briefly three times."
-	z_control c_mode "PANEL: MODE" "Press MODE briefly three times."
-	z_control c_next "PANEL: NEXT" "Press NEXT briefly three times."
-	z_control c_prev "PANEL: PREVIOUS" "Press PREVIOUS briefly three times."
-	z_control c_mute "PANEL: MUTE" "Press MUTE briefly three times."
-	z_control c_other "PANEL: OTHER BUTTONS" "Press any other panel button briefly. Do not hold POWER."
+	Z_PANEL0=
+	z_step c_idle "PANEL: IDLE BASELINE" "Records the idle panel signals. Keep your hands off the panel, knobs and screen." c_idle
+	z_button c_knob_push "PANEL: KNOB PUSH" "Press the volume knob once on each prompt. Do not hold it."
+	z_button c_home "PANEL: HOME" "Press HOME once on each prompt."
+	z_button c_mode "PANEL: MODE" "Press MODE once on each prompt."
+	z_button c_next "PANEL: NEXT" "Press NEXT once on each prompt."
+	z_button c_prev "PANEL: PREVIOUS" "Press PREVIOUS once on each prompt."
+	z_button c_power "PANEL: POWER SHORT PRESS" "Press POWER once briefly on each prompt. Never hold it. Skip if a short press turns this radio off."
+	z_button c_mute "PANEL: MUTE" "Press MUTE once on each prompt."
+	z_button c_other "PANEL: OTHER BUTTON" "Use the same other panel button on each prompt. Do not hold POWER."
 	z_step c_touch "PANEL: TOUCHSCREEN" "Tap five positions on the screen." c_touch
 }
 
@@ -3137,7 +3790,7 @@ z_signal() {
 }
 
 z_signal_feed() {
-	echo ">$(z_gpio | awk '{print $1, $2, $6}')"
+	echo ">$(z_gpio | awk '{print $1, $2, $6, $10}')"
 	z_feed 5
 }
 
@@ -3172,6 +3825,54 @@ r_reverse() {
 		"Shift back into PARK. Tap DONE."
 }
 
+# PE11 only as a pulled-up input, as factory desktop 0x2c30 configures it.
+z_pe11_restore() {
+	_rm=${Z_PE11% *}
+	_rp=${Z_PE11#* }
+	_o=$(ZCD_PE11_EXECUTE=1 "$(helper_path zcd-reg)" pe11 restore "$_rm" "$_rp" 2>>"$ERRDST") || { z_cmd "PE11 restore FAIL"; return 1; }
+	Z_PE11=
+	z_cmd "PE11 restored $_o"
+}
+
+r_level() { echo "$1" | sed -n 's/.* PE11=\([^ ]*\) .*/\1/p'; }
+
+r_pe11() {
+	if z_live; then
+		_rg=$(helper_path zcd-reg)
+		_c=$(devmem 0x01C20894 32 2>/dev/null)
+		_u=$(devmem 0x01C208AC 32 2>/dev/null)
+		case "$_c$_u" in 0x*0x*) ;; *) z_fail "PE11 registers unreadable"; return 1 ;; esac
+		_m0=$(( (_c >> 12) & 15 ))
+		_u0=$(( (_u >> 22) & 3 ))
+		case "$_m0:$_u0" in
+		0:[0-2]|7:[0-2]) ;;
+		*) z_na "PE11 is in use mux=$_m0 pull=$_u0"; return 1 ;;
+		esac
+		[ -n "$_rg" ] || { z_fail "PE11 helper missing"; return 1; }
+		z_pending_stop
+		z_going || return 1
+		Z_PE11="$_m0 $_u0"
+		_o=$(ZCD_PE11_EXECUTE=1 "$_rg" pe11 input 2>>"$ERRDST") || { z_fail "PE11 input setup failed"; return 1; }
+		z_cmd "PE11 input $_o"
+	else
+		z_cmd "PE11 input SIMULATED"
+	fi
+	z_signal "Keep the brake pressed and shift into REVERSE. Tap DONE while still in reverse." \
+		"Shift back into PARK. Tap DONE." || return 1
+	_l0=$(r_level "$_base")
+	_l1=$(r_level "$_during")
+	_l2=$(r_level "$_after")
+	if [ -n "$Z_PE11" ] && ! z_pe11_restore; then
+		z_fail "PE11 restore failed"
+		return 1
+	fi
+	Z_NOTE="PE11 input park=$_l0 reverse=$_l1 park_again=$_l2 factory_active=0"
+	case "$_l0$_l1$_l2" in
+	101) Z_RES=PASS ;;
+	*) Z_RES=PARTIAL ;;
+	esac
+}
+
 r_audio() {
 	z_media_setup dac 15 15 camera || return 1
 	z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
@@ -3195,8 +3896,9 @@ r_gray() {
 }
 
 run_0103_camera() {
-	z_step r_preview "CAMERA: PREVIEW" "Opens the reverse camera in color for eight seconds and closes it. Tap the bottom of the screen to stop." r_preview
+	z_step r_preview "CAMERA: PREVIEW" "Opens the reverse camera in color for eight seconds with the faster renderer and records the frame rate. Tap the bottom of the screen to stop." r_preview
 	z_step r_reverse "CAMERA: REVERSE SIGNAL DISCOVERY" "Records signals before, during and after reverse. Stay parked with the brake pressed." r_reverse
+	z_step r_pe11 "CAMERA: REVERSE INPUT PE11" "New. Sets only PE11 as a pulled-up input, the way the factory firmware reads reverse, and restores it afterward. Stay parked with the brake pressed." r_pe11 consent
 	z_absent r_auto "automatic reverse preview needs a verified reverse trigger"
 	z_step r_audio "CAMERA: AUDIO RESTORE" "Plays a tone, opens and closes the camera, then plays the tone again." r_audio
 	if [ "${Z_FULL:-0}" != 1 ]; then
@@ -3204,7 +3906,16 @@ run_0103_camera() {
 	fi
 }
 
-v_lights() { z_signal "Turn the headlights ON. Tap DONE." "Turn the headlights OFF. Tap DONE."; }
+v_lights() {
+	z_signal "Turn the headlights ON. Tap DONE." "Turn the headlights OFF. Tap DONE." || return 1
+	z_live || return 0
+	_v0=${_base##*factory_lights=}
+	_v1=${_during##*factory_lights=}
+	_v2=${_after##*factory_lights=}
+	Z_NOTE="$Z_NOTE factory_lights=$_v0/$_v1/$_v2"
+	[ "$_v0/$_v1/$_v2" = off/on/off ] && Z_RES=PASS
+	return 0
+}
 v_other() { z_signal "Operate one other vehicle input. Tap DONE." "Release that input. Tap DONE."; }
 
 v_sd() {
@@ -3595,8 +4306,21 @@ z_section() {
 
 run_0103_full() {
 	z_resume_offer full || return 1
+	Z_ID=scope
+	echo scope > "$LOGROOT/collect.testid"
+	z_ask scope "CHOOSE TEST SCOPE" "!NEW TESTS ONLY runs audio isolation, front-panel buttons and the other 0105 checks.
+ALL TESTS runs the complete sequence again.
+Every test remains available from the main menu."
+	case "$Z_HIT" in
+	new) Z_NEWONLY=1; log "0105 SCOPE new tests only" ;;
+	all) Z_NEWONLY=0; log "0105 SCOPE all tests" ;;
+	*) Z_RESUME=0; z_nav "$Z_HIT"; return 1 ;;
+	esac
 	Z_FULL=1
-	for _sec in mcu bt speakers audio fm panel angle camera vehicle usb phone; do
+	_secs="mcu bt speakers audio fm panel angle camera vehicle usb phone"
+	# z_step skips tests outside the scope of Z_NEW_TESTS.
+	[ "$Z_NEWONLY" = 1 ] && _secs="fm panel audio camera vehicle"
+	for _sec in $_secs; do
 		z_section "$_sec" || break
 		if [ "$_sec" = bt ]; then
 			Z_SECTION=autocall
@@ -3606,6 +4330,7 @@ run_0103_full() {
 	done
 	Z_FULL=0
 	Z_RESUME=0
+	Z_NEWONLY=0
 	[ "$Z_BACK" = 0 ] || return 0
 	run_0103_review
 	if [ "$Z_STOP" = 0 ]; then
@@ -3614,8 +4339,8 @@ run_0103_full() {
 }
 
 show_menu_0103() {
-	_t="ZCD7106 0104 HARDWARE TEST"
-	z_live || _t="ZCD7106 0104 SIMULATION"
+	_t="ZCD7106 0105 HARDWARE TEST"
+	z_live || _t="ZCD7106 0105 SIMULATION"
 	if [ -n "$Z_FB" ] && [ -e /dev/fb0 ]; then
 		"$Z_FB" --menu-0103 "$_t" 2>>"$ERRDST" && return 0
 	fi

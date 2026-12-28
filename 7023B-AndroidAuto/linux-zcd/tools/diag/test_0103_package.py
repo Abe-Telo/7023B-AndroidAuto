@@ -1,4 +1,4 @@
-"""End-to-end control-flow tests over the extracted 0104 package.
+"""End-to-end control-flow tests over the extracted 0105 package.
 
 The extracted initramfs runs in a chroot. Packaged scripts and configs are
 used byte for byte. ARM binaries are replaced by host builds of the same
@@ -9,6 +9,7 @@ usage: python3 test_0103_package.py IMAGE.cpio.gz HOST_BUSYBOX [OUTDIR]
 import concurrent.futures
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -18,7 +19,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = "ZCD7106-20261228-0104"
+BUILD = "ZCD7106-20261228-0105"
 IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
@@ -46,11 +47,16 @@ LAYOUTS = {
     "call": (["answer", "hangup", "transfer", "mute", "voldown", "volup", "done", "repeat", "skip", "stop"], 5),
     "source": (["voldown", "volup", "mute", "skip", "back", "stop"], 3),
     "resume": (["resume", "restart", "back", "stop"], 4),
+    "scope": (["new", "all", "back", "stop"], 4),
+    "tuner": (["seekdn", "down", "up", "seekup", "mhz", "done", "repeat", "skip", "back", "stop"], 5),
+    "preset": (["prevst", "nextst", "done", "repeat", "skip", "stop"], 3),
 }
 DEFAULT = {"run": "run", "consent": "run", "watch": "done", "heard": "heard",
            "ask": "pass", "after": "next", "review": "back", "info": "next",
            "yesno": "yes", "motion": "moving", "where": "fl", "side": "left",
-           "spk": "correct", "adjust": "done", "resume": "restart"}
+           "spk": "correct", "adjust": "done", "resume": "restart",
+           "scope": "all", "tuner": "done", "preset": "done"}
+CONSENT = ("p_book", "p_hist", "m_raw", "p_autoon", "f_station", "f_scan", "r_pe11")
 CYCLES = {"p_frombt": ("bt", 2), "p_fromfm": ("fm", 2), "p_fromlinux": ("linux", 2), "p_frommenu": ("menu", 2),
           "p_out": ("bt", 3), "p_muted": ("bt", 2)}
 SECTIONS = {"m": "mcu", "b": "bt", "k": "speakers", "a": "audio", "f": "fm", "c": "panel",
@@ -142,6 +148,20 @@ echo "AUX $*" >> /mock/hw
 ZCD_AUX_MOCK_LOG=/mock/auxlog exec /mock/aux "$@"
 ''',
     "usr/diag/zcd-reg": r'''#!/bin/sh
+if [ "$1" = pe11 ]; then
+	[ "$ZCD_PE11_EXECUTE" = 1 ] || exit 3
+	cfg=$(devmem 0x01C20894 32)
+	out=$(ZCD_PE11_MOCK=$cfg /mock/reg "$@") || exit $?
+	cfg=$(echo "$out" | head -n 1 | sed 's/.*cfg=//')
+	pl=$(echo "$out" | sed -n 's/^host pe_pull=//p')
+	pl=$(( pl & ~5 ))
+	echo "$cfg" > /mock/reg0x01C20894
+	printf '0x%08X\n' "$pl" > /mock/reg0x01C208AC
+	echo "PE11 $2 $3 $4" >> /mock/hw
+	if [ "$2" = input ]; then echo 0x00001800 > /mock/reg0x01C208A0; else rm -f /mock/reg0x01C208A0; fi
+	echo "$out" | head -n 1
+	exit 0
+fi
 f=/mock/reg$2
 if [ "$1" = write ]; then echo "$3" > $f; echo "REG $2 $3" >> /mock/hw; fi
 cat $f 2>/dev/null || echo 0xCC068614
@@ -149,9 +169,18 @@ cat $f 2>/dev/null || echo 0xCC068614
     "bin/devmem": r'''#!/bin/sh
 f=/mock/reg$1
 if [ -n "$3" ]; then echo "$3" > $f; echo "DEVMEM $1 $3" >> /mock/hw; exit 0; fi
+if [ "$1" = 0x01C23C00 ] && [ -f /mock/downwait ] && grep -q 'FM DAC MIX released' $ZCD_LOGROOT/audio-commands.log; then
+	n=$(cat /mock/downwait)
+	if [ "$n" -gt 0 ]; then echo $((n - 1)) > /mock/downwait
+	else
+		rm /mock/downwait; printf '0x%08X\n' $(($(cat $f) & 0x7FFFFFFF)) > $f
+		printf '0x%08X\n' $(($(cat /mock/reg0x01C23C20) & 0x0FFF7FFF)) > /mock/reg0x01C23C20
+	fi
+fi
 if [ -f $f ]; then cat $f; exit 0; fi
 case "$1" in
 0x01C208A0) echo 0x00001000 ;;
+0x01C20894) echo 0x00047663 ;;
 0x01C208C4) echo 0x00000000 ;;
 0x01C2340C) echo 0x00000020 ;;
 0x01C23C20) echo 0xCC068614 ;;
@@ -165,6 +194,11 @@ if [ "$3" = set ]; then echo "MIX $4 $5" >> /mock/hw; else echo 20; fi
 r=/mock/reg0x01C23C20
 om=$(cat "$r" 2>/dev/null || echo 0)
 case "$4" in
+"DAC Playback Volume")
+    old=$(cat /mock/reg0x01C23C00 2>/dev/null || echo 0)
+    printf '0x%08X\n' $((($old & 0x80000000) | ((63 - $5) << 12))) > /mock/reg0x01C23C00
+    exit 0 ;;
+"Headphone Playback Volume") om=$(( (om & ~63) | $5 )) ;;
 "Headphone Source Playback Route")
     case "$5" in Mixer) sel=1 ;; DAC) sel=0 ;; *) sel=$(( $5 + 2 * ${6:-0} )) ;; esac
     om=$(( (om & ~0x03000000) | (sel << 24) )) ;;
@@ -181,14 +215,25 @@ st=/proc/asound/card0/pcm0p/sub0/status
 rep=${ZCD_PLAY_REPEAT:-1}
 [ -f /mock/noplay ] && { echo "ZCD_PLAY open_failed"; exit 3; }
 echo "PLAY $$ $1 rep=$rep" >> /mock/hw
+g=$(printf '0x%08X' $((0x80000000 | $(cat /mock/reg0x01C23C00 2>/dev/null || echo 0x0002B000))))
+echo "$g step=$(cat $ZCD_LOGROOT/audio.gain 2>/dev/null || echo none)" >> /mock/playgain
+echo "$(cat /mock/dpc 2>/dev/null || echo $g)" >/mock/reg0x01C23C00
+if [ -f /mock/gainstop ] && [ "$g" != 0x8002B000 ]; then
+	rm /mock/gainstop
+	echo "900 30 430" > /tmp/zcd0103/tap.c; mv /tmp/zcd0103/tap.c /tmp/zcd0103/tap
+fi
 if [ "$ZCD_AUDIO_ROUTE" = mixer ]; then
     # Power the DACs and mixers at start. Do not synthesize input selection.
     r=/mock/reg0x01C23C20
     om=$(cat "$r")
-    echo 0x8002B000 >/mock/reg0x01C23C00
     printf '0x%08X\n' "$((om | 0xF0000000))" > "$r"
 fi
-trap 'echo closed > $st; echo "ZCD_PLAY result=FAIL"; exit 7' TERM
+off() {
+	printf '0x%08X\n' $(($(cat /mock/reg0x01C23C00) & 0x7FFFFFFF)) > /mock/reg0x01C23C00
+	[ "$ZCD_AUDIO_ROUTE" = mixer ] && printf '0x%08X\n' $(($(cat /mock/reg0x01C23C20) & 0x0FFF7FFF)) > /mock/reg0x01C23C20
+	return 0
+}
+trap 'echo closed > $st; off; echo "ZCD_PLAY result=FAIL"; exit 7' TERM
 hw=0; pass=0
 while [ $pass -lt $rep ]; do
 	if [ $pass -gt 0 ] && [ -e "$ZCD_PLAY_END" ]; then break; fi
@@ -204,7 +249,17 @@ while [ $pass -lt $rep ]; do
 done
 echo closed > $st
 fr=$((pass*96000))
+# Stand in for the kernel's delayed codec power-down.
+if [ -f /mock/latedown ]; then
+	echo 3 > /mock/latedown
+	mv /mock/latedown /mock/downwait
+else
+	off
+fi
+[ -f /mock/nodrain ] || echo "ZCD_PLAY threshold state=3 appl=4096 hw=0 accepted=4096"
+echo "ZCD_PLAY drain_setup hw=$fr appl=$fr draining=1"
 echo "ZCD_PLAY pid=$$ wav_frames=96000 rate=48000 channels=2 bits=16"
+echo "ZCD_PLAY negotiated period=1024 periods=4 buffer=4096 rate=48000 start_threshold=4096 stop_threshold=4096"
 echo "ZCD_PLAY requested=$fr accepted=$fr discarded=0 retried=0"
 echo "ZCD_PLAY writes=1 partials=0 zero_writes=0 xruns=0 prepares=1 restarts=0 regressions=0"
 echo "ZCD_PLAY delay_first=1 delay_last=0 drain=OK timeout=0 stop=0"
@@ -225,6 +280,19 @@ status)
 	echo "fm reception not established rssi=0 fsm=0"; exit 1 ;;
 esac
 exit 0
+''',
+    "usr/diag/zcd-fm-tuner": r'''#!/bin/sh
+[ "$ZCD_FM_EXECUTE$ZCD_FM_TUNER_CONSENT" = 11 ] || exit 3
+args=
+for a in "$@"; do [ "$a" = --execute ] || args="$args $a"; done
+echo "TUNER $1" >> /mock/hw
+if [ "$1" = open ]; then echo on > /mock/fm; fi
+if [ -f /mock/tunerstop ] && [ "$1" = scan ]; then
+	trap 'echo term > /mock/tunerterm; exit 143' TERM
+	echo "900 30 430" > /tmp/zcd0103/tap.c; mv /tmp/zcd0103/tap.c /tmp/zcd0103/tap
+	i=0; while [ $i -lt 100 ]; do usleep 20000; i=$((i+1)); done
+fi
+exec /mock/tuner $args --model
 ''',
     "sbin/insmod": "#!/bin/sh\nexit 0\n",
     "usr/diag/zcd-cam-preview": r'''#!/bin/sh
@@ -304,6 +372,8 @@ class Harness:
         subprocess.run(cc + ["-o", str(self.bins / "aux"), str(t / "audio/zcd-aux.c"), str(t / "audio/zcd_aux_proto.c")], check=True)
         subprocess.run(cc + ["-o", str(self.bins / "fb"), str(t / "diag/zcd-fb-menu.c")], check=True)
         subprocess.run(cc + ["-o", str(self.bins / "iw"), str(t / "diag/zcd-input-watch.c")], check=True)
+        subprocess.run(cc + ["-DZCD_FM_MODEL", "-o", str(self.bins / "tuner"), str(t / "fm/zcd-fm-tuner.c")], check=True)
+        subprocess.run(cc + ["-DZCD_REG_HOST", "-o", str(self.bins / "reg"), str(t / "diag/zcd-reg.c")], check=True)
 
     def session(self, name, menu=("full",), rules=None, setup=None, calls=True, bt=(5, 5),
                 sd=True, timeout=400):
@@ -313,7 +383,7 @@ class Harness:
         shutil.copytree(self.img, root, symlinks=True, copy_function=shutil.copy2)
         mock = root / "mock"
         mock.mkdir()
-        for b in ("svc", "aux", "fb", "iw"):
+        for b in ("svc", "aux", "fb", "iw", "tuner", "reg"):
             shutil.copy(self.bins / b, mock / b)
         pio = bytearray(4096)
         pio[0x8A0:0x8A4] = (0x1800).to_bytes(4, "little")
@@ -359,7 +429,12 @@ class Harness:
                "ZCD_SDLOG": f"/var/log/{BUILD}", "ZCD_MENU_REV": BUILD, "ZCD_MCU_TX_PROFILE": "0103",
                "ZCD_MCU_REDACT": "1", "PATH": "/bin:/usr/bin:/usr/sbin:/usr/diag:/sbin",
                "ZCD_0103_HOLD_S": "0", "ZCD_0103_WATCH_S": "2", "ZCD_0103_IDLE_S": "20",
-               "ZCD_COLLECT_SECONDS": "5", "ZCD_ANGLE_MS": "80"}
+               "ZCD_COLLECT_SECONDS": "5", "ZCD_ANGLE_MS": "80", "ZCD_0105_PRESS_S": "1"}
+        # Device overrides a live image must ignore.
+        if name == "full":
+            env.update({"ZCD_PCM_STATUS": "/missing", "ZCD_ASOUND_ROOT": "/missing", "ZCD_TONE": "/missing",
+                        "ZCD_FM_BIN": "/missing", "ZCD_AUX_BIN": "/missing", "ZCD_CAMERA_SYSFS": "/missing",
+                        "ZCD_GAIN_CONSENT": "1", "ZCD_ANGLE_PIO": "/missing"})
         with open(mock / "stdout", "wb") as sink:
             proc = subprocess.Popen(["chroot", str(root), "/bin/sh", "/usr/bin/zcd-menu.sh"], env=env,
                                     stdout=sink, stderr=subprocess.STDOUT, start_new_session=True)
@@ -393,7 +468,7 @@ class Harness:
         for child in root.iterdir():
             if child.name not in ("ram", "var", "mock"):
                 shutil.rmtree(child, ignore_errors=True) if child.is_dir() else child.unlink()
-        for b in ("svc", "aux", "fb", "iw"):
+        for b in ("svc", "aux", "fb", "iw", "tuner", "reg"):
             (mock / b).unlink(missing_ok=True)
         return s
 
@@ -410,6 +485,7 @@ class Session:
         self.evn = 0
         self.fed = None
         self.cycle = None
+        self.windows = set()
 
     def read(self, rel):
         p = self.logs / rel
@@ -476,6 +552,39 @@ class Session:
                 break
             time.sleep(0.01)
         time.sleep(0.15)
+
+    def panel_window(self, tid, page):
+        """Feed one guided panel window."""
+        m = re.search(r"PRESS (\d) OF 3", page)
+        kind = f"press{m[1]}" if m else "idle" if "TOUCH NOTHING" in page else None
+        if kind is None or (tid, kind) in self.windows:
+            return
+        self.windows.add((tid, kind))
+        if not (self.logs / "input-events.log.panel").exists():
+            (self.mock / "nopanelflag").touch()
+        up = float(Path("/proc/uptime").read_text().split()[0])
+        ms = int(up * 1000)
+        self.evn += 1
+        with open(self.logs / "input-events.log", "a") as fp:
+            fp.write(f"OBS adc_window start={ms} t={ms + 100} time=00:00:00 samples=51 min=32 max=32 last=32\n")
+            fp.write(f"EV {self.evn} t={ms} time=00:00:00 KNOB dev=event2 code=8 value=1 adc=32\n")
+            if kind != "idle" and (self.mock / "signals").exists() and tid == "c_home":
+                fp.write(f"OBS touch t={ms + 50} time=00:00:00 down dev=event1 raw_x=4000 raw_y=100\n")
+        if kind == "idle" or not (self.mock / "signals").exists() or tid != "c_mode":
+            return
+        rx = self.logs / "mcu-mock-rx.bin"
+        for _ in range(100):
+            if not rx.exists():
+                break
+            time.sleep(0.01)
+        tmp = self.logs / "rx.t"
+        tmp.write_bytes(frame(0x10, [0, 0, 0, 0, 0, 7]) + frame(0x11, [0, 0, 0, 0, 0, 7]))
+        os.replace(tmp, rx)
+        for _ in range(100):
+            if not rx.exists():
+                break
+            time.sleep(0.01)
+        time.sleep(0.2)
 
     def drop_bt(self):
         # Disconnect while the Bluetooth route is being prepared.
@@ -561,10 +670,21 @@ class Session:
                     self.sync_feed(tid)
                 if layout == "busy" and "WAITING FOR RECORDS" in page:
                     self.sync_feed(tid)
+                if layout == "busy" and tid.startswith("c_") and (self.logs / "input-events.log").exists():
+                    self.panel_window(tid, page)
                 if layout == "watch" and (self.logs / "input-events.log").exists():
                     self.evn += 1
                     with open(self.logs / "input-events.log", "a") as fp:
                         fp.write(f"EV {self.evn} t=1 time=00:00:00 KNOB dev=event2 code=8 value=1 adc=32\n")
+                if (self.mock / "signals").exists():
+                    if tid == "r_pe11":
+                        if layout == "watch" and "shift into REVERSE" in page:
+                            (self.mock / "reg0x01C208A0").write_text("0x00001000\n")
+                        elif layout == "watch":
+                            (self.mock / "reg0x01C208A0").write_text("0x00001800\n")
+                    if tid == "v_lights":
+                        on = layout == "watch" and "headlights ON" in page
+                        (self.mock / "reg0x01C2340C").write_text("0x00000020\n" if on else "0x00000027\n")
                 if layout.startswith("target:"):
                     _, x, y = layout.split(":")
                     if self.rules.get((tid, "target")) == "stop":
@@ -574,7 +694,7 @@ class Session:
                 elif layout == "watch" and tid in CALLS and self.calls and "WAITING FOR A FRESH" in page:
                     # Let the mock MCU report the call before answering.
                     self.feed(tid)
-                elif layout == "watch" and tid == "c_home" and not self.seen.get((tid, layout)):
+                elif layout == "watch" and tid == "c_knob_ccw" and not self.seen.get((tid, layout)):
                     self.seen[(tid, layout)] = 1
                 elif layout == "source" and tid in CYCLES and self.calls and (tid, "source") not in self.rules:
                     if self.cycle is None:
@@ -617,6 +737,10 @@ def order(seq, wanted):
     return i == len(wanted)
 
 
+def iso_note(s):
+    return next((a[5] for a in s.attempts() if a[1] == "f_daconfm"), "")
+
+
 def functional(cmds):
     return [c for c in cmds if c.startswith(("TX ", "AUX ", "AUDIO ", "FM ", "PLAY start", "CAMERA open"))
             and "REFUSED" not in c]
@@ -650,6 +774,31 @@ def main():
     manifest = dict(l.split() for l in (img / "etc/zcd-0103-hashes").read_text().splitlines())
     import hashlib
     check("manifest guide hash", manifest["guide"] == hashlib.sha256((img / "usr/diag/zcd-0103.sh").read_bytes()).hexdigest())
+    player = (img / "usr/diag/zcd-play").read_bytes()
+    check("packaged player writes directly", b"pcm_writei\0" not in player and b"ZCD_PLAY threshold state=" in player)
+    smap_img = (img / "etc/zcd-speaker-map.conf").read_text()
+    check("verified speaker map packaged", all(x in smap_img.splitlines() for x in (
+        "channel_80=fl", "channel_A0=fr", "channel_C0=rl", "channel_E0=rr", "verified=1")), smap_img)
+    tuner = (img / "usr/diag/zcd-fm-tuner").read_bytes()
+    check("packaged tuner needs consent and has no model", b"ZCD_FM_TUNER_CONSENT" in tuner and b"--model" not in tuner
+          and b"tuner needs --execute on the radio" in tuner)
+    check("packaged pe11 helper has no mock", b"ZCD_PE11_MOCK" not in (img / "usr/diag/zcd-reg").read_bytes())
+    leftovers = [(p.name, k) for p in (img / "usr/diag").iterdir() if p.is_file()
+                 and p.read_bytes()[:4] == b"\x7fELF"
+                 for k in (b"ZCD_AUX_MOCK_LOG", b"mock ack", b"--mock-uart", b"ZCD_ANGLE_PIO", b"ZCD_ANGLE_ADC",
+                           b"--model", b"ZCD_FAKE_MODE", b"ZCD_PE11_MOCK", b"host pe_pull")
+                 if k in p.read_bytes()]
+    check("packaged binaries carry no device stand-ins", not leftovers, leftovers)
+    for name, dev in (("zcd-aux.bin", b"/dev/i2c-0"), ("zcd-fm-tuner", b"/dev/i2c-0"), ("zcd-reg", b"/dev/mem"),
+                      ("zcd-input-watch", b"/dev/input"), ("zcd-cam-preview", b"/dev/fb0")):
+        check(f"packaged {name} opens {dev.decode()}", dev in (img / "usr/diag" / name).read_bytes())
+    check("no host test helpers packaged", not [p.name for p in img.rglob("*")
+                                                if re.match(r"(test_|test-|mock)", p.name)])
+    wav = img / "usr/share/sounds/zcd-tone-2s.wav"
+    check("known diagnostic tone packaged", hashlib.sha256(wav.read_bytes()).hexdigest() ==
+          "45dd80da89f026b4c075b7438e2bceda9e8b48f90888ca614da4122bed83c27e")
+    check("106.7 fm binary unchanged", manifest["fmbin"] ==
+          "708b8759dbf61347cd78dd824b8590dae22519851a6e7063678f8dc59dfa487a", manifest["fmbin"])
     for layout, (ids, _) in LAYOUTS.items():
         for hit in ids:
             x, y = button_xy(layout, hit)
@@ -685,6 +834,14 @@ def main():
     samples = re.findall(r"REGISTER first-running .*? OM_DACA=(0x[0-9A-Fa-f]+)", full.read("audio-commands.log"))
     for name, mask in (("stereo DAC mixer", 0xff028200), ("FM and stereo DAC", 0xff068600)):
         check(name, any(int(v, 16) & 0xff1f9f00 == mask for v in samples), samples)
+    audio_log = full.read("audio-commands.log")
+    verified = set(re.findall(r"MIXER VERIFIED test=(\S+) .*dvol=43 hpvol=20", audio_log))
+    played = {l.split()[1][3:] for l in full.read("commands.log").splitlines() if " PLAY start " in l}
+    check("every playback run verifies running registers", played and played == verified
+          and "MIXER UNVERIFIED" not in audio_log, (played, verified))
+    dac = set(re.findall(r"COMMAND tinymix -D 0 set DAC Playback Volume (\d+)", audio_log))
+    hp = set(re.findall(r"COMMAND tinymix -D 0 set Headphone Playback Volume (\d+)", audio_log))
+    check("codec gain held at 20", dac == {"20"} and hp <= {"20", "0"} and "20" in hp, (dac, hp))
     check("media order", order(media, ["ARM audio", "TX 0x83 OK", "AUDIO prepare-codec rc=0",
                                        "AUDIO restore-media rc=0", "TX 0x84 OK", "PLAY start", "PLAY ready",
                                        "PLAY verify OK frames=96000 drain=OK", "DISARM audio", "TX 0x83 OK",
@@ -827,11 +984,56 @@ def main():
     fm = full.cmds("f_listen")
     check("fm active listening", order(fm, ["TX 0x83 OK", "FM tune rc=0", "FM route rc=0", "TX 0x84 OK",
                                             "FM status rc=0", "FM status rc=0", "TX 0x83 OK", "FM stop rc=0"]), fm)
-    check("fm to media order", order(full.cmds("f_media"), ["FM tune rc=0", "FM route rc=0", "TX 0x84 OK",
-                                                            "TX 0x83 OK", "FM stop rc=0", "AUDIO prepare-codec rc=0",
-                                                            "AUDIO restore-media rc=0", "TX 0x84 OK", "PLAY start"]))
-    check("fm station unavailable", res.get("f_station") == "NOT_AVAILABLE" and
-          not any(t == "f_station" for t, *_ in full.taps))
+    iso = full.cmds("f_daconfm")
+    check("audio isolation order", order(iso, [
+        "TX 0x83 OK", "FM tune rc=0", "FM route rc=0", "TX 0x84 OK", "ISOLATION heard baseline=yes",
+        "TX 0x83 OK", "AUDIO prepare-fm-dac rc=0 route=mixer", "ISOLATION diagnostic mode=fm-dac fm_src=0x46 dvol=43",
+        "TX 0x84 OK", "PLAY start", "PLAY ready", "PLAY pointers ok", "PLAY verify OK frames=192000 drain=OK",
+        "FM status rc=0", "ISOLATION heard fm_during=yes", "ISOLATION heard tone_mix=yes",
+        "TX 0x83 OK", "AUDIO leave-fm-dac rc=0", "FM route rc=0", "TX 0x84 OK", "ISOLATION heard fm_restored=yes",
+        "ISOLATION class=investigate_external_media_source", "TX 0x83 OK", "FM stop rc=0",
+        "AUDIO prepare-codec rc=0 route=dac", "AUDIO restore-media rc=0 route=dac", "TX 0x84 OK",
+        "PLAY verify OK frames=96000 drain=OK", "ISOLATION heard tone_direct=yes", "CLEANUP done rc=0"])
+          and res.get("f_daconfm") == "HEARD", iso)
+    iseg = alog.split("EVIDENCE test=f_daconfm route=fm-dac")[1].split("EVIDENCE test=")[0]
+    acks = [l.split()[-1] for l in iseg.split("FM DAC MIX RESTORED")[0].splitlines() if l.startswith("ack i2c")]
+    check("isolation keeps the FM speaker route", "FM DAC MIX RESTORED final_src=0x46 bal=15 fad=15 vol=20" in iseg
+          and acks[-1] == "0x13" and "0x46" in acks and "0x4d" not in acks, acks)
+    starts = len([c for c in full.cmds() if c.startswith("PLAY start")])
+    drained = len([c for c in full.cmds() if c.startswith("PLAY pointers ok")])
+    cut = len([c for c in full.cmds() if c.startswith("CLEANUP player stopped")])
+    check("every completed playback checks pointers", drained and cut <= 1 and drained + cut == starts,
+          (starts, drained, cut))
+    check("call source playback checks pointers", "TX 0x83 OK" in " ".join(full.cmds("p_fromlinux")) and
+          order(full.cmds("p_fromlinux"), ["CALLCYCLE begin", "PLAY pointers ok", "PLAY verify OK",
+                                           "SOURCE player stopped"]), full.cmds("p_fromlinux"))
+    check("no gain step by default", all(l == "0x8002B000 step=none" for l in
+                                         (full.mock / "playgain").read_text().splitlines()))
+    check("isolation and panel logs saved", (full.root / f"var/log/{BUILD}/audio-isolation.log").exists()
+          and (full.root / f"var/log/{BUILD}/panel-correlation.log").exists())
+    check("fm station and scan need consent", all(any(t == k and l == "consent" for t, l, *_ in full.taps)
+                                                  for k in ("f_station", "f_scan", "r_pe11")))
+    c = full.cmds("f_station")
+    check("fm station selection", order(c, ["ARM fm", "FM TUNER consent", "TX 0x83 OK", "AUX plan-mute OK",
+                                            "FM tuner open --freq 10670 rc=0", "FM route rc=0", "TX 0x84 OK",
+                                            "FM tuner status rc=0", "TX 0x83 OK", "FM stop rc=0", "CLEANUP done rc=0"])
+          and res.get("f_station") == "HEARD", c)
+    check("fm scan stores stations", res.get("f_scan") == "PASS" and len(full.read("fm-stations.log").splitlines()) == 2
+          and "FM scan stations=2 last=95.50" in notes.get("f_scan", ""), notes.get("f_scan"))
+    check("pe11 restored after test", order(full.cmds("r_pe11"), ["PE11 input PE11 mux=0 pull=1",
+                                                                  "PE11 restored PE11 mux=7 pull=0 level=0 cfg=0x00047663"]),
+          full.cmds("r_pe11"))
+    check("headlight classification recorded", "factory_lights=on/on/on" in notes.get("v_lights", ""),
+          notes.get("v_lights"))
+    check("panel noise is not a press", res.get("c_mode") == "UNKNOWN" and
+          "panel_keys=0 candidate=none presses=0/3 idle_adc=32..32" in notes.get("c_mode", ""), notes.get("c_mode"))
+    pcor = full.read("panel-correlation.log")
+    check("panel timeline windows", res.get("c_idle") == "OBSERVED" and "c_idle try=1 WINDOW idle" in pcor and
+          all(f"c_home try=1 WINDOW press{i} " in pcor for i in (1, 2, 3)) and
+          "c_home try=1 press1 " in pcor and "adc_window" in pcor and not (full.mock / "nopanelflag").exists()
+          and not (full.logs / "input-events.log.panel").exists(), pcor[:600])
+    check("panel tests send nothing", not any(functional(full.cmds(k)) for k in res if k.startswith("c_")))
+    check("verified speaker map saved", "channel_80=fl" in full.read("speaker-map-verified.conf"))
     tx = full.tx_bytes()
     allowed = {0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x8A, 0x8B, 0x8C, 0x90, 0x91, 0x93}
     check("full session commands", set(tx) == {0x83, 0x84, 0x85, 0x86, 0x87, 0x93}, sorted(hex(c) for c in set(tx)))
@@ -939,7 +1141,7 @@ def main():
     def only(*ids):
         rules = {("*", "run"): "skip", ("*", "consent"): "skip"}
         for i in ids:
-            rules[(i, "consent" if i == "p_autoon" else "run")] = "run"
+            rules[(i, "consent" if i in CONSENT else "run")] = "run"
         return rules
 
     def cycle_buttons(s):
@@ -1033,7 +1235,7 @@ def main():
     run("missing", menu=["camera", "usb", "fm"], setup=missing)
     run("camstop", menu=["camera"], setup=lambda r: (r / "mock/camhold").touch())
     run("camaudio", menu=["camera"], setup=lambda r: (r / "mock/camhold").touch(),
-        rules={("r_preview", "run"): "skip", ("r_reverse", "run"): "skip"})
+        rules={("r_preview", "run"): "skip", ("r_reverse", "run"): "skip", ("r_pe11", "consent"): "skip"})
     run("fmstop", menu=["fm"], setup=lambda r: (r / "mock/fmstop").touch())
     run("audiostop", menu=["audio"], setup=lambda r: (r / "mock/auxstop").write_text("plan-media-factory"))
     run("auxstop", menu=["audio"], setup=lambda r: (r / "mock/auxstop").write_text("plan-bt-factory"))
@@ -1055,6 +1257,145 @@ def main():
         rules={("g_angle", "stage", 0): "skip"})
     run("anglestop", menu=["angle"], rules={("g_angle", "strip", 3): "stop"})
     run("anglerepeat", menu=["angle"], rules={("g_angle", "yesno", 0): "repeat"})
+
+    run("newonly", menu=["full"], rules={("scope", "scope"): "new"})
+    run("tuner", menu=["fm", "camera", "vehicle", "panel"], setup=lambda r: (r / "mock/signals").touch(),
+        rules={**only("f_station", "f_scan", "r_pe11", "v_lights", "c_mode"),
+               ("f_station", "tuner", 0): "up", ("f_station", "tuner", 1): "mhz", ("f_station", "tuner", 2): "mhz",
+               ("f_station", "tuner", 3): "down", ("f_station", "tuner", 4): "seekdn",
+               ("f_station", "tuner", 5): "seekup", ("f_scan", "preset", 0): "nextst",
+               ("c_idle", "run"): "run", ("c_home", "run"): "run"})
+    # yesno order: 0 baseline, 1 fm_during, 2 tone_mix, 3 fm_restored,
+    # 4 tone_direct, 5 gain_baseline, then pairs of gain fm/tone.
+    silent = {**only("f_daconfm"), ("f_daconfm", "yesno", 2): "no", ("f_daconfm", "yesno", 4): "no"}
+    ladder = {**silent, ("f_daconfm", "consent"): "run"}
+    for n in range(6):
+        ladder[("f_daconfm", "yesno", 7 + 2 * n)] = "no"
+    run("gain", menu=["fm"], setup=lambda r: (r / "mock/latedown").touch(), rules=dict(ladder))
+    run("gainheard", menu=["fm"], rules={**ladder, ("f_daconfm", "yesno", 9): "yes"})
+    run("gainstop", menu=["fm"], setup=lambda r: (r / "mock/gainstop").touch(), rules=dict(ladder))
+    run("gaindecline", menu=["fm"], rules=dict(silent))
+    run("gainone", menu=["fm"], rules={**ladder, ("f_daconfm", "consent", 2): "skip"})
+    run("isolost", menu=["fm"], rules={**only("f_daconfm"), ("f_daconfm", "yesno", 1): "no"})
+    run("isoback", menu=["fm"], rules={**only("f_daconfm"), ("f_daconfm", "yesno", 3): "no"})
+    run("isonofm", menu=["fm"], rules={**only("f_daconfm"), ("f_daconfm", "yesno", 0): "no"})
+    run("nodrain", menu=["audio"], setup=lambda r: (r / "mock/nodrain").touch(), rules=only("a_media"))
+    run("panelstop", menu=["panel"], rules={**only("c_idle"), ("c_idle", "busy", 0): "stop"})
+    run("noobs", menu=["panel"], setup=lambda r: (r / "usr/diag/zcd-input-watch").write_text("#!/bin/sh\nexit 1\n"),
+        rules=only("c_idle"))
+    run("tunerstop", menu=["fm"], setup=lambda r: (r / "mock/tunerstop").touch(), rules=only("f_scan"))
+    run("badgain", menu=["audio"], setup=lambda r: (r / "mock/dpc").write_text("0x80028000\n"),
+        rules=only("a_media"))
+    run("pe11busy", menu=["camera"], setup=lambda r: (r / "mock/reg0x01C20894").write_text("0x00041663\n"),
+        rules=only("r_pe11"))
+    run("scopeback", menu=["full"], rules={("scope", "scope"): "back"})
+    run("notuner", menu=["fm"], setup=lambda r: (r / "usr/diag/zcd-fm-tuner").unlink(), rules=only("f_station"))
+    s = get("notuner")
+    check("missing fm tuner fails", s.results().get("f_station") == "FAILED" and
+          "FM tuner open --freq 10670 FAIL missing" in s.cmds("f_station") and
+          "CLEANUP done rc=0" in s.cmds("f_station"), s.cmds("f_station"))
+
+    s = get("newonly")
+    shown = {t for t, l, *_ in s.taps if l in ("run", "consent") and t != "v_keyoff"}
+    guide = (img / "usr/diag/zcd-0103.sh").read_text()
+    want_new = set(re.search(r'Z_NEW_TESTS="([^"]+)"', guide).group(1).split())
+    check("new tests only scope", shown == want_new, shown ^ want_new)
+    s = get("scopeback")
+    check("back from scope runs nothing", not s.results() and not s.tx_bytes(), s.results())
+    s = get("tuner")
+    c = [x.removeprefix("FM tuner ") for x in s.cmds("f_station") if x.startswith("FM tuner ")]
+    check("fm tuning controls", order(c, ["open", "status", "tune --freq 10680 rc=0", "status",
+                                          "tune --freq 10780 rc=0", "status", "tune --freq 10800 rc=0", "status",
+                                          "tune --freq 10790 rc=0", "status",
+                                          "seek-down --freq 10790 rc=0 tuner tuned freq=10670", "status",
+                                          "seek-up --freq 10670 rc=0 tuner tuned freq=9550"]), c)
+    check("fm retune while muted", order(s.cmds("f_station"), ["FM tuner status rc=0", "TX 0x83 OK",
+                                                               "FM tuner tune --freq 10680", "TX 0x84 OK"]))
+    check("fm scan browsing", any(x.startswith("FM tuner tune --freq 10670 rc=0") for x in s.cmds("f_scan")))
+    r5 = s.results()
+    check("reverse input classification", r5.get("r_pe11") == "PASS" and
+          (s.mock / "reg0x01C20894").read_text().strip() == "0x00047663", s.cmds("r_pe11"))
+    check("headlight input classification", r5.get("v_lights") == "PASS", r5.get("v_lights"))
+    check("factory panel key decoded", "press type=00 index=07" in s.read("observations.log") and
+          "release type=00 index=07" in s.read("observations.log"), s.read("observations.log")[-800:])
+    pn = {a[1]: a[5] for a in s.attempts()}
+    check("repeated panel key correlated", r5.get("c_mode") == "PASS" and
+          "panel_keys=6 candidate=mcu_10_type00_index07/factory_key=0x20c presses=3/3" in pn.get("c_mode", ""),
+          pn.get("c_mode"))
+    check("repeated touch strip correlated", r5.get("c_home") == "PASS" and "candidate=touch_7_0 presses=3/3"
+          in pn.get("c_home", ""), pn.get("c_home"))
+    rows = [int(l.split()[3]) for l in s.read("panel-correlation.log").splitlines() if l.startswith("c_mode try=1 press1 ")]
+    check("panel timeline ordered", len(rows) >= 3 and rows == sorted(rows), rows)
+
+    s = get("gain")
+    g = (s.mock / "playgain").read_text().splitlines()
+    steps = (40, 32, 24, 16, 8, 0)
+    check("gain ladder applies each factory step", g == ["0x8002B000 step=none"] * 2 +
+          [f"0x{0x80000000 | d << 12:08X} step={d}" for d in steps], g)
+    c = s.cmds("f_daconfm")
+    wanted = ["ISOLATION class=investigate_dac_delivery", "AUDIO stop rc=0", "ISOLATION heard gain_baseline=yes"]
+    for d in steps:
+        wanted += [f"ISOLATION gain consent dvol={d}", "TX 0x83 OK", f"AUDIO gain-fm-dac {d} rc=0 route=mixer",
+                   "TX 0x84 OK", "PLAY verify OK frames=192000", "TX 0x83 OK", "AUDIO restore-gain rc=0"]
+    wanted += ["ISOLATION gain silent_through dvol=0", "AUDIO leave-fm-dac rc=0", "FM route rc=0",
+               "ISOLATION heard gain_fm_restored=yes", "CLEANUP done rc=0"]
+    check("gain ladder sequence", order(c, wanted) and s.results().get("f_daconfm") == "NOT_HEARD", c)
+    la = s.read("audio-commands.log")
+    check("gain steps verified while running", re.findall(r"MIXER VERIFIED test=f_daconfm .*dvol=(\d+) hpvol=20", la)
+          == ["43", "43"] + [str(d) for d in steps] and la.count("GAIN restored dvol=43") == 6)
+    check("gain ladder leaves headphone unchanged",
+          set(re.findall(r"set Headphone Playback Volume (\d+)", la)) == {"20"})
+    check("fm restoration waits for codec power-down", order(s.cmds("f_daconfm"), [
+        "AUDIO leave-fm-dac rc=0", "CODEC idle", "FM route rc=0"]), s.cmds("f_daconfm"))
+    check("gain restored after ladder", (s.mock / "reg0x01C23C00").read_text().strip() == "0x0002B000"
+          and not (s.logs / "audio.gain").exists())
+    s = get("gainheard")
+    check("gain ladder stops at first tone", "gain=stopped_at_32" in iso_note(s)
+          and len((s.mock / "playgain").read_text().splitlines()) == 4, s.attempts())
+    s = get("gainstop")
+    c = s.cmds("f_daconfm")
+    check("stop during gain step restores gain", s.results().get("f_daconfm") == "STOPPED"
+          and order(c, ["AUDIO gain-fm-dac 40 rc=0", "PLAY start", "CLEANUP player stopped", "TX 0x83 OK",
+                        "AUDIO stop rc=0", "CLEANUP done rc=0"])
+          and (s.mock / "reg0x01C23C00").read_text().strip() == "0x0002B000" and not (s.logs / "audio.gain").exists()
+          and "GAIN restored dvol=43" in s.read("audio-commands.log"), c)
+    s = get("gaindecline")
+    check("declined gain comparison changes nothing", s.results().get("f_daconfm") == "NOT_HEARD"
+          and "gain=declined" in iso_note(s) and "GAIN comparison" not in s.read("audio-commands.log"), s.attempts())
+    s = get("gainone")
+    check("each gain step needs permission", "gain=declined_at_32" in iso_note(s)
+          and "gain_fm_restored=yes" in iso_note(s), s.attempts())
+    s = get("isolost")
+    note = iso_note(s)
+    check("lost FM invalidates isolation", s.results().get("f_daconfm") == "UNKNOWN" and "class=invalid_fm_lost" in note
+          and "gain" not in note and not any(t == "f_daconfm" and l == "consent" for t, l, *_ in s.taps), note)
+    s = get("isoback")
+    check("unrestored FM fails isolation", s.results().get("f_daconfm") == "FAILED"
+          and not any(x.startswith("AUDIO prepare-codec") for x in s.cmds("f_daconfm"))
+          and "CLEANUP done rc=0" in s.cmds("f_daconfm"), s.attempts())
+    s = get("isonofm")
+    check("isolation needs FM baseline", s.results().get("f_daconfm") == "NOT_AVAILABLE"
+          and not any(x.startswith("PLAY") for x in s.cmds("f_daconfm")), s.attempts())
+    s = get("nodrain")
+    check("missing pointer evidence fails playback", s.results().get("a_media") == "FAILED"
+          and "PLAY verify FAIL pointers" in s.cmds("a_media") and not any(l == "heard" for _, l, *_ in s.taps),
+          s.cmds("a_media"))
+    s = get("panelstop")
+    check("stop inside panel window", s.results().get("c_idle") == "STOPPED"
+          and not (s.logs / "input-events.log.panel").exists(), s.results())
+    s = get("noobs")
+    check("panel baseline needs the observer", s.results().get("c_idle") == "FAILED", s.results())
+    s = get("tunerstop")
+    c = s.cmds("f_scan")
+    check("stop cancels fm scan", s.results().get("f_scan") == "STOPPED" and (s.mock / "tunerterm").exists()
+          and 0x84 not in s.tx_bytes() and "FM stop rc=0" in " ".join(c) and "CLEANUP done rc=0" in c, c)
+    s = get("badgain")
+    check("wrong running gain stops playback", s.results().get("a_media") == "FAILED" and
+          "MIXER UNVERIFIED test=a_media" in s.read("audio-commands.log") and
+          "CLEANUP done rc=0" in s.cmds("a_media"), s.cmds("a_media"))
+    s = get("pe11busy")
+    check("claimed pe11 left alone", s.results().get("r_pe11") == "NOT_AVAILABLE" and
+          not ((s.mock / "hw").exists() and "PE11" in (s.mock / "hw").read_text()), s.results())
 
     s = get("callbtn")
     c = s.cmds("p_frombt")
@@ -1279,12 +1620,12 @@ def main():
     for sec, ids in by_sec.items():
         run(f"skip-{sec}", menu=[sec], rules={("*", "run"): "skip", ("*", "consent"): "skip"})
         for t in ids:
-            lay = "consent" if t in ("p_book", "p_hist", "m_raw", "p_autoon") else "run"
+            lay = "consent" if t in CONSENT else "run"
             rules = {("*", "run"): "skip", ("*", "consent"): "skip", (t, lay): "stop"}
             run(f"stop-{t}", menu=[sec], rules=rules)
             inner = {("*", "run"): "skip", ("*", "consent"): "skip", (t, lay, 0): "run"}
             for l2 in ("watch", "heard", "ask", "after", "yesno", "motion", "stage", "strip", "where", "side",
-                       "spk", "adjust", "call", "source"):
+                       "spk", "adjust", "call", "source", "tuner", "preset"):
                 inner[(t, l2)] = "stop"
             if lay == "run":
                 inner[(t, "consent")] = "stop"
@@ -1311,6 +1652,8 @@ def main():
             s = get(f"inner-{t}")
             r = s.results()
             rest = after_tap(s, t, "stop")
+            if t == "r_pe11" and (s.mock / "reg0x01C20894").read_text().strip() != "0x00047663":
+                check("inner stop restores pe11", False)
             if t == "c_touch":
                 rest = [] if r.get(t) == "STOPPED" else None
             if rest is None or functional(rest) or any(n in r for n in ids[i + 1:]) or \

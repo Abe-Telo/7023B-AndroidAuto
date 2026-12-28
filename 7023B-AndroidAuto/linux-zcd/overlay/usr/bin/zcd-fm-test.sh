@@ -23,6 +23,10 @@ if [ -f /etc/zcd-0103 ]; then
 		echo "zcd-fm-test: 0103 live marker absent; no hardware write" >&2
 		exit 3
 	fi
+	# The packaged image uses only the packaged device helpers.
+	FM=/usr/diag/zcd-fm.bin
+	AUX=/usr/diag/zcd-aux.bin
+	BOOTMNT=/usr/diag
 fi
 
 mkdir -p "$LOGROOT"
@@ -268,7 +272,7 @@ stop_0103() {
 	mix_0103 "Headphone Playback Switch" 0 0 || _bad=1
 	mix_0103 "Left Mixer FM In Playback Switch" 0 || _bad=1
 	mix_0103 "Right Mixer FM In Playback Switch" 0 || _bad=1
-	mix_0103 "Headphone Source Playback Route" DAC || _bad=1
+	mix_0103 "Headphone Source Playback Route" 0 0 || _bad=1
 	log "FM 0103 stopped rc=$_bad"
 	return $_bad
 }

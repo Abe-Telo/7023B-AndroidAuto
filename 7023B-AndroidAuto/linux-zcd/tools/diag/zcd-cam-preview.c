@@ -52,6 +52,11 @@ struct view {
 	unsigned xmap[PANEL_W];
 	unsigned char row[2048];
 	unsigned char uvrow[2048];
+	union {
+		uint32_t line[PANEL_W];
+		uint16_t line16[PANEL_W];
+	};
+	int cr[PANEL_W], cg[PANEL_W], cb[PANEL_W];
 };
 
 struct stats {
@@ -174,17 +179,14 @@ static void view_init(struct view *v, unsigned char *fb, unsigned stride, int bp
 		v->xmap[x] = (unsigned)x * srcw / (unsigned)w;
 }
 
-static void put(unsigned char *row, int x, int bpp, unsigned c)
+/* The framebuffer is most likely uncached. Finish each row in cached
+ * memory and send it out in one copy. */
+static void send_row(const struct view *v, int y)
 {
-	if (bpp == 16) {
-		row[x * 2] = (unsigned char)(c & 0xff);
-		row[x * 2 + 1] = (unsigned char)((c >> 8) & 0xff);
-	} else {
-		row[x * 4] = (unsigned char)(c & 0xff);
-		row[x * 4 + 1] = (unsigned char)((c >> 8) & 0xff);
-		row[x * 4 + 2] = (unsigned char)((c >> 16) & 0xff);
-		row[x * 4 + 3] = 0;
-	}
+	int bytes = v->bpp == 16 ? 2 : 4;
+
+	memcpy(v->fb + (size_t)(v->y0 + y) * v->stride + (size_t)v->x0 * bytes,
+	       v->line, (size_t)v->w * bytes);
 }
 
 static void blit_gray(struct view *v, const struct frame *f)
@@ -193,28 +195,34 @@ static void blit_gray(struct view *v, const struct frame *f)
 
 	for (y = 0; y < v->h; y++) {
 		unsigned sy = (unsigned)y * f->h / (unsigned)v->h;
-		unsigned char *out = v->fb + (size_t)(v->y0 + y) * v->stride;
+		const unsigned char *src = f->y + (size_t)sy * f->stride;
 
-		memcpy(v->row, f->y + (size_t)sy * f->stride, f->w);
-		for (x = 0; x < v->w; x++) {
-			unsigned l = v->row[v->xmap[x]];
+		memcpy(v->row, src, f->w);
+		if (v->bpp == 16) {
+			uint16_t *out = v->line16;
 
-			put(out, v->x0 + x, v->bpp, v->bpp == 16 ? rgb16(l) : rgb32(l));
+			for (x = 0; x < v->w; x++)
+				out[x] = (uint16_t)rgb16(v->row[v->xmap[x]]);
+		} else {
+			for (x = 0; x < v->w; x++)
+				v->line[x] = rgb32(v->row[v->xmap[x]]);
 		}
+		send_row(v, y);
 	}
 }
 
+/* One pair of pixels shares its chroma. The clamp tables are offset so
+ * that each channel is a single indexed load. */
 static void blit_color(struct view *v, const struct frame *f)
 {
 	int x, y;
 	unsigned last = ~0u;
 	unsigned uvw = f->w & ~1u;
+	const unsigned char *clamp = clamp_tab + 384;
 
 	for (y = 0; y < v->h; y++) {
 		unsigned sy = (unsigned)y * f->h / (unsigned)v->h;
 		unsigned cy = sy / 2;
-		unsigned char *out = v->fb + (size_t)(v->y0 + y) * v->stride +
-				     (size_t)v->x0 * (v->bpp == 16 ? 2 : 4);
 
 		if (cy >= f->h / 2)
 			cy = f->h / 2 - 1;
@@ -222,7 +230,59 @@ static void blit_color(struct view *v, const struct frame *f)
 		if (cy != last) {
 			memcpy(v->uvrow, f->uv + (size_t)cy * f->stride, uvw);
 			last = cy;
+			for (x = 0; x < v->w; x++) {
+				unsigned cx = v->xmap[x] & ~1u;
+				unsigned u, w;
+
+				if (cx >= uvw)
+					cx = uvw - 2;
+				u = v->uvrow[cx];
+				w = v->uvrow[cx + 1];
+				v->cr[x] = t_rv[w];
+				v->cg[x] = t_gu[u] + t_gv[w];
+				v->cb[x] = t_bu[u];
+			}
 		}
+		if (v->bpp == 16) {
+			for (x = 0; x < v->w; x++) {
+				int l = t_y[v->row[v->xmap[x]]];
+				unsigned r = clamp[(l + v->cr[x]) >> 8];
+				unsigned g = clamp[(l + v->cg[x]) >> 8];
+				unsigned b = clamp[(l + v->cb[x]) >> 8];
+
+				v->line16[x] = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+			}
+		} else {
+			for (x = 0; x < v->w; x++) {
+				int l = t_y[v->row[v->xmap[x]]];
+				unsigned r = clamp[(l + v->cr[x]) >> 8];
+				unsigned g = clamp[(l + v->cg[x]) >> 8];
+				unsigned b = clamp[(l + v->cb[x]) >> 8];
+
+				v->line[x] = (r << 16) | (g << 8) | b;
+			}
+		}
+		send_row(v, y);
+	}
+}
+
+/* 0104 per-pixel conversion, kept for the host equivalence check. */
+static void blit_reference(struct view *v, const struct frame *f)
+{
+	int x, y;
+	unsigned uvw = f->w & ~1u;
+
+	for (y = 0; y < v->h; y++) {
+		unsigned sy = (unsigned)y * f->h / (unsigned)v->h;
+		unsigned cy = sy / 2;
+		unsigned char *out = v->fb + (size_t)(v->y0 + y) * v->stride +
+				     (size_t)v->x0 * (v->bpp == 16 ? 2 : 4);
+		const unsigned char *yr = f->y + (size_t)sy * f->stride;
+		const unsigned char *uv;
+
+		if (cy >= f->h / 2)
+			cy = f->h / 2 - 1;
+		uv = f->uv + (size_t)cy * f->stride;
 		for (x = 0; x < v->w; x++) {
 			unsigned sx = v->xmap[x];
 			unsigned cx = sx & ~1u;
@@ -230,7 +290,7 @@ static void blit_color(struct view *v, const struct frame *f)
 
 			if (cx >= uvw)
 				cx = uvw - 2;
-			yuv_rgb(v->row[sx], v->uvrow[cx], v->uvrow[cx + 1], &r, &g, &b);
+			yuv_rgb(yr[sx], uv[cx], uv[cx + 1], &r, &g, &b);
 			if (v->bpp == 16) {
 				unsigned c = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
 
@@ -251,15 +311,20 @@ static void blit_color(struct view *v, const struct frame *f)
 /* Numeric summary of the unmodified frame. Strongly saturated red, yellow
  * and green pixels in the lower half are counted as possible embedded
  * guidelines. No pixels are kept. */
-static void frame_stats(const struct frame *f, struct stats *s)
+static void frame_stats(const struct frame *f, struct stats *s, struct view *v)
 {
 	unsigned x, y, n = 0, lsum = 0, csum = 0, xs = 0;
 
 	memset(s, 0, sizeof(*s));
 	s->mark_x = -1;
 	for (y = 0; y < f->h; y += 4) {
-		const unsigned char *yr = f->y + (size_t)y * f->stride;
-		const unsigned char *cr = f->uv ? f->uv + (size_t)(y / 2) * f->stride : NULL;
+		const unsigned char *yr = v->row;
+		const unsigned char *cr = f->uv ? v->uvrow : NULL;
+
+		/* Fetch whole rows from the capture buffer. */
+		memcpy(v->row, f->y + (size_t)y * f->stride, f->w);
+		if (cr)
+			memcpy(v->uvrow, f->uv + (size_t)(y / 2) * f->stride, f->w);
 
 		for (x = 0; x + 1 < f->w; x += 4) {
 			unsigned l = yr[x];
@@ -365,9 +430,35 @@ static int host_self_test(void)
 	if (fb[0] != 81 || fb[1] != 81 || fb[2] != 81)
 		return fprintf(stderr, "FAIL gray fallback\n"), 1;
 	frame_from(&f, nv, sizeof(nv), 8, 4, 4);
-	frame_stats(&f, &s);
+	frame_stats(&f, &s, &v);
 	if (s.mark_top != 1 || s.chroma == 0)
 		return fprintf(stderr, "FAIL stats\n"), 1;
+	/* Same pixels as the 0104 conversion on both framebuffer formats. */
+	{
+		static unsigned char big[63 * 10 * 3 / 2];
+		static unsigned char fast[PANEL_W * 4 * 12], slow[PANEL_W * 4 * 12];
+		unsigned seed = 1, i;
+		int bpp;
+
+		for (i = 0; i < sizeof(big); i++) {
+			seed = seed * 1103515245u + 12345u;
+			big[i] = (unsigned char)(seed >> 16);
+		}
+		if (frame_from(&f, big, sizeof(big), 63, 63, 10) || !f.uv)
+			return fprintf(stderr, "FAIL equivalence frame\n"), 1;
+		for (bpp = 16; bpp <= 32; bpp += 16) {
+			memset(fast, 0x5a, sizeof(fast));
+			memset(slow, 0x5a, sizeof(slow));
+			view_init(&v, fast, PANEL_W * 4, bpp, 37, 1, 600, 9, 63);
+			blit_color(&v, &f);
+			view_init(&v, slow, PANEL_W * 4, bpp, 37, 1, 600, 9, 63);
+			blit_reference(&v, &f);
+			if (memcmp(fast, slow, sizeof(fast)))
+				return fprintf(stderr, "FAIL renderer mismatch bpp=%d\n", bpp), 1;
+		}
+	}
+	printf("cam-preview host-test renderer=row-batched matches=0104\n");
+
 	printf("cam-preview host-test color=bt601-nv12 gray=fallback\n");
 	return 0;
 }
@@ -426,6 +517,7 @@ struct cam_state {
 	int display;
 	int color;
 	int snaps;
+	int blit_ms;
 	struct stats st;
 };
 
@@ -442,9 +534,9 @@ static void write_state(const char *dir, const struct cam_state *c, const char *
 	if (!fp)
 		return;
 	fprintf(fp, "t=%lld phase=%s frames=%d shown=%d lock=%d status=0x%x display=%d color=%d "
-		"luma=%u chroma=%u marks=%u mark_x=%d mark_top=%u snaps=%d\n",
+		"luma=%u chroma=%u marks=%u mark_x=%d mark_top=%u snaps=%d blit_ms=%d\n",
 		mono_ms(), phase, c->frames, c->shown, c->lock, c->status, c->display, c->color,
-		c->st.luma, c->st.chroma, c->st.marks, c->st.mark_x, c->st.mark_top, c->snaps);
+		c->st.luma, c->st.chroma, c->st.marks, c->st.mark_x, c->st.mark_top, c->snaps, c->blit_ms);
 	if (fclose(fp) == 0)
 		rename(tmp, path);
 }
@@ -524,7 +616,8 @@ int main(int argc, char **argv)
 	int width = 720;
 	int height = 576;
 	unsigned cam_stride = 720;
-	long long t0, now, next_state = 0;
+	long long t0, now, next_state = 0, stats_ms = 0;
+	int blit_max = 0;
 	struct cam_state c;
 	static struct view v;
 	struct sigaction sa;
@@ -744,8 +837,12 @@ int main(int argc, char **argv)
 			printf("cam-preview render=gray reason=no-chroma-plane\n");
 		}
 		/* Inspect the incoming frame before anything is displayed. */
-		if (c.frames % 3 == 0)
-			frame_stats(&f, &c.st);
+		if (c.frames % 3 == 0) {
+			long long s0 = mono_ms();
+
+			frame_stats(&f, &c.st, &v);
+			stats_ms += mono_ms() - s0;
+		}
 		if (session) {
 			char word[32];
 
@@ -774,10 +871,17 @@ int main(int argc, char **argv)
 			c.display = 1;
 		}
 		if (show) {
+			long long b0 = mono_ms();
+			int spent;
+
 			if (c.color)
 				blit_color(&v, &f);
 			else
 				blit_gray(&v, &f);
+			spent = (int)(mono_ms() - b0);
+			c.blit_ms += spent;
+			if (spent > blit_max)
+				blit_max = spent;
 			c.shown++;
 		}
 		c.frames++;
@@ -792,6 +896,8 @@ int main(int argc, char **argv)
 	printf("cam-preview lock=%d status=0x%x shown=%d luma=%u chroma=%u marks=%u mark_x=%d mark_top=%u snaps=%d\n",
 	       c.lock, c.status, c.shown, c.st.luma, c.st.chroma, c.st.marks, c.st.mark_x,
 	       c.st.mark_top, c.snaps);
+	printf("cam-preview render_timing blit_total_ms=%d blit_max_ms=%d stats_total_ms=%lld bpp=%u\n",
+	       c.blit_ms, blit_max, stats_ms, vinfo.bits_per_pixel);
 	{
 		enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
 
