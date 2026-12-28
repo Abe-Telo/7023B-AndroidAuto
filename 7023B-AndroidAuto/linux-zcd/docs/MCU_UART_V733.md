@@ -96,7 +96,7 @@ Answers required by the inventory review:
 8. AuxDevice already has separate tone, balance and fade controls. Whether the MCU contains more audio processing remains unread.
 9. Other builders exist: ioctl 7/`0x80`, ioctl 16/`0xA8`, ioctl 2 specials, and the `0x9F` update path. Recovered V7.33 `55 AA` builders write commands `0x80`, `0xA9`, `0x81`, `0x8D`, `0x95`, `0xD0`, `0xD2`, `0x9B`, `0x9D`, `0xAA`, a generic ioctl 2 frame, `0xA8` and `0xB9`. Desktop, orange.mod and willow ioctl 17 calls are different devices.
 
-Factory `lang.bin` contains a `BAL.FAD.EQ.LOUD` label group, EQ modes `User`/`Classic`/`Rock`/`Pop` and the localized names `Eq - normal` through `Eq - Rock`, plus `Loud On` and `Loud Off`. Those strings do not identify a `0xB9` sender or the 14 values. Decoded AuxDevice `4BE5EA6FCD5A7F4F859FB3894E66DC1DE9376EDE73C0D47CE9AE2818B66904F3` and audio.drv `FF0D51A5B9891EDA0D31A908F86C4C947D432F130EA4543BE6DB620A75602550` contain no `eq gain` string. `app_config.fex` stores `volume=20` and `bt_volume=25` and has no EQ key.
+Factory `lang.bin` contains a `BAL.FAD.EQ.LOUD` label group, EQ modes `User`/`Classic`/`Rock`/`Pop` and the localized names `Eq - normal` through `Eq - Rock`, plus `Loud On` and `Loud Off`. Those strings do not identify a `0xB9` sender or the 14 values. Decoded AuxDevice `4BE5EA6FCD5A7F4F859FB3894E66DC1DE9376EDE73C0D47CE9AE2818B66904F3` and audio.drv `FF0D51A5B9891EDA0D31A908F86C4C947D432F130EA4543BE6DB620A75602550` contain no `eq gain` string. `app_config.fex` stores `volume=20` and `bt_volume=25` and has no EQ key. Factory EQ restore writes AuxDevice ioctls 6–8 and 14–15. Loudness uses ioctl 9. `app_root` has no `setting_eq.c`. Those paths are not MCU `0xB9`. See [remaining research](zcd7106-remaining-mcu-research.md).
 
 ## Corrections to earlier inventories
 
@@ -154,7 +154,7 @@ Confidence: software = factory code path recovered; sequence = 0102 Bluetooth he
 | `0xD0` | 2 bytes | `U256C` | ioctl 2 special | clears shared status | RX `0x50` relationship only | RX `0x50` unseen | unresolved action | named, not sent | no |
 | `0xD2` | 2 bytes | `U25F4` | ioctl 2 special | separate from `0xD0` reset | none established | none | unresolved action | named, not sent | no |
 
-38 host entries. `0x0F` also exists as a receive command. Desktop and init immediates `0x9C`/`0x9E` beside printf line numbers are not UART sends.
+38 host entries. `0x0F` also exists as a receive command. Desktop and init immediates `0x9C`/`0x9E` beside printf line numbers are not UART sends. Recovered `app_root` slot-`0x620` sends are 19 sites and do not include `0xD0`, `0xD2`, `0xAA` or `0xB9`. Desktop `D00C` callers are the Bluetooth UI wrappers plus mute-helper `0x84`. Application callers of ioctl 2 specials `0xD0`, `0xD2` and `0xAA` remain unrecovered.
 
 ## MCU to host
 

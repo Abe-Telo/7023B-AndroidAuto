@@ -4,7 +4,7 @@ ZCD7106-6925C-V2.0 • MCU display V129.49 • factory host UART_COM V7.33 • U
 
 **64 direction-specific entries** (38 TX, 26 RX). These include two ignored RX slots and the excluded update selector. The inventory covers recovered host paths, not every command the MCU might support. TX means host to MCU. IDs are hexadecimal. RX 0F and TX 0F are separate.
 
-[Wire inventory and offsets](MCU_UART_V733.md) · [CSV](MCU_UART_V733.csv) · [Button evidence](MCU_BT_UI_TRACE.md) · [Handler analysis](MCU_UART_V733_DEEP.md) · [Source comparison](MCU_SOURCE_COMPARISON.md) · [Bluetooth versus Linux audio](zcd7106-bt-linux-audio-compare.md)
+[Wire inventory and offsets](MCU_UART_V733.md) · [CSV](MCU_UART_V733.csv) · [Button evidence](MCU_BT_UI_TRACE.md) · [Handler analysis](MCU_UART_V733_DEEP.md) · [Source comparison](MCU_SOURCE_COMPARISON.md) · [Bluetooth versus Linux audio](zcd7106-bt-linux-audio-compare.md) · [Remaining research](zcd7106-remaining-mcu-research.md)
 
 Evidence classes used below: **factory software verified**, **observed in saved UART captures**, **physically transmitted**, **physically confirmed working**, **probable interpretation**, **unknown**, **contradicted or superseded**.
 
@@ -93,12 +93,17 @@ Codex mistakes repaired in this pass:
 | 42 | No | Tag and time-like triples | factory software verified; schedule probable | Relation to AA |
 | 50 | No | Word and flag shared with D0 store | factory software verified | Cause and meaning |
 
+## Remaining research after PR 20
+
+The recovered `app_root` slot-`0x620` send list is 19 sites and does not include `0xD0`, `0xD2`, `0xAA` or `0xB9`. Desktop `D00C` callers are the Bluetooth UI wrappers plus mute-helper `0x84`. Leftover immediates that look like those opcodes are printf line numbers, structure stores or SVC arguments. Factory EQ restore writes AuxDevice ioctls 6–8 and 14–15. Loudness uses ioctl 9. `app_root` has no `setting_eq.c`. UART_COM stores RX `0x30`–`0x32` at `+0x50` / `+0x118` / `+0x1E0` and has no ioctl getter for those buffers. Saved 0102 RX `0x13` paired bytes stayed 0. AuxDevice jump recount with ARM PC+8 matches desktop ioctl 1 and ioctl 4. See [remaining research](zcd7106-remaining-mcu-research.md).
+
 ## Next searches
 
 1. Keep the audible Bluetooth path separate from the Linux DAC path. The remaining silence is most consistent with the Allwinner headphone analog path not sustaining into AuxDevice input `0x49`. Missing factory ioctl 9 after `0x49` is a real software difference. 0100 already wrote `0x4D` without `0x84` and stayed silent, so the modifier alone is not the fix.
-2. Recover the application callers of `0xD0`, `0xD2` and `0xAA`. Require a slot-`0x620` or ioctl 2 site before treating an immediate as UART.
-3. Keep RX `0x30`–`0x32` order unassigned until a known-track capture exists. Keep personal text out of Git.
+2. Application callers of `0xD0`, `0xD2` and `0xAA` remain unrecovered after the slot-`0x620` and `D00C` closeout. Require a UART_COM ioctl 2 site before treating a later immediate as UART.
+3. Keep RX `0x30`–`0x32` order unassigned until a known-track capture exists. Keep personal text out of Git. No UART_COM ioctl returns those buffers.
 4. Trace `0x9C`/`0x9E` payloads beyond the recovered 0/1 and 00 bytes. Do not send them.
+5. Combined factory media `0x49` then `0x4D` together with qualified `0x84` remains untested. Do not send Abe to the car until a later write is approved.
 
 ## Updating this list
 
@@ -109,6 +114,7 @@ Run from linux-zcd with local read-only files. SAVED contains the six ZCD7106 ru
 ```sh
 python3 tools/audio/audit_bt_ui.py "$SPI"
 python3 tools/audio/audit_mcu_progress.py "$SPI" "$SAVED"
+python3 tools/audio/audit_mcu_remaining.py "$SPI" "$SAVED"
 python3 tools/audio/audit_uart_inventory.py "$SPI" "$SAVED"
 python3 tools/audio/audit_uart_semantics.py "$SPI" "$SAVED"
 ```
@@ -119,3 +125,4 @@ python3 tools/audio/audit_uart_semantics.py "$SPI" "$SAVED"
 - [Handler review](MCU_UART_V733_DEEP.md) corrected metadata framing and separated mirroring from audio.
 - Commit 95ff11e resolved 12 factory control paths and separated panel ID from call status. Earlier guesses assigning 8A/8B to telephone controls are superseded.
 - Independent review after PR 19 confirmed those twelve actions, added the omitted `0x8C` keypad path, and recovered steering-settings sends `0x9C` and `0x9E`. Inventory coverage is now 64 direction-specific entries.
+- Remaining-research pass closed the slot-`0x620` and `D00C` caller lists, kept leftover `0xD0`/`0xD2`/`0xAA`/`0xB9` immediates classified as non-UART, confirmed factory EQ/Loud as AuxDevice rather than MCU `0xB9`, and recounted the AuxDevice jump with ARM PC+8. Public sources still do not assign this radio's opcodes.

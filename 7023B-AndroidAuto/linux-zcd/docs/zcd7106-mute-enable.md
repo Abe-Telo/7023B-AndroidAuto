@@ -59,6 +59,8 @@ Standby `0x93A24` requests mute before the later PE2 and `0x9A` steps. Volume st
 | 10–13 | one speaker each | Desktop slots `0x6F8` / `0x6FC` / `0x700` / `0x704` |
 | 14–15 | fade fields | Desktop slots `0x614` / `0x618` |
 
+Independent remaining-research recount of `MIoctrl` at `0x104` uses ARM PC+8 on the `ADDLS PC, PC, R1 LSL 2` at `0x124`. Ioctl 0 therefore lands on `0x12C`. Ioctl 1 still goes `0x16C` → `0x00` → `0xF20`, and ioctl 4 still reaches the source body. Counting the table from `0x128` is the off-by-one that made those desktop callers look unmatched. See `zcd7106-remaining-mcu-research.md`.
+
 First-open and fade helper `0xD4C` compute four speaker attenuations from balance and fade, then pack them at `0xBC8`. A balance or fade step of 15 or more selects maximum attenuation for that pair. That is speaker-group attenuation. It is not the MCU mute helper.
 
 Ioctl wrappers still return 0 after the write helper. A software success does not prove bus delivery.
