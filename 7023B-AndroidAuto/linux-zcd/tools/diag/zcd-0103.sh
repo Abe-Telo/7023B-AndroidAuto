@@ -725,7 +725,13 @@ z_gpio() {
 	[ -e /sys/bus/platform/devices/1c23400.lradc/driver ] && _adc=$(devmem 0x01C2340C 32 2>/dev/null || echo unread)
 	_p11=unread
 	case "$_pe" in 0x*) _p11=$(( (_pe >> 11) & 1 )) ;; esac
-	echo "PE_DAT=$_pe PE11=$_p11 PF_DAT=$_pf LRADC=$_adc mcu_key=$(z_st key) flags=$(z_st flags) map=$(z_st map)"
+	_c1=$(devmem 0x01C20894 32 2>/dev/null || echo unread)
+	_pu=$(devmem 0x01C208AC 32 2>/dev/null || echo unread)
+	_m11=unread
+	_u11=unread
+	case "$_c1" in 0x*) _m11=$(( (_c1 >> 12) & 15 )) ;; esac
+	case "$_pu" in 0x*) _u11=$(( (_pu >> 22) & 3 )) ;; esac
+	echo "PE_DAT=$_pe PE11=$_p11 PF_DAT=$_pf LRADC=$_adc mcu_key=$(z_st key) flags=$(z_st flags) map=$(z_st map) PE11_MUX=$_m11 PE11_PULL=$_u11"
 }
 
 z_feed() {
@@ -1489,6 +1495,318 @@ run_0103_steer() {
 	z_absent s_learn "steering learning and reset are excluded; assignments preserved"
 }
 
+# ---------- steering angle and parking guidelines ----------
+
+G_DIR=$Z_TMP/angle
+G_UNIT=${ZCD_ANGLE_MS:-1000}
+G_REC=
+G_CAM=
+
+g_put() {
+	echo "$2" > "$G_DIR/$1.tmp" && mv "$G_DIR/$1.tmp" "$G_DIR/$1"
+}
+
+g_cam() {
+	_gv=$(sed -n "s/.* $1=\([^ ]*\).*/\1/p" "$G_DIR/state" 2>/dev/null)
+	echo "${_gv:-${2:--1}}"
+}
+
+g_mark() {
+	G_SEQ=$((G_SEQ + 1))
+	_gm="$G_SEQ $G_N $1 $G_GEAR $G_WHEEL"
+	if [ -n "$G_REC" ]; then
+		g_put stage "$_gm"
+		_gi=0
+		while [ "$(cat "$G_DIR/ack" 2>/dev/null)" != "$G_SEQ" ] && [ "$_gi" -lt 50 ]; do
+			z_pause 20000
+			_gi=$((_gi + 1))
+		done
+	else
+		echo "S $(z_ms) $_gm" >> "$LOGROOT/angle-signals.log"
+	fi
+	echo "$(z_now) g_angle try=$Z_TRY stage=$G_N phase=$1 gear=$G_GEAR wheel=$G_WHEEL" >> "$Z_OBS"
+}
+
+# Camera video is shown only while the decoder reports a usable signal.
+g_video() {
+	[ -n "$G_CAM" ] && kill -0 "$G_CAM" 2>/dev/null || return 1
+	[ "$(g_cam phase none)" = run ] || return 1
+	[ "$(g_cam frames 0)" -gt 0 ] && [ "$(g_cam lock)" != 0 ]
+}
+
+g_hide() {
+	g_put show 0
+	_gi=0
+	while [ -n "$G_CAM" ] && kill -0 "$G_CAM" 2>/dev/null && [ "$(g_cam display 0)" = 1 ] && [ "$_gi" -lt 30 ]; do
+		z_pause 50000
+		_gi=$((_gi + 1))
+	done
+}
+
+g_screen() {
+	_gs="$G_N/12 $1"
+	if g_video; then
+		z_draw strip "$_gs" ""
+		g_put show 1
+		G_SHOWN=1
+	else
+		g_hide
+		z_draw stage "STEERING ANGLE $G_N OF 12" "!$1
+GEAR: $G_GEAR   WHEEL: $G_WHEEL
+Keep the vehicle stationary with the brake pressed.
+>NO CAMERA SIGNAL. RECORDING CONTINUES.
+Stages advance on their own. DONE moves on early."
+		G_SHOWN=0
+	fi
+}
+
+# g_phase name units text. Returns 0 to continue, 1 on skip, 2 on stop.
+g_phase() {
+	g_mark "$1"
+	_gt=$3
+	g_screen "$_gt"
+	_g0=$(z_ms)
+	_gc=$_g0
+	while :; do
+		[ "$Z_STOP" = 1 ] && return 2
+		if z_hit; then
+			case "$Z_HIT" in
+			done) return 0 ;;
+			skip) return 1 ;;
+			stop) z_nav stop; return 2 ;;
+			esac
+		fi
+		_gn=$(z_ms)
+		[ $((_gn - _g0)) -ge $(( $2 * G_UNIT )) ] && return 0
+		if [ $((_gn - _gc)) -ge 500 ]; then
+			_gc=$_gn
+			if g_video; then _gv=1; else _gv=0; fi
+			[ "$_gv" = "$G_SHOWN" ] || g_screen "$_gt"
+		fi
+		z_pause 50000
+	done
+}
+
+g_stage() {
+	G_N=$1
+	G_GEAR=$2
+	G_WHEEL=$3
+	_ga=$4
+	z_flush_tap
+	g_phase before 2 "WAIT. NEXT: $_ga"
+	_gr=$?
+	[ "$_gr" = 0 ] && { g_phase move "$5" "NOW: $_ga"; _gr=$?; }
+	if [ "$_gr" = 0 ]; then
+		[ "$G_SNAP" = 1 ] && g_put snap "s${G_N}_${G_GEAR}_${G_WHEEL}"
+		g_phase hold 4 "HOLD STILL: $_ga"
+		_gr=$?
+	fi
+	[ "$_gr" = 0 ] && { g_phase after 2 "KEEP HOLDING"; _gr=$?; }
+	case "$_gr" in
+	0) g_mark done; G_DONE=$((G_DONE + 1)); return 0 ;;
+	1) g_mark skip; return 0 ;;
+	esac
+	g_mark stop
+	return 1
+}
+
+g_close() {
+	[ -d "$G_DIR" ] && g_hide
+	if [ -n "$G_CAM" ]; then
+		z_kill "$G_CAM"
+		z_cmd "CAMERA closed pid=$G_CAM"
+		G_CAM=
+	fi
+	rm -f "$LOGROOT/mcu-trace"
+	if [ -n "$G_REC" ]; then
+		z_kill "$G_REC"
+		z_cmd "ANGLE recorder stopped"
+		G_REC=
+	fi
+}
+
+g_report() {
+	_gw=$(helper_path zcd-input-watch)
+	if [ -n "$_gw" ] && "$_gw" --angle-report "$LOGROOT" 2>>"$ERRDST"; then
+		z_cmd "ANGLE report written"
+		return 0
+	fi
+	z_cmd "ANGLE report failed"
+	return 1
+}
+
+g_ask() {
+	# g_ask key layout question
+	z_ask "$2" "STEERING ANGLE AND PARKING GUIDELINES" "!$3
+Answer from what you saw during the sequence."
+	case "$Z_HIT" in
+	stop) z_nav stop; return 1 ;;
+	repeat) Z_AFTER=repeat; return 1 ;;
+	esac
+	echo "A $(z_ms) $1 $Z_HIT" >> "$LOGROOT/angle-answers.log"
+	echo "$(z_now) g_angle try=$Z_TRY answer $1=$Z_HIT" >> "$Z_OBS"
+	G_ANS=$Z_HIT
+	return 0
+}
+
+# FM 106.7 is the reference source that was heard on 0103R2.
+g_audio_on() {
+	if z_fm_up; then
+		return 0
+	fi
+	z_cmd "ANGLE reference audio unavailable: $Z_NOTE"
+	z_cleanup
+	Z_RES=
+	Z_NOTE=
+	return 1
+}
+
+g_angle() {
+	G_SNAP=0
+	G_SNAPDIR=
+	G_SEQ=0
+	G_DONE=0
+	G_SHOWN=0
+	if z_live && z_sd_mounted; then
+		z_ask consent "$Z_TITLE" "!SAVE ORIGINAL CAMERA FRAMES?
+Optional. SKIP keeps every camera image off the SD card.
+ALLOW ONCE saves up to 12 unmodified frames to private/camera on this SD card. They can show your surroundings."
+		case "$Z_HIT" in
+		run)
+			G_SNAPDIR=$SDROOT/private/camera
+			if mkdir -p "$G_SNAPDIR"; then
+				G_SNAP=1
+				z_cmd "CAMERA snapshots allowed"
+			fi
+			;;
+		skip) z_cmd "CAMERA snapshots declined" ;;
+		*) Z_RES=STOPPED; Z_AFTER=$Z_HIT; Z_ASKED=1; return 1 ;;
+		esac
+	fi
+	_gaudio=0
+	if g_audio_on; then
+		_gaudio=1
+		z_busy "FM 106.7 REFERENCE AUDIO"
+		z_fm_hold || z_cmd "ANGLE reference audio hold incomplete"
+		z_cleanup || return 1
+	fi
+	z_going || return 1
+
+	for _gf in angle-signals.log angle-mcu.log angle-answers.log angle-report.txt; do
+		[ -f "$LOGROOT/$_gf" ] && mv "$LOGROOT/$_gf" "$LOGROOT/prev-$_gf"
+	done
+	rm -rf "$G_DIR"
+	mkdir -p "$G_DIR" || { z_fail "angle directory failed"; return 1; }
+	g_put show 0
+	G_N=0
+	G_GEAR=park
+	G_WHEEL=center
+	z_busy "STARTING CAMERA AND SIGNAL RECORDING"
+	if z_live; then
+		_gw=$(helper_path zcd-input-watch)
+		[ -n "$_gw" ] || { z_fail "signal recorder missing"; return 1; }
+		: > "$LOGROOT/angle-mcu.log"
+		: > "$LOGROOT/mcu-trace"
+		"$_gw" --angle-record "$LOGROOT" "$G_DIR" 2>>"$ERRDST" &
+		G_REC=$!
+		z_cmd "ANGLE recorder started pid=$G_REC"
+		_gc=$(helper_path zcd-camera-preview.sh)
+		if [ -n "$_gc" ]; then
+			z_cmd "CAMERA open session"
+			ZCD_CAMERA_CANCEL=1 ZCD_CAMERA_SESSION="$G_DIR" ZCD_CAMERA_SNAPDIR="$G_SNAPDIR" \
+				ZCD_CAMERA_SNAP_ALLOW="$G_SNAP" /bin/sh "$_gc" > /dev/null 2>>"$ERRDST" &
+			G_CAM=$!
+		fi
+		g_mark start
+		_g0=$(z_ms)
+		while [ -n "$G_CAM" ] && kill -0 "$G_CAM" 2>/dev/null && [ "$(g_cam phase none)" != run ] &&
+		      [ $(( $(z_ms) - _g0 )) -lt 8000 ]; do
+			z_poll_stop && break
+			z_pause 100000
+		done
+		# Let the decoder settle before judging the signal.
+		_g0=$(z_ms)
+		while [ "$Z_STOP" = 0 ] && [ $(( $(z_ms) - _g0 )) -lt "$G_UNIT" ]; do
+			z_poll_stop && break
+			z_pause 50000
+		done
+	else
+		z_cmd "CAMERA SIMULATED"
+		g_mark start
+	fi
+
+	if z_going; then
+		g_stage 1 park center "PARK: STEERING CENTERED" 5 &&
+		g_stage 2 park left "PARK: TURN LEFT" 6 &&
+		g_stage 3 park center "PARK: RETURN TO CENTER" 6 &&
+		g_stage 4 park right "PARK: TURN RIGHT" 6 &&
+		g_stage 5 park center "PARK: RETURN TO CENTER" 6 &&
+		g_stage 6 reverse center "SHIFT INTO REVERSE. BRAKE ON" 10 &&
+		g_stage 7 reverse center "REVERSE: STEERING CENTERED" 5 &&
+		g_stage 8 reverse left "REVERSE: TURN LEFT" 6 &&
+		g_stage 9 reverse center "REVERSE: RETURN TO CENTER" 6 &&
+		g_stage 10 reverse right "REVERSE: TURN RIGHT" 6 &&
+		g_stage 11 reverse center "REVERSE: RETURN TO CENTER" 6 &&
+		g_stage 12 park center "RETURN TO PARK" 10
+	fi
+	G_N=0
+	g_mark end
+	g_close
+	Z_NOTE="stages recorded=$G_DONE/12 snapshots_allowed=$G_SNAP"
+	if ! z_going; then
+		g_report
+		return 1
+	fi
+	_gnote=$Z_NOTE
+	g_ask visible yesno "WAS THE CAMERA IMAGE VISIBLE?" &&
+	g_ask color yesno "WAS THE IMAGE IN COLOR?" &&
+	g_ask guides yesno "WERE PARKING GUIDELINES VISIBLE?"
+	if z_going && [ -z "$Z_AFTER" ]; then
+		case "$G_ANS" in
+		no)
+			for _gk in motion left right center outside; do
+				echo "A $(z_ms) $_gk skip" >> "$LOGROOT/angle-answers.log"
+			done
+			;;
+		*)
+			g_ask motion motion "WERE THE GUIDELINES FIXED OR MOVING?" &&
+			g_ask left yesno "DID THEY FOLLOW STEERING LEFT?" &&
+			g_ask right yesno "DID THEY FOLLOW STEERING RIGHT?" &&
+			g_ask center yesno "DID THEY RETURN TO CENTER?" &&
+			g_ask outside yesno "WERE GUIDELINES AVAILABLE OUTSIDE REVERSE?"
+			;;
+		esac
+	fi
+	if z_going && [ -z "$Z_AFTER" ]; then
+		g_ask parkoff yesno "DID THE CAMERA DISAPPEAR WHEN RETURNING TO PARK?"
+	fi
+	if z_going && [ -z "$Z_AFTER" ]; then
+		if [ "$_gaudio" = 1 ] && g_audio_on; then
+			g_ask audio yesno "DID THE PREVIOUS FM AUDIO RETURN?"
+			z_cleanup || return 1
+		elif z_going; then
+			echo "A $(z_ms) audio unknown" >> "$LOGROOT/angle-answers.log"
+		fi
+	fi
+	Z_NOTE=$_gnote
+	g_report || { z_fail "$_gnote report failed"; return 1; }
+	z_going || return 1
+	[ -n "$Z_AFTER" ] && return 0
+	if [ "$G_DONE" = 12 ]; then Z_RES=OBSERVED; else Z_RES=PARTIAL; fi
+	_gsum=$(sed -n '/^FINDINGS$/,/^UNVERIFIED$/p' "$LOGROOT/angle-report.txt" | sed '1d;$d' | tr 'a-z' 'A-Z' | tr -c 'A-Z0-9 .:/?=\n_-' ' ')
+	z_ask after "$Z_TITLE" "!$Z_NOTE
+$_gsum"
+	Z_AFTER=$Z_HIT
+	Z_ASKED=1
+	return 0
+}
+
+run_0103_angle() {
+	log "0104 STEERING ANGLE observe only; no MCU transmit during recording; no GPIO writes"
+	z_step g_angle "STEERING ANGLE AND PARKING GUIDELINES" "Twelve guided stages in PARK and REVERSE. Keep the vehicle stationary and the brake pressed. The camera preview stays on whenever video is present. Stages advance on their own, so no touch is needed while steering. SKIP and STOP are always available." g_angle
+	g_close
+}
+
 # ---------- camera and vehicle ----------
 
 z_preview() {
@@ -1501,7 +1819,7 @@ z_preview() {
 	z_pending_stop
 	z_going || { z_cmd "CAMERA REFUSED"; return 1; }
 	z_cmd "CAMERA open"
-	ZCD_CAMERA_CANCEL=1 /bin/sh "$_c" > /dev/null 2>>"$ERRDST" &
+	ZCD_CAMERA_CANCEL=1 ZCD_CAMERA_GRAY="${Z_GRAY:-0}" /bin/sh "$_c" > /dev/null 2>>"$ERRDST" &
 	_cpid=$!
 	z_wait_helper "$_cpid" cancel
 	_rc=$?
@@ -1582,11 +1900,24 @@ r_audio() {
 	z_media dac 15 15 camera
 }
 
+r_gray() {
+	Z_GRAY=1
+	z_camera
+	_grc=$?
+	Z_GRAY=0
+	[ "$_grc" = 0 ] || { z_fail "grayscale camera preview failed"; return 1; }
+	Z_NOTE="grayscale fallback TVD preview opened and closed"
+	z_result ask "!DID THE GRAYSCALE CAMERA IMAGE OPEN AND THEN CLOSE?"
+}
+
 run_0103_camera() {
-	z_step r_preview "CAMERA: PREVIEW" "Opens the reverse camera for eight seconds and closes it. Tap the bottom of the screen to stop." r_preview
+	z_step r_preview "CAMERA: PREVIEW" "Opens the reverse camera in color for eight seconds and closes it. Tap the bottom of the screen to stop." r_preview
 	z_step r_reverse "CAMERA: REVERSE SIGNAL DISCOVERY" "Records signals before, during and after reverse. Stay parked with the brake pressed." r_reverse
 	z_absent r_auto "automatic reverse preview needs a verified reverse trigger"
 	z_step r_audio "CAMERA: AUDIO RESTORE" "Plays a tone, opens and closes the camera, then plays the tone again." r_audio
+	if [ "${Z_FULL:-0}" != 1 ]; then
+		z_step r_gray "CAMERA: GRAYSCALE FALLBACK" "Optional. Opens the reverse camera with the earlier luma-only preview." r_gray
+	fi
 }
 
 v_lights() { z_signal "Turn the headlights ON. Tap DONE." "Turn the headlights OFF. Tap DONE."; }
@@ -1849,9 +2180,11 @@ z_section() {
 }
 
 run_0103_full() {
-	for _sec in mcu bt audio fm panel steer camera vehicle usb phone; do
+	Z_FULL=1
+	for _sec in mcu bt audio fm panel angle camera vehicle usb phone; do
 		z_section "$_sec" || break
 	done
+	Z_FULL=0
 	run_0103_review
 	if [ "$Z_STOP" = 0 ]; then
 		run_0103_keyoff
@@ -1884,7 +2217,7 @@ run_choice_0103() {
 	fi
 	case "$1" in
 	full) run_0103_full ;;
-	audio|bt|phone|fm|panel|steer|camera|vehicle|usb|mcu) z_section "$1" ;;
+	audio|bt|phone|fm|panel|angle|steer|camera|vehicle|usb|mcu) z_section "$1" ;;
 	review) run_0103_review ;;
 	keyoff) run_0103_keyoff ;;
 	finish)
@@ -1902,6 +2235,7 @@ zcd_0103_finish() {
 	z_cleanup
 	z_disarm
 	z_sens_off
+	g_close
 	z_draw none "FINISH" "SAVING RESULTS"
 	z_kill "${Z_COL_PID:-}"
 	z_kill "${Z_OBS_PID:-}"

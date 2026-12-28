@@ -8,8 +8,8 @@ Build `ZCD7106-20261228-0104` keeps the 0103 filenames, the live marker, the app
 
 | Artifact | SHA-256 | Size |
 |---|---|---|
-| initramfs `zcd-0103.cpio.gz` | `E3F55C5E202A9F244E29D166958C36A5E76BB2821BD5AB622F35F8A7FCC16C65` | 4022659 |
-| boot script `f1c-boot-0103.scr` | `49E83DE070ED905E966BFA0819090A5E5323A4139AB4FD24735F2647AD6D83BF` | 19295 |
+| initramfs `zcd-0103.cpio.gz` | `2DDFC4E19CC4BE8DFB3DC987645272660F2082ED9E0AFF259EF1AFEBDAFAC397` | 4084086 |
+| boot script `f1c-boot-0103.scr` | `19D59C920266E7E0BF80E56C4BC253FA518C34D914CDE8CB13C7DAFE7EBDC788` | 19295 |
 | boot command `f1c-boot-0103.cmd` | `43F4E31E19B17F5E80C7B77BB9491EE6B6A61BD8E6D323D515F59FFE6E78A4D6` | 19223 |
 
 Packaged `/etc/zcd-0103-hashes`:
@@ -18,26 +18,26 @@ Packaged `/etc/zcd-0103-hashes`:
 |---|---|---|
 | init | `/init` | `5E5B5644F192DA38A859EE02E416FBBF1F0379446BF30026FBBDFE19B879976F` |
 | menu | `/usr/bin/zcd-menu.sh` | `2A6BA0E0D04A3D47A7A98EBFD4976FE493950C581935027AA62B00C3CA8B444E` |
-| guide | `/usr/diag/zcd-0103.sh` | `20BF6A6BB8C29DDCEBF80AF5BDEE63B846FD1F70052800CADD762A3D1D965A21` |
+| guide | `/usr/diag/zcd-0103.sh` | `2B51BAD8E94549988AC79B6F451C67AC1A0D223F095986D016D5220332C4946D` |
 | collect | `/usr/diag/zcd-0103-collect.sh` | `59161A3C1401710CE506D1292CC26C7E1C0A6A6A8E728D4BDCCB9FAF627E8097` |
 | coverage | `/usr/diag/zcd-0103-coverage.csv` | `CACE1C8CA625AD60A60DA68FEA4A69F769F7E349FD6EF1E74C0CC34952B63069` |
-| mcu | `/usr/diag/zcd-mcu-svc` | `57B034BD44BB6699E9EEE75694D96A262CB373C11ACD42DD5CCB131CB485E031` |
+| mcu | `/usr/diag/zcd-mcu-svc` | `5B32E0977EAF04C9E54F32ECD163FDED48F32482E9C235C94E42676A9D2041B5` |
 | aux | `/usr/diag/zcd-aux.bin` | `B0DAF753BBAA6F97B00E4A971EBB295A2A5AFE9E46ACF156C27F6F155DC35A45` |
 | audio | `/usr/diag/zcd-audio-func.sh` | `6B98E2A79EF7FE7A25682BD7B136DC720B763983566B779214D118D286E4788D` |
 | fm | `/usr/diag/zcd-fm-test.sh` | `8935E4020C90310519A36E070FE1052F455372AA385817A2D691334E28F3B9D7` |
 | fmbin | `/usr/diag/zcd-fm.bin` | `708B8759DBF61347CD78DD824B8590DAE22519851A6E7063678F8DC59DFA487A` |
 | play | `/usr/diag/zcd-play` | `5D26B2F167ACDD5947CF5A53F231615B3D071A8B1156200FC68A99F7DB9530C6` |
-| fb | `/usr/diag/zcd-fb-menu` | `2209BC3A7256BFD43898FDBF62505C62E38918FE8901951FBC23DBA0595EDB41` |
+| fb | `/usr/diag/zcd-fb-menu` | `556F6513D97E60BF8096886EC96B973858310DE4C51AED703229A1AC57142CBC` |
 | touch | `/usr/diag/zcd-touch-choice` | `491811BA5FED8AF193CFCC1B54BDBF3CF394F453BE2236344F5D495E53EAB009` |
-| input | `/usr/diag/zcd-input-watch` | `60231B2623C2B71157E204AADAD47A80B6735056DDE1B74A0AD9999F0F5E8D04` |
+| input | `/usr/diag/zcd-input-watch` | `BDCAE25DD9FF79FC0BBB10822A3CE0D8825B7419486998B82BDBD7C28A5F1996` |
 | reg | `/usr/diag/zcd-reg` | `4630A931482B07E55FBFBA973CB0FF2B0D6BBD99D5A7DCCE0B8362E1EB729D52` |
-| camera | `/usr/diag/zcd-camera-preview.sh` | `34234F5132AC335C49222B5E9F8909ECA2C35667D4B03E9EF643C6F888FE37D0` |
-| campreview | `/usr/diag/zcd-cam-preview` | `402AECF4800409B490151D90DB8AAA20EB97AD7FE352AA7848B94D518E3243E8` |
+| camera | `/usr/diag/zcd-camera-preview.sh` | `9078ED3A0A6E7E256D3A471E0D3C2CF86FE243637A039F906A1E2970253D0372` |
+| campreview | `/usr/diag/zcd-cam-preview` | `25D814104305D865C3E27834CDAADDBC5138FC1153C6A7C77F2F1E3E6B142941` |
 | live | `/etc/zcd-live.conf` | `9FC80E29A94558D05645D626F50D4EB3B68129F083117F1CD920BC0BB8669DE8` |
 
-Unpacked initramfs 9598857 bytes. SPI backups stayed `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. Card not accessed, so boot magic was not read. Abe has not seen this build. Do not write the card until a later write is approved.
+Unpacked initramfs 9724818 bytes. The earlier pre-steering package, initramfs `E3F55C5E202A9F244E29D166958C36A5E76BB2821BD5AB622F35F8A7FCC16C65` (4022659 bytes) and boot script `49E83DE070ED905E966BFA0819090A5E5323A4139AB4FD24735F2647AD6D83BF`, is superseded and kept in `output/0104-pre-angle`. SPI backups stayed `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. Card not accessed, so boot magic was not read. Abe has not seen this build. Do not write the card until a later write is approved.
 
-`PACKAGE_TESTS passed=170 failed=0`. Player tests 11. `PREDEPLOY_0103_OK`. `RUN_0103_OFFLINE_OK`. Saved capture replay was skipped because those private captures are not present. Sensitive MCU captures stay off git.
+`PACKAGE_TESTS passed=196 failed=0`. Player tests 11. Steering-angle and camera tests 12. `REVERSE_0104_OK`. `PREDEPLOY_0103_OK`. `RUN_0103_OFFLINE_OK`. Saved capture replay was skipped because those private captures are not present. Sensitive MCU captures stay off git.
 
 ## Independent 0103R2 playback check
 
@@ -96,6 +96,79 @@ Reverse discovery stayed PARTIAL. Three windows recorded 0 events, PE11 stayed 0
 
 Front panel and telephone have no 0103R2 results. 0104 keeps both sections and logs that they were unfinished. Bluetooth, FM, camera and MCU tests stay in the same session.
 
+## Steering angle and parking guidelines
+
+Abe's vehicle has no steering-wheel buttons. The feature to reproduce is the factory dynamic reversing guidelines, which change with the steering wheel while reversing. Codex `c3fe4ab` on `codex/check-r2` was checked against the immutable SPI backup and the saved 0103R2 logs, and its findings hold.
+
+### Factory firmware
+
+`tools/audio/audit_0104_reverse.py` decodes both MINFS images and the kernel from the hash-checked backup.
+
+| Area | Finding |
+|---|---|
+| Camera start | `app_root` `0x40638`, log `com_video_in_open tvd_channel=%d` at `0x40760`. Installs and opens `c:\mod\video_play.mod`, selects the channel (ioctl 4), starts (ioctl 0), sets the crop rectangle (ioctl 12) and checks the signal. |
+| Camera stop | `0x40710`, log `com_video_in_close tvd_channel=%d` at `0x407F0`. Stops (ioctl 1), removes the no-signal layer, closes and uninstalls the module. |
+| Callers | `aux_in` (`0xF45C`) and `app_videoin` (`0x97F2C`). |
+| TVD input | `video_play.mod` loads `tvd.drv`, `di.drv` and `mp.drv` and opens `b:\USER\TVD`, `b:\DISP\DISPLAY`, `b:\MP\MIXER`, `b:\USER\DI` and `b:\UVC\WEBCAM`. Ioctl 5 reads the standard and ioctl 6 the signal. `cvbs_para` is `mode=0 channel=1 index=1 system=0 enable_3d=1 dir=0 pic=1`. |
+| Reverse detection | Desktop slot `0x63C` (`0x2C70`) reads `key_ic_para/reverse_det` (`0x2CC0`), configured as PE11 input with pull-up. A pin read of 0 is reported as reverse. |
+| Reverse polling | `app_root` timer `0x37`, period 20, calls `0x94A4`. When reverse is active it waits 90 ticks, rechecks and creates `app_videoin` (`0x98340`). When reverse ends it posts the close message. A boot-time check at `0x3DAC` can also open it. |
+| Early boot reverse | The kernel reads `back_io_used=1`, `back_io_data=0` and `back_input_io` PE11, opens `video_play.mod` and leaves when reverse ends. |
+| Overlay | `app_videoin` creates one GUI layer and draws language string `0x32CB`, "Reversing". A 500-tick timer clears it once a signal is present. Without a signal `c:\res\nosignal.bmp`, a plain blue screen, is shown. |
+| Graphics | None of the 707 theme bitmaps is a parking guideline. The only AUX graphic is `AUX_IN_AUX_LOGO_BMP`. `res/` holds logos, a font, the no-signal picture and a sound. |
+| Terminology | No match for reverse trajectory, parking or dynamic guidelines, rear view, steering angle, backcar, carback, track line, CAN bus, radar, 倒车, 倒车轨迹, 动态轨迹, 方向盘转角, 辅助线 or 倒车辅助线 in UTF-8, UTF-16LE or GBK. |
+| Steering menu | `setting_steer.c`: `setting_steer_send_kpad` at `0x8A6A0` and `steer_com_key` at `0x8B230` handle keypad learning. |
+| Vehicle bus | No CAN configuration section. Only `uart_para0` and `uart_para2` exist. |
+| Vehicle flags | `parking=1` is the brake and video-lock switch. `Parking_det` is PE10 input with pull-up. `ZCDParking=0` selects 7106 V2.0. `output_format=1` is PAL. |
+| Hidden settings | No factory password, mirror or flip camera setting was found. `nosignal_pic` and `kernel_cvbs_para` have no consumer string in any decoded module. "Camera Model" is a photo EXIF label. |
+| MCU receive | `0x10` and `0x11` feed KEY_IC lookup tables. `0x1C` stores 11 bytes used by keypad-learning value selection. `0x1D` stores 6 bytes and posts an event. `0x1E` copies up to 20 bytes. `0x40` is ignored by KEY_IC, `0x41` is `kadc_max`, `0x42` is a table and `0x50` shares status with `0xD0`. None is consumed by `app_videoin`. |
+
+The factory host firmware has no recovered guideline renderer, steering-angle calculation or CAN decoder. The most likely explanation is that the guidelines are already in the incoming composite video, drawn by the camera, an inline overlay box or the vehicle. That is a hypothesis until the color preview is observed.
+
+No public documentation for ZCD7106-6925C-V2.0 or MCU V129.49 was found. The 7023B manual describes automatic rear-camera display from a reverse trigger wire. Aftermarket trajectory cameras include motion-sensor models whose lines move only while the vehicle rolls, and cameras or inline overlay boxes that read steering angle from the vehicle bus. A stationary test would show a motion-sensor camera's lines as fixed.
+
+### 0103R2 camera and reverse
+
+Both previews used `/dev/video3`, `sun4i_tvd`, input 1, 720x576 NV12 and 31 frames in eight seconds, displayed as luma only. Reverse discovery ran separately and recorded PE11 at 0 without mux state. `PE_CFG0=0x37777755` and `PE_DAT=0x00001000` were logged. `PE_CFG1` was not.
+
+### Color camera
+
+`zcd-cam-preview` converts NV12 luma and chroma to RGB with BT.601 limited-range coefficients for 16 and 32 bit framebuffers. Nothing is drawn over the image. `--gray` keeps the luma-only path, and a missing chroma plane or a non-NV12 format falls back to it. The CAMERA menu has an optional grayscale fallback preview.
+
+Before display, every third raw frame is summarized numerically: mean luma, mean chroma and a count and horizontal centroid of saturated red, yellow and green pixels in the lower half. This is a heuristic for embedded guidelines and stores no pixels.
+
+Original frames are saved only after ALLOW ONCE on a separate prompt. They go to `private/camera` on the SD card, at most 12 per run, and are excluded from git.
+
+### Guided sequence
+
+`g_angle`, STEERING ANGLE AND PARKING GUIDELINES, replaces the eight wheel-button prompts in the full sequence. The button diagnostic stays on the WHEEL BUTTONS menu.
+
+| Stage | Gear | Wheel |
+|---|---|---|
+| 1 | Park | centered |
+| 2 | Park | left |
+| 3 | Park | center |
+| 4 | Park | right |
+| 5 | Park | center |
+| 6 | Reverse | transition into reverse |
+| 7 | Reverse | centered |
+| 8 | Reverse | left |
+| 9 | Reverse | center |
+| 10 | Reverse | right |
+| 11 | Reverse | center |
+| 12 | Park | return to park |
+
+Each stage records before, move, hold and after phases and advances on a timer, so no touch is needed while steering. DONE, SKIP and STOP are available on every stage. The vehicle stays stationary with the brake pressed. While the decoder reports a signal, video fills the top 392 rows and the prompt and buttons sit in a strip below it. Without a signal the stage is shown as a full page.
+
+FM 106.7 plays briefly before the sequence and again after the camera closes, so the audio-return question has a reference that was heard on 0103R2. No MCU, AuxDevice or FM command is sent while signals are recorded.
+
+### Signal discovery and report
+
+`zcd-input-watch --angle-record` writes `angle-signals.log` with monotonic timestamps: stage markers with gear and wheel, PE11 mux, pull and data, PE and PF data, LRADC, Linux input events, any existing CAN interface and camera state. It maps registers read-only and does not bring up or transmit on CAN. The MCU service writes every received frame to `angle-mcu.log` while `mcu-trace` exists. Telephone, Bluetooth and media payloads stay redacted, and unknown payloads that look like text are redacted too.
+
+After the sequence the user answers whether the image was visible and in color, whether guidelines were visible, fixed or moving, followed left and right, returned to center and appeared outside reverse, whether the camera disappeared in park and whether audio returned. Answers are YES, NO, PARTIAL, UNKNOWN, SKIP and REPEAT.
+
+`zcd-input-watch --angle-report` writes `angle-report.txt`. A steering candidate needs matching centers and distinct left and right values within a cycle, and is marked reproduced when park and reverse agree. A reverse candidate is stable in each gear, differs between gears and returns in stage 12. Clock, Bluetooth, telephone and media commands are excluded. Candidates are correlations and receive no steering-angle meaning. The report covers embedded guidelines, MCU steering, vehicle-electronics steering, whether Linux must draw guidelines, automatic reverse, steering outside reverse and what remains unverified.
+
 ## Safety
 
-Do not write the card until Abe approves that write. Do not send Abe to repeat 0103R2. Keep volume 20. PE2 and A5 stay undriven. Do not send `0x0F`, `0x82`, `0x98`, `0x99` or `0x9A`. Do not write SPI or MCU firmware. Linux cabin tone FAIL stands until a later approved session hears a Linux tone.
+Codex should review this package independently before installation. Do not write the card until Abe approves that write. Do not send Abe to repeat 0103R2. Keep volume 20. PE2 and A5 stay undriven. Do not send `0x0F`, `0x82`, `0x98`, `0x99` or `0x9A`. Do not write SPI or MCU firmware. Linux cabin tone FAIL stands until a later approved session hears a Linux tone.

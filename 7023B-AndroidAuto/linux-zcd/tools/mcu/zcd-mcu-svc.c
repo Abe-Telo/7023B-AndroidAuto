@@ -483,6 +483,67 @@ static void bt_media(long long now)
 		g_bt_ms = now;
 }
 
+/* Every received frame, timestamped, while the steering-angle test holds
+ * mcu-trace. Sensitive payloads stay redacted. Unknown payloads that look
+ * like text are redacted too. */
+static void trace_0104(const struct zcd_mcu_frame *frame, long long now)
+{
+	static FILE *fp;
+	static long long checked = -1000;
+	static int on, full;
+	char path[300];
+	uint8_t cmd = frame->command;
+	int i, text = 0;
+
+	if (now - checked >= 50) {
+		checked = now;
+		snprintf(path, sizeof(path), "%s/mcu-trace", g_dir);
+		on = access(path, F_OK) == 0;
+		if (fp) {
+			struct stat a, b;
+
+			snprintf(path, sizeof(path), "%s/angle-mcu.log", g_dir);
+			if (!on || stat(path, &a) || fstat(fileno(fp), &b) || a.st_ino != b.st_ino) {
+				fclose(fp);
+				fp = NULL;
+				full = 0;
+			}
+		}
+	}
+	if (!on || full)
+		return;
+	if (!fp) {
+		snprintf(path, sizeof(path), "%s/angle-mcu.log", g_dir);
+		fp = fopen(path, "a");
+		if (!fp)
+			return;
+	}
+	if (ftell(fp) > 768 * 1024) {
+		fprintf(fp, "T %lld full\n", now);
+		fflush(fp);
+		full = 1;
+		return;
+	}
+	fprintf(fp, "T %lld %02x %u ", now, cmd, frame->length);
+	if (!zcd_mcu_known_rx(cmd) && frame->length >= 6) {
+		int printable = 0;
+
+		for (i = 0; i < frame->length; i++)
+			printable += frame->payload[i] >= 0x20 && frame->payload[i] < 0x7f;
+		text = printable * 4 >= frame->length * 3;
+	}
+	if (redact_rx(cmd) || sensitive_keep(cmd) >= 0 || text) {
+		fputs("redacted", fp);
+	} else if (!frame->length) {
+		fputc('-', fp);
+	} else {
+		for (i = 0; i < frame->length && i < 96; i++)
+			fprintf(fp, "%02x", frame->payload[i]);
+	}
+	fputc('\n', fp);
+	fflush(fp);
+}
+
 static void dispatch_0103(const struct zcd_mcu_frame *frame)
 {
 	char when[32], hex[3 * 64 + 1], status[128];
@@ -496,6 +557,7 @@ static void dispatch_0103(const struct zcd_mcu_frame *frame)
 	g_counts[cmd]++;
 	g_link_ms = now;
 	g_state_dirty = 1;
+	trace_0104(frame, now);
 	hex[0] = 0;
 	if (redact_rx(cmd) || sensitive_keep(cmd) >= 0) {
 		snprintf(hex, sizeof(hex), "redacted");

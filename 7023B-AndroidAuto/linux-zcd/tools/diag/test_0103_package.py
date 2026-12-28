@@ -23,8 +23,8 @@ IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
 
-MENU = ["full", "audio", "bt", "phone", "fm", "panel", "steer", "camera",
-        "vehicle", "usb", "mcu", "review", "keyoff", "finish"]
+MENU = ["full", "audio", "bt", "phone", "fm", "panel", "angle", "camera",
+        "vehicle", "usb", "mcu", "review", "keyoff", "finish", "steer"]
 LAYOUTS = {
     "run": (["run", "skip", "back", "stop"], 4),
     "consent": (["run", "skip", "back", "stop"], 4),
@@ -35,11 +35,16 @@ LAYOUTS = {
     "review": (["next", "prev", "back"], 3),
     "info": (["next"], 1),
     "busy": (["stop"], 1),
+    "stage": (["done", "skip", "stop"], 3),
+    "strip": (["done", "skip", "stop"], 3),
+    "yesno": (["yes", "no", "partial", "unknown", "repeat", "skip", "stop"], 4),
+    "motion": (["fixed", "moving", "partial", "unknown", "repeat", "skip", "stop"], 4),
 }
 DEFAULT = {"run": "run", "consent": "run", "watch": "done", "heard": "heard",
-           "ask": "pass", "after": "next", "review": "back", "info": "next"}
+           "ask": "pass", "after": "next", "review": "back", "info": "next",
+           "yesno": "yes", "motion": "moving"}
 SECTIONS = {"m": "mcu", "b": "bt", "a": "audio", "f": "fm", "c": "panel",
-            "s": "steer", "r": "camera", "v": "vehicle", "u": "usb", "p": "phone"}
+            "g": "angle", "r": "camera", "v": "vehicle", "u": "usb", "p": "phone"}
 CALLS = {"p_in": (4, 2), "p_reject": (4, 2), "p_answer": (4, 2), "p_audio": (4, 4), "p_key": (4, 4),
          "p_xfer": (4, 4), "p_end": (4, 4)}
 
@@ -49,6 +54,8 @@ def button_xy(layout, hit):
     i = ids.index(hit)
     rows = (len(ids) + cols - 1) // cols
     w = 790 // cols
+    if layout == "strip":
+        return 10 + i * w + 20, 440
     return 10 + (i % cols) * w + 20, 480 - (rows - i // cols) * 72 + 20
 
 
@@ -185,6 +192,32 @@ exit 0
     "sbin/insmod": "#!/bin/sh\nexit 0\n",
     "usr/diag/zcd-cam-preview": r'''#!/bin/sh
 echo "CAMERA $*" >> /mock/hw
+sess=; snapd=; allow=0
+while [ $# -gt 0 ]; do
+	case "$1" in
+	--session) sess=$2; shift ;;
+	--snap-dir) snapd=$2; shift ;;
+	--allow-snap) allow=1 ;;
+	esac
+	shift
+done
+if [ -n "$sess" ]; then
+	trap 'echo term > /mock/sessterm; exit 143' TERM
+	n=0; snaps=0; last=
+	while :; do
+		n=$((n+1))
+		lock=1
+		[ -f /mock/nolock ] && lock=0
+		show=$(cat $sess/show 2>/dev/null || echo 0)
+		tag=$(cat $sess/snap 2>/dev/null)
+		if [ -n "$snapd" ] && [ "$allow" = 1 ] && [ -n "$tag" ] && [ "$tag" != "$last" ]; then
+			last=$tag; snaps=$((snaps+1)); echo frame > $snapd/cam-$tag.nv12
+		fi
+		echo "t=1 phase=run frames=$n shown=$n lock=$lock status=0x0 display=$show color=1 luma=100 chroma=20 marks=40 mark_x=300 mark_top=0 snaps=$snaps" > $sess/st.t
+		mv $sess/st.t $sess/state
+		usleep 20000
+	done
+fi
 if [ -f /mock/camhold ]; then
 	echo $$ > /mock/campid
 	trap 'echo term > /mock/camterm; exit 143' TERM
@@ -195,6 +228,10 @@ fi
 echo "cam-preview frames=50"
 ''',
     "usr/diag/zcd-input-watch": r'''#!/bin/sh
+case "$1" in
+--angle-record) ZCD_ANGLE_PIO=/mock/pio ZCD_ANGLE_ADC=/mock/adc exec /mock/iw "$@" ;;
+--angle-report) exec /mock/iw "$@" ;;
+esac
 [ "$1" = --observe ] || exit 1
 echo "OBS start devices=4 pio=1 lradc=1" >> "$2"
 exec /bin/busybox sleep 1000
@@ -229,6 +266,7 @@ class Harness:
         subprocess.run(cc + ["-o", str(self.bins / "svc"), str(t / "mcu/zcd-mcu-svc.c"), str(t / "mcu/zcd_mcu_frame.c")], check=True)
         subprocess.run(cc + ["-o", str(self.bins / "aux"), str(t / "audio/zcd-aux.c"), str(t / "audio/zcd_aux_proto.c")], check=True)
         subprocess.run(cc + ["-o", str(self.bins / "fb"), str(t / "diag/zcd-fb-menu.c")], check=True)
+        subprocess.run(cc + ["-o", str(self.bins / "iw"), str(t / "diag/zcd-input-watch.c")], check=True)
 
     def session(self, name, menu=("full",), rules=None, setup=None, calls=True, bt=(5, 5),
                 sd=True, timeout=240):
@@ -238,8 +276,14 @@ class Harness:
         shutil.copytree(self.img, root, symlinks=True, copy_function=shutil.copy2)
         mock = root / "mock"
         mock.mkdir()
-        for b in ("svc", "aux", "fb"):
+        for b in ("svc", "aux", "fb", "iw"):
             shutil.copy(self.bins / b, mock / b)
+        pio = bytearray(4096)
+        pio[0x8A0:0x8A4] = (0x1800).to_bytes(4, "little")
+        (mock / "pio").write_bytes(pio)
+        adc = bytearray(4096)
+        adc[0x40C] = 32
+        (mock / "adc").write_bytes(adc)
         (root / "bin/busybox").unlink()
         shutil.copy(BUSYBOX, root / "bin/busybox")
         for lib in self.libs:
@@ -278,7 +322,7 @@ class Harness:
                "ZCD_SDLOG": f"/var/log/{BUILD}", "ZCD_MENU_REV": BUILD, "ZCD_MCU_TX_PROFILE": "0103",
                "ZCD_MCU_REDACT": "1", "PATH": "/bin:/usr/bin:/usr/sbin:/usr/diag:/sbin",
                "ZCD_0103_HOLD_S": "0", "ZCD_0103_WATCH_S": "2", "ZCD_0103_IDLE_S": "20",
-               "ZCD_COLLECT_SECONDS": "5"}
+               "ZCD_COLLECT_SECONDS": "5", "ZCD_ANGLE_MS": "80"}
         with open(mock / "stdout", "wb") as sink:
             proc = subprocess.Popen(["chroot", str(root), "/bin/sh", "/usr/bin/zcd-menu.sh"], env=env,
                                     stdout=sink, stderr=subprocess.STDOUT, start_new_session=True)
@@ -312,7 +356,7 @@ class Harness:
         for child in root.iterdir():
             if child.name not in ("ram", "var", "mock"):
                 shutil.rmtree(child, ignore_errors=True) if child.is_dir() else child.unlink()
-        for b in ("svc", "aux", "fb"):
+        for b in ("svc", "aux", "fb", "iw"):
             (mock / b).unlink(missing_ok=True)
         return s
 
@@ -376,7 +420,7 @@ class Session:
             if k in self.rules:
                 v = self.rules[k]
                 return v(self) if callable(v) else v
-        if tid == "m_raw" and layout == "consent":
+        if tid in ("m_raw", "g_angle") and layout == "consent":
             return "skip"
         return DEFAULT.get(layout)
 
@@ -420,6 +464,17 @@ class Session:
                 data += frame(0x15, HEARTBEAT)
         if not (self.mock / "sparse").exists():
             data += frame(0x30, list(b"SONG"))
+        if tid == "g_angle":
+            try:
+                _, _, phase, gear, wheel = (self.root / "tmp/zcd0103/angle/stage").read_text().split()
+            except (OSError, ValueError):
+                phase = ""
+            if phase:
+                # A synthetic unknown field follows the wheel; PE11 follows reverse.
+                data += frame(0x60, [{"left": 20, "center": 100, "right": 180}[wheel], 0])
+                with open(self.mock / "pio", "r+b") as fp:
+                    fp.seek(0x8A0)
+                    fp.write((0x1000 if gear == "reverse" else 0x1800).to_bytes(4, "little"))
         if tid in ("p_book", "p_hist"):
             data += frame(0x16 if tid == "p_book" else 0x17, [0, 0, 1, 2, 0x41, 0x42])
         tmp = self.logs / "rx.t"
@@ -616,8 +671,39 @@ def main():
     check("camera audio restore", order(full.cmds("r_audio"), ["PLAY verify OK", "TX 0x83 OK", "CAMERA open",
                                                                "CAMERA closed rc=0", "AUDIO restore-media", "TX 0x84 OK",
                                                                "PLAY verify OK"]))
-    steer = [k for k in res if k.startswith("s_") and k[2].isdigit()]
-    check("eight steering assignments", len(steer) == 8, steer)
+    check("full sequence omits wheel buttons", not any(k.startswith("s_") for k in res), list(res))
+    check("steering angle recorded", res.get("g_angle") == "OBSERVED", res.get("g_angle"))
+    rep_a = full.read("angle-report.txt")
+    sig = full.read("angle-signals.log")
+    check("twelve angle stages", all(f" {n} done " in sig for n in range(1, 13)), sig[:500])
+    check("angle before during after", all(f" 2 {p} park left" in sig for p in ("before", "move", "hold", "after")))
+    check("angle pe11 mux pull", "pe11=1 mux=0 pull=0" in sig and "adc=32" in sig and "can_interfaces=0" in sig)
+    check("angle camera state", "phase=run" in sig and "display=1" in sig)
+    check("angle strip shown", any(p.startswith("[g_angle]") and "| strip |" in p for p in full.pages))
+    check("angle mcu candidate", "rx60.b0 park=yes reverse=yes reproduced" in rep_a, rep_a)
+    check("angle reverse candidate", "REVERSE GEAR CANDIDATES\n  PE11" in rep_a, rep_a)
+    check("angle excludes clock", "0x12 known" in rep_a and "excluded=clock" in rep_a and "rx12." not in rep_a)
+    check("angle findings", all(k in rep_a for k in (
+        "camera_embedded_guidelines: yes", "mcu_steering: candidate field reproduced",
+        "automatic_reverse: possible from PE11", "steering_outside_reverse: candidate", "UNVERIFIED")), rep_a)
+    ans = full.read("angle-answers.log")
+    check("angle answers", all(f" {k} " in ans for k in (
+        "visible", "color", "guides", "motion", "left", "right", "center", "outside", "parkoff", "audio")), ans)
+    mcu_a = full.read("angle-mcu.log")
+    check("angle mcu trace redacted", " 30 4 redacted" in mcu_a and "534f4e47" not in mcu_a)
+    check("angle trace closed", not (full.logs / "mcu-trace").exists())
+    ga = full.cmds("g_angle")
+    check("angle camera and audio order", order(ga, ["CAMERA snapshots declined", "FM tune rc=0", "CLEANUP done rc=0",
+                                                     "ANGLE recorder started", "CAMERA open session", "CAMERA closed",
+                                                     "ANGLE recorder stopped", "FM tune rc=0", "CLEANUP done rc=0",
+                                                     "ANGLE report written"]), ga)
+    i0 = next((i for i, c in enumerate(ga) if c.startswith("ANGLE recorder started")), 0)
+    i1 = next((i for i, c in enumerate(ga) if c.startswith("ANGLE recorder stopped")), 0)
+    check("no transmit during angle recording", i1 > i0 and not any(c.startswith(("TX ", "AUX ", "FM ", "AUDIO "))
+                                                                    for c in ga[i0:i1]), ga)
+    check("no default camera snapshots", not list((full.root / "var/log").rglob("*.nv12")))
+    check("angle camera reaped", (full.mock / "sessterm").exists())
+    check("angle report saved", (full.root / f"var/log/{BUILD}/angle-report.txt").exists())
     check("timestamped adc events", "c_home try=1 IN EV" in obs and "adc=32" in obs)
     check("live feedback shown", any("DETECTED EVENTS" in p and ">IN" in p for p in full.pages))
     check("no power hold prompt", not any("THEN HOLD" in p.upper() for p in full.pages))
@@ -709,6 +795,32 @@ def main():
     run("btdeny", menu=["bt"], setup=lambda r: (r / "mock/sparse").touch(),
         rules={**sparse, ("b_pause", "consent"): "skip"})
     run("sensitive", menu=["mcu", "bt"], rules={("*", "run"): "skip", ("m_raw", "consent"): "run"})
+    run("wheel", menu=["steer", "camera"])
+    run("snap", menu=["angle"], rules={("g_angle", "consent"): "run", ("g_angle", "yesno", 2): "no"})
+    run("nolock", menu=["angle"], setup=lambda r: (r / "mock/nolock").touch(),
+        rules={("g_angle", "stage", 0): "skip"})
+    run("anglestop", menu=["angle"], rules={("g_angle", "strip", 3): "stop"})
+    run("anglerepeat", menu=["angle"], rules={("g_angle", "yesno", 0): "repeat"})
+
+    s = get("wheel")
+    steer = [k for k in s.results() if k.startswith("s_") and k[2].isdigit()]
+    check("optional eight steering assignments", len(steer) == 8, steer)
+    check("grayscale fallback preview", s.results().get("r_gray") == "PASS" and "--gray" in (s.mock / "hw").read_text())
+    s = get("snap")
+    snaps = list((s.root / f"var/log/{BUILD}/private/camera").glob("*.nv12"))
+    check("consented snapshots on sd only", len(snaps) >= 10 and not list(s.logs.rglob("*.nv12")), len(snaps))
+    check("no guidelines skips motion questions", "motion=skip" in s.read("angle-report.txt")
+          and "camera_embedded_guidelines: no" in s.read("angle-report.txt"))
+    s = get("nolock")
+    check("no signal uses full page", any("| stage |" in p for p in s.pages) and not any("| strip |" in p for p in s.pages))
+    check("skipped angle stage", s.results().get("g_angle") == "PARTIAL" and " 1 skip " in s.read("angle-signals.log"),
+          s.results())
+    s = get("anglestop")
+    check("stop inside angle stage", s.results().get("g_angle") == "STOPPED" and (s.mock / "sessterm").exists()
+          and not (s.logs / "mcu-trace").exists() and "FINDINGS" in s.read("angle-report.txt"), s.results())
+    s = get("anglerepeat")
+    check("angle repeat keeps previous", len([a for a in s.attempts() if a[1] == "g_angle"]) == 2
+          and (s.logs / "prev-angle-report.txt").exists())
 
     s = get("camstop")
     check("stop during camera preview", s.results().get("r_preview") == "STOPPED" and "r_reverse" not in s.results()
@@ -839,7 +951,7 @@ def main():
             rules = {("*", "run"): "skip", ("*", "consent"): "skip", (t, lay): "stop"}
             run(f"stop-{t}", menu=[sec], rules=rules)
             inner = {("*", "run"): "skip", ("*", "consent"): "skip", (t, lay, 0): "run"}
-            for l2 in ("watch", "heard", "ask", "after"):
+            for l2 in ("watch", "heard", "ask", "after", "yesno", "motion", "stage", "strip"):
                 inner[(t, l2)] = "stop"
             if lay == "run":
                 inner[(t, "consent")] = "stop"

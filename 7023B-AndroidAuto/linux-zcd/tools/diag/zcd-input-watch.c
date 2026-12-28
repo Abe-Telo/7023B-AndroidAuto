@@ -225,10 +225,16 @@ static int observe(const char *path)
 	return 0;
 }
 
+#include "zcd_angle.h"
+
 int main(int argc, char **argv)
 {
 	if (argc == 3 && strcmp(argv[1], "--observe") == 0)
 		return observe(argv[2]);
+	if (argc == 4 && strcmp(argv[1], "--angle-record") == 0)
+		return angle_record(argv[2], argv[3]);
+	if (argc == 3 && strcmp(argv[1], "--angle-report") == 0)
+		return angle_report(argv[2]);
 	int fds[16];
 	char names[16][64];
 	int n;

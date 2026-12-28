@@ -176,12 +176,20 @@ if [ -z "$PREVIEW" ]; then
 	exit 1
 fi
 
-log "COMMAND $PREVIEW --device $DEV --input 1 --seconds 8"
+set -- --device "$DEV" --input 1 --seconds 8
+if [ -n "${ZCD_CAMERA_SESSION:-}" ]; then
+	set -- --device "$DEV" --input 1 --seconds "${ZCD_CAMERA_SECONDS:-600}" --session "$ZCD_CAMERA_SESSION"
+	if [ -n "${ZCD_CAMERA_SNAPDIR:-}" ] && [ "${ZCD_CAMERA_SNAP_ALLOW:-0}" = 1 ]; then
+		set -- "$@" --snap-dir "$ZCD_CAMERA_SNAPDIR" --allow-snap
+	fi
+fi
+[ "${ZCD_CAMERA_GRAY:-0}" = 1 ] && set -- "$@" --gray
+log "COMMAND $PREVIEW $*"
 if [ "${ZCD_CAMERA_CANCEL:-0}" = 1 ]; then
-	run_child "$PREVIEW" --device "$DEV" --input 1 --seconds 8
+	run_child "$PREVIEW" "$@"
 	_rc=$?
 else
-	"$PREVIEW" --device "$DEV" --input 1 --seconds 8 >> "$LOG" 2>&1
+	"$PREVIEW" "$@" >> "$LOG" 2>&1
 	_rc=$?
 fi
 log "COMMAND cam-preview result rc=$_rc device=$DEV input=1"

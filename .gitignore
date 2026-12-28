@@ -40,3 +40,8 @@ boot0-slice/
 **/mcu-svc-rx.bin*
 **/mcu-svc-sensitive.bin*
 **/private/mcu-svc-*
+
+# Camera snapshots can show the vehicle's surroundings.
+**/*.nv12
+**/private/camera/
+**/angle-mcu.log
