@@ -1,5 +1,9 @@
 # 7023B MCU UART protocol reference
 
+[Progress tracker and open questions](MCU_PROGRESS.md)
+
+See [factory button traces](MCU_BT_UI_TRACE.md) for Bluetooth actions, status values and limits.
+
 [Source compatibility and factory version display](MCU_SOURCE_COMPARISON.md) covers the external references, RX 1B and the Linux frame-library comparison.
 
 See the [PR 16 follow-up](MCU_UART_V733_DEEP.md) for the corrected ioctl map, callback sizes, clock and mirroring traces, privacy precautions and six-boot validation. Linux labels describe the source tree. They do not expand the 0102 transmit allowlist.
@@ -117,19 +121,19 @@ Confidence: software = factory code path recovered; sequence = 0102 Bluetooth he
 | `0x82` | `00` | init / app_root | startup after PE2 high in init | PE2 software sequence | none established | Linux never sent it | unresolved load | named, not sent | no |
 | `0x83` | `00` | desktop `D8FC` / `D00C` | OFF, volume 0, or inhibit | mute helper | none established | 0102 wrote 11 times | sequence for mute request | live allowlist | 0102 TX only |
 | `0x84` | `00` | desktop `D8FC` / `D00C` | ON, positive level, clear inhibit | unmute helper | none established | 0102 wrote 3 times; BT music heard only with factory restore plus `0x84` | sequence, not pin proof | live allowlist | 0102 TX only |
-| `0x85` | `00` | desktop `D89A4` | UI state 5 or 6 | Bluetooth UI | none established | none | unresolved action | named, not sent | no |
-| `0x86` | `00` | desktop `D89C4` | UI state 4 or 7 | Bluetooth UI | none established | none | unresolved action | named, not sent | no |
-| `0x87` | `00` | desktop `D8984` | UI state 4 or 7 | Bluetooth UI | none established | none | unresolved action | named, not sent | no |
-| `0x88` | `00` | desktop `D8B54` / `D8B94` | source-gated pair | ioctl 8 source | none established | none | play/pause unproven | named, not sent | no |
-| `0x8A` | `00` | desktop `D8BD8` | UI state 4 | Bluetooth UI | none established | none | hangup unproven | named, not sent | no |
-| `0x8B` | `00` | desktop `D8BB8` | UI state 4 | Bluetooth UI | none established | none | answer unproven | named, not sent | no |
+| `0x85` | `00` | desktop `D89A4` | outgoing or speaking | Bluetooth UI - End call | none established | none | factory UI intent only | named, not sent | no |
+| `0x86` | `00` | desktop `D89C4` | incoming panel status 4 or 7 | Bluetooth UI - Reject incoming call | none established | none | factory UI intent only | named, not sent | no |
+| `0x87` | `00` | desktop `D8984` | incoming panel status 4 or 7 | Bluetooth UI - Answer incoming call | none established | none | factory UI intent only | named, not sent | no |
+| `0x88` | `00` | desktop `D8B54` / `D8B94` | opposite BT state 5 guards | Bluetooth UI - Play/pause | none established | none | factory UI intent only | named, not sent | no |
+| `0x8A` | `00` | desktop `D8BD8` | music panel | Bluetooth UI - Next track | none established | none | factory UI intent only | named, not sent | no |
+| `0x8B` | `00` | desktop `D8BB8` | music panel | Bluetooth UI - Previous track | none established | none | factory UI intent only | named, not sent | no |
 | `0x8C` | 1 character | desktop `D8A24` | keypad | mode 7 | none established | none | software keypad send | named, not sent | no |
-| `0x8D` | counted, max 30 | desktop `D8A04` / `U23E8` | list send | ioctl 2 special | none established | none | software counted send | named, not sent | no |
-| `0x8F` | `00` | desktop `D89E4` | two flags clear | Bluetooth UI | none established | none | unresolved action | named, not sent | no |
-| `0x90` | `00` | desktop `D8A84` | mode at least 2 | Bluetooth UI | none established | none | unresolved action | named, not sent | no |
-| `0x91` | `00` | desktop `D8AC4` / `D8AE4` / `D8B04` | three wrappers, same payload | Bluetooth UI | none established | none | unresolved action | named, not sent | no |
-| `0x92` | `00` | desktop `D8AA4` | timer UI | Bluetooth UI | none established | none | unresolved action | named, not sent | no |
-| `0x93` | `00` | desktop `D8A44` / `D8A64` | two wrappers | Bluetooth UI | none established | none | unresolved action | named, not sent | no |
+| `0x8D` | counted, max 30 | desktop `D8A04` / `U23E8` | nonempty dial input | Bluetooth UI - Dial string | none established | none | factory UI intent only | named, not sent | no |
+| `0x8F` | `00` | desktop `D89E4` | both lengths zero, redial uncertain | Bluetooth UI - Empty dial request | none established | none | factory UI intent only | named, not sent | no |
+| `0x90` | `00` | desktop `D8A84` | phonebook retrieval | Bluetooth UI - Get book | none established | none | factory UI intent only | named, not sent | no |
+| `0x91` | `00` | desktop `D8AC4` / `D8AE4` / `D8B04` | three history wrappers, identical payload | Bluetooth UI - Get record | none established | none | factory UI intent only | named, not sent | no |
+| `0x92` | `00` | desktop `D8AA4` | book or history confirmation, scope unknown | Bluetooth UI - Clear workflow | none established | none | factory UI intent only | named, not sent | no |
+| `0x93` | `00` | desktop `D8A44` / `D8A64` | speaking, direction unknown | Bluetooth UI - Call switch | none established | none | factory UI intent only | named, not sent | no |
 | `0x94` | `00` | `U1680` | RX `0x14` transition from below 3 to at least 3 | stored BT state | none established | none | software automatic send | named, not sent | no |
 | `0x95` | counted, max 20 | desktop `D8C0C` / `U2498` | Bluetooth name | name string | none established | none | software name send | named, not sent | no |
 | `0x96` | `00` | app_root LINE IN start | LINE IN entry | `b:\AUDIO\FM` open | none established | none | unresolved action | named, not sent | no |

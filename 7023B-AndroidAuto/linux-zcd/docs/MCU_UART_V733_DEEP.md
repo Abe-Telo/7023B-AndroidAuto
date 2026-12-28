@@ -1,5 +1,7 @@
 # Factory UART review through 0102
 
+**Correction** — [Factory button traces](MCU_BT_UI_TRACE.md) supersede earlier Bluetooth action guesses here. Music previous/next use 8B/8A. Incoming answer/reject use 87/86.
+
 Review of [PR 16](https://github.com/Abe-Telo/7023B-AndroidAuto/pull/16) at a349b109. See [inventory](MCU_UART_V733.md) and [CSV](MCU_UART_V733.csv) for all 62 direction-specific rows. U, K, D and A denote hexadecimal offsets in decoded V7.33 UART_COM, KEY_IC, desktop and app_root respectively. Ioctl numbers are decimal. Payload indices start at zero after the command. The driver register sl points at the length field, two bytes before payload.
 
 ## Evidence from six saved boots
@@ -18,7 +20,7 @@ Review of [PR 16](https://github.com/Abe-Telo/7023B-AndroidAuto/pull/16) at a349
 - Ioctl 12 at U0248 stores callback-related words and returns the joined buffer pointer from U02F0. RX 16/17 have type, BE16 index, count, then up to 64 bytes. U183C and U18F0 compare both type and index before delivery. RX 17 fills output +1, RX 16 fills +65. A10E18 calls desktop slot 700, and A10D34 dispatches joined records of types 0/2/3/4. Phonebook or history records are plausible. Exact fields and categories are unresolved.
 - RX 10, 11, 1B and 1C copy the ID as part of the callback, so seven copied bytes include six payload bytes and twelve include eleven. K18EC registers K1238. K1290 and K1298 route 10 and 11 into different key tables by subtype. Both use payload[5] in some branches. K1338 and K1848–18C8 decode 1C into four BE16 values starting at payload[2] and a byte at payload[10]. The callback conditionally posts a selected value. Exact physical controls are unverified.
 - RX 42 at U1C2C splits 30 triples into a tag, value modulo 24 and value modulo 60. A schedule is plausible. TX AA copies 91 bytes but the matching length alone cannot identify the use.
-- D8B28 and D8B68 both send 88 with zero, respectively when BT state differs from 5 or equals 5. A1A308–1A344 selects the complementary wrappers. A19E28–19EF8 selects 87/86 for local state 4 or 7, 93/85 for 6, and 8B/8A on other branches. The second branch also uses 85 for state 5. This supports context-sensitive paired actions. It does not establish play/pause, pickup or hangup. 91 has three identical wire encodings.
+- D8B28 and D8B68 both send 88 with zero, respectively when BT state differs from 5 or equals 5. A1A308–1A344 selects the complementary wrappers. A19E28–19EF8 selects 87/86 for local state 4 or 7, 93/85 for 6, and 8B/8A on other branches. The second branch also uses 85 for state 5. This supports context-sensitive paired actions. Named button resources now identify these actions. 91 has three identical wire encodings.
 
 ## Remaining open assignments
 
