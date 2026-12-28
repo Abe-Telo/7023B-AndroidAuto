@@ -972,8 +972,12 @@ def main():
         d.mkdir(parents=True)
         (d / "attempts.tsv").write_text("t\ta_btbase\t1\tHEARD\thardware\tearlier\n"
                                         "t\ta_media\t1\tSTOPPED\thardware\tearlier\n")
+        (d / "evidence.tsv").write_text("test\tattempt\tresult\tsoftware_command\thardware_response\tuser_result\tclass\n"
+                                        "a_btbase\t1\tHEARD\tnone\tnone\tHEARD\tuser_confirmed\n"
+                                        "a_media\t1\tSTOPPED\tnone\tnone\tnone\tunknown\n")
         (d / "ram-init.log").write_text("init\n")
-    run("resume", menu=["audio"], setup=prev, rules={("resume", "resume"): "resume", ("a_pre", "run"): "back"})
+    run("resume", menu=["audio", "audio"], setup=prev,
+        rules={("resume", "resume"): "resume", ("a_pre", "run"): "back"})
     run("spknobt", menu=["speakers"], bt=(1, 0))
     run("nav", menu=["audio"], rules={("a_btbase", "heard", 0): "repeat", ("a_media", "run"): "back"})
     run("uartfail", menu=["audio"], setup=lambda r: (r / "mock/nosvc").touch())
@@ -1056,8 +1060,16 @@ def main():
     old = s.root / f"var/log/{BUILD}-prev-1/attempts.tsv"
     check("earlier boot results preserved", old.exists() and "earlier" in old.read_text()
           and (s.root / f"var/log/{BUILD}/ram-init.log").exists())
-    check("resume skips completed tests", "a_btbase" not in s.results() and s.results().get("a_media") == "HEARD",
+    check("resume skips completed tests", not s.cmds("a_btbase") and s.results().get("a_media") == "HEARD",
           s.results())
+    att = [l.split("\t") for l in (s.root / f"var/log/{BUILD}/attempts.tsv").read_text().splitlines()]
+    evs = [l.split("\t") for l in s.read("evidence.tsv").splitlines()]
+    check("resume carries earlier history once",
+          [a[5] for a in att if a[1] == "a_btbase"] == [f"resumed from {BUILD}-prev-1: earlier"]
+          and [(a[2], a[3]) for a in att if a[1] == "a_media"] == [("1", "STOPPED"), ("2", "HEARD")]
+          and [(e[1], e[6]) for e in evs if e[0] == "a_btbase"] == [("1", "user_confirmed")]
+          and [e[1] for e in evs if e[0] == "a_media"] == ["1", "2"]
+          and "a_btbase" in s.read("zcd-0103-summary.txt"), (att, evs))
 
     s = get("wheel")
     steer = [k for k in s.results() if k.startswith("s_") and k[2].isdigit()]

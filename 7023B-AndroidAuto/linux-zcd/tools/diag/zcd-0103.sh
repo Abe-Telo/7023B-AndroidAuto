@@ -129,11 +129,15 @@ POWER OFF THE RADIO"
 # Move results of an earlier boot aside before this boot saves over them.
 z_keep_previous() {
 	z_sd_mounted || return 0
-	[ -s "$SDROOT/attempts.tsv" ] || return 0
 	_pn=1
 	while [ -e "$SDROOT-prev-$_pn" ]; do
 		_pn=$((_pn + 1))
 	done
+	if [ ! -s "$SDROOT/attempts.tsv" ]; then
+		# The last boot saved no results, so offer the ones before it.
+		[ "$_pn" -gt 1 ] && Z_PREV=$SDROOT-prev-$((_pn - 1))
+		return 0
+	fi
 	Z_PREV=$SDROOT-prev-$_pn
 	mkdir -p "$Z_PREV" || { note_log_fail; return 0; }
 	for _pf in "$SDROOT"/*; do
@@ -3505,12 +3509,40 @@ zcd_0103_menu_choice() {
 	done
 }
 
+# Put the earlier boot's history in front of this boot's, once.
+z_resume_import() {
+	_src=$Z_PREV
+	awk -F '\t' -v OFS='\t' -v from="${_src##*/}" '
+	$2 == "" { next }
+	{
+		$3 = ++n[$2]
+		if (FILENAME == ARGV[1] && $6 !~ /^resumed from /) $6 = "resumed from " from ": " $6
+		print
+	}' "$_src/attempts.tsv" "$Z_ATT" > "$Z_ATT.tmp" && mv "$Z_ATT.tmp" "$Z_ATT" || { note_log_fail; return 1; }
+	_ev=$LOGROOT/evidence.tsv
+	[ -s "$_ev" ] || printf 'test\tattempt\tresult\tsoftware_command\thardware_response\tuser_result\tclass\n' > "$_ev"
+	_pe=$_src/evidence.tsv
+	[ -f "$_pe" ] || _pe=/dev/null
+	{
+		head -n 1 "$_ev"
+		awk -F '\t' -v OFS='\t' 'FNR > 1 && $1 != "" { $2 = ++n[$1]; print }' "$_pe" "$_ev"
+	} > "$_ev.tmp" && mv "$_ev.tmp" "$_ev" || { note_log_fail; return 1; }
+	if [ -s "$_src/speaker-map.log" ]; then
+		: >> "$LOGROOT/speaker-map.log"
+		cat "$_src/speaker-map.log" "$LOGROOT/speaker-map.log" > "$LOGROOT/speaker-map.log.tmp" &&
+			mv "$LOGROOT/speaker-map.log.tmp" "$LOGROOT/speaker-map.log" && k_channels || note_log_fail
+	fi
+	Z_IMPORTED=1
+	log "0104 RESUME imported history from $_src"
+	z_progress
+}
+
 # Offer to continue after earlier completed tests.
 z_resume_offer() {
 	Z_RESUME=0
 	: > "$Z_TMP/resume"
 	_prev=
-	[ -n "${Z_PREV:-}" ] && [ -s "$Z_PREV/attempts.tsv" ] && _prev=$Z_PREV/attempts.tsv
+	[ -n "${Z_PREV:-}" ] && [ "${Z_IMPORTED:-0}" = 0 ] && [ -s "$Z_PREV/attempts.tsv" ] && _prev=$Z_PREV/attempts.tsv
 	# shellcheck disable=SC2086
 	awk -F '\t' -v s="$1" '
 	$2 != "" { l[$2] = $4 }
@@ -3535,8 +3567,8 @@ START OVER runs every test again. Earlier results stay recorded."
 	resume)
 		Z_RESUME=1
 		log "0104 RESUME $1 kept=$_rc_n"
-		if [ -n "$_prev" ] && [ ! -s "$LOGROOT/speaker-map.log" ] && [ -s "$Z_PREV/speaker-map.log" ]; then
-			cp "$Z_PREV/speaker-map.log" "$LOGROOT/speaker-map.log" && k_channels
+		if [ -n "$_prev" ]; then
+			z_resume_import || { Z_RESUME=0; z_nav stop; return 1; }
 		fi
 		;;
 	restart) log "0104 START OVER $1" ;;
