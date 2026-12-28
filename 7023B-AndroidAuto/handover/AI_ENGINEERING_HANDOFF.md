@@ -542,3 +542,6 @@ No 0096 implementation defect was found. Initramfs `3FBADF485C3CE326E2493A73B749
 ## 0103R2 evidence update
 
 See [0103R2 verified results and next tests](../linux-zcd/docs/0103R2-verified-status.md). Bluetooth controls, metadata, seek, reconnect and FM passed. Calls were detected outside the telephone menu. Caller audio was reported silent after cleanup mute. Separate four repeat underruns from eleven clean player completions. Keep remote keys optional and test parking guidelines separately.
+
+
+**Independent offline 0104 DAC review.** Branch codex/silent-dac-path commits ba0d7c0 and 2f84cd6. Both A2F18A6D and 5160D6DE helpers clear DAC inputs during FM mix restoration and request a split mixer enum. Check actual first-running OM_DACA with tools/audio/read_dac_return.py before interpreting hearing results. 0103R2 has 15 direct DAC samples and one split mux, all DVOL 43 and HPVOL 20. Extra DAC attenuation is a leading candidate. The branch changes mixer routing and validates it, with 59 passing host tests and targeted simulation. No package rebuild, SD access, hardware transmissions, gain increase or new physical result. See linux-zcd/docs/0104-dac-path-review.md.
