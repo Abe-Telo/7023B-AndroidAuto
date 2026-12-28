@@ -3589,8 +3589,8 @@ z_section() {
 		z_nav stop
 		z_ask info "LOW MEMORY" "!The session stopped to protect the saved results. Choose FINISH."
 	fi
-	Z_BACK=0
-	[ "$Z_STOP" = 0 ]
+	# Preserve BACK through the checkpoint so FULL can return to the menu.
+	z_going
 }
 
 run_0103_full() {
@@ -3601,12 +3601,12 @@ run_0103_full() {
 		if [ "$_sec" = bt ]; then
 			Z_SECTION=autocall
 			z_autocall_step p_autoon
-			Z_BACK=0
-			[ "$Z_STOP" = 0 ] || break
+			z_going || break
 		fi
 	done
 	Z_FULL=0
 	Z_RESUME=0
+	[ "$Z_BACK" = 0 ] || return 0
 	run_0103_review
 	if [ "$Z_STOP" = 0 ]; then
 		run_0103_keyoff

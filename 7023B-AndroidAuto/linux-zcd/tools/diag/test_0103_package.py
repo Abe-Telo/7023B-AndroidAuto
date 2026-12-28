@@ -1018,6 +1018,7 @@ def main():
     run("phonestop", menu=["full"], rules={("*", "run"): "skip", ("*", "consent"): "skip",
                                            ("p_in", "run"): "run", ("p_in", "ask"): "stop", ("p_in", "after"): "stop"})
     run("resultback", menu=["bt"], rules={("b_play", "heard"): "back"})
+    run("fullback", menu=["full"], rules={("m_link", "run"): "back", ("*", "run"): "stop"})
     run("setupstop", menu=["audio"], rules={("a_btbase", "busy", 0): "stop"})
     run("failrepeat", menu=["audio"], setup=lambda r: (r / "mock/noplay").touch(),
         rules={("a_media", "after", 0): "repeat", ("a_media", "after", 1): "stop"})
@@ -1239,6 +1240,10 @@ def main():
     check("stop during observation", s.results().get("c_knob_cw") == "STOPPED" and "c_knob_ccw" not in s.results())
     s = get("phonestop")
     check("no telephone commands after stop", not s.tx_bytes() and "p_reject" not in s.results(), s.results())
+    s = get("fullback")
+    check("BACK in full returns to menu before next section",
+          s.results() == {"m_link": "STOPPED"} and not s.tx_bytes()
+          and not any(p.startswith("[review]") for p in s.pages), s.results())
     s = get("resultback")
     check("back from result leaves section", s.results().get("b_play") == "STOPPED" and "b_pause" not in s.results()
           and "CLEANUP done rc=0" in s.cmds("b_play"))
