@@ -19,6 +19,7 @@ strip_cr \
 	"$ROOT/tools/diag/zcd-0103-collect.sh" "$ROOT/tools/diag/zcd-audio-func.sh" \
 	"$ROOT/tools/build-0103-initramfs.sh" "$ROOT/tools/host-0103-ram.sh" \
 	"$ROOT/tools/run-0103-offline.sh" "$ROOT/tools/diag/zcd-camera-preview.sh" \
+	"$ROOT/tools/ui/zcd-ui.sh" \
 	"$ROOT/overlay/usr/bin/zcd-fm-test.sh" "$ROOT/diag-fat/zcd-fm-test.sh"
 
 echo "=== SPI hashes ==="
@@ -31,6 +32,7 @@ make -C "$ROOT/tools/ram" all
 make -C "$ROOT/tools/mcu" all
 make -C "$ROOT/tools/diag" all
 make -C "$ROOT/tools/audio" all
+make -C "$ROOT/tools/ui" all
 python3 "$ROOT/tools/mcu/test_0102_mcu_tx.py"
 python3 "$ROOT/tools/diag/test_0103_offline.py"
 python3 -B "$ROOT/tools/diag/test_zcd_play.py"
@@ -55,23 +57,35 @@ python3 -B "$ROOT/tools/diag/test_0104_angle.py"
 python3 -B "$ROOT/tools/audio/audit_factory_config.py" "$SPI"
 python3 -B "$ROOT/tools/diag/test_0105r1_splash.py" "$SPI"
 python3 -B "$ROOT/tools/diag/test_0105r2_camsteer.py" "$SPI"
+make -C "$ROOT/tools/ui" all
+python3 -B "$ROOT/tools/ui/test_0106_ui.py"
 if [ -n "${ZCD_TOYOTA_KIT:-}" ]; then
 	python3 -B "$ROOT/tools/audio/camsteer_preset.py" "$ROOT/tools/diag/toyota-highlander.json" \
 		--kit "$ZCD_TOYOTA_KIT" --spi "$SPI"
 fi
 
-echo "=== build 0105R2 ==="
-OUT=${ZCD_0103_OUT:-$BUILD/0105r2}
+echo "=== build 0106 ==="
+OUT=${ZCD_0103_OUT:-$BUILD/0106}
 mkdir -p "$OUT"
 # Side-by-side asset for the FAT root. Embedding is opt-in for local builds.
-if python3 -B "$ROOT/tools/audio/extract_toyota_splash.py" "$SPI" "$OUT/zcd-splash.zsp"; then
-	if [ "${ZCD_SPLASH_EMBED:-0}" = 1 ]; then
-		export ZCD_SPLASH_ASSET="$OUT/zcd-splash.zsp"
-	fi
-elif [ "${ZCD_SPLASH_EMBED:-0}" = 1 ]; then
-	exit 1
+# Factory splash stays outside the Git checkout. Copy the verified file into OUT.
+if python3 -B "$ROOT/tools/audio/extract_toyota_splash.py" "$SPI" /tmp/zcd-0106-splash.zsp; then
+	cp /tmp/zcd-0106-splash.zsp "$OUT/zcd-splash.zsp"
+	export ZCD_SPLASH_ASSET="$OUT/zcd-splash.zsp"
+elif [ -f "$BUILD/0105r2/zcd-splash.zsp" ]; then
+	cp "$BUILD/0105r2/zcd-splash.zsp" "$OUT/zcd-splash.zsp"
+	export ZCD_SPLASH_ASSET="$OUT/zcd-splash.zsp"
 else
 	echo "splash asset not extracted"
+	exit 1
+fi
+ART_PNG=${ZCD_HIGHLANDER_PNG:-/work/wt-codex-uart-deep/7023B-AndroidAuto/linux-zcd/preview/highlander.local.png}
+if [ ! -f "$ART_PNG" ]; then
+	ART_PNG="$ROOT/preview/highlander.local.png"
+fi
+if [ -f "$ART_PNG" ]; then
+	python3 -B "$ROOT/tools/ui/png_to_zrgb.py" "$ART_PNG" "$OUT/highlander.zrgb"
+	export ZCD_HIGHLANDER_ART="$OUT/highlander.zrgb"
 fi
 bash "$ROOT/tools/build-0103-initramfs.sh"
 

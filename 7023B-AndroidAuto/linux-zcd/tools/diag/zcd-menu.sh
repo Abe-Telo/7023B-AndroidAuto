@@ -2898,6 +2898,9 @@ read_menu_choice() {
 			result) _hit=$("$_fb" --hit-result "$1" "$2" 2>>"$ERRDST" || true) ;;
 			*) _hit= ;;
 			esac
+			if [ -z "$_hit" ] && [ "$_kind" = menu ] && [ "${ZCD_UI_RETURN:-0}" = 1 ] && [ "$2" -lt 40 ]; then
+				_hit=uihome
+			fi
 			if [ -n "$_hit" ]; then
 				log "tap $_kind x=$1 y=$2 hit=$_hit"
 				echo "$_hit"
@@ -2914,7 +2917,7 @@ read_menu_choice() {
 }
 
 case "$REV" in
-*0103*|*0104*|*0105*)
+*0103*|*0104*|*0105*|*0106*)
 	_0103_src=$BOOTMNT/zcd-0103.sh
 	[ -f "$_0103_src" ] || _0103_src=${0%/*}/zcd-0103.sh
 	if [ ! -f "$_0103_src" ]; then
@@ -2958,6 +2961,10 @@ while true; do
 			break
 		fi
 		continue
+	fi
+	if [ "$_choice" = uihome ]; then
+		log "RETURN TO HOME"
+		exit 0
 	fi
 	run_choice "$_choice" || break
 done

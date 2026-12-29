@@ -1,0 +1,91 @@
+#!/bin/sh
+# Production Highlander launcher. Starts the MCU service once, then the UI.
+# The MCU service remains the exclusive UART owner.
+# Diagnostic recovery runs if the UI cannot start or the user opens Diagnostics.
+
+REV=${ZCD_MENU_REV:-ZCD7106-20261228-0106}
+if grep -q 'ZCD_LIVE_PACKAGE=1' /etc/zcd-live.conf 2>/dev/null; then
+	export ZCD_LIVE_PACKAGE=1
+fi
+export ZCD_MENU_REV="$REV"
+LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
+mkdir -p "$LOGROOT" /tmp/zcd-ui /var/log/zcd-ui 2>/dev/null || true
+export ZCD_LOGROOT="$LOGROOT"
+export ZCD_UI_PREFS=${ZCD_UI_PREFS:-/var/log/zcd-ui/prefs.conf}
+export ZCD_HIGHLANDER_ART=${ZCD_HIGHLANDER_ART:-/usr/share/zcd/highlander.zrgb}
+
+start_mcu() {
+	if [ -f "$LOGROOT/mcu-svc.pid" ] && kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null; then
+		return 0
+	fi
+	if [ -x /usr/diag/zcd-mcu-svc ] && [ "${ZCD_LIVE_PACKAGE:-0}" = 1 ]; then
+		ZCD_MCU_TX=1 ZCD_MCU_TX_PROFILE=0103 ZCD_MCU_REDACT=1 \
+			ZCD_MCU_DISPLAY="$LOGROOT/meta" \
+			/usr/diag/zcd-mcu-svc --tx-enable --device /dev/ttyS2 --baud 460800 \
+			--dir "$LOGROOT" --seconds 0 >>"$LOGROOT/ui-mcu.log" 2>&1 &
+		echo $! > "$LOGROOT/mcu-svc.pid"
+	fi
+}
+
+start_touch() {
+	if [ -x /usr/diag/zcd-touch-choice ]; then
+		/usr/diag/zcd-touch-choice --stream /tmp/zcd-ui-tap >>"$LOGROOT/ui-touch.log" 2>&1 &
+		echo $! > /tmp/zcd-ui-touch.pid
+	fi
+}
+
+start_knob() {
+	if [ -x /usr/diag/zcd-input-watch ] && [ "${ZCD_LIVE_PACKAGE:-0}" = 1 ]; then
+		/usr/diag/zcd-input-watch --vol-start 20 --vol-max 39 --vol-file /tmp/zcd-ui-vol \
+			--invert-knob >>"$LOGROOT/ui-knob.log" 2>&1 &
+		echo $! > /tmp/zcd-ui-knob.pid
+	fi
+}
+
+stop_ui_helpers() {
+	if [ -f /tmp/zcd-ui-touch.pid ]; then
+		kill "$(cat /tmp/zcd-ui-touch.pid)" 2>/dev/null || true
+	fi
+	if [ -f /tmp/zcd-ui-knob.pid ]; then
+		kill "$(cat /tmp/zcd-ui-knob.pid)" 2>/dev/null || true
+	fi
+}
+
+run_diag() {
+	stop_ui_helpers
+	if [ -x /usr/bin/zcd-menu.sh ]; then
+		if [ -x /usr/diag/zcd-highlander ] && [ ! -f /etc/zcd-ui-diag ]; then
+			ZCD_UI_RETURN=1 /bin/sh /usr/bin/zcd-menu.sh
+		else
+			/bin/sh /usr/bin/zcd-menu.sh
+		fi
+	fi
+}
+
+if [ "${ZCD_UI_MODE:-prod}" = diag ] || [ -f /etc/zcd-ui-diag ]; then
+	run_diag
+	exit $?
+fi
+
+if [ ! -x /usr/diag/zcd-highlander ]; then
+	echo "UI missing; diagnostic recovery" >>"$LOGROOT/ui.log"
+	run_diag
+	exit $?
+fi
+
+start_mcu
+start_touch
+start_knob
+while true; do
+	/usr/diag/zcd-highlander >>"$LOGROOT/ui.log" 2>&1
+	rc=$?
+	if [ "$rc" = 2 ]; then
+		run_diag
+		continue
+	fi
+	if [ "$rc" != 0 ]; then
+		echo "UI exit $rc; diagnostic recovery" >>"$LOGROOT/ui.log"
+		run_diag
+	fi
+	break
+done

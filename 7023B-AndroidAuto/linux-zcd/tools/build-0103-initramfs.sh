@@ -5,8 +5,8 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD=${ZCD_BUILD_OUTPUT:-$ROOT/output}
 # The reviewed 0103 candidate stays in $BUILD/0103. 0103R2 stays in $BUILD/0103R2.
-OUT=${ZCD_0103_OUT:-$BUILD/0105r2}
-BUILD_ID=ZCD7106-20261228-0105R2
+OUT=${ZCD_0103_OUT:-$BUILD/0106}
+BUILD_ID=ZCD7106-20261228-0106
 ARM_CC=${ARM_CC:-$BUILD/host/bin/arm-buildroot-linux-gnueabi-gcc}
 BOOTCMD=${ZCD_BOOTCMD:-$ROOT/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd}
 if [ ! -f "$BOOTCMD" ] && [ -f /work/f1c200s-linux-zcd/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd ]; then
@@ -22,7 +22,7 @@ rm -rf "$STAGE"
 mkdir -p "$STAGE/bin" "$STAGE/sbin" "$STAGE/usr/bin" "$STAGE/usr/sbin" \
 	"$STAGE/usr/diag" "$STAGE/lib" "$STAGE/proc" "$STAGE/sys" "$STAGE/dev" \
 	"$STAGE/tmp" "$STAGE/ram" "$STAGE/var/log" "$STAGE/mnt/zcd-boot" "$STAGE/etc" \
-	"$STAGE/usr/share/sounds"
+	"$STAGE/usr/share/sounds" "$STAGE/usr/share/zcd"
 
 make -C "$ROOT/tools/ram" arm ARM_CC="$ARM_CC"
 make -C "$ROOT/tools/diag" arm ARM_CC="$ARM_CC" \
@@ -31,6 +31,7 @@ make -C "$ROOT/tools/diag" arm ARM_CC="$ARM_CC" \
 make -C "$ROOT/tools/mcu" arm ARM_CC="$ARM_CC"
 make -C "$ROOT/tools/audio" arm ARM_CC="$ARM_CC"
 make -C "$ROOT/tools/fm" tuner-arm ARM_CC="$ARM_CC"
+make -C "$ROOT/tools/ui" arm ARM_CC="$ARM_CC"
 
 cp "$ROOT/tools/ram/zcd-ram-init.arm" "$STAGE/init"
 chmod 755 "$STAGE/init"
@@ -69,12 +70,15 @@ cp "$ROOT/tools/diag/zcd-play.arm" "$STAGE/usr/diag/zcd-play"
 cp "$ROOT/tools/mcu/zcd-mcu-svc.arm" "$STAGE/usr/diag/zcd-mcu-svc"
 cp "$ROOT/tools/fm/zcd-fm-tuner.arm" "$STAGE/usr/diag/zcd-fm-tuner"
 chmod 755 "$STAGE/usr/diag/zcd-fm-tuner"
+cp "$ROOT/tools/ui/zcd-highlander.arm" "$STAGE/usr/diag/zcd-highlander"
+chmod 755 "$STAGE/usr/diag/zcd-highlander"
 
 # Every packaged text file is written with LF endings.
 text() {
 	tr -d '\r' < "$1" > "$2"
 	chmod "$3" "$2"
 }
+text "$ROOT/tools/ui/zcd-ui.sh" "$STAGE/usr/diag/zcd-ui.sh" 755
 for s in zcd-camera-preview.sh zcd-0103.sh zcd-0103-collect.sh zcd-audio-func.sh; do
 	text "$ROOT/tools/diag/$s" "$STAGE/usr/diag/$s" 755
 done
@@ -136,12 +140,17 @@ cp "$MODSRC/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko" \
 # The factory splash is packaged only when a local build supplies it.
 SPLASH=${ZCD_SPLASH_ASSET:-}
 if [ -n "$SPLASH" ]; then
-	python3 -B "$ROOT/tools/audio/extract_toyota_splash.py" --check --outside "$STAGE" "$SPLASH"
+	python3 -B "$ROOT/tools/audio/extract_toyota_splash.py" --check --outside /tmp/zcd-0106-splash-stage "$SPLASH"
 	mkdir -p "$STAGE/usr/share/zcd"
 	cp "$SPLASH" "$STAGE/usr/share/zcd/splash.zsp"
 	chmod 644 "$STAGE/usr/share/zcd/splash.zsp"
 else
 	echo "splash not packaged; init reads /zcd-splash.zsp from the FAT partition when present"
+fi
+# Highlander artwork stays local. Package it only when a local build supplies it.
+if [ -n "${ZCD_HIGHLANDER_ART:-}" ] && [ -f "$ZCD_HIGHLANDER_ART" ]; then
+	cp "$ZCD_HIGHLANDER_ART" "$STAGE/usr/share/zcd/highlander.zrgb"
+	chmod 644 "$STAGE/usr/share/zcd/highlander.zrgb"
 fi
 chmod -R a+rX "$STAGE"
 {
@@ -152,7 +161,8 @@ chmod -R a+rX "$STAGE"
 		fb:usr/diag/zcd-fb-menu touch:usr/diag/zcd-touch-choice input:usr/diag/zcd-input-watch \
 		reg:usr/diag/zcd-reg camera:usr/diag/zcd-camera-preview.sh campreview:usr/diag/zcd-cam-preview \
 		live:etc/zcd-live.conf fmtuner:usr/diag/zcd-fm-tuner speakermap:etc/zcd-speaker-map.conf \
-		preset:etc/zcd-vehicle-preset.json; do
+		preset:etc/zcd-vehicle-preset.json ui:usr/diag/zcd-highlander \
+		uish:usr/diag/zcd-ui.sh; do
 		echo "${pair%%:*} $(sha256sum "$STAGE/${pair#*:}" | awk '{print $1}')"
 	done
 	if [ -n "$SPLASH" ]; then
@@ -226,7 +236,7 @@ if test -e mmc 0:2 /boot/zcd-0103.flag; then
 fi
 EOF
 
-"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0105R2" \
+"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0106" \
 	-d "$OUT/f1c-boot-0103.cmd" "$OUT/f1c-boot-0103.scr"
 
 echo "init_sha $(sha256sum "$STAGE/init" | awk '{print $1}')"

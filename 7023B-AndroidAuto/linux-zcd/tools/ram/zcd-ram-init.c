@@ -41,7 +41,7 @@ static void select_build(void)
 		FILE *fp = fopen("/etc/zcd-0103", "r");
 
 		g_0103 = 1;
-		g_rev = "ZCD7106-20261228-0105R2";
+		g_rev = "ZCD7106-20261228-0106";
 		if (fp && fgets(rev, sizeof rev, fp)) {
 			char *nl = strchr(rev, '\n');
 			if (nl)
@@ -53,7 +53,7 @@ static void select_build(void)
 		if (fp)
 			fclose(fp);
 		if (g_rev == NULL || strncmp(g_rev, "ZCD7106-", 8))
-			g_rev = "ZCD7106-20261228-0105R2";
+			g_rev = "ZCD7106-20261228-0106";
 		{
 			static char ramdir[64];
 			static char sddir[72];
@@ -410,6 +410,9 @@ static int run_menu(void)
 		return -1;
 	}
 	if (pid == 0) {
+		if (access("/usr/diag/zcd-ui.sh", X_OK) == 0 &&
+		    access("/etc/zcd-ui-diag", F_OK) != 0)
+			execl("/bin/busybox", "sh", "/usr/diag/zcd-ui.sh", (char *)NULL);
 		execl("/bin/busybox", "sh", "/usr/bin/zcd-menu.sh", (char *)NULL);
 		_exit(127);
 	}

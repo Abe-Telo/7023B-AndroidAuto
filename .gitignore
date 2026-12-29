@@ -45,3 +45,11 @@ boot0-slice/
 **/*.nv12
 **/private/camera/
 **/angle-mcu.log
+
+# Local Highlander artwork and host UI build products stay out of git.
+**/highlander.local.png
+**/highlander.zrgb
+**/linux-zcd/tools/ui/zcd-highlander
+**/linux-zcd/tools/ui/zcd-highlander.arm
+**/linux-zcd/tools/ui/zcd_font.h
+**/linux-zcd/tools/ui/screens/
