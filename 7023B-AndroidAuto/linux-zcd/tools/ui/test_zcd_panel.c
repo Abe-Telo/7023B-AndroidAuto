@@ -92,6 +92,17 @@ int main(void)
 	assert(zcd_light_feed(&lights, 80) == ZCD_LIGHT_OFF);
 	assert(!lights.available);
 
+	/* A single OFF value used to pass the entire wizard. */
+	zcd_cal_init(&cal);
+	for (i=0;i<8;i++) {
+		if (i==4) zcd_cal_observe(&cal,39,0);
+		assert(zcd_cal_advance(&cal)==0 && !cal.ok);
+	}
+	assert(cal.stage==1);
+	zcd_cal_init(&cal);
+	cal.stage=7;
+	zcd_cal_observe(&cal,39,0);
+	assert(!zcd_cal_advance(&cal) && !cal.ok);
 	zcd_cal_init(&cal);
 	for (i = 0; i < 8; i++) {
 		int stage = cal.stage;

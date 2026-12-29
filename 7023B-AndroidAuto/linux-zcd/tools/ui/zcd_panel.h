@@ -51,6 +51,7 @@ struct zcd_panel_event {
 struct zcd_panel_hold {
 	int down;
 	int hold_fired;
+	unsigned char type;
 	long long down_ms;
 	unsigned char index;
 	unsigned host;
@@ -86,6 +87,7 @@ struct zcd_cal {
 	int idle_lo, idle_hi;
 	int on_lo, on_hi;
 	int off_lo, off_hi;
+	int matched, saw_on;
 	int knob_false;
 	int button_false;
 	int ok;
@@ -178,26 +180,29 @@ static int zcd_hold_feed(struct zcd_panel_hold *h, const struct zcd_panel_event 
 		h->hold_fired = 0;
 		h->down_ms = ev->ms;
 		h->index = ev->index;
+		h->type = ev->type;
 		h->host = ev->host;
 		return 0;
 	}
-	if (h->down && !h->hold_fired && now - h->down_ms >= ZCD_PANEL_HOLD_MS) {
+	if (!ev && h->down && !h->hold_fired && now - h->down_ms >= ZCD_PANEL_HOLD_MS) {
 		h->hold_fired = 1;
 		fired->cmd = 0x10;
 		fired->index = h->index;
+		fired->type = h->type;
 		fired->host = h->host;
 		fired->edge = ZCD_EDGE_HOLD;
 		fired->ms = now;
 		fired->held_ms = now - h->down_ms;
 		return 1;
 	}
-	if (ev && ev->edge == ZCD_EDGE_UP && h->down && h->index == ev->index) {
+	if (ev && ev->edge == ZCD_EDGE_UP && h->down && h->type == ev->type && h->index == ev->index) {
 		long long held = ev->ms - h->down_ms;
 		int was_hold = h->hold_fired || held >= ZCD_PANEL_HOLD_MS;
 
 		h->down = 0;
 		fired->cmd = 0x11;
 		fired->index = ev->index;
+		fired->type = ev->type;
 		fired->host = ev->host;
 		fired->ms = ev->ms;
 		fired->held_ms = held;
@@ -285,8 +290,16 @@ static void zcd_cal_observe(struct zcd_cal *c, int adc, int lights)
 {
 	int *lo, *hi;
 
-	if (adc < 0 || adc > 63)
+	if (c->stage>=ZCD_CAL_STAGES) return;
+	if (adc < 0 || adc > 63 || lights != zcd_factory_lights(adc)) {
+		c->matched=0;
 		return;
+	}
+	if (c->stage==7 && lights==ZCD_LIGHT_ON) c->saw_on=1;
+	int want=c->stage==1 || c->stage==2;
+	c->matched=(lights==want && (c->stage!=7 || c->saw_on));
+	/* Ignore transition samples, but latch interference during control checks. */
+	if (!c->matched && c->stage!=5 && c->stage!=6 && c->stage!=7) return;
 	if (c->stage == 0) {
 		lo = &c->idle_lo;
 		hi = &c->idle_hi;
@@ -313,6 +326,12 @@ static void zcd_cal_observe(struct zcd_cal *c, int adc, int lights)
 static int zcd_cal_advance(struct zcd_cal *c) __attribute__((unused));
 static int zcd_cal_advance(struct zcd_cal *c)
 {
+	if (c->stage>=ZCD_CAL_STAGES) return c->ok ? 1 : -1;
+	if (!c->matched && !c->knob_false && !c->button_false) {
+		snprintf(c->note,sizeof c->note,"Waiting for stable %s",c->stage==7 && !c->saw_on ? "ON then OFF" :
+			(c->stage==1 || c->stage==2) ? "ON" : "OFF");
+		return 0;
+	}
 	if (c->stage == 0 && c->idle_hi - c->idle_lo > 8) {
 		snprintf(c->note, sizeof c->note, "Idle baseline unstable");
 		return 0;
@@ -335,9 +354,10 @@ static int zcd_cal_advance(struct zcd_cal *c)
 		c->ok = 0;
 		return -1;
 	}
+	c->matched=0;
 	c->stage++;
 	if (c->stage >= ZCD_CAL_STAGES) {
-		if (c->on_lo == c->off_lo && c->on_hi == c->off_hi) {
+		if (c->on_lo <= c->off_hi && c->off_lo <= c->on_hi) {
 			snprintf(c->note, sizeof c->note, "ON and OFF ranges overlap");
 			c->ok = 0;
 			return -1;
@@ -369,7 +389,9 @@ static int zcd_map_unique(const struct zcd_panel_map *maps, int n, int skip,
 static int zcd_map_save(const char *path, const struct zcd_panel_map *maps, int n) __attribute__((unused));
 static int zcd_map_save(const char *path, const struct zcd_panel_map *maps, int n)
 {
-	FILE *fp = fopen(path, "w");
+	char tmp[512];
+	if (snprintf(tmp,sizeof tmp,"%s.tmp",path)>=(int)sizeof tmp) return -1;
+	FILE *fp = fopen(tmp, "w");
 	int i;
 
 	if (!fp)
@@ -383,7 +405,9 @@ static int zcd_map_save(const char *path, const struct zcd_panel_map *maps, int 
 			maps[i].linux_code, maps[i].gpio, maps[i].adc, maps[i].idle_adc,
 			maps[i].duration_ms, maps[i].repeats);
 	}
-	return fclose(fp) ? -1 : 0;
+	int bad=ferror(fp);
+	if (fclose(fp) || bad || rename(tmp,path)) { remove(tmp); return -1; }
+	return 0;
 }
 
 static int zcd_map_load(const char *path, struct zcd_panel_map *maps, int n) __attribute__((unused));

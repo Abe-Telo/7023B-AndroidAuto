@@ -460,8 +460,23 @@ static void draw_menu(struct canvas *cv)
 	paint_buttons(cv, buttons, 12, fill, text);
 }
 
-static void menu_0103_buttons(struct rect *out)
+static int menu_0103_buttons(struct rect *out)
 {
+	const char *focus = getenv("ZCD_UI_RETURN");
+	if (focus && !strcmp(focus,"1")) {
+		static const char *ids[] = {"gain","angle","steer","keyoff","review","finish"};
+		static const char *labels[] = {"LINUX TONE","STEERING ANGLE","OPTIONAL REMOTE",
+			"KEY OFF","REVIEW","FINISH"};
+		for (int i=0;i<6;i++) {
+			out[i].x0=16+(i%2)*392;
+			out[i].x1=out[i].x0+376;
+			out[i].y0=52+(i/2)*140;
+			out[i].y1=out[i].y0+124;
+			out[i].id=ids[i];
+			out[i].label=labels[i];
+		}
+		return 6;
+	}
 	static const char *ids[] = {
 		"full", "audio", "bt", "phone",
 		"fm", "panel", "angle", "camera",
@@ -493,6 +508,7 @@ static void menu_0103_buttons(struct rect *out)
 	out[16].y1 = 474;
 	out[16].id = "camsteer";
 	out[16].label = "CAMERA & STEERING";
+	return 17;
 }
 
 static void disc(struct canvas *cv, int cx, int cy, int r, unsigned color)
@@ -644,6 +660,10 @@ static int page_0103_buttons(const char *layout, struct rect *out)
 		ids = consent_ids; labels = consent_l; n = cols = 4;
 	} else if (!strcmp(layout, "watch")) {
 		ids = watch_ids; labels = watch_l; n = cols = 4;
+	} else if (!strcmp(layout, "tone")) {
+		static const char *tone_ids[]={"heard","blip","notheard","skip","back","stop"};
+		static const char *tone_labels[]={"STEADY BEEP","CLICK ONLY","SILENCE","UNSURE / SKIP","BACK","STOP"};
+		ids=tone_ids; labels=tone_labels; n=6; cols=3;
 	} else if (!strcmp(layout, "heard")) {
 		ids = heard_ids; labels = heard_l; n = 10; cols = 5;
 	} else if (!strcmp(layout, "ask")) {
@@ -1664,8 +1684,8 @@ int main(int argc, char **argv)
 			menu_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 12, x, y));
 		} else if (strcmp(mode, "hit-menu-0103") == 0) {
-			menu_0103_buttons(buttons);
-			printf("%s\n", hit_rects(buttons, 17, x, y));
+			int count = menu_0103_buttons(buttons);
+			printf("%s\n", hit_rects(buttons, count, x, y));
 		} else if (strcmp(mode, "hit-page-0103") == 0) {
 			int n = page_0103_buttons(arg1, buttons);
 
@@ -1754,10 +1774,10 @@ int main(int argc, char **argv)
 	else if (strcmp(mode, "menu-0103") == 0) {
 		struct rect buttons[17];
 
-		menu_0103_buttons(buttons);
+		int count = menu_0103_buttons(buttons);
 		paint_title(&cv, arg1[0] ? arg1 : "ZCD7106 0105R2 HARDWARE TEST");
-		paint_buttons(&cv, buttons, 16, rgb(28, 92, 156, cv.bpp), rgb(255, 255, 255, cv.bpp));
-		paint_camsteer(&cv, &buttons[16]);
+		paint_buttons(&cv, buttons, count==17 ? 16 : count, rgb(28, 92, 156, cv.bpp), rgb(255, 255, 255, cv.bpp));
+		if (count==17) paint_camsteer(&cv, &buttons[16]);
 	} else if (strcmp(mode, "page-0103") == 0)
 		draw_page_0103(&cv, arg1);
 	else if (strcmp(mode, "actions") == 0)

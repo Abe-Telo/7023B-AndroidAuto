@@ -159,6 +159,10 @@ int main(int argc, char **argv)
 	struct zcd_light_state lights;
 	int last_linux = 0, last_gpio = -1, idle_adc = -1;
 	unsigned seq = 0;
+	long long pressed[8][KEY_MAX+1]={{0}};
+	int old_adc=-1,old_gpio=-1,observed=0;
+	char evidence[220];
+	snprintf(evidence,sizeof evidence,"%s/panel-samples.log",logdir);
 
 	for (i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "--persist"))
@@ -206,8 +210,61 @@ int main(int argc, char **argv)
 		struct zcd_panel_event ev, fired;
 		int adc = -1;
 
-		if (!mcu)
-			mcu = fopen(mcu_path, "r");
+		if (pio) last_gpio=(int)pio[0x8A0 / 4];
+		if (lradc) {
+			adc=(int)(lradc[0x40C / 4]&63);
+			if (idle_adc<0) idle_adc=adc;
+			zcd_light_feed(&lights,adc);
+		}
+		last_linux=0;
+		for (i=0;i<nfds;i++) {
+			struct input_event ie;
+			while (read(fds[i],&ie,sizeof ie)==sizeof ie) {
+				/* Ignore touch, encoder rotation, auto-repeat and non-key events. */
+				if (ie.type!=EV_KEY || !ie.code || ie.code>KEY_MAX ||
+				    (ie.code>=BTN_MISC && ie.code<=BTN_GEAR_UP) || ie.value==2) continue;
+				switch (ie.code) {
+				case KEY_NEXTSONG: case KEY_PREVIOUSSONG: case KEY_NEXT: case KEY_PREVIOUS:
+				case KEY_MUTE: case KEY_PLAYPAUSE: case KEY_POWER: case KEY_HOME:
+				case KEY_MODE: case KEY_MENU: case KEY_SELECT: case KEY_OK:
+				case KEY_FORWARD: case KEY_BACK: case KEY_REWIND: case KEY_FASTFORWARD:
+					break;
+				default: continue;
+				}
+				last_linux=ie.code;
+				long long *start=&pressed[i][ie.code];
+				if (ie.value==1) { if (!*start) *start=now; continue; }
+				if (ie.value!=0 || !*start) continue;
+				long long held=now-*start;
+				*start=0;
+				if (held<20 || held>10000) continue;
+				FILE *fp=fopen(event_path,"a");
+				if (fp) {
+					fprintf(fp,"%u %lld key %u %u %x %s held=%lld linux=%d gpio=%d adc=%d idle=%d\n",
+						++seq,now,2+(ie.code>>8),ie.code&255,ie.code,
+						held>=ZCD_PANEL_HOLD_MS?"hold":"short",held,ie.code,last_gpio,adc,idle_adc);
+					fclose(fp);
+				}
+			}
+		}
+		/* Only keep bounded raw evidence during explicit learning. */
+		if (observed<2048 && (adc!=old_adc || last_gpio!=old_gpio || last_linux) &&
+		    !access("/tmp/zcd-ui-learning",F_OK)) {
+			FILE *fp=fopen(evidence,"a");
+			if (fp) {
+				fprintf(fp,"%lld adc=%d pe=%x key=%d\n",now,adc,last_gpio,last_linux);
+				fclose(fp);
+				observed++;
+			}
+			old_adc=adc;old_gpio=last_gpio;
+		}
+		struct stat current,opened;
+		if (mcu && !stat(mcu_path,&current) && !fstat(fileno(mcu),&opened) &&
+		    (current.st_ino!=opened.st_ino || current.st_size<mcu_off)) {
+			fclose(mcu);mcu=NULL;mcu_off=0;
+			memset(&hold,0,sizeof hold);
+		}
+		if (!mcu) mcu=fopen(mcu_path,"r");
 		if (mcu) {
 			if (fseek(mcu, mcu_off, SEEK_SET) == 0) {
 				while (fgets(line, sizeof line, mcu)) {
@@ -215,6 +272,9 @@ int main(int argc, char **argv)
 					int len = 0;
 
 					mcu_off = ftell(mcu);
+					long long received=0;
+					if (sscanf(line,"EV %*d t=%lld",&received)!=1 ||
+					    received>now+20 || now-received>500) continue;
 					if (!parse_mcu_line(line, &cmd, payload, &len))
 						continue;
 					if (cmd == 0x1c) {
@@ -226,7 +286,7 @@ int main(int argc, char **argv)
 						}
 						continue;
 					}
-					if (!zcd_decode_panel(cmd, payload, len, now, &ev))
+					if (!zcd_decode_panel(cmd, payload, len, received, &ev))
 						continue;
 					{
 						FILE *fp = fopen(event_path, "a");
@@ -235,15 +295,15 @@ int main(int argc, char **argv)
 								"%u %lld %02x %u %u %03x %s linux=%d gpio=%d adc=%d idle=%d\n",
 								++seq, now, ev.cmd, ev.type, ev.index, ev.host,
 								ev.edge == ZCD_EDGE_DOWN ? "down" : "up",
-								last_linux, last_gpio, adc < 0 ? idle_adc : adc, idle_adc);
+								last_linux, last_gpio, adc, idle_adc);
 							fclose(fp);
 						}
 					}
-					if (zcd_hold_feed(&hold, &ev, now, &fired)) {
+					if (zcd_hold_feed(&hold, &ev, received, &fired)) {
 						FILE *fp = fopen(event_path, "a");
 						if (fp) {
-							fprintf(fp, "%u %lld act %u %03x %s held=%lld\n",
-								++seq, now, fired.index, fired.host,
+							fprintf(fp, "%u %lld act %u %u %03x %s held=%lld\n",
+								++seq, now, fired.type, fired.index, fired.host,
 								fired.edge == ZCD_EDGE_HOLD ? "hold" : "short",
 								fired.held_ms);
 							fclose(fp);
@@ -255,34 +315,15 @@ int main(int argc, char **argv)
 		if (zcd_hold_feed(&hold, NULL, now, &fired)) {
 			FILE *fp = fopen(event_path, "a");
 			if (fp) {
-				fprintf(fp, "%u %lld act %u %03x hold held=%lld\n",
-					++seq, now, fired.index, fired.host, fired.held_ms);
+				fprintf(fp, "%u %lld act %u %u %03x hold held=%lld\n",
+					++seq, now, fired.type, fired.index, fired.host, fired.held_ms);
 				fclose(fp);
 			}
 		}
-		for (i = 0; i < nfds; i++) {
-			struct input_event ie;
-
-			while (read(fds[i], &ie, sizeof ie) == (ssize_t)sizeof ie) {
-				if (ie.type == EV_KEY || ie.type == EV_REL)
-					last_linux = ie.code;
-			}
-		}
-		if (pio)
-			last_gpio = (int)pio[0x8A0 / 4];
-		if (lradc) {
-			adc = (int)(lradc[0x40C / 4] & 0x3f);
-			if (idle_adc < 0)
-				idle_adc = adc;
-			(void)zcd_light_feed(&lights, adc);
-		} else {
-			lights.available = 0;
-			lights.stable = ZCD_LIGHT_INVALID;
-		}
 		snprintf(status, sizeof status,
-			 "adc=%d raw=%d stable=%d available=%d mcu=%d idle=%d\n",
+			 "adc=%d raw=%d stable=%d available=%d mcu=%d idle=%d at=%lld\n",
 			 lights.adc, lights.raw, lights.stable, lights.available,
-			 mcu != NULL, idle_adc);
+			 mcu != NULL, idle_adc, now);
 		write_text(light_path, status);
 		if (!persist)
 			break;

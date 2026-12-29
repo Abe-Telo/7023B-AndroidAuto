@@ -11,7 +11,7 @@ python3 test_0107_panel.py
 cc -std=c99 -O2 -Wall -Wextra -Werror test_return.c zcd_draw.c -lm -o test-return
 ./test-return
 for f in zcd-ui.sh ../diag/zcd-0103.sh ../diag/zcd-fgain.sh ../diag/zcd-menu.sh ../diag/zcd-audio-func.sh; do sh -n "$f"; done
-grep -qx 'invert_x 1' highlander-touch.cal
+tr -d '\r' <highlander-touch.cal | grep -qx 'invert_x 1'
 grep -q 'tools/ui/highlander-touch.cal' ../build-0103-initramfs.sh
 # Exercise the actual launch loop, replacing hardware programs with counters.
 python3 - <<'PY'

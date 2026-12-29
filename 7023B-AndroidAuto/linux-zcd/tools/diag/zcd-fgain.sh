@@ -23,7 +23,11 @@ fg_restore() {
 }
 
 fg_ask_heard() {
-	z_ask heard "$Z_TITLE" "$2"
+	if [ "${ZCD_UI_RETURN:-0}" = 1 ] && [ "$1" != fm_during ]; then
+		z_ask tone "$Z_TITLE" "$2"
+	else
+		z_ask heard "$Z_TITLE" "$2"
+	fi
 	Z_FG_HEAR=$Z_HIT
 	z_answer "$1"
 	fg_log "heard $1=$Z_FG_HEAR"
@@ -68,21 +72,23 @@ fg_evidence() {
 	fi
 	_alog=$LOGROOT/audio-commands.log
 	if [ -f "$_alog" ]; then
+		sed -n "${FG_BEGIN},\$p" "$_alog" > "$Z_TMP/fgain.sample" || return 1
+		_alog=$Z_TMP/fgain.sample
 		_before=$(sed -n 's/.*REGISTER before-playback DAC_DPC=\([^ ]*\) OM_DACA=\([^ ]*\).*/\1\/\2/p' "$_alog" | tail -n 1)
 		_first=$(sed -n 's/.*REGISTER first-running DAC_DPC=\([^ ]*\) OM_DACA=\([^ ]*\).*/\1\/\2/p' "$_alog" | tail -n 1)
 		_during=$(sed -n 's/.*REGISTER during-playback DAC_DPC=\([^ ]*\) OM_DACA=\([^ ]*\).*/\1\/\2/p' "$_alog" | tail -n 1)
-		_ptr=$(sed -n 's/.*PCM active hw_ptr=\(.*\)/\1/p' "$Z_CMD" 2>/dev/null | tail -n 1)
+		_ptr=$(sed -n 's/.*REGISTER first-running .*hw_ptr=\([^ ]*\).*/\1/p' "$_alog" | tail -n 1)
 	fi
 	if [ -n "${Z_PLOG:-}" ] && [ -f "$Z_PLOG" ]; then
 		_req=$(sed -n 's/^ZCD_PLAY requested=\([0-9]*\) accepted=\([0-9]*\).*/\1/p' "$Z_PLOG" | tail -n 1)
 		_acc=$(sed -n 's/^ZCD_PLAY requested=\([0-9]*\) accepted=\([0-9]*\).*/\2/p' "$Z_PLOG" | tail -n 1)
 		grep -q 'drain=OK' "$Z_PLOG" && _drain=OK || _drain=FAIL
 		_xrun=$(sed -n 's/.*xruns=\([0-9]*\).*/\1/p' "$Z_PLOG" | tail -n 1)
-		_dur=2000
+		_dur=unknown
 	fi
 	_aux=$(cat "$LOGROOT/audio.vol" 2>/dev/null || echo 20)
 	_fields=$(fg_om_fields "$_om")
-	fg_log "evidence test=$Z_ID try=$Z_TRY stage=$_stage src=0x49 mod=0x4D mcu=0x83/0x84 aux=$_aux bal=$Z_BAL fad=$Z_FAD mixer=$((63 - _dvol)) dvol=$_dvol hpvol=$_hp route=$_route DAC_DPC=$_dpc OM_DACA=$_om $_fields before=${_before:-unread} first=${_first:-unread} during=${_during:-unread} requested=${_req:-unknown} accepted=${_acc:-unknown} ptr=${_ptr:-unknown} duration_ms=${_dur:-unknown} drain=${_drain:-unknown} xruns=${_xrun:-unknown} hear=${Z_FG_HEAR:-none} restore=pending"
+	fg_log "evidence test=$Z_ID try=$Z_TRY stage=$_stage source_plan=$FG_SRC aux=$_aux bal=$Z_BAL fad=$Z_FAD mixer=$((63 - _dvol)) dvol=$_dvol hpvol=$_hp route=$_route DAC_DPC=$_dpc OM_DACA=$_om $_fields before=${_before:-unread} first=${_first:-unread} during=${_during:-unread} requested=${_req:-unknown} accepted=${_acc:-unknown} ptr=${_ptr:-unknown} nominal_ms=2000 drain=${_drain:-unknown} xruns=${_xrun:-unknown} answers=separate snapshot=after_restore"
 	z_audio snapshot "fgain-$_stage" || true
 }
 
@@ -93,7 +99,11 @@ fg_play() {
 	Z_ROUTE=$_route
 	Z_BAL=15
 	Z_FAD=15
-	z_busy "FACTORY GAIN COMPARISON
+	FG_BEGIN=1
+	if [ -f "$LOGROOT/audio-commands.log" ]; then
+		FG_BEGIN=$(( $(sed -n '$=' "$LOGROOT/audio-commands.log") + 1 ))
+	fi
+	z_busy "LISTEN FOR A TWO-SECOND BEEP
 DVOL $_dvol  HPVOL $_hp  ROUTE $_route"
 	z_arm audio || return 1
 	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
@@ -107,15 +117,19 @@ DVOL $_dvol  HPVOL $_hp  ROUTE $_route"
 		z_audio gain-fgain "$_dvol" "$_hp" || { Z_GAIN=0; z_fail "gain step dvol=$_dvol hpvol=$_hp failed"; return 1; }
 		Z_GAIN=0
 	fi
-	z_cmd "ROUTE base=0x49 final=0x4D loudness=off aux_vol=$Z_VOL0 dvol=$_dvol hpvol=$_hp route=$_route"
+	FG_SRC=0x49/0x4D
+	[ "$_route" = fm-dac ] && FG_SRC=0x42/0x46
+	z_cmd "ROUTE planned=$FG_SRC loudness=off aux_vol=$Z_VOL0 dvol=$_dvol hpvol=$_hp route=$_route"
 	if [ "$Z_USERMUTE" = 1 ]; then
 		fg_log "user mute preserved; 0x84 not sent"
 	else
 		z_tx 84 || { z_fail "MCU unmute failed"; return 1; }
 	fi
 	z_play_start 1 || { z_fail "playback did not become active"; return 1; }
-	z_play_end || { z_fail "playback or drain not verified"; return 1; }
-	fg_evidence play "$_dvol" "$_hp" "$_route"
+	z_play_end all || { z_fail "playback or drain not verified"; return 1; }
+	# Restore before the user is asked anything, including on FM.
+	fg_restore || { z_fail "gain restoration failed"; return 1; }
+	fg_evidence play "$1" "$2" "${3:-dac}" || { z_fail "sample logging failed"; return 1; }
 	return 0
 }
 
@@ -159,25 +173,19 @@ a_fgain() {
 	Z_FG_HP=20
 	Z_FG_ROUTE=dac
 	Z_NOTE="factory_gain"
-	fg_log "start stages=A-F dvol=43 hpvol=20 aux_vol=20 production_gain=unchanged"
+	fg_log "start focused dvol=43 hpvol=20 aux_vol=20 production_gain=unchanged"
 
-	# Stage A. Known working speaker baseline.
-	z_bt_setup audio || return 1
-	fg_ask_heard bt_base "!A. IS BLUETOOTH MUSIC AUDIBLE?
-This is the known speaker baseline. BLIP ONLY is not a sustained tone." || return 1
-	_bt=$Z_FG_HEAR
-	fg_log "stage=A bt=$_bt"
-	z_tx 83 || { z_fail "MCU mute failed"; return 1; }
-	z_aux plan-mute || { z_fail "AuxDevice mute failed"; return 1; }
-	z_tx 88 || fg_log "bt pause 0x88 not confirmed"
-	fg_log "stage=A bluetooth isolated"
-
-	# Stage B. Existing Linux reference.
+	# Production Bluetooth, volume and mute need no further hearing checks.
+	rm -f "$LOGROOT/audio.fgain.success" || return 1
+	if [ "$Z_USERMUTE" = 1 ]; then
+		Z_RES=SKIPPED; Z_NOTE="Muted. Unmute first to test."; Z_ASKED=1
+		return 0
+	fi
 	fg_play 43 20 dac || return 1
-	fg_ask_heard linux_ref "!B. DID YOU HEAR THE LINUX TONE?
-Reference gain DVOL 43 HPVOL 20. HEARD means a sustained tone." || { fg_restore; return 1; }
+	fg_ask_heard linux_ref "!Did you hear a steady beep for two seconds?
+A click or pop alone is CLICK ONLY. Unsure? Tap SKIP." || { fg_restore; return 1; }
 	_ref=$Z_FG_HEAR
-	fg_restore || { z_fail "reference restoration failed"; return 1; }
+
 	fg_mark_heard 43 20 dac
 	fg_log "stage=B hear=$_ref"
 
@@ -208,9 +216,8 @@ This raises digital gain only."
 				fi
 				fg_log "digital consent dvol=$_dvol mixer=$((63 - _dvol))"
 				fg_play "$_dvol" 20 dac || { fg_restore; return 1; }
-				fg_ask_heard "digital_$_dvol" "!C. DID YOU HEAR A SUSTAINED TONE?
-DVOL $_dvol mixer $((63 - _dvol))" || { fg_restore; return 1; }
-				fg_restore || { z_fail "digital restoration failed"; return 1; }
+				fg_ask_heard "digital_$_dvol" "!Did you hear a steady beep? A click alone is CLICK ONLY." || { fg_restore; return 1; }
+
 				fg_mark_heard "$_dvol" 20 dac
 				if [ "$Z_FG_OK" = 1 ]; then
 					Z_NOTE="$Z_NOTE digital=stopped_at_$_dvol"
@@ -246,9 +253,8 @@ Digital DVOL stays 43. Mixer stays 20."
 				fi
 				fg_log "analog consent hpvol=$_hp dvol=43"
 				fg_play 43 "$_hp" dac || { fg_restore; return 1; }
-				fg_ask_heard "analog_$_hp" "!D. DID YOU HEAR A SUSTAINED TONE?
-HPVOL $_hp DVOL 43" || { fg_restore; return 1; }
-				fg_restore || { z_fail "analog restoration failed"; return 1; }
+				fg_ask_heard "analog_$_hp" "!Did you hear a steady beep? A click alone is CLICK ONLY." || { fg_restore; return 1; }
+
 				fg_mark_heard 43 "$_hp" dac
 				if [ "$Z_FG_OK" = 1 ]; then
 					Z_NOTE="$Z_NOTE analog=stopped_at_$_hp"
@@ -287,16 +293,16 @@ DVOL 43 HPVOL 20."
 				fi
 				fg_play 43 20 "$_route" || { fg_restore; return 1; }
 				if [ "$_route" = fm-dac ]; then
-					fg_ask_heard fm_during "!E. WAS FM STILL AUDIBLE?" || { fg_restore; return 1; }
+					fg_ask_heard fm_during "!Was the station audible during the beep test?" || { fg_restore; return 1; }
 					_fm=$Z_FG_HEAR
-					fg_ask_heard tone_fmdac "!E. DID YOU HEAR THE LINUX TONE OVER FM?" || { fg_restore; return 1; }
+					fg_ask_heard tone_fmdac "!Was there a steady beep over the station?" || { fg_restore; return 1; }
 					fg_log "route=fm-dac fm=$_fm tone=$Z_FG_HEAR"
-					z_fm stop || true
+					z_fm stop || { z_fail "FM stop failed"; return 1; }
 					Z_FM=0
 				else
-					fg_ask_heard "route_$_route" "!E. DID YOU HEAR THE LINUX TONE ON $_route?" || { fg_restore; return 1; }
+					fg_ask_heard "route_$_route" "!Did you hear a steady two-second beep?" || { fg_restore; return 1; }
 				fi
-				fg_restore || { z_fail "route restoration failed"; return 1; }
+
 				fg_mark_heard 43 20 "$_route"
 				if [ "$Z_FG_OK" = 1 ]; then
 					Z_NOTE="$Z_NOTE route=$_route"
@@ -307,49 +313,31 @@ DVOL 43 HPVOL 20."
 		fi
 	fi
 
-	# Stage F. Confirmation only after a sustained HEARD, and only with consent.
+	# Confirm only the first sustained result. A negative answer ends the run.
 	if [ "$Z_FG_OK" = 1 ]; then
-		fg_need_consent "!F. CONFIRM THE SUCCESSFUL LINUX CONFIGURATION?
-Repeats DVOL $Z_FG_DVOL HPVOL $Z_FG_HP on $Z_FG_ROUTE, then left, right, mute and Bluetooth restore.
-Gain returns to DVOL 43 HPVOL 20 before other sources."
+		fg_need_consent "!Replay the same sound once to confirm?
+Only a steady beep counts. SKIP leaves it unconfirmed."
 		_gc=$?
-		if [ "$_gc" = 1 ]; then
-			fg_restore
-			return 1
+		if [ "$_gc" != 0 ]; then
+			[ "$_gc" = 1 ] && return 1
+			Z_RES=OBSERVED; Z_NOTE="$Z_NOTE unconfirmed"; Z_ASKED=1
+			return 0
 		fi
-		if [ "$_gc" = 0 ]; then
-			fg_play "$Z_FG_DVOL" "$Z_FG_HP" "$Z_FG_ROUTE" || { fg_restore; return 1; }
-			fg_ask_heard confirm "!F. WAS THAT A SUSTAINED TONE, NOT ONLY A BLIP?" || { fg_restore; return 1; }
-			[ "$Z_FG_HEAR" = heard ] || Z_FG_OK=0
-			fg_restore || { z_fail "confirmation restoration failed"; return 1; }
-			Z_ROUTE=left
-			fg_play "$Z_FG_DVOL" "$Z_FG_HP" left || { fg_restore; return 1; }
-			fg_ask_heard left "!F. DID YOU HEAR THE LEFT TONE?" || { fg_restore; return 1; }
-			fg_restore || { z_fail "left restoration failed"; return 1; }
-			Z_ROUTE=right
-			fg_play "$Z_FG_DVOL" "$Z_FG_HP" right || { fg_restore; return 1; }
-			fg_ask_heard right "!F. DID YOU HEAR THE RIGHT TONE?" || { fg_restore; return 1; }
-			fg_restore || { z_fail "right restoration failed"; return 1; }
-			fg_play "$Z_FG_DVOL" "$Z_FG_HP" dac || { fg_restore; return 1; }
-			z_tx 83 || { fg_restore; z_fail "MCU mute failed"; return 1; }
-			z_busy "MUTED"
-			if [ "$Z_USERMUTE" != 1 ]; then
-				z_tx 84 || { fg_restore; z_fail "MCU unmute failed"; return 1; }
-			fi
-			fg_ask_heard mute "!F. DID MUTE AND UNMUTE WORK?" || { fg_restore; return 1; }
-			fg_ask_heard knob "!F. DID THE VOLUME KNOB CHANGE THE TONE?" || { fg_restore; return 1; }
-			fg_restore || { z_fail "mute restoration failed"; return 1; }
-			z_bt_setup audio || { z_fail "Bluetooth restoration failed"; return 1; }
-			fg_ask_heard source "!F. AFTER THE SOURCE CHANGE, IS AUDIO STILL PRESENT?" || { fg_restore; return 1; }
-			fg_ask_heard bt_back "!F. IS BLUETOOTH MUSIC AUDIBLE AGAIN?" || return 1
-			fg_log "stage=F confirm=$Z_FG_OK dvol=$Z_FG_DVOL hpvol=$Z_FG_HP route=$Z_FG_ROUTE saved=diagnostic_only production_gain=unchanged"
-			echo "dvol=$Z_FG_DVOL hpvol=$Z_FG_HP mixer=$((63 - Z_FG_DVOL)) route=$Z_FG_ROUTE hear=heard" > "$LOGROOT/audio.fgain.success" || true
+		if [ "$Z_FG_ROUTE" = fm-dac ]; then
+			z_fm_up || return 1
 		fi
+		fg_play "$Z_FG_DVOL" "$Z_FG_HP" "$Z_FG_ROUTE" || { fg_restore; return 1; }
+		fg_ask_heard confirm "!Did you hear the steady beep again?
+A click alone is CLICK ONLY. Unsure? Tap SKIP." || return 1
+		case "$Z_FG_HEAR" in
+		heard)
+			echo "dvol=$Z_FG_DVOL hpvol=$Z_FG_HP mixer=$((63 - Z_FG_DVOL)) route=$Z_FG_ROUTE hear=heard" > "$LOGROOT/audio.fgain.success" || note_log_fail ;;
+		*) Z_FG_OK=0; Z_RES=OBSERVED; Z_NOTE="$Z_NOTE conflicting_hearing_answers"; Z_ASKED=1
+			fg_log "unconfirmed repeat=$Z_FG_HEAR"; return 0 ;;
+		esac
 	fi
-
-	fg_restore || { z_fail "final gain restoration failed"; return 1; }
 	fg_log "done ok=$Z_FG_OK blip=$Z_FG_BLIP restored=1"
-	Z_NOTE="$Z_NOTE bt=$_bt ref=$_ref ok=$Z_FG_OK blip=$Z_FG_BLIP restored=dvol43_hpvol20"
+	Z_NOTE="$Z_NOTE ref=$_ref ok=$Z_FG_OK blip=$Z_FG_BLIP restored=dvol43_hpvol20"
 	fg_classify
 	return 0
 }

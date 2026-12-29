@@ -2948,6 +2948,9 @@ fi
 
 calibrate_touch
 start_mcu_service || true
+if [ "${ZCD_UI_RETURN:-0}:${ZCD_UI_ENTRY:-}" = 1:4 ] && zcd_0103_active; then
+	run_choice_0103 gain
+fi
 while true; do
 	show_menu
 	if [ "${Z_AUTOCALL:-0}" = 1 ]; then

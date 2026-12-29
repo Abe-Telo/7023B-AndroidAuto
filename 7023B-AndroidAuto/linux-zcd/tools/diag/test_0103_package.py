@@ -1328,18 +1328,18 @@ def main():
     run("nodrain", menu=["audio"], setup=lambda r: (r / "mock/nodrain").touch(), rules=only("a_media"))
     fgain_silent = {**only("a_fgain"), ("a_fgain", "heard"): "notheard",
                     ("a_fgain", "consent"): "run"}
-    run("fgainheard", menu=["audio"], rules=only("a_fgain"))
-    run("fgaindigital", menu=["audio"], rules={**fgain_silent, ("a_fgain", "heard", 2): "heard"})
+    run("fgainheard", menu=["audio"], rules={**only("a_fgain"), ("a_fgain", "consent"): "run"})
+    run("fgaindigital", menu=["audio"], rules={**fgain_silent, ("a_fgain", "heard", 1): "heard", ("a_fgain", "heard", 2): "heard"})
     run("fgainanalog", menu=["audio"], rules={**fgain_silent, ("a_fgain", "consent", 0): "skip",
-                                             ("a_fgain", "heard", 2): "heard"})
-    run("fgainstop", menu=["audio"], rules={**fgain_silent, ("a_fgain", "busy", 2): "stop"})
-    run("fgainskip", menu=["audio"], rules={**only("a_fgain"), ("a_fgain", "heard", 1): "skip"})
+                                             ("a_fgain", "heard", 1): "heard", ("a_fgain", "heard", 2): "heard"})
+    run("fgainstop", menu=["audio"], rules={**fgain_silent, ("a_fgain", "busy", 0): "stop"})
+    run("fgainskip", menu=["audio"], rules={**only("a_fgain"), ("a_fgain", "heard", 0): "skip"})
     run("fgainbad", menu=["audio"], setup=lambda r: (r / "mock/dpc").write_text("0x80028000\n"),
         rules=only("a_fgain"))
     run("fgainfail", menu=["audio"], setup=lambda r: (r / "mock/noplay").touch(), rules=only("a_fgain"))
     run("fgainroute", menu=["audio"], rules={**fgain_silent, ("a_fgain", "consent", 0): "skip",
                                             ("a_fgain", "consent", 1): "skip"})
-    run("fgainback", menu=["audio"], rules={**only("a_fgain"), ("a_fgain", "heard", 1): "back"})
+    run("fgainback", menu=["audio"], rules={**only("a_fgain"), ("a_fgain", "heard", 0): "back"})
     run("fgainmcu", menu=["audio"], setup=lambda r: (r / "mock/nosvc").touch(), rules=only("a_fgain"))
     run("panelstop", menu=["panel"], rules={**only("c_idle"), ("c_idle", "busy", 0): "stop"})
     run("noobs", menu=["panel"], setup=lambda r: (r / "usr/diag/zcd-input-watch").write_text("#!/bin/sh\nexit 1\n"),

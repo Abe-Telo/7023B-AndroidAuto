@@ -1446,6 +1446,10 @@ a_loud() {
 $Z_NOTE"
 }
 
+run_0103_gain() {
+	z_step a_fgain "LINUX SPEAKER TONE" "!Listen for a steady two-second beep. A click or pop alone is BLIP ONLY. If unsure, tap SKIP." a_fgain
+}
+
 run_0103_audio() {
 	z_step a_btbase "AUDIO: BLUETOOTH BASELINE" "Play music on the connected phone. This reapplies the Bluetooth route heard on 0102." a_btbase
 	z_step a_media "AUDIO: LINUX MEDIA" "A two second tone plays on the factory media route 0x49 then 0x4D." a_media
@@ -5077,7 +5081,7 @@ show_menu_0103() {
 	_t="ZCD7106 0105R2 HARDWARE TEST"
 	z_live || _t="ZCD7106 0105R2 SIMULATION"
 	if [ "${ZCD_UI_RETURN:-0}" = 1 ]; then
-		_t="TAP TITLE FOR HOME  0105R2 DIAG"
+		_t="TAP TITLE FOR HOME  0107 CHECKS"
 	fi
 	if [ -n "$Z_FB" ] && [ -e /dev/fb0 ]; then
 		"$Z_FB" --menu-0103 "$_t" 2>>"$ERRDST" && return 0
@@ -5101,6 +5105,7 @@ run_choice_0103() {
 		esac
 	fi
 	case "$1" in
+	gain) Z_RESUME=0; Z_NEWONLY=0; z_section gain ;;
 	full) run_0103_full ;;
 	audio|speakers|bt|phone|fm|panel|angle|steer|camera|vehicle|usb|mcu)
 		z_resume_offer "$1" && z_section "$1"

@@ -74,5 +74,25 @@ int main(void)
 	assert(!symlink("song.WAV", "link.wav"));
 	scan_files(".");
 	assert(file_count == 1 && !strcmp(file_names[0], "song.WAV"));
+	g_mappath="./missing/panel.map";
+	action("learn:3",0);
+	g_learn_type=2;
+	learn_capture(113,113,90);
+	learn_capture(113,113,100);
+	learn_capture(113,113,110);
+	assert(g_learn_ok);
+	action("learnok",0);
+	assert(g_nmap==0 && g_learn_ok);
+	g_mappath="./panel-verified.map";
+	action("learnok",0);
+	assert(g_nmap==1 && panel_role(2,113,113,0)==ZCD_ROLE_KNOB_PUSH);
+	action("learn:4",0);
+	learn_capture(113,113,70);
+	assert(!g_learn_n);
+	for(int i=0;i<3;i++) learn_capture(113,113,950);
+	action("learnok",0);
+	assert(g_nmap==2 && panel_role(2,113,113,1)==ZCD_ROLE_KNOB_HOLD);
+	assert(panel_role(2,113,113,0)==ZCD_ROLE_KNOB_PUSH);
+	assert(action("startgain",0)==4);
 	puts("FEATURES_OK");
 }

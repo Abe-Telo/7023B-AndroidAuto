@@ -106,6 +106,7 @@ stop_ui_helpers() {
 	stop_pidfile /tmp/zcd-ui-touch.pid
 	stop_pidfile /tmp/zcd-ui-knob.pid
 	stop_pidfile /tmp/zcd-ui-panel.pid
+	rm -f /tmp/zcd-ui-learning /tmp/zcd-ui-panel /tmp/zcd-ui-lights
 }
 
 stop_mcu() {
@@ -127,7 +128,7 @@ run_diag() {
 	stop_mcu
 	if [ -x /usr/bin/zcd-menu.sh ]; then
 		if [ -x /usr/diag/zcd-highlander ] && [ ! -f /etc/zcd-ui-diag ]; then
-			ZCD_UI_RETURN=1 /bin/sh /usr/bin/zcd-menu.sh
+			ZCD_UI_ENTRY="${ZCD_UI_ENTRY:-}" ZCD_UI_RETURN=1 /bin/sh /usr/bin/zcd-menu.sh
 			_diag_rc=$?
 		else
 			/bin/sh /usr/bin/zcd-menu.sh
@@ -154,8 +155,8 @@ start_prod_helpers
 while true; do
 	/usr/diag/zcd-highlander >>"$LOGROOT/ui.log" 2>&1
 	rc=$?
-	if [ "$rc" = 2 ]; then
-		run_diag
+	if [ "$rc" = 2 ] || [ "$rc" = 4 ]; then
+		ZCD_UI_ENTRY="$rc" run_diag
 		# Only an explicit Home requests a restart. FINISH returns to RAM init.
 		_diag_rc=$?
 		[ "$_diag_rc" = 20 ] || exit "$_diag_rc"
