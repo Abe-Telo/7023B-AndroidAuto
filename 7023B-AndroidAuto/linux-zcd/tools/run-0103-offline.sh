@@ -52,8 +52,22 @@ python3 -B "$ROOT/tools/audio/audit_steer_music.py" "$SPI"
 python3 -B "$ROOT/tools/audio/audit_0104_reverse.py" "$SPI"
 python3 -B "$ROOT/tools/audio/audit_0104_eq.py" "$SPI"
 python3 -B "$ROOT/tools/diag/test_0104_angle.py"
+python3 -B "$ROOT/tools/audio/audit_factory_config.py" "$SPI"
+python3 -B "$ROOT/tools/diag/test_0105r1_splash.py" "$SPI"
 
-echo "=== build 0105 ==="
+echo "=== build 0105R1 ==="
+OUT=${ZCD_0103_OUT:-$BUILD/0105r1}
+mkdir -p "$OUT"
+# Side-by-side asset for the FAT root. Embedding is opt-in for local builds.
+if python3 -B "$ROOT/tools/audio/extract_toyota_splash.py" "$SPI" "$OUT/zcd-splash.zsp"; then
+	if [ "${ZCD_SPLASH_EMBED:-0}" = 1 ]; then
+		export ZCD_SPLASH_ASSET="$OUT/zcd-splash.zsp"
+	fi
+elif [ "${ZCD_SPLASH_EMBED:-0}" = 1 ]; then
+	exit 1
+else
+	echo "splash asset not extracted"
+fi
 bash "$ROOT/tools/build-0103-initramfs.sh"
 
 echo "=== host 0103 ==="

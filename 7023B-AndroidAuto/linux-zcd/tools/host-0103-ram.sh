@@ -3,7 +3,7 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD=${ZCD_BUILD_OUTPUT:-$ROOT/output}
-OUT=${ZCD_0103_OUT:-$BUILD/0105}
+OUT=${ZCD_0103_OUT:-$BUILD/0105r1}
 BUSYBOX=${ZCD_TEST_BUSYBOX:-$(command -v busybox || true)}
 
 make -C "$ROOT/tools/ram" test
@@ -25,7 +25,7 @@ test -f "$OUT/f1c-boot-0103.scr"
 gzip -t "$OUT/zcd-0103.cpio.gz"
 grep -q 'zcd-0103.sh' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'aux_run plan-media-factory' "$OUT/initramfs/usr/diag/zcd-audio-func.sh"
-test "$(cat "$OUT/initramfs/etc/zcd-0103")" = ZCD7106-20261228-0105
+test "$(cat "$OUT/initramfs/etc/zcd-0103")" = ZCD7106-20261228-0105R1
 grep -q 'prepare-fm-dac' "$OUT/initramfs/usr/diag/zcd-audio-func.sh"
 python3 -B "$ROOT/tools/diag/test_zcd_play.py"
 test -x "$OUT/initramfs/usr/diag/zcd-mcu-svc"

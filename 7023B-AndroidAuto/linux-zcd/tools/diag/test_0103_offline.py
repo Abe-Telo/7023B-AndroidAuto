@@ -69,7 +69,7 @@ class Offline0103(unittest.TestCase):
         self.assertIn("AUDIO: PLAY BEFORE UNMUTE", GUIDE)
         self.assertIn("KEY OFF WITHHELD", GUIDE)
         self.assertIn("NOT_AVAILABLE", GUIDE)
-        self.assertIn("ZCD7106-20261228-0105", GUIDE)
+        self.assertIn("ZCD7106-20261228-0105R1", GUIDE)
         self.assertIn("prepare-fm-dac", (DIAG / "zcd-audio-func.sh").read_text(encoding="utf-8"))
         self.assertIn("AUDIO ISOLATION", GUIDE)
         self.assertNotIn("|| true", GUIDE)
@@ -127,7 +127,7 @@ class Offline0103(unittest.TestCase):
             env = os.environ.copy()
             env.update({
                 "ZCD_HOST_TEST": "1",
-                "ZCD_MENU_REV": "ZCD7106-20261228-0105",
+                "ZCD_MENU_REV": "ZCD7106-20261228-0105R1",
                 "ZCD_LOGROOT": work,
                 "ZCD_BOOTMNT": str(DIAG),
                 "ZCD_MENU_SCRIPT": "full finish",

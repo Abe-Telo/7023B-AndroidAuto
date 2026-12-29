@@ -1,3 +1,7 @@
+## 2026-12-28 0105R1 update
+
+The factory Toyota artwork is `apps/bg_default6.bgd`. 0105R1 can show it as a startup splash supplied locally at build or deployment time. The artwork is not committed. See `zcd7106-0105r1-offline.md`. The older label-only notes below are historical.
+
 # Optional Linux branding
 
 Offline only. Independent of amplifier and Bluetooth testing. Does not write factory SPI or install a vendor update.
