@@ -34,11 +34,12 @@ Verified 0104 functions are wired through the existing helpers:
 - MCU clock, Bluetooth state, call state and metadata files
 - FM tune, seek and scan through `zcd-fm-tuner` with the existing execute and consent gates
 - Camera preview through the 0105R2 renderer
+- PE11 reverse input: low in Reverse, high in Park, camera shown while reverse is held
 - Volume knob rotation through the existing input watcher, clockwise increases
 
-0105R2 has not returned from the parked-car test. Tuner seek/scan, PE11 reverse, steering angle, knob push and panel buttons stay unverified on this radio. Linux cabin audio remains unresolved. Android Auto projection is not started.
+0105R2 returned from the parked-car test. PE11 was low in Reverse and high again in Park after it was claimed as a pulled-up input. The production UI claims that same input, shows the camera while PE11 stays low, and restores the saved mux and pull afterward. PE11 is never driven. Steering angle, knob push and panel buttons stay unverified. Linux cabin audio remains unresolved. Android Auto projection is not started. Tuner seek and scan were not run in the 0105R2 session.
 
-Outgoing dialing is shown as unavailable. Contacts and recents stay unavailable until MCU `0x90`/`0x91` return data. PE2, PE11 and A5 are not driven.
+Outgoing dialing is shown as unavailable. Contacts and recents stay unavailable until MCU `0x90`/`0x91` return data. PE2 and A5 are not driven.
 
 ## Preferences
 

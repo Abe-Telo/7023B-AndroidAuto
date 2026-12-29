@@ -100,6 +100,29 @@ def main():
         check("call volume applied", "on_call ? g_pref.call_vol" in src)
         check("seek adopts tuner freq", "fm_adopt_status" in src and "tuner seek found freq=" in src)
         check("artwork cached", "cache_rgb" in draw)
+        check("pe11 reverse labels", "PE11 unverified" not in src and "No confirmed signal" not in src)
+        check("pe11 claim restore", "pe11_claim()" in src and "pe11_restore()" in src)
+        check("pe11 never driven", "pe11 restore" in src and "pe11 input" in src)
+        check("launcher restores pe11", "restore_pe11" in launch and "ZCD_PE11_EXECUTE=1" in launch)
+        r = run(["--host", "--page", "home", "--replay-pe11", "1,1,1,0,0,0,1,1,1"], env)
+        check("pe11 reverse debounce",
+              r.stdout.splitlines() == [
+                  "home reverse=0", "home reverse=0", "home reverse=0",
+                  "home reverse=0", "home reverse=0", "camera reverse=1",
+                  "camera reverse=1", "camera reverse=1", "home reverse=0",
+              ], r.stdout)
+        reg = HERE.parent / "diag" / "zcd-reg"
+        if not reg.exists():
+            subprocess.run(["make", "-C", str(HERE.parent / "diag"), "zcd-reg"], check=False)
+        if reg.exists():
+            env_reg = env.copy()
+            env_reg["ZCD_PE11_MOCK"] = "0x00007000"
+            env_reg["ZCD_PE11_LEVEL"] = "0"
+            rr = subprocess.run([str(reg), "pe11", "read"], capture_output=True, text=True, env=env_reg)
+            check("pe11 read host", rr.returncode == 0 and "level=0" in rr.stdout, rr.stdout + rr.stderr)
+            env_reg.pop("ZCD_PE11_EXECUTE", None)
+            rr = subprocess.run([str(reg), "pe11", "input"], capture_output=True, text=True, env=env_reg)
+            check("pe11 input host mock", rr.returncode == 0 and "mux=0" in rr.stdout, rr.stdout + rr.stderr)
         logdir = Path(tmp) / "logs"
         logdir.mkdir()
         env["ZCD_LOGROOT"] = str(logdir)

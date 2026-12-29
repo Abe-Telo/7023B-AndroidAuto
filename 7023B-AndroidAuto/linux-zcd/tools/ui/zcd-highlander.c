@@ -9,10 +9,13 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -85,6 +88,15 @@ static int g_pre_mute;
 static int g_knob_seen;
 static int g_knob_have;
 static char g_bt_ask[4];
+static int g_pe11_claimed;
+static unsigned g_pe11_mux = 7, g_pe11_pull;
+static int g_pe11_level = -1;
+static int g_pe11_raw = -1;
+static int g_pe11_seq;
+static int g_pe11_applied = -1;
+static int g_reverse;
+static enum page g_pre_rev = PG_HOME;
+static pid_t g_cam_pid;
 static unsigned COL_BG, COL_PANEL, COL_BTN, COL_LINE, COL_TEXT, COL_MUTED, COL_ACCENT, COL_OK, COL_BAD;
 
 static const char *EQ_NAME[] = { "Classic", "Rock", "Pop", "User" };
@@ -408,6 +420,177 @@ static int run_helper(const char *cmd)
 	return system(cmd);
 }
 
+static int helper_line(const char *cmd, char *buf, size_t n)
+{
+	FILE *fp;
+	size_t got;
+
+	if (!live_ok() || !buf || n < 2)
+		return -1;
+	fp = popen(cmd, "r");
+	if (!fp)
+		return -1;
+	if (!fgets(buf, (int)n, fp)) {
+		pclose(fp);
+		return -1;
+	}
+	got = strlen(buf);
+	if (got && buf[got - 1] == '\n')
+		buf[got - 1] = 0;
+	pclose(fp);
+	return 0;
+}
+
+static int pe11_parse(const char *s, unsigned *mux, unsigned *pull, int *level)
+{
+	unsigned m = 99, p = 99, lv = 99;
+
+	if (!s || sscanf(s, "PE11 mux=%u pull=%u level=%u", &m, &p, &lv) != 3)
+		return -1;
+	if (mux)
+		*mux = m;
+	if (pull)
+		*pull = p;
+	if (level)
+		*level = (int)lv;
+	return 0;
+}
+
+static int pe11_read(void)
+{
+	char line[160];
+	const char *mock;
+
+	if (g_host || g_hw.fixture) {
+		mock = getenv("ZCD_PE11_LEVEL");
+		g_pe11_level = mock ? atoi(mock) : 1;
+		return 0;
+	}
+	if (!live_ok())
+		return -1;
+	if (helper_line("/usr/diag/zcd-reg pe11 read", line, sizeof line))
+		return -1;
+	return pe11_parse(line, NULL, NULL, &g_pe11_level);
+}
+
+static void cam_stop(void)
+{
+	int st;
+
+	if (g_cam_pid <= 0)
+		return;
+	kill(g_cam_pid, SIGTERM);
+	waitpid(g_cam_pid, &st, 0);
+	g_cam_pid = 0;
+}
+
+static void cam_start_reverse(void)
+{
+	pid_t pid;
+
+	if (!live_ok() || g_cam_pid > 0)
+		return;
+	pid = fork();
+	if (pid == 0) {
+		setenv("ZCD_CAMERA_SESSION", "/tmp/zcd-ui-rev", 1);
+		setenv("ZCD_CAMERA_SECONDS", "600", 1);
+		setenv("ZCD_CAMERA_CANCEL", "1", 1);
+		execl("/bin/sh", "sh", "/usr/diag/zcd-camera-preview.sh", (char *)NULL);
+		_exit(127);
+	}
+	if (pid > 0)
+		g_cam_pid = pid;
+}
+
+static void pe11_restore(void)
+{
+	char cmd[160];
+
+	cam_stop();
+	if (!g_pe11_claimed)
+		return;
+	snprintf(cmd, sizeof cmd,
+		 "ZCD_PE11_EXECUTE=1 /usr/diag/zcd-reg pe11 restore %u %u >/dev/null",
+		 g_pe11_mux, g_pe11_pull);
+	run_helper(cmd);
+	unlink("/tmp/zcd-ui-pe11");
+	g_pe11_claimed = 0;
+}
+
+static int pe11_claim(void)
+{
+	FILE *fp;
+	char line[160];
+	unsigned mux = 7, pull = 0;
+
+	if (!live_ok() || g_pe11_claimed)
+		return 0;
+	if (helper_line("/usr/diag/zcd-reg pe11 read", line, sizeof line))
+		return -1;
+	if (pe11_parse(line, &mux, &pull, &g_pe11_level))
+		return -1;
+	if (mux != 0 && mux != 7)
+		return -1;
+	g_pe11_mux = mux;
+	g_pe11_pull = pull;
+	fp = fopen("/tmp/zcd-ui-pe11", "w");
+	if (fp) {
+		fprintf(fp, "%u %u\n", mux, pull);
+		fclose(fp);
+	}
+	if (run_helper("ZCD_PE11_EXECUTE=1 /usr/diag/zcd-reg pe11 input >/dev/null"))
+		return -1;
+	g_pe11_claimed = 1;
+	return 0;
+}
+
+static void reverse_enter(void)
+{
+	if (g_reverse)
+		return;
+	g_pre_rev = g_page;
+	g_reverse = 1;
+	g_page = PG_CAM;
+	cam_start_reverse();
+}
+
+static void reverse_leave(void)
+{
+	if (!g_reverse)
+		return;
+	cam_stop();
+	g_reverse = 0;
+	g_page = g_pre_rev;
+}
+
+static void pe11_poll(void)
+{
+	int level;
+
+	if (g_host || g_hw.fixture) {
+		if (pe11_read())
+			return;
+	} else if (!live_ok() || pe11_read()) {
+		return;
+	}
+	level = g_pe11_level;
+	if (level != 0 && level != 1)
+		return;
+	if (level == g_pe11_raw)
+		g_pe11_seq++;
+	else {
+		g_pe11_raw = level;
+		g_pe11_seq = 1;
+	}
+	if (g_pe11_seq < 3 || level == g_pe11_applied)
+		return;
+	g_pe11_applied = level;
+	if (level == 0)
+		reverse_enter();
+	else
+		reverse_leave();
+}
+
 static void aux_cmd(const char *args)
 {
 	char cmd[256];
@@ -612,6 +795,7 @@ static const char *page_name(enum page p)
 	case PG_SETTINGS: return "settings";
 	case PG_FM: return "fm";
 	case PG_BT: return "bt";
+	case PG_CAM: return "camera";
 	case PG_INCOMING: return "incoming";
 	case PG_ACTIVE: return "active";
 	default: return "other";
@@ -1169,7 +1353,8 @@ static void render(void)
 	case PG_CAM:
 		header("Camera");
 		draw_list_item(72, "Live preview", "Uses 0105R2 camera renderer", "camprev");
-		draw_list_item(128, "Reverse detection", "PE11 unverified; observe only", NULL);
+		draw_list_item(128, "Reverse detection",
+			       g_reverse ? "Reverse: PE11 low" : "PE11 low in Reverse", NULL);
 		draw_list_item(184, "Parking guidelines", "Embedded in camera video", NULL);
 		draw_list_item(240, "Camera diagnostics", "HOME Settings Diagnostics", NULL);
 		break;
@@ -1177,7 +1362,7 @@ static void render(void)
 		header("Vehicle");
 		draw_list_item(72, "Profile", "2007 Toyota Highlander", NULL);
 		draw_list_item(128, "Headlights", "LRADC candidate; unverified", NULL);
-		draw_list_item(184, "Reverse", "No confirmed signal", NULL);
+		draw_list_item(184, "Reverse", "PE11 low in Reverse", NULL);
 		draw_list_item(240, "Steering", "No angle source", NULL);
 		draw_list_item(296, "Illustration", "Neutral; no decorative live arrows", NULL);
 		break;
@@ -1489,10 +1674,13 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "resetpref")) {
 		pref_defaults();
 		pref_save();
-	} else if (!strcmp(id, "startdiag"))
+	} else if (!strcmp(id, "startdiag")) {
+		pe11_restore();
 		return 2;
-	else if (!strcmp(id, "camprev"))
-		run_helper("/bin/sh /usr/diag/zcd-camera-preview.sh >/dev/null");
+	} else if (!strcmp(id, "camprev")) {
+		if (!g_reverse)
+			run_helper("/bin/sh /usr/diag/zcd-camera-preview.sh >/dev/null");
+	}
 	else if (!strcmp(id, "dial")) {
 		/* Outgoing dialing stays unavailable. */
 	}
@@ -1536,6 +1724,7 @@ int main(int argc, char **argv)
 	int tick = 0;
 	const char *replay_call = NULL;
 	const char *replay_knob = NULL;
+	const char *replay_pe11 = NULL;
 
 	pref_defaults();
 	g_art = getenv("ZCD_HIGHLANDER_ART");
@@ -1565,6 +1754,8 @@ int main(int argc, char **argv)
 			replay_call = argv[++i];
 		else if (!strcmp(argv[i], "--replay-knob") && i + 1 < argc)
 			replay_knob = argv[++i];
+		else if (!strcmp(argv[i], "--replay-pe11") && i + 1 < argc)
+			replay_pe11 = argv[++i];
 	}
 	if (getenv("ZCD_UI_VOLFILE"))
 		g_volfile = getenv("ZCD_UI_VOLFILE");
@@ -1601,6 +1792,26 @@ int main(int argc, char **argv)
 			printf("%s\n", page_name(g_page));
 			while (*p && *p != ',')
 				p++;
+			if (*p == ',')
+				p++;
+		}
+		zcd_close(&g_cv);
+		return 0;
+	}
+	if (replay_pe11) {
+		const char *p = replay_pe11;
+		char level[4];
+
+		g_host = 1;
+		while (*p) {
+			int n = 0;
+
+			while (*p && *p != ',' && n < 3)
+				level[n++] = *p++;
+			level[n] = 0;
+			setenv("ZCD_PE11_LEVEL", level, 1);
+			pe11_poll();
+			printf("%s reverse=%d\n", page_name(g_page), g_reverse);
 			if (*p == ',')
 				p++;
 		}
@@ -1652,15 +1863,21 @@ int main(int argc, char **argv)
 		zcd_close(&g_cv);
 		return 0;
 	}
+	pe11_claim();
 	for (;;) {
 		int x, y, act;
+		int st;
 
 		hw_refresh();
 		sync_call_page();
 		consume_knob();
+		pe11_poll();
+		if (g_cam_pid > 0 && waitpid(g_cam_pid, &st, WNOHANG) > 0)
+			g_cam_pid = 0;
 		if (read_tap(&x, &y)) {
 			act = action(hit_at(x, y), x);
 			if (act == 2) {
+				pe11_restore();
 				zcd_close(&g_cv);
 				return 2;
 			}

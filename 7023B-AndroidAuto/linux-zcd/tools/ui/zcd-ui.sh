@@ -13,6 +13,18 @@ mkdir -p "$LOGROOT" /tmp/zcd-ui /var/log/zcd-ui 2>/dev/null || true
 export ZCD_LOGROOT="$LOGROOT"
 export ZCD_UI_PREFS=${ZCD_UI_PREFS:-/var/log/zcd-ui/prefs.conf}
 export ZCD_HIGHLANDER_ART=${ZCD_HIGHLANDER_ART:-/usr/share/zcd/highlander.zrgb}
+if [ "${ZCD_LIVE_PACKAGE:-0}" = 1 ]; then
+	export ZCD_PE11_EXECUTE=1
+fi
+
+restore_pe11() {
+	[ -f /tmp/zcd-ui-pe11 ] || return 0
+	set -- $(cat /tmp/zcd-ui-pe11)
+	if [ -x /usr/diag/zcd-reg ] && [ -n "${1:-}" ] && [ -n "${2:-}" ]; then
+		ZCD_PE11_EXECUTE=1 /usr/diag/zcd-reg pe11 restore "$1" "$2" >/dev/null 2>&1 || true
+	fi
+	rm -f /tmp/zcd-ui-pe11
+}
 
 stop_pidfile() {
 	_spf=$1
@@ -91,6 +103,7 @@ start_prod_helpers() {
 }
 
 run_diag() {
+	restore_pe11
 	stop_ui_helpers
 	stop_mcu
 	if [ -x /usr/bin/zcd-menu.sh ]; then
@@ -128,5 +141,6 @@ while true; do
 		echo "UI exit $rc; diagnostic recovery" >>"$LOGROOT/ui.log"
 		run_diag
 	fi
+	restore_pe11
 	break
 done
