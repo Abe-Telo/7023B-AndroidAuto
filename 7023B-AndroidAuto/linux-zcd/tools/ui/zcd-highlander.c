@@ -1905,6 +1905,7 @@ static void render(void)
 		button(266, 324, 500, 372, "mapclear", "Clear learned", NULL, 0);
 		button(516, 324, 776, 372, "maptest", "Test last mapping", NULL, 0);
 		zcd_text(&g_cv, 24, 388, "Factory candidates NEXT 0x216 and PREVIOUS 0x215 are unconfirmed.", 1, COL_MUTED);
+		zcd_text(&g_cv, 24, 408, "Upper factory indices 0x13 and 0x14 stay unconfirmed.", 1, COL_MUTED);
 		break;
 	case PG_LEARN:
 		header("Button learning");
