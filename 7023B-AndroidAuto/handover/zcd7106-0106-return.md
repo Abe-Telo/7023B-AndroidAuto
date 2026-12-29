@@ -19,6 +19,16 @@ That log has no splash line, no `menu exited` line and no `STAGE results synchro
 
 The returned initramfs still contains splash `875323B000BBDB39FA925A8A191C5D752EDE989632BCC3EDB1AEF375F8788C90`, `zcd-fb-menu` and `zcd-highlander`. p2 and the FAT boot files were not rewritten by the radio.
 
+## What Abe saw
+
+Videos `VID20261228231720` and `VID20261228231908` start after boot. The Highlander home screen is visible: `2007 HIGHLANDER`, clock `8:08 AM` then `8:10 AM`, date `TUE, JAN 7`, tiles Phone, Android Auto, Media and Settings, footer FM Radio and BT off then BT on. The Toyota splash is not in either clip.
+
+The physical volume knob works. On-screen volume follows it, including 38, 30, 28, 39, then 16 down to 11. Abe said the volume works, Bluetooth on works, and later that sound does work. The Bluetooth page showed Connection Connected, Title Deep House Mafia, Artist Unavailable.
+
+Touch is delayed and the hit targets do not match the drawn tiles. Home tiles often ignore taps. A later tap opened Media. Bluetooth Play, Next and Prev highlight. Next raised `Bluetooth status is stale. Confirm this command.` Confirm highlighted and did not dismiss the dialog. Home worked once from Media. Back lagged and did not leave immediately. AV In and AUX opened and showed Device Not detected. Reverse camera was not shown. Android Auto did not come up.
+
+The saved clock and date do not match the 11:17 PM ET test time.
+
 ## What remains unconfirmed
 
-Whether the Toyota splash, Highlander home screen, reverse camera or cabin sound appeared is unconfirmed until Abe reports what he saw. The missing splash line on the saved `ram-init.log` is not a glass observation. MCU transmit evidence from this boot was not saved. Do not classify cabin sound from this incomplete log set. Do not rewrite the card. Do not repeat 0105R2.
+MCU transmit evidence from this boot was not saved. Cabin sound is Abe's spoken report from the videos, not a saved hearing log. The missing splash line on the saved `ram-init.log` matches the clips, which start after boot and do not show the splash. Do not rewrite the card. Do not repeat 0105R2.
