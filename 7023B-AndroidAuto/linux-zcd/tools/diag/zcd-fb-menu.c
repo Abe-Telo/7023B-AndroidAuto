@@ -11,6 +11,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #define PANEL_W 800
@@ -37,6 +38,8 @@ struct canvas {
 	int bpp;
 	int fd;
 	int mapped;
+	unsigned long smem_len;
+	int layout_ok;
 };
 
 /* 5x7 glyphs for digits, capitals, space, and a few marks. */
@@ -374,6 +377,14 @@ static int open_fb(struct canvas *cv)
 	cv->h = (int)vinfo.yres;
 	cv->stride = (int)finfo.line_length;
 	cv->bpp = (int)vinfo.bits_per_pixel;
+	cv->smem_len = finfo.smem_len;
+	cv->layout_ok = vinfo.xoffset == 0 && vinfo.yoffset == 0 &&
+		((cv->bpp == 32 && vinfo.red.offset == 16 && vinfo.red.length == 8 &&
+		  vinfo.green.offset == 8 && vinfo.green.length == 8 &&
+		  vinfo.blue.offset == 0 && vinfo.blue.length == 8) ||
+		 (cv->bpp == 16 && vinfo.red.offset == 11 && vinfo.red.length == 5 &&
+		  vinfo.green.offset == 5 && vinfo.green.length == 6 &&
+		  vinfo.blue.offset == 0 && vinfo.blue.length == 5));
 	cv->px = mmap(NULL, finfo.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, cv->fd, 0);
 	if (cv->px == MAP_FAILED) {
 		close(cv->fd);
@@ -399,6 +410,8 @@ static int open_mem(struct canvas *cv)
 	cv->bpp = 32;
 	cv->stride = PANEL_W * 4;
 	cv->fd = -1;
+	cv->smem_len = (unsigned long)cv->stride * (unsigned long)cv->h;
+	cv->layout_ok = 1;
 	cv->px = calloc((size_t)cv->stride, (size_t)cv->h);
 	return cv->px ? 0 : -1;
 }
@@ -1230,7 +1243,7 @@ static void draw_message(struct canvas *cv, const char *text)
 	int y = 70;
 	int n = 0;
 
-	paint_title(cv, access("/etc/zcd-0103", F_OK) == 0 ? "ZCD7106 0105" : "ZCD7106 0100");
+	paint_title(cv, access("/etc/zcd-0103", F_OK) == 0 ? "ZCD7106 0105R1" : "ZCD7106 0100");
 	while (*text && y < PANEL_H - 20) {
 		if (*text == '\n' || n == 40) {
 			line[n] = 0;
@@ -1247,6 +1260,132 @@ static void draw_message(struct canvas *cv, const char *text)
 		line[n] = 0;
 		draw_text(cv, 24, y, line, 3, rgb(240, 240, 240, cv->bpp));
 	}
+}
+
+/* Startup splash written by tools/audio/extract_toyota_splash.py.
+ * Header: "ZSP1", u16 width, u16 height, u32 payload length, u32 CRC-32.
+ * Runs: a count byte below 0x80 is that many plus one RGB pixels; otherwise
+ * the next RGB pixel repeats (count & 0x7f) + 2 times.
+ */
+#define SPLASH_HEAD 16
+#define SPLASH_MAX (256 * 1024)
+
+static unsigned long le32(const unsigned char *p)
+{
+	return (unsigned long)p[0] | ((unsigned long)p[1] << 8) |
+	       ((unsigned long)p[2] << 16) | ((unsigned long)p[3] << 24);
+}
+
+static unsigned long splash_crc(const unsigned char *p, unsigned long n)
+{
+	unsigned long table[256];
+	unsigned long crc = 0xffffffffUL;
+	unsigned long c;
+	int i, bit;
+
+	for (i = 0; i < 256; i++) {
+		c = (unsigned long)i;
+		for (bit = 0; bit < 8; bit++)
+			c = (c >> 1) ^ ((c & 1) ? 0xedb88320UL : 0);
+		table[i] = c;
+	}
+	while (n--)
+		crc = table[(crc ^ *p++) & 0xff] ^ (crc >> 8);
+	return crc ^ 0xffffffffUL;
+}
+
+/* Decode runs. Pixels are written only when cv is given. */
+static int splash_runs(struct canvas *cv, const unsigned char *p, unsigned long n)
+{
+	unsigned long at = 0;
+	unsigned total = 0;
+
+	while (at < n) {
+		unsigned c = p[at++];
+		unsigned count = (c & 0x80) ? (c & 0x7f) + 2 : c + 1;
+		unsigned need = (c & 0x80) ? 3 : count * 3;
+		unsigned i;
+
+		if (need > n - at || count > PANEL_W * PANEL_H - total)
+			return -1;
+		if (cv) {
+			const unsigned char *s = p + at;
+			int x = (int)(total % PANEL_W);
+			int y = (int)(total / PANEL_W);
+			int bytes = cv->bpp / 8;
+			unsigned color = rgb(s[0], s[1], s[2], cv->bpp);
+			unsigned char *d = cv->px + y * cv->stride + x * bytes;
+
+			for (i = 0; i < count; i++) {
+				if (!(c & 0x80)) {
+					color = rgb(s[0], s[1], s[2], cv->bpp);
+					s += 3;
+				}
+				d[0] = (unsigned char)(color & 0xff);
+				d[1] = (unsigned char)((color >> 8) & 0xff);
+				if (bytes == 4) {
+					d[2] = (unsigned char)((color >> 16) & 0xff);
+					d[3] = 0;
+				}
+				d += bytes;
+				if (++x == PANEL_W) {
+					x = 0;
+					d = cv->px + ++y * cv->stride;
+				}
+			}
+		}
+		total += count;
+		at += need;
+	}
+	return total == PANEL_W * PANEL_H ? 0 : -1;
+}
+
+static int draw_splash(struct canvas *cv, const char *path)
+{
+	unsigned char *buf;
+	unsigned long n, len, cap;
+	struct stat st;
+	FILE *fp;
+	int rc = -1;
+
+	if (cv->w != PANEL_W || cv->h != PANEL_H || !cv->layout_ok ||
+	    cv->stride < PANEL_W * (cv->bpp / 8) ||
+	    cv->smem_len < (unsigned long)cv->stride * PANEL_H) {
+		fprintf(stderr, "SPLASH unsupported framebuffer %dx%d bpp=%d stride=%d\n",
+			cv->w, cv->h, cv->bpp, cv->stride);
+		return -1;
+	}
+	if (stat(path, &st) != 0 || !S_ISREG(st.st_mode) || !(fp = fopen(path, "rb"))) {
+		fprintf(stderr, "SPLASH missing %s\n", path);
+		return -1;
+	}
+	cap = st.st_size > SPLASH_HEAD + SPLASH_MAX ? SPLASH_HEAD + SPLASH_MAX + 1 :
+	      (unsigned long)st.st_size + 1;
+	buf = malloc(cap);
+	if (!buf) {
+		fclose(fp);
+		return -1;
+	}
+	len = (unsigned long)fread(buf, 1, cap, fp);
+	fclose(fp);
+	if (len <= SPLASH_HEAD || len > SPLASH_HEAD + SPLASH_MAX || memcmp(buf, "ZSP1", 4) != 0 ||
+	    (buf[4] | (buf[5] << 8)) != PANEL_W || (buf[6] | (buf[7] << 8)) != PANEL_H) {
+		fprintf(stderr, "SPLASH bad header\n");
+		goto out;
+	}
+	n = le32(buf + 8);
+	if (n != len - SPLASH_HEAD || splash_crc(buf + SPLASH_HEAD, n) != le32(buf + 12) ||
+	    splash_runs(NULL, buf + SPLASH_HEAD, n) != 0) {
+		fprintf(stderr, "SPLASH bad payload\n");
+		goto out;
+	}
+	splash_runs(cv, buf + SPLASH_HEAD, n);
+	printf("SPLASH drawn %dx%d bpp=%d stride=%d smem=%lu payload=%lu\n",
+	       cv->w, cv->h, cv->bpp, cv->stride, cv->smem_len, n);
+	rc = 0;
+out:
+	free(buf);
+	return rc;
 }
 
 static int present(struct canvas *cv, const char *ppm)
@@ -1269,6 +1408,7 @@ int main(int argc, char **argv)
 	int host = 0;
 	int x = -1;
 	int y = -1;
+	int host16 = 0;
 	int i;
 
 	for (i = 1; i < argc; i++) {
@@ -1276,7 +1416,12 @@ int main(int argc, char **argv)
 			ppm = argv[++i];
 		else if (strcmp(argv[i], "--host") == 0)
 			host = 1;
-		else if (strcmp(argv[i], "--menu") == 0)
+		else if (strcmp(argv[i], "--host16") == 0)
+			host = host16 = 1;
+		else if (strcmp(argv[i], "--splash") == 0 && i + 1 < argc) {
+			mode = "splash";
+			arg1 = argv[++i];
+		} else if (strcmp(argv[i], "--menu") == 0)
 			mode = "menu";
 		else if (strcmp(argv[i], "--menu-0103") == 0) {
 			mode = "menu-0103";
@@ -1540,17 +1685,29 @@ int main(int argc, char **argv)
 	if (host || ppm) {
 		if (open_mem(&cv) != 0)
 			return 1;
+		if (host16) {
+			cv.bpp = 16;
+			cv.stride = PANEL_W * 2;
+		}
 	} else if (open_fb(&cv) != 0) {
 		return 1;
 	}
 
-	if (strcmp(mode, "menu") == 0)
+	if (strcmp(mode, "splash") == 0) {
+		if (draw_splash(&cv, arg1) != 0) {
+			if (host || ppm)
+				free(cv.px);
+			else
+				close_fb(&cv);
+			return 2;
+		}
+	} else if (strcmp(mode, "menu") == 0)
 		draw_menu(&cv);
 	else if (strcmp(mode, "menu-0103") == 0) {
 		struct rect buttons[16];
 
 		menu_0103_buttons(buttons);
-		paint_title(&cv, arg1[0] ? arg1 : "ZCD7106 0105 HARDWARE TEST");
+		paint_title(&cv, arg1[0] ? arg1 : "ZCD7106 0105R1 HARDWARE TEST");
 		paint_buttons(&cv, buttons, 16, rgb(28, 92, 156, cv.bpp), rgb(255, 255, 255, cv.bpp));
 	} else if (strcmp(mode, "page-0103") == 0)
 		draw_page_0103(&cv, arg1);

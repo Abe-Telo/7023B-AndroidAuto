@@ -5,8 +5,8 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD=${ZCD_BUILD_OUTPUT:-$ROOT/output}
 # The reviewed 0103 candidate stays in $BUILD/0103. 0103R2 stays in $BUILD/0103R2.
-OUT=${ZCD_0103_OUT:-$BUILD/0105}
-BUILD_ID=ZCD7106-20261228-0105
+OUT=${ZCD_0103_OUT:-$BUILD/0105r1}
+BUILD_ID=ZCD7106-20261228-0105R1
 ARM_CC=${ARM_CC:-$BUILD/host/bin/arm-buildroot-linux-gnueabi-gcc}
 BOOTCMD=${ZCD_BOOTCMD:-$ROOT/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd}
 if [ ! -f "$BOOTCMD" ] && [ -f /work/f1c200s-linux-zcd/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd ]; then
@@ -130,6 +130,16 @@ cp "$MODSRC/kernel/drivers/media/platform/sunxi/sun4i-tvd/sun4i_tvd.ko" \
 	"$STAGE/lib/modules/6.18.42/kernel/drivers/media/platform/sunxi/sun4i-tvd/sun4i_tvd.ko"
 cp "$MODSRC/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko" \
 	"$STAGE/lib/modules/6.18.42/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko"
+# The factory splash is packaged only when a local build supplies it.
+SPLASH=${ZCD_SPLASH_ASSET:-}
+if [ -n "$SPLASH" ]; then
+	python3 -B "$ROOT/tools/audio/extract_toyota_splash.py" --check --outside "$STAGE" "$SPLASH"
+	mkdir -p "$STAGE/usr/share/zcd"
+	cp "$SPLASH" "$STAGE/usr/share/zcd/splash.zsp"
+	chmod 644 "$STAGE/usr/share/zcd/splash.zsp"
+else
+	echo "splash not packaged; init reads /zcd-splash.zsp from the FAT partition when present"
+fi
 chmod -R a+rX "$STAGE"
 {
 	for pair in init:init menu:usr/bin/zcd-menu.sh guide:usr/diag/zcd-0103.sh \
@@ -141,6 +151,9 @@ chmod -R a+rX "$STAGE"
 		live:etc/zcd-live.conf fmtuner:usr/diag/zcd-fm-tuner speakermap:etc/zcd-speaker-map.conf; do
 		echo "${pair%%:*} $(sha256sum "$STAGE/${pair#*:}" | awk '{print $1}')"
 	done
+	if [ -n "$SPLASH" ]; then
+		echo "splash $(sha256sum "$STAGE/usr/share/zcd/splash.zsp" | awk '{print $1}')"
+	fi
 } > "$STAGE/etc/zcd-0103-hashes"
 cp "$STAGE/etc/zcd-0103-hashes" "$OUT/zcd-0103-hashes"
 
@@ -209,7 +222,7 @@ if test -e mmc 0:2 /boot/zcd-0103.flag; then
 fi
 EOF
 
-"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0105" \
+"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0105R1" \
 	-d "$OUT/f1c-boot-0103.cmd" "$OUT/f1c-boot-0103.scr"
 
 echo "init_sha $(sha256sum "$STAGE/init" | awk '{print $1}')"

@@ -8,6 +8,7 @@
 #include <fcntl.h>
 #include <linux/input.h>
 #include <linux/reboot.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,6 +28,8 @@ static FILE *g_sdlog;
 static char g_fail_op[96];
 static int g_fail_errno;
 static int g_0103;
+static int g_splash;
+static char g_splash_line[256];
 static const char *g_rev = "ZCD7106-20261227-0102";
 static const char *g_ramdir = "/ram/ZCD7106-20261227-0102";
 static const char *g_sddir = "/var/log/ZCD7106-20261227-0102";
@@ -38,7 +41,7 @@ static void select_build(void)
 		FILE *fp = fopen("/etc/zcd-0103", "r");
 
 		g_0103 = 1;
-		g_rev = "ZCD7106-20261228-0105";
+		g_rev = "ZCD7106-20261228-0105R1";
 		if (fp && fgets(rev, sizeof rev, fp)) {
 			char *nl = strchr(rev, '\n');
 			if (nl)
@@ -50,7 +53,7 @@ static void select_build(void)
 		if (fp)
 			fclose(fp);
 		if (g_rev == NULL || strncmp(g_rev, "ZCD7106-", 8))
-			g_rev = "ZCD7106-20261228-0105";
+			g_rev = "ZCD7106-20261228-0105R1";
 		{
 			static char ramdir[64];
 			static char sddir[72];
@@ -72,11 +75,14 @@ static void logmsg(const char *fmt, ...)
 {
 	va_list ap;
 
-	va_start(ap, fmt);
-	vprintf(fmt, ap);
-	va_end(ap);
-	printf("\n");
-	fflush(stdout);
+	/* Keep startup lines off the splash. They stay in both logs. */
+	if (!g_splash) {
+		va_start(ap, fmt);
+		vprintf(fmt, ap);
+		va_end(ap);
+		printf("\n");
+		fflush(stdout);
+	}
 	if (g_ramlog) {
 		va_start(ap, fmt);
 		vfprintf(g_ramlog, fmt, ap);
@@ -97,6 +103,7 @@ static void screen_text(const char *text)
 {
 	FILE *fp = fopen("/dev/tty0", "w");
 
+	g_splash = 0;
 	if (!fp)
 		return;
 	fprintf(fp, "\033[2J\033[H%s\n", text);
@@ -255,6 +262,87 @@ static long now_ms(void)
 
 	gettimeofday(&tv, NULL);
 	return (long)tv.tv_sec * 1000L + tv.tv_usec / 1000L;
+}
+
+#define SPLASH_IMAGE "/usr/share/zcd/splash.zsp"
+#define SPLASH_FAT "/mnt/zcd-boot/zcd-splash.zsp"
+#define SPLASH_WAIT_MS 1000
+
+/* Draw the optional startup splash once. Returns 1 when it is on screen.
+ * Any failure leaves the caller to show the stage banner. */
+static int splash_draw(const char *helper, const char *asset, const char *out, int limit_ms)
+{
+	struct stat st;
+	char line[192];
+	FILE *fp;
+	pid_t pid;
+	int status = 0;
+	int waited = 0;
+	long start = now_ms();
+
+	if (stat(asset, &st) != 0 || !S_ISREG(st.st_mode))
+		return 0;
+	pid = fork();
+	if (pid < 0)
+		return 0;
+	if (pid == 0) {
+		int fd = open(out, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+
+		if (fd < 0)
+			_exit(126);
+		dup2(fd, 1);
+		dup2(fd, 2);
+		close(fd);
+		execl(helper, "zcd-fb-menu", "--splash", asset, (char *)NULL);
+		_exit(127);
+	}
+	for (;;) {
+		pid_t done = waitpid(pid, &status, WNOHANG);
+
+		if (done == pid)
+			break;
+		if (done < 0 && errno != EINTR)
+			return 0;
+		if (waited >= limit_ms || now_ms() - start >= limit_ms) {
+			kill(pid, SIGKILL);
+			while (waitpid(pid, &status, 0) < 0 && errno == EINTR)
+				;
+			unlink(out);
+			snprintf(g_splash_line, sizeof g_splash_line, "SPLASH timeout source=%s", asset);
+			logmsg("%s", g_splash_line);
+			return 0;
+		}
+		usleep(1000);
+		waited++;
+	}
+	fp = fopen(out, "r");
+	line[0] = 0;
+	if (fp) {
+		if (!fgets(line, sizeof line, fp))
+			line[0] = 0;
+		fclose(fp);
+	}
+	line[strcspn(line, "\n")] = 0;
+	unlink(out);
+	if (WIFEXITED(status) && WEXITSTATUS(status) == 0 && !strncmp(line, "SPLASH drawn ", 13)) {
+		g_splash = 1;
+		snprintf(g_splash_line, sizeof g_splash_line, "%.140s source=%.64s ms=%ld",
+			 line, asset, now_ms() - start);
+	} else {
+		snprintf(g_splash_line, sizeof g_splash_line, "SPLASH rejected source=%.64s status=%d %.100s",
+			 asset, status, line);
+	}
+	logmsg("%s", g_splash_line);
+	return g_splash;
+}
+
+static int splash_stage(const char *asset)
+{
+	if (!g_0103 || g_fail_op[0] || g_splash)
+		return g_splash;
+	if (access("/usr/diag/zcd-fb-menu", X_OK) != 0 || access("/dev/fb0", F_OK) != 0)
+		return 0;
+	return splash_draw("/usr/diag/zcd-fb-menu", asset, "/tmp/zcd-splash.out", SPLASH_WAIT_MS);
 }
 
 static void wait_reboot_hold(void)
@@ -484,9 +572,10 @@ int main(int argc, char **argv)
 		if (cmd)
 			fclose(cmd);
 	}
-	screen_text(g_0103 ?
-		    "ZCD7106 0103\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY" :
-		    "ZCD7106 0102\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
+	if (!splash_stage(SPLASH_IMAGE))
+		screen_text(g_0103 ?
+			    "ZCD7106 0103\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY" :
+			    "ZCD7106 0102\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
 
 	if (mount("/dev/mmcblk0p3", "/var/log", "ext4", 0, NULL) != 0) {
 		logmsg("FAIL mount p3 errno=%d", errno);
@@ -502,9 +591,15 @@ int main(int argc, char **argv)
 		}
 		logmsg("STAGE p3 mounted for diagnostic results");
 		logmsg("STAGE results stay in RAM until SD save");
+		if (g_sdlog && g_splash_line[0]) {
+			fprintf(g_sdlog, "%s\n", g_splash_line);
+			fflush(g_sdlog);
+		}
 	}
 	if (mount("/dev/mmcblk0p1", "/mnt/zcd-boot", "vfat", MS_RDONLY, NULL) != 0)
 		logmsg("FAT data mount skipped errno=%d", errno);
+	else
+		splash_stage(SPLASH_FAT);
 
 	setenv("ZCD_RAM_ROOT", "1", 1);
 	setenv("ZCD_BOOTMNT", "/usr/diag", 1);
@@ -516,9 +611,11 @@ int main(int argc, char **argv)
 		setenv("ZCD_MCU_REDACT", "1", 1);
 	}
 	setenv("PATH", "/bin:/usr/bin:/usr/sbin:/usr/diag:/sbin", 1);
-	screen_text(g_0103 ?
-		    "ZCD7106 0103\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY" :
-		    "ZCD7106 0102\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY");
+	if (!g_splash || g_fail_op[0])
+		screen_text(g_0103 ?
+			    "ZCD7106 0103\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY" :
+			    "ZCD7106 0102\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY");
+	g_splash = 0;
 	run_menu();
 	sync();
 	if (g_fail_op[0] && strcmp(g_fail_op, "mount /dev/mmcblk0p3") == 0) {

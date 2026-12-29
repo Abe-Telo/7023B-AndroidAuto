@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = "ZCD7106-20261228-0105"
+BUILD = "ZCD7106-20261228-0105R1"
 IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
@@ -811,6 +811,19 @@ def main():
         if got != m:
             check(f"menu hit {m}", False, got)
     check("button hit testing", not any(f.startswith(("hit ", "menu hit")) for f in FAILS))
+    init = (img / "init").read_bytes()
+    check("packaged init can load the splash", b"/usr/share/zcd/splash.zsp" in init and
+          b"/mnt/zcd-boot/zcd-splash.zsp" in init and b"SPLASH drawn " in (img / "usr/diag/zcd-fb-menu").read_bytes())
+    r = subprocess.run([str(h.bins / "fb"), "--host", "--splash", str(img / "absent.zsp")],
+                       capture_output=True, text=True)
+    check("missing splash falls back", r.returncode == 2 and "SPLASH missing" in r.stderr, r)
+    splash = img / "usr/share/zcd/splash.zsp"
+    if splash.exists():
+        r = subprocess.run([str(h.bins / "fb"), "--host", "--splash", str(splash)], capture_output=True, text=True)
+        check("packaged splash renders", r.returncode == 0 and "SPLASH drawn 800x480 bpp=32" in r.stdout and
+              manifest.get("splash") == hashlib.sha256(splash.read_bytes()).hexdigest(), r)
+    else:
+        check("no splash manifest without a splash", "splash" not in manifest)
 
     # Complete guided session.
     full = h.session("full")
