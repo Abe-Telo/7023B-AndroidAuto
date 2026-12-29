@@ -82,7 +82,5 @@ No MCU update, no donor firmware, no overwrite of `backups/spi-original.bin`, no
 
 
 
-<img width="2496" height="1464" alt="image" src="https://github.com/user-attachments/assets/2afe9593-ddcf-40d5-81e3-c3ee0c9f9dc8" />
 
-<img width="2490" height="1466" alt="image" src="https://github.com/user-attachments/assets/5de272de-0639-4970-a478-95b32e94e941" />
 
