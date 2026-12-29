@@ -1,0 +1,17 @@
+{
+  "schema": "highlander-preview-v1",
+  "vehicle": "2007 Toyota Highlander",
+  "platform": "ZCD7106-6925C-V2.0",
+  "splash": {"image":"Toyota.png","width":800,"height":480,"delay_ms":0},
+  "diagnostics": {
+    "menu": "Camera & Steering",
+    "manual_preview": true,
+    "modes": ["park","reverse"],
+    "prompts": ["center","left","center","right","center"],
+    "repetitions": 2,
+    "angle_source": null,
+    "overlay": false,
+    "save_images": false,
+    "mcu_tx": false
+  }
+}

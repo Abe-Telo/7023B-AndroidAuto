@@ -88,6 +88,7 @@ static const unsigned char FONT[][7] = {
 	{0x0E,0x11,0x01,0x02,0x04,0x00,0x04}, /* ? */
 	{0x00,0x00,0x1F,0x00,0x1F,0x00,0x00}, /* = */
 	{0x00,0x00,0x00,0x00,0x00,0x00,0x1F}, /* _ */
+	{0x0C,0x12,0x14,0x08,0x15,0x12,0x0D}, /* & */
 };
 
 static int glyph_index(char c)
@@ -114,6 +115,8 @@ static int glyph_index(char c)
 		return 42;
 	if (c == '_')
 		return 43;
+	if (c == '&')
+		return 44;
 	return 41;
 }
 
@@ -472,17 +475,54 @@ static void menu_0103_buttons(struct rect *out)
 		"KEY OFF", "FINISH", "REMOTE BUTTONS", "SPEAKERS AND EQ"
 	};
 	int bw = (PANEL_W - GAP * 5) / 4;
-	int bh = (PANEL_H - TITLE_H - GAP * 5) / 4;
+	int bh = 74;
 	int i;
 
 	for (i = 0; i < 16; i++) {
 		out[i].x0 = GAP + (i % 4) * (bw + GAP);
-		out[i].y0 = TITLE_H + GAP + (i / 4) * (bh + GAP);
+		out[i].y0 = 46 + (i / 4) * (bh + 6);
 		out[i].x1 = out[i].x0 + bw;
 		out[i].y1 = out[i].y0 + bh;
 		out[i].id = ids[i];
 		out[i].label = labels[i];
 	}
+	/* 0105R2 adds one wide button below the unchanged sixteen. */
+	out[16].x0 = GAP;
+	out[16].x1 = PANEL_W - GAP;
+	out[16].y0 = 366;
+	out[16].y1 = 474;
+	out[16].id = "camsteer";
+	out[16].label = "CAMERA & STEERING";
+}
+
+static void disc(struct canvas *cv, int cx, int cy, int r, unsigned color)
+{
+	int x, y;
+
+	for (y = -r; y <= r; y++)
+		for (x = -r; x <= r; x++)
+			if (x * x + y * y <= r * r)
+				put_pixel(cv, cx + x, cy + y, color);
+}
+
+/* Rear-camera icon: housing, mount and lens. This is a menu symbol only. */
+static void paint_camsteer(struct canvas *cv, const struct rect *b)
+{
+	unsigned white = rgb(255, 255, 255, cv->bpp);
+	unsigned fill = rgb(20, 120, 110, cv->bpp);
+	unsigned dark = rgb(12, 28, 48, cv->bpp);
+	int x = b->x0 + 40, y = b->y0 + 12;
+	int cx = x + 60, cy = y + 40;
+
+	fill_rect(cv, b->x0, b->y0, b->x1, b->y1, fill);
+	fill_rect(cv, x, y, x + 120, y + 72, white);
+	fill_rect(cv, x + 28, y + 72, x + 92, y + 84, white);
+	fill_rect(cv, x + 24, y - 6, x + 60, y, white);
+	disc(cv, cx, cy, 28, dark);
+	disc(cv, cx, cy, 17, rgb(90, 170, 230, cv->bpp));
+	disc(cv, cx - 6, cy - 6, 5, white);
+	disc(cv, x + 104, y + 12, 6, rgb(200, 40, 40, cv->bpp));
+	draw_text(cv, x + 160, b->y0 + 40, b->label, 4, white);
 }
 
 /* One file-driven 0103 page. Line 1 is the title, line 2 the layout,
@@ -549,9 +589,17 @@ static int page_0103_buttons(const char *layout, struct rect *out)
 					 "DONE", "REPEAT", "SKIP", "BACK", "STOP" };
 	static const char *preset_ids[] = { "prevst", "nextst", "done", "repeat", "skip", "stop" };
 	static const char *preset_l[] = { "PREV STATION", "NEXT STATION", "DONE", "REPEAT", "SKIP", "STOP" };
+	static const char *cs_ids[] = { "live", "auto", "pe11", "park", "reverse", "combined",
+					"monitor", "results", "factory", "checklist", "remote", "back" };
+	static const char *cs_l[] = { "LIVE CAMERA", "AUTO REVERSE", "REVERSE INPUT", "STEERING PARK",
+				      "STEERING REVERSE", "COMBINED TEST", "SIGNAL MONITOR", "RESULTS AND REVIEW",
+				      "FACTORY ENTRY", "CHECKLIST", "REMOTE BUTTONS", "BACK" };
 	const char **ids = info_ids, **labels = info_l;
 	int n = 1, cols = 1, i, rows, w, h = 62;
 
+	if (!strcmp(layout, "camsteer")) {
+		ids = cs_ids; labels = cs_l; n = 12; cols = 3; h = 76;
+	}
 	if (!strcmp(layout, "strip")) {
 		w = (PANEL_W - GAP) / 3;
 		for (i = 0; i < 3; i++) {
@@ -629,7 +677,7 @@ static void chomp(char *s)
 
 static void draw_page_0103(struct canvas *cv, const char *path)
 {
-	struct rect buttons[10];
+	struct rect buttons[12];
 	char title[128] = "0103", layout[32] = "none", line[512], row[80];
 	FILE *fp = fopen(path, "r");
 	int n, y = 50, bottom, cols = 64;
@@ -1243,7 +1291,7 @@ static void draw_message(struct canvas *cv, const char *text)
 	int y = 70;
 	int n = 0;
 
-	paint_title(cv, access("/etc/zcd-0103", F_OK) == 0 ? "ZCD7106 0105R1" : "ZCD7106 0100");
+	paint_title(cv, access("/etc/zcd-0103", F_OK) == 0 ? "ZCD7106 0105R2" : "ZCD7106 0100");
 	while (*text && y < PANEL_H - 20) {
 		if (*text == '\n' || n == 40) {
 			line[n] = 0;
@@ -1610,14 +1658,14 @@ int main(int argc, char **argv)
 	}
 
 	if (mode && strncmp(mode, "hit-", 4) == 0) {
-		struct rect buttons[16];
+		struct rect buttons[17];
 
 		if (strcmp(mode, "hit-menu") == 0) {
 			menu_buttons(buttons);
 			printf("%s\n", hit_rects(buttons, 12, x, y));
 		} else if (strcmp(mode, "hit-menu-0103") == 0) {
 			menu_0103_buttons(buttons);
-			printf("%s\n", hit_rects(buttons, 16, x, y));
+			printf("%s\n", hit_rects(buttons, 17, x, y));
 		} else if (strcmp(mode, "hit-page-0103") == 0) {
 			int n = page_0103_buttons(arg1, buttons);
 
@@ -1704,11 +1752,12 @@ int main(int argc, char **argv)
 	} else if (strcmp(mode, "menu") == 0)
 		draw_menu(&cv);
 	else if (strcmp(mode, "menu-0103") == 0) {
-		struct rect buttons[16];
+		struct rect buttons[17];
 
 		menu_0103_buttons(buttons);
-		paint_title(&cv, arg1[0] ? arg1 : "ZCD7106 0105R1 HARDWARE TEST");
+		paint_title(&cv, arg1[0] ? arg1 : "ZCD7106 0105R2 HARDWARE TEST");
 		paint_buttons(&cv, buttons, 16, rgb(28, 92, 156, cv.bpp), rgb(255, 255, 255, cv.bpp));
+		paint_camsteer(&cv, &buttons[16]);
 	} else if (strcmp(mode, "page-0103") == 0)
 		draw_page_0103(&cv, arg1);
 	else if (strcmp(mode, "actions") == 0)

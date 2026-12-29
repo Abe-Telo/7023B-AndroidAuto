@@ -280,6 +280,7 @@ static int observe(const char *path)
 }
 
 #include "zcd_angle.h"
+#include "zcd_camsteer.h"
 
 int main(int argc, char **argv)
 {
@@ -293,6 +294,8 @@ int main(int argc, char **argv)
 		return angle_record(argv[2], argv[3]);
 	if (argc == 3 && strcmp(argv[1], "--angle-report") == 0)
 		return angle_report(argv[2]);
+	if (argc == 4 && strcmp(argv[1], "--camsteer-report") == 0)
+		return camsteer_report(argv[2], argv[3]);
 	int fds[16];
 	char names[16][64];
 	int n;

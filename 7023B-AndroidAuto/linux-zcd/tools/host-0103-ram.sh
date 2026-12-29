@@ -3,7 +3,7 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD=${ZCD_BUILD_OUTPUT:-$ROOT/output}
-OUT=${ZCD_0103_OUT:-$BUILD/0105r1}
+OUT=${ZCD_0103_OUT:-$BUILD/0105r2}
 BUSYBOX=${ZCD_TEST_BUSYBOX:-$(command -v busybox || true)}
 
 make -C "$ROOT/tools/ram" test
@@ -19,13 +19,14 @@ test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-menu-0103 100 100)" = "full"
 test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-menu-0103 300 100)" = "audio"
 test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-menu-0103 500 100)" = "bt"
 test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-menu-0103 700 100)" = "phone"
+test "$("$ROOT/tools/diag/zcd-fb-menu" --hit-menu-0103 400 420)" = "camsteer"
 
 test -f "$OUT/zcd-0103.cpio.gz"
 test -f "$OUT/f1c-boot-0103.scr"
 gzip -t "$OUT/zcd-0103.cpio.gz"
 grep -q 'zcd-0103.sh' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'aux_run plan-media-factory' "$OUT/initramfs/usr/diag/zcd-audio-func.sh"
-test "$(cat "$OUT/initramfs/etc/zcd-0103")" = ZCD7106-20261228-0105R1
+test "$(cat "$OUT/initramfs/etc/zcd-0103")" = ZCD7106-20261228-0105R2
 grep -q 'prepare-fm-dac' "$OUT/initramfs/usr/diag/zcd-audio-func.sh"
 python3 -B "$ROOT/tools/diag/test_zcd_play.py"
 test -x "$OUT/initramfs/usr/diag/zcd-mcu-svc"
