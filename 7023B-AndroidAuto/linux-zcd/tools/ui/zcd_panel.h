@@ -97,6 +97,12 @@ static const unsigned zcd_factory_map[16] __attribute__((unused)) = {
 	0x20d, 0x229, 0x217, 0x224, 0x223, 0x22b, 0, 0
 };
 
+/* KEY_IC type 1 uses table VA 0xE0A03940, not the profile-zero table. */
+static const unsigned zcd_factory_map_type1[16] __attribute__((unused)) = {
+	0, 0x223, 0, 0, 0, 0x20d, 0, 0x20c,
+	0, 0x229, 0, 0, 0, 0, 0, 0
+};
+
 static const char *zcd_role_name(int role) __attribute__((unused));
 static const char *zcd_role_name(int role)
 {
@@ -124,9 +130,13 @@ static int zcd_factory_lights(int adc)
 static unsigned zcd_factory_host(unsigned char type, unsigned char index) __attribute__((unused));
 static unsigned zcd_factory_host(unsigned char type, unsigned char index)
 {
-	if (type > 1 || index >= 16)
+	if (index >= 16)
 		return 0;
-	return zcd_factory_map[index];
+	if (type == 0)
+		return zcd_factory_map[index];
+	if (type == 1)
+		return zcd_factory_map_type1[index];
+	return 0;
 }
 
 static int zcd_decode_panel(unsigned char cmd, const unsigned char *payload, int len,
@@ -147,7 +157,7 @@ static int zcd_decode_panel(unsigned char cmd, const unsigned char *payload, int
 	out->index = payload[5];
 	if (payload[0] > 1 || payload[5] >= 16)
 		return 0;
-	out->host = zcd_factory_map[payload[5]];
+	out->host = zcd_factory_host(payload[0], payload[5]);
 	if (!out->host)
 		return 0;
 	out->edge = cmd == 0x10 ? ZCD_EDGE_DOWN : ZCD_EDGE_UP;
@@ -162,7 +172,7 @@ static int zcd_hold_feed(struct zcd_panel_hold *h, const struct zcd_panel_event 
 {
 	memset(fired, 0, sizeof *fired);
 	if (ev && ev->edge == ZCD_EDGE_DOWN) {
-		if (h->down && h->index == ev->index)
+		if (h->down)
 			return 0;
 		h->down = 1;
 		h->hold_fired = 0;
@@ -280,7 +290,8 @@ static void zcd_cal_observe(struct zcd_cal *c, int adc, int lights)
 	if (c->stage == 0) {
 		lo = &c->idle_lo;
 		hi = &c->idle_hi;
-	} else if (c->stage == 1 || c->stage == 2 || c->stage == 7) {
+	} else if (c->stage == 1 || c->stage == 2 ||
+		   (c->stage == 7 && lights == ZCD_LIGHT_ON)) {
 		lo = &c->on_lo;
 		hi = &c->on_hi;
 	} else {
@@ -401,18 +412,24 @@ static int zcd_map_load(const char *path, struct zcd_panel_map *maps, int n)
 	return count;
 }
 
-static int zcd_map_role(const struct zcd_panel_map *maps, int n, unsigned char index, unsigned host) __attribute__((unused));
-static int zcd_map_role(const struct zcd_panel_map *maps, int n, unsigned char index, unsigned host)
+static int zcd_map_role(const struct zcd_panel_map *maps, int n, unsigned char type,
+			unsigned char index, unsigned host) __attribute__((unused));
+static int zcd_map_role(const struct zcd_panel_map *maps, int n, unsigned char type,
+			unsigned char index, unsigned host)
 {
 	int i;
 
 	for (i = 0; i < n; i++) {
 		if (!maps[i].stable)
 			continue;
-		if (maps[i].index == index || (host && maps[i].host == host))
+		if (maps[i].type == type && maps[i].index == index)
+			return maps[i].role;
+		if (host && maps[i].host == host && maps[i].type == type)
 			return maps[i].role;
 	}
-	/* Factory candidates only. Knob push is never defaulted to 0x0B. */
+	/* Factory candidates only for profile-zero type 0. Knob push is never defaulted to 0x0B. */
+	if (type != 0)
+		return ZCD_ROLE_NONE;
 	if (index == 0x03 && host == 0x215)
 		return ZCD_ROLE_PREV;
 	if (index == 0x04 && host == 0x216)

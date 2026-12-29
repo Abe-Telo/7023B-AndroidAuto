@@ -12,6 +12,7 @@ LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
 mkdir -p "$LOGROOT" /tmp/zcd-ui /var/log/zcd-ui 2>/dev/null || true
 export ZCD_LOGROOT="$LOGROOT"
 export ZCD_UI_PREFS=${ZCD_UI_PREFS:-/var/log/zcd-ui/prefs.conf}
+export ZCD_UI_MAP=${ZCD_UI_MAP:-/var/log/zcd-ui/panel.map}
 export ZCD_HIGHLANDER_ART=${ZCD_HIGHLANDER_ART:-/usr/share/zcd/highlander.zrgb}
 if [ "${ZCD_LIVE_PACKAGE:-0}" = 1 ]; then
 	export ZCD_PE11_EXECUTE=1

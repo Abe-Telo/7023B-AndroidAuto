@@ -87,6 +87,11 @@ def main():
         check("mapping reload", r.returncode == 0, r.stderr)
         r = run(["--host", "--page", "home", "--replay-knob", "20,21,20"], env)
         check("knob still volume", "vol=20" in r.stdout, r.stdout)
+        r = run(["--host", "--page", "home"], env)
+        check("disconnected mcu stays idle", r.returncode == 0 and "vol=" not in r.stdout, r.stdout)
+        Path("/tmp/zcd-ui-panel").write_text("1 10 10 0 4 216 down linux=0 gpio=-1 adc=39 idle=39\nmalformed\n")
+        r = run(["--host", "--page", "home"], env)
+        check("malformed host panel ignored", r.returncode == 0, r.stderr)
 
     print(f"PANEL_UI_TESTS passed={passed} failed={failed}")
     return 1 if failed else 0

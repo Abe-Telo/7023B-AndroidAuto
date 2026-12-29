@@ -119,6 +119,10 @@ static int g_nmap;
 static struct zcd_light_state g_lights;
 static struct zcd_cal g_cal;
 static int g_learn_role, g_learn_n, g_learn_index, g_learn_ok;
+static int g_learn_type, g_learn_linux, g_learn_gpio, g_learn_adc, g_learn_idle;
+static int g_learn_dur, g_learn_repeats;
+static unsigned g_learn_host;
+static long g_panel_off;
 static int g_sel, g_panel_seq, g_head_on, g_mcu_seen;
 static const char *g_mappath = "/var/log/zcd-ui/panel.map";
 static char g_learn_note[80];
@@ -1156,7 +1160,45 @@ static void consume_knob(void)
 			g_knob_seen = knob;
 			g_knob_have = 1;
 		} else if (knob != g_knob_seen) {
+			int delta = knob - g_knob_seen;
+
 			g_knob_seen = knob;
+			if (g_pref.knob_mode && g_sel != 6 &&
+			    g_page != PG_INCOMING && g_page != PG_ACTIVE) {
+				if (g_sel == 0 && !g_pref.eq)
+					g_pref.bass += delta > 0 ? 1 : -1;
+				else if (g_sel == 1 && !g_pref.eq)
+					g_pref.treble += delta > 0 ? 1 : -1;
+				else if (g_sel == 2)
+					g_pref.balance += delta > 0 ? 1 : -1;
+				else if (g_sel == 3)
+					g_pref.fade += delta > 0 ? 1 : -1;
+				else if (g_sel == 4)
+					action(delta > 0 ? "eq:1" : "eq:0", 0);
+				else if (g_sel == 5)
+					action("loud", 0);
+				else if (g_sel == 7)
+					action("bri", 0);
+				if (g_pref.bass < -7)
+					g_pref.bass = -7;
+				if (g_pref.bass > 7)
+					g_pref.bass = 7;
+				if (g_pref.treble < -7)
+					g_pref.treble = -7;
+				if (g_pref.treble > 7)
+					g_pref.treble = 7;
+				if (g_pref.balance < 0)
+					g_pref.balance = 0;
+				if (g_pref.balance > 30)
+					g_pref.balance = 30;
+				if (g_pref.fade < 0)
+					g_pref.fade = 0;
+				if (g_pref.fade > 30)
+					g_pref.fade = 30;
+				pref_save();
+				fclose(vf);
+				return;
+			}
 			int *slot = (g_page == PG_INCOMING || g_page == PG_ACTIVE) ?
 				    &g_pref.call_vol : &g_pref.volume;
 			int old = *slot;
@@ -2046,6 +2088,8 @@ static void apply_sel(void)
 		action("volup", 0);
 	else if (g_sel == 7)
 		action("bri", 0);
+	else if (g_sel >= 8)
+		go(PG_DISPLAY);
 }
 
 static void apply_panel_role(int role, int hold)
@@ -2107,9 +2151,12 @@ static void learn_capture(unsigned char index, unsigned host, long long held)
 		return;
 	}
 	g_learn_index = index;
+	g_learn_host = host;
+	g_learn_dur = (int)held;
 	g_learn_n++;
-	snprintf(g_learn_note, sizeof g_learn_note, "index=%02X host=%03X held=%lld",
-		 index, host, held);
+	snprintf(g_learn_note, sizeof g_learn_note,
+		 "cmd=10 type=%u index=%02X host=%03X linux=%d gpio=%d adc=%d held=%lld",
+		 g_learn_type, index, host, g_learn_linux, g_learn_gpio, g_learn_adc, held);
 	if (g_learn_n >= 3 && zcd_map_unique(g_maps, g_nmap, -1, index, host))
 		g_learn_ok = 1;
 	else if (g_learn_n >= 3)
@@ -2123,11 +2170,15 @@ static int consume_panel(void)
 	int dirty = 0;
 	if (!fp)
 		return dirty;
+	if (g_panel_off > 0)
+		fseek(fp, g_panel_off, SEEK_SET);
 	while (fgets(line, sizeof line, fp)) {
 		unsigned seq = 0, type = 0, index = 0, host = 0;
 		long long ms = 0, held = -1;
 		char cmd[16], edge[16];
+		int linux_code = 0, gpio = -1, adc = -1, idle = -1;
 
+		g_panel_off = ftell(fp);
 		if (sscanf(line, "%u %lld act %u %x %15s held=%lld",
 			   &seq, &ms, &index, &host, edge, &held) == 6) {
 			if ((int)seq <= g_panel_seq)
@@ -2137,18 +2188,26 @@ static int consume_panel(void)
 			if (g_page == PG_LEARN)
 				learn_capture((unsigned char)index, host, held);
 			else
-				apply_panel_role(zcd_map_role(g_maps, g_nmap, (unsigned char)index, host),
+				apply_panel_role(zcd_map_role(g_maps, g_nmap, (unsigned char)g_learn_type,
+							     (unsigned char)index, host),
 						 !strcmp(edge, "hold"));
 			dirty = 1;
 			continue;
 		}
-		if (sscanf(line, "%u %lld %15s %u %u %x %15s",
-			   &seq, &ms, cmd, &type, &index, &host, edge) >= 6) {
+		if (sscanf(line, "%u %lld %15s %u %u %x %15s linux=%d gpio=%d adc=%d idle=%d",
+			   &seq, &ms, cmd, &type, &index, &host, edge,
+			   &linux_code, &gpio, &adc, &idle) >= 6) {
 			if ((int)seq <= g_panel_seq)
 				continue;
 			g_panel_seq = (int)seq;
 			g_mcu_seen = 1;
-			dirty = 1;
+			g_learn_type = (int)type;
+			g_learn_linux = linux_code;
+			g_learn_gpio = gpio;
+			g_learn_adc = adc;
+			g_learn_idle = idle;
+			if (!strcmp(edge, "repeat") || !strcmp(cmd, "1c"))
+				g_learn_repeats++;
 		}
 	}
 	fclose(fp);
@@ -2461,8 +2520,15 @@ static int action(const char *id, int x)
 		memset(m, 0, sizeof *m);
 		m->role = g_learn_role;
 		m->cmd = 0x10;
+		m->type = (unsigned char)g_learn_type;
 		m->index = (unsigned char)g_learn_index;
-		m->host = zcd_factory_host(0, m->index);
+		m->host = g_learn_host ? g_learn_host : zcd_factory_host(m->type, m->index);
+		m->linux_code = g_learn_linux;
+		m->gpio = g_learn_gpio;
+		m->adc = g_learn_adc;
+		m->idle_adc = g_learn_idle;
+		m->duration_ms = g_learn_dur;
+		m->repeats = g_learn_repeats;
 		m->stable = 1;
 		(void)zcd_map_save(g_mappath, g_maps, g_nmap);
 		snprintf(g_learn_note, sizeof g_learn_note, "Saved. Test the production action.");
@@ -2473,7 +2539,8 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "maptest") && g_learn_role) {
 		apply_panel_role(g_learn_role, g_learn_role == ZCD_ROLE_KNOB_HOLD);
 	} else if (!strcmp(id, "calobs")) {
-		zcd_cal_observe(&g_cal, g_lights.adc < 0 ? 39 : g_lights.adc, g_lights.stable);
+		if (g_lights.adc >= 0)
+			zcd_cal_observe(&g_cal, g_lights.adc, g_lights.stable);
 	} else if (!strcmp(id, "calnext")) {
 		int rc = zcd_cal_advance(&g_cal);
 

@@ -122,6 +122,15 @@ static int run_host_test(void)
 		return 1;
 	if (zcd_factory_lights(32) != 1 || zcd_factory_lights(39) != 0)
 		return 1;
+	payload[0] = 1;
+	payload[5] = 3;
+	if (zcd_decode_panel(0x10, payload, 6, 100, &ev))
+		return 1;
+	payload[5] = 5;
+	if (!zcd_decode_panel(0x10, payload, 6, 100, &ev) || ev.host != 0x20d)
+		return 1;
+	if (zcd_decode_panel(0x10, payload, 5, 100, &ev))
+		return 1;
 	for (i = 0; i < 8; i++)
 		on = zcd_light_feed(&lights, 32);
 	if (on != 1)
@@ -145,6 +154,7 @@ int main(int argc, char **argv)
 	int persist = 0, host = 0, i;
 	int fds[8], nfds = 0;
 	const volatile uint32_t *lradc = NULL;
+	const volatile uint32_t *pio = NULL;
 	struct zcd_panel_hold hold;
 	struct zcd_light_state lights;
 	int last_linux = 0, last_gpio = -1, idle_adc = -1;
@@ -169,6 +179,7 @@ int main(int argc, char **argv)
 	snprintf(mcu_path, sizeof mcu_path, "%s/mcu-events.log", logdir);
 	if (access("/sys/bus/platform/devices/1c23400.lradc/driver", F_OK) == 0)
 		lradc = map_ro(0x01C23000);
+	pio = map_ro(0x01C20000);
 	{
 		DIR *dir = opendir("/dev/input");
 		struct dirent *ent;
@@ -257,6 +268,8 @@ int main(int argc, char **argv)
 					last_linux = ie.code;
 			}
 		}
+		if (pio)
+			last_gpio = (int)pio[0x8A0 / 4];
 		if (lradc) {
 			adc = (int)(lradc[0x40C / 4] & 0x3f);
 			if (idle_adc < 0)

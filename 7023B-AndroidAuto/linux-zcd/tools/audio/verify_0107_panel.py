@@ -31,7 +31,14 @@ def main():
     require(table == expect, "table")
     require(word(k, 0x1370) == 0xE3530000 and word(k, 0x1378) == 0xE5D20005, "rx10")
     require(word(k, 0x1610) == 0xE3530000 and word(k, 0x1618) == 0xE5D20005, "rx11")
-    print("RX10/11 index payload byte 5; type compare 0")
+    require(word(k, 0x1384) == 0xE3530001 and word(k, 0x1624) == 0xE3530001, "rx type1")
+    t1 = word(k, 0x1A10)
+    t1_words = [word(data, t1 - base + 4 * i) for i in range(16)]
+    print("type1 table VA", hex(t1))
+    print("type1", " ".join(f"{x:03X}" for x in t1_words))
+    require(t1_words == [0, 0x223, 0, 0, 0, 0x20D, 0, 0x20C, 0, 0x229, 0, 0, 0, 0, 0, 0],
+            "type1 table")
+    print("RX10/11 type 0 uses profile-zero table; type 1 uses 0xE0A03940")
     print("SelMuteflag text", spi[0x28F8B:0x28F8B + 14])
     print("SelMuteflag compiled", word(spi, 0x284C4))
     require(spi[0x28F8B:].startswith(b"SelMuteflag=1"), "text flag")
