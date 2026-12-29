@@ -20,7 +20,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#define BUILD_ID "ZCD7106-20261228-0107"
+#define BUILD_ID "ZCD7106-20261229-0107R1"
 #define FOOT_Y 416
 #define HEAD_H 48
 #define MAX_HIT 48
@@ -127,7 +127,7 @@ static unsigned g_learn_host;
 static long g_panel_off;
 static int g_sel, g_panel_seq, g_head_on, g_mcu_seen;
 static const char *g_mappath = "/var/log/zcd-ui/panel.map";
-static char g_learn_note[80];
+static char g_learn_note[160];
 
 static int mcu_send(const char *stage, const char *cmd, const char *consent);
 static int clock_valid(int year, int month, int day, int hour, int minute, int second);
@@ -2155,19 +2155,41 @@ static int panel_role(unsigned type,unsigned index,unsigned host,int hold)
 	return zcd_map_role(NULL,0,type,index,host);
 }
 
+static void learn_log(const char *why)
+{
+	FILE *fp;
+	const char *path = getenv("ZCD_UI_LEARNLOG");
+
+	if (!path || !path[0])
+		path = "/var/log/zcd-ui/learn.log";
+	fp = fopen(path, "a");
+	if (!fp)
+		return;
+	fprintf(fp, "learn fail role=%d %s linux=%d gpio=%d adc=%d\n",
+		g_learn_role, why, g_learn_linux, g_learn_gpio, g_learn_adc);
+	fclose(fp);
+}
+
 static void learn_capture(unsigned char index, unsigned host, long long held)
 {
 	if (g_page != PG_LEARN || !g_learn_role)
 		return;
+	if (!host && !g_learn_linux) {
+		snprintf(g_learn_note,sizeof g_learn_note,"Need a Linux media key or MCU event.");
+		learn_log("adc-gpio-only");
+		return;
+	}
 	if (held<20 || held>10000 || (held>=ZCD_PANEL_HOLD_MS)!=(g_learn_role==ZCD_ROLE_KNOB_HOLD)) {
 		g_learn_n=g_learn_ok=0;
 		snprintf(g_learn_note,sizeof g_learn_note,"Wrong press length. Try again.");
+		learn_log("wrong-press-length");
 		return;
 	}
 	if (g_learn_n && (g_learn_index!=index || g_candidate_type!=g_learn_type || host!=g_learn_host)) {
 		snprintf(g_learn_note, sizeof g_learn_note, "Index changed; restart the three presses");
 		g_learn_n = 0;
 		g_learn_ok = 0;
+		learn_log("index-changed");
 		return;
 	}
 	g_candidate_type=g_learn_type;
@@ -2185,12 +2207,14 @@ static void learn_capture(unsigned char index, unsigned host, long long held)
 		struct zcd_panel_map *m=&g_maps[i];
 		if (m->role==g_learn_role) {
 			snprintf(g_learn_note,sizeof g_learn_note,"Already saved. Clear mappings to start over.");
+			learn_log("already-saved");
 			return;
 		}
 		if (m->type!=g_candidate_type || m->index!=index) continue;
 		if ((m->role==ZCD_ROLE_KNOB_PUSH && g_learn_role==ZCD_ROLE_KNOB_HOLD) ||
 		    (m->role==ZCD_ROLE_KNOB_HOLD && g_learn_role==ZCD_ROLE_KNOB_PUSH)) continue;
 		snprintf(g_learn_note,sizeof g_learn_note,"Button already used. Pick another.");
+		learn_log("button-used");
 		return;
 	}
 	g_learn_ok=1;
@@ -2218,7 +2242,11 @@ static int consume_panel(void)
 		if (key || sscanf(line,"%u %lld act %u %u %x %15s held=%lld",
 			   &seq,&ms,&type,&index,&host,edge,&held)==7) {
 			if ((int)seq<=g_panel_seq || type>4 || index>255 || !host ||
-			    ms>mono_ms() || mono_ms()-ms>500 || held<20) continue;
+			    ms>mono_ms() || mono_ms()-ms>500 || held<20) {
+				if (g_page==PG_LEARN && (int)seq>g_panel_seq)
+					learn_log("stale-or-invalid-key-act");
+				continue;
+			}
 			g_panel_seq=(int)seq;
 			if (!key) g_mcu_seen=1;
 			if (g_page==PG_LEARN) {
@@ -2242,6 +2270,10 @@ static int consume_panel(void)
 			   &linux_code, &gpio, &adc, &idle) >= 6) {
 			if ((int)seq <= g_panel_seq)
 				continue;
+			if (ms > mono_ms() || mono_ms() - ms > 500) {
+				learn_log("stale-mcu-edge");
+				continue;
+			}
 			g_panel_seq = (int)seq;
 			g_mcu_seen = 1;
 
@@ -2588,6 +2620,7 @@ static int action(const char *id, int x)
 		if (zcd_map_save(g_mappath,g_maps,g_nmap)) {
 			g_nmap--;
 			snprintf(g_learn_note,sizeof g_learn_note,"Save failed. Tap Save to retry.");
+			learn_log("save-failed");
 		} else {
 			g_learn_ok=0;
 			go(PG_MAP);

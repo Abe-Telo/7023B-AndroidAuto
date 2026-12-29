@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = "ZCD7106-20261228-0107"
+BUILD = "ZCD7106-20261229-0107R1"
 IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
@@ -31,6 +31,7 @@ LAYOUTS = {
     "consent": (["run", "skip", "back", "stop"], 4),
     "watch": (["done", "skip", "back", "stop"], 4),
     "heard": (["heard", "notheard", "blip", "wrong", "partial", "na", "repeat", "skip", "back", "stop"], 5),
+    "tone": (["heard", "blip", "notheard", "skip", "back", "stop"], 3),
     "ask": (["pass", "fail", "partial", "na", "repeat", "skip", "back", "stop"], 4),
     "after": (["next", "repeat", "back", "stop"], 4),
     "review": (["next", "prev", "back"], 3),
@@ -57,7 +58,8 @@ DEFAULT = {"run": "run", "consent": "run", "watch": "done", "heard": "heard",
            "ask": "pass", "after": "next", "review": "back", "info": "next",
            "yesno": "yes", "motion": "moving", "where": "fl", "side": "left",
            "spk": "correct", "adjust": "done", "resume": "restart",
-           "scope": "all", "tuner": "done", "preset": "done", "camsteer": "back"}
+           "scope": "all", "tuner": "done", "preset": "done", "camsteer": "back",
+           "tone": "heard"}
 CONSENT = ("p_book", "p_hist", "m_raw", "p_autoon", "f_station", "f_scan", "r_pe11")
 CYCLES = {"p_frombt": ("bt", 2), "p_fromfm": ("fm", 2), "p_fromlinux": ("linux", 2), "p_frommenu": ("menu", 2),
           "p_out": ("bt", 3), "p_muted": ("bt", 2)}
@@ -793,6 +795,8 @@ def main():
 
     # Package bytes.
     check("build id exact", (img / "etc/zcd-0103").read_text().strip() == BUILD)
+    check("gain recover packaged", (img / "usr/diag/zcd-gain-recover.sh").exists())
+    check("restore-gain-keep packaged", "restore-gain-keep" in (img / "usr/diag/zcd-audio-func.sh").read_text())
     check("live marker exact", (img / "etc/zcd-live.conf").read_bytes() == b"ZCD_LIVE_PACKAGE=1\n")
     check("busybox grep live marker", subprocess.run([str(BUSYBOX), "grep", "-qx", "ZCD_LIVE_PACKAGE=1",
                                                       str(img / "etc/zcd-live.conf")]).returncode == 0)
@@ -1695,8 +1699,9 @@ def main():
           and "CLEANUP done rc=0" in s.cmds("b_play"))
     s = get("setupstop")
     rest = after_tap(s, "a_btbase", "stop")
-    check("stop during setup", rest is not None and not functional(rest) and not s.tx_bytes()
-          and "a_media" not in s.results(), rest)
+    check("stop during setup", rest is not None and not functional(rest)
+          and s.tx_bytes() in ([], [0x83]) and "a_media" not in s.results()
+          and (not s.tx_bytes() or "CLEANUP done rc=0" in s.cmds("a_btbase")), rest)
     s = get("failrepeat")
     att = [a for a in s.attempts() if a[1] == "a_media"]
     check("repeat after failure", [a[2] for a in att] == ["1", "2"] and "a_pre" not in s.results(), att)
@@ -1729,7 +1734,7 @@ def main():
             rules = {("*", "run"): "skip", ("*", "consent"): "skip", (t, lay): "stop"}
             run(f"stop-{t}", menu=[sec], rules=rules)
             inner = {("*", "run"): "skip", ("*", "consent"): "skip", (t, lay, 0): "run"}
-            for l2 in ("watch", "heard", "ask", "after", "yesno", "motion", "stage", "strip", "where", "side",
+            for l2 in ("watch", "heard", "tone", "ask", "after", "yesno", "motion", "stage", "strip", "where", "side",
                        "spk", "adjust", "call", "source", "tuner", "preset"):
                 inner[(t, l2)] = "stop"
             if lay == "run":

@@ -94,5 +94,53 @@ int main(void)
 	assert(g_nmap==2 && panel_role(2,113,113,1)==ZCD_ROLE_KNOB_HOLD);
 	assert(panel_role(2,113,113,0)==ZCD_ROLE_KNOB_PUSH);
 	assert(action("startgain",0)==4);
+	{
+		FILE *fp;
+		g_page=PG_LEARN;
+		g_learn_role=ZCD_ROLE_NEXT;
+		g_learn_n=g_learn_ok=0;
+		g_learn_linux=0;
+		learn_capture(4,0,90);
+		assert(!g_learn_n && !g_learn_ok);
+		fp=fopen("/tmp/zcd-ui-panel","w");
+		assert(fp);
+		fprintf(fp,"9 1 10 0 4 216 down linux=0 gpio=-1 adc=39 idle=39\n");
+		fclose(fp);
+		g_panel_off=0;
+		g_panel_seq=0;
+		consume_panel();
+		assert(!g_learn_n);
+		fp=fopen("/tmp/zcd-ui-panel","w");
+		assert(fp);
+		fprintf(fp,"11 1 11 0 4 216 up linux=0 gpio=-1 adc=39 idle=39\n");
+		fclose(fp);
+		g_panel_off=0;
+		consume_panel();
+		assert(!g_learn_n);
+		fp=fopen("/tmp/zcd-ui-panel","w");
+		assert(fp);
+		fprintf(fp,"12 1 key 2 113 71 short held=90 linux=113 gpio=-1 adc=39 idle=39\n");
+		fclose(fp);
+		g_panel_off=0;
+		consume_panel();
+		assert(!g_learn_n);
+		fp=fopen("/tmp/zcd-ui-panel","w");
+		assert(fp);
+		fprintf(fp,"13 1 act 2 113 71 short held=90\n");
+		fclose(fp);
+		g_panel_off=0;
+		consume_panel();
+		assert(!g_learn_n);
+		fp=fopen("/tmp/zcd-ui-panel","w");
+		assert(fp);
+		fprintf(fp,"10 %lld key 2 113 71 short held=90 linux=113 gpio=-1 adc=39 idle=39\n",
+			mono_ms());
+		fclose(fp);
+		g_panel_off=0;
+		g_learn_start=0;
+		g_last_learn=0;
+		consume_panel();
+		assert(g_learn_n==1);
+	}
 	puts("FEATURES_OK");
 }

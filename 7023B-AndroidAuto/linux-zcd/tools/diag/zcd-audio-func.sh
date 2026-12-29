@@ -81,6 +81,8 @@ if [ "$P0103" = 1 ] && [ -e "$GAINFILE" ]; then
 	f_daconfm:40|f_daconfm:32|f_daconfm:24|f_daconfm:16|f_daconfm:8|f_daconfm:0)
 		DAC_HOLD=$(( 63 - _step )) ;;
 	esac
+	# Leftover diagnostic gain is restored by zcd-gain-recover.sh.
+	# Production never reloads an elevated leftover step.
 	if [ "${ZCD_AUDIO_TESTID:-none}" = a_fgain ]; then
 		_fd=$(sed -n 's/^dvol=\([0-9][0-9]*\).*/\1/p' "$GAINFILE" 2>/dev/null)
 		_fh=$(sed -n 's/.*hpvol=\([0-9][0-9]*\).*/\1/p' "$GAINFILE" 2>/dev/null)
@@ -961,6 +963,15 @@ apply_0103() {
 	log "VOLUME applied aux=$_v hp_hold=$HP_HOLD dac_hold=$DAC_HOLD final_src=0x4D bal=$BAL fad=$FAD preserved"
 }
 
+# Production must not resume with leftover elevated diagnostic gain.
+if [ "${P0103:-0}" = 1 ] && [ -e "$GAINFILE" ] && [ "${ZCD_AUDIO_TESTID:-none}" != a_fgain ] &&
+   [ "${ZCD_AUDIO_TESTID:-none}" != f_daconfm ]; then
+	restore_gain_0105 || {
+		log "GAIN leftover restore FAILED"
+		exit 1
+	}
+fi
+
 if [ "${P0103:-0}" = 1 ]; then
 	_mode=${1:-}
 	case "$_mode" in
@@ -1013,6 +1024,11 @@ if [ "${P0103:-0}" = 1 ]; then
 		;;
 	restore-gain)
 		protective_mute gain-restore || exit 1
+		restore_gain_0105 || exit 1
+		exit 0
+		;;
+	restore-gain-keep)
+		# Restore diagnostic gain without muting a live FM station.
 		restore_gain_0105 || exit 1
 		exit 0
 		;;

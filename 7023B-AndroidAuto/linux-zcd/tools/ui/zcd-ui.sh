@@ -3,7 +3,7 @@
 # The MCU service remains the exclusive UART owner.
 # Diagnostic recovery runs if the UI cannot start or the user opens Diagnostics.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261228-0107}
+REV=${ZCD_MENU_REV:-ZCD7106-20261229-0107R1}
 if grep -q 'ZCD_LIVE_PACKAGE=1' /etc/zcd-live.conf 2>/dev/null; then
 	export ZCD_LIVE_PACKAGE=1
 fi
@@ -114,7 +114,23 @@ stop_mcu() {
 	rm -f /tmp/zcd-ui/meta /tmp/zcd-ui/meta.tmp
 }
 
+recover_leftover_gain() {
+	_rf=
+	for p in /usr/diag/zcd-gain-recover.sh "${0%/*}/zcd-gain-recover.sh"; do
+		[ -x "$p" ] || [ -f "$p" ] && { _rf=$p; break; }
+	done
+	[ -n "$_rf" ] || {
+		echo "leftover diagnostic gain recover helper missing" >>"$LOGROOT/ui.log"
+		return 1
+	}
+	/bin/sh "$_rf" || {
+		echo "leftover diagnostic gain restore failed" >>"$LOGROOT/ui.log"
+		return 1
+	}
+}
+
 start_prod_helpers() {
+	recover_leftover_gain || return 1
 	start_mcu
 	start_touch
 	start_knob
@@ -151,7 +167,11 @@ if [ ! -x /usr/diag/zcd-highlander ]; then
 	exit $?
 fi
 
-start_prod_helpers
+start_prod_helpers || {
+	echo "production helpers blocked until leftover gain is restored" >>"$LOGROOT/ui.log"
+	run_diag
+	exit $?
+}
 while true; do
 	/usr/diag/zcd-highlander >>"$LOGROOT/ui.log" 2>&1
 	rc=$?
@@ -160,7 +180,10 @@ while true; do
 		# Only an explicit Home requests a restart. FINISH returns to RAM init.
 		_diag_rc=$?
 		[ "$_diag_rc" = 20 ] || exit "$_diag_rc"
-		start_prod_helpers
+		start_prod_helpers || {
+			echo "production helpers blocked until leftover gain is restored" >>"$LOGROOT/ui.log"
+			exit 1
+		}
 		continue
 	fi
 	if [ "$rc" = 3 ]; then

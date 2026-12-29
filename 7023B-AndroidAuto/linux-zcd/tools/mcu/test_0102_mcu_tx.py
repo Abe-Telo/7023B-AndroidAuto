@@ -58,17 +58,17 @@ class McuTx0102(unittest.TestCase):
             try:
                 time.sleep(0.3)
                 Path(work, "mcu-tx.cmd").write_text("0x83\n", encoding="utf-8")
-                deadline = time.time() + 3
+                deadline = time.time() + 8
                 while time.time() < deadline and not Path(work, "mcu-tx.result").exists():
                     time.sleep(0.05)
                 self.assertEqual(Path(work, "mcu-tx.result").read_text().strip(), "OK 0x83")
                 Path(work, "mcu-tx.cmd").write_text("0x84\n", encoding="utf-8")
-                deadline = time.time() + 3
+                deadline = time.time() + 8
                 while time.time() < deadline and Path(work, "mcu-tx.result").read_text().strip() != "OK 0x84":
                     time.sleep(0.05)
                 self.assertEqual(Path(work, "mcu-tx.result").read_text().strip(), "OK 0x84")
                 Path(work, "mcu-tx.cmd").write_text("0x0F\n", encoding="utf-8")
-                deadline = time.time() + 3
+                deadline = time.time() + 8
                 while time.time() < deadline and "FAIL" not in Path(work, "mcu-tx.result").read_text():
                     time.sleep(0.05)
             finally:

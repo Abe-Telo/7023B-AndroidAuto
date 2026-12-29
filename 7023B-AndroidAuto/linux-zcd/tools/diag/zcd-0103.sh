@@ -4,7 +4,7 @@
 # RUN, SKIP, BACK, STOP and REPEAT. Hardware writes need the exact live
 # marker and an armed stage. PE2 and A5 stay undriven.
 
-Z_BUILD=ZCD7106-20261228-0107
+Z_BUILD=ZCD7106-20261229-0107R1
 Z_TMP=/tmp/zcd0103
 Z_ATT=$LOGROOT/attempts.tsv
 Z_CMD=$LOGROOT/commands.log
@@ -21,6 +21,7 @@ Z_PLAYER=
 Z_AUDIO=0
 Z_FM=0
 Z_AUXON=0
+Z_HWACT=0
 Z_SAFE=1
 Z_MUTED=1
 Z_TAP=0
@@ -326,6 +327,8 @@ z_ask() {
 	_ac=0
 	while :; do
 		if z_hit; then
+			# STOP on a question must disarm before any later restore write.
+			[ "$Z_HIT" = stop ] && z_nav stop
 			return 0
 		fi
 		if [ "$Z_AUTOCALL" = 1 ] && [ "$Z_INACT" = 0 ] && [ "$Z_INCALL" = 0 ]; then
@@ -348,6 +351,7 @@ z_ask() {
 		if [ $(( $(z_ms) - _t0 )) -gt $(( ${ZCD_0103_IDLE_S:-600} * 1000 )) ]; then
 			log "0103 idle timeout id=$Z_ID"
 			Z_HIT=stop
+			z_nav stop
 			return 0
 		fi
 		z_pause 50000
@@ -633,6 +637,7 @@ z_cmd() {
 
 z_arm() {
 	z_going || return 1
+	Z_HWACT=1
 	Z_STAGE=$1
 	Z_NONCE=$$-$(z_ms)-$Z_SEQ
 	if z_live; then
@@ -837,7 +842,7 @@ z_cleanup() {
 	Z_KEPT=0
 	Z_TUNER=0
 	Z_GAIN=0
-	if z_live && [ -e "$LOGROOT/audio.gain" ]; then
+	if [ -e "$LOGROOT/audio.gain" ]; then
 		Z_AUDIO=1
 	fi
 	if [ -n "$Z_PE11" ] && ! z_pe11_restore; then
@@ -846,6 +851,7 @@ z_cleanup() {
 	fi
 	_need=0
 	[ -n "$Z_PLAYER" ] && _need=1
+	[ "${Z_HWACT:-0}" = 1 ] && _need=1
 	[ "$Z_AUDIO" = 1 ] || [ "$Z_FM" = 1 ] || [ "$Z_AUXON" = 1 ] || [ "$Z_MUTED" = 0 ] && _need=1
 	z_disarm
 	if [ -n "$Z_PLAYER" ]; then
@@ -875,13 +881,22 @@ z_cleanup() {
 	elif [ "$Z_AUXON" = 1 ]; then
 		z_aux plan-mute || _ok=1
 	fi
-	if z_live && [ -e "$LOGROOT/audio.gain" ]; then
+	if [ -e "$LOGROOT/audio.gain" ]; then
+		_rf=$(helper_path zcd-gain-recover.sh)
+		if [ -n "$_rf" ]; then
+			/bin/sh "$_rf" || _ok=1
+		else
+			_ok=1
+		fi
+	fi
+	if [ -e "$LOGROOT/audio.gain" ]; then
 		z_cmd "GAIN restore FAIL"
 		_ok=1
 	fi
 	Z_FM=0
 	Z_AUDIO=0
 	Z_AUXON=0
+	Z_HWACT=0
 	z_cmd "MUTE reason=$Z_MUTEWHY user_mute=$Z_USERMUTE"
 	z_cmd "CLEANUP done rc=$_ok"
 	z_disarm
@@ -5081,7 +5096,7 @@ show_menu_0103() {
 	_t="ZCD7106 0105R2 HARDWARE TEST"
 	z_live || _t="ZCD7106 0105R2 SIMULATION"
 	if [ "${ZCD_UI_RETURN:-0}" = 1 ]; then
-		_t="TAP TITLE FOR HOME  0107 CHECKS"
+		_t="TAP TITLE FOR HOME  0107R1 CHECKS"
 	fi
 	if [ -n "$Z_FB" ] && [ -e /dev/fb0 ]; then
 		"$Z_FB" --menu-0103 "$_t" 2>>"$ERRDST" && return 0

@@ -92,6 +92,10 @@ def main():
         Path("/tmp/zcd-ui-panel").write_text("1 10 10 0 4 216 down linux=0 gpio=-1 adc=39 idle=39\nmalformed\n")
         r = run(["--host", "--page", "home"], env)
         check("malformed host panel ignored", r.returncode == 0, r.stderr)
+        check("stale reject present", "stale-mcu-edge" in src and "mono_ms()-ms>500" in src)
+        check("adc gpio observe only", "Need a Linux media key or MCU event." in src)
+        check("learn log unsuccessful", "learn fail role=" in src)
+        check("p3 map path", "/var/log/zcd-ui/panel.map" in src)
 
     print(f"PANEL_UI_TESTS passed={passed} failed={failed}")
     return 1 if failed else 0

@@ -5,8 +5,8 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD=${ZCD_BUILD_OUTPUT:-$ROOT/output}
 # The reviewed 0103 candidate stays in $BUILD/0103. 0103R2 stays in $BUILD/0103R2.
-OUT=${ZCD_0103_OUT:-$BUILD/0107}
-BUILD_ID=ZCD7106-20261228-0107
+OUT=${ZCD_0103_OUT:-$BUILD/0107r1}
+BUILD_ID=ZCD7106-20261229-0107R1
 ARM_CC=${ARM_CC:-$BUILD/host/bin/arm-buildroot-linux-gnueabi-gcc}
 BOOTCMD=${ZCD_BOOTCMD:-$ROOT/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd}
 if [ ! -f "$BOOTCMD" ] && [ -f /work/f1c200s-linux-zcd/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd ]; then
@@ -80,7 +80,7 @@ text() {
 	chmod "$3" "$2"
 }
 text "$ROOT/tools/ui/zcd-ui.sh" "$STAGE/usr/diag/zcd-ui.sh" 755
-for s in zcd-camera-preview.sh zcd-0103.sh zcd-0103-collect.sh zcd-audio-func.sh zcd-fgain.sh; do
+for s in zcd-camera-preview.sh zcd-0103.sh zcd-0103-collect.sh zcd-audio-func.sh zcd-fgain.sh zcd-gain-recover.sh; do
 	text "$ROOT/tools/diag/$s" "$STAGE/usr/diag/$s" 755
 done
 text "$ROOT/tools/diag/zcd-0103-coverage.csv" "$STAGE/usr/diag/zcd-0103-coverage.csv" 644
@@ -167,7 +167,7 @@ chmod -R a+rX "$STAGE"
 		reg:usr/diag/zcd-reg camera:usr/diag/zcd-camera-preview.sh campreview:usr/diag/zcd-cam-preview \
 		live:etc/zcd-live.conf fmtuner:usr/diag/zcd-fm-tuner speakermap:etc/zcd-speaker-map.conf \
 		preset:etc/zcd-vehicle-preset.json ui:usr/diag/zcd-highlander \
-		uish:usr/diag/zcd-ui.sh; do
+		uish:usr/diag/zcd-ui.sh recover:usr/diag/zcd-gain-recover.sh; do
 		echo "${pair%%:*} $(sha256sum "$STAGE/${pair#*:}" | awk '{print $1}')"
 	done
 	if [ -n "$SPLASH" ]; then
@@ -241,7 +241,7 @@ if test -e mmc 0:2 /boot/zcd-0103.flag; then
 fi
 EOF
 
-"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0107" \
+"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0107R1" \
 	-d "$OUT/f1c-boot-0103.cmd" "$OUT/f1c-boot-0103.scr"
 
 echo "init_sha $(sha256sum "$STAGE/init" | awk '{print $1}')"

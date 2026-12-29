@@ -41,7 +41,7 @@ static void select_build(void)
 		FILE *fp = fopen("/etc/zcd-0103", "r");
 
 		g_0103 = 1;
-		g_rev = "ZCD7106-20261228-0107";
+		g_rev = "ZCD7106-20261229-0107R1";
 		if (fp && fgets(rev, sizeof rev, fp)) {
 			char *nl = strchr(rev, '\n');
 			if (nl)
@@ -53,7 +53,7 @@ static void select_build(void)
 		if (fp)
 			fclose(fp);
 		if (g_rev == NULL || strncmp(g_rev, "ZCD7106-", 8))
-			g_rev = "ZCD7106-20261228-0107";
+			g_rev = "ZCD7106-20261229-0107R1";
 		{
 			static char ramdir[64];
 			static char sddir[72];
@@ -609,6 +609,24 @@ int main(int argc, char **argv)
 		}
 		logmsg("STAGE p3 mounted for diagnostic results");
 		logmsg("STAGE results stay in RAM until SD save");
+		if (access("/usr/diag/zcd-gain-recover.sh", R_OK) == 0) {
+			pid_t rec = fork();
+			int rec_status = 0;
+
+			if (rec == 0) {
+				execl("/bin/busybox", "sh", "/usr/diag/zcd-gain-recover.sh", (char *)NULL);
+				_exit(127);
+			}
+			if (rec > 0)
+				waitpid(rec, &rec_status, 0);
+			if (rec < 0 || !WIFEXITED(rec_status) || WEXITSTATUS(rec_status) != 0) {
+				logmsg("STAGE leftover gain recovery failed");
+				screen_text("0107R1 FAIL\nGAIN RESTORE FAILED\nPOWER OFF THE RADIO");
+				for (;;)
+					sleep(30);
+			} else
+				logmsg("STAGE leftover gain recovery checked");
+		}
 	}
 	/* Preference is read after p3 when that mount works. A failed p3 mount
 	 * still shows the default splash. logo=0 is accepted with or without CR. */

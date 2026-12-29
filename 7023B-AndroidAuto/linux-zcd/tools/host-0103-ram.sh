@@ -3,7 +3,7 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD=${ZCD_BUILD_OUTPUT:-$ROOT/output}
-OUT=${ZCD_0103_OUT:-$BUILD/0107}
+OUT=${ZCD_0103_OUT:-$BUILD/0107r1}
 BUSYBOX=${ZCD_TEST_BUSYBOX:-$(command -v busybox || true)}
 
 make -C "$ROOT/tools/ram" test
@@ -26,7 +26,10 @@ test -f "$OUT/f1c-boot-0103.scr"
 gzip -t "$OUT/zcd-0103.cpio.gz"
 grep -q 'zcd-0103.sh' "$OUT/initramfs/usr/bin/zcd-menu.sh"
 grep -q 'aux_run plan-media-factory' "$OUT/initramfs/usr/diag/zcd-audio-func.sh"
-test "$(cat "$OUT/initramfs/etc/zcd-0103")" = ZCD7106-20261228-0107
+test "$(cat "$OUT/initramfs/etc/zcd-0103")" = ZCD7106-20261229-0107R1
+test -x "$OUT/initramfs/usr/diag/zcd-gain-recover.sh" || test -f "$OUT/initramfs/usr/diag/zcd-gain-recover.sh"
+grep -q 'restore-gain-keep' "$OUT/initramfs/usr/diag/zcd-audio-func.sh"
+grep -q 'GAIN recover' "$OUT/initramfs/usr/diag/zcd-gain-recover.sh"
 test -x "$OUT/initramfs/usr/diag/zcd-highlander"
 grep -q 'zcd-highlander' "$OUT/initramfs/usr/diag/zcd-ui.sh"
 grep -q 'start_prod_helpers' "$OUT/initramfs/usr/diag/zcd-ui.sh"
