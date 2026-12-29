@@ -2964,6 +2964,11 @@ while true; do
 	fi
 	if [ "$_choice" = uihome ]; then
 		log "RETURN TO HOME"
+		stop_mcu_service
+		if [ -n "${Z_TOUCH_PID:-}" ]; then
+			kill "$Z_TOUCH_PID" 2>/dev/null || true
+			Z_TOUCH_PID=
+		fi
 		exit 0
 	fi
 	run_choice "$_choice" || break

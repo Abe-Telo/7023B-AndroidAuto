@@ -73,9 +73,21 @@ static const char *g_ppm;
 static const char *g_art;
 static const char *g_logdir = "/ram/" BUILD_ID;
 static const char *g_prefpath = "/var/log/zcd-ui/prefs.conf";
+static const char *g_volfile = "/tmp/zcd-ui-vol";
+static int g_fm_open;
+static int g_in_call;
+static int g_call_route;
+static enum page g_pre_call = PG_HOME;
+static char g_pre_source[16];
+static int g_pre_vol;
+static int g_pre_mute;
+static int g_knob_seen;
+static int g_knob_have;
 static unsigned COL_BG, COL_PANEL, COL_BTN, COL_LINE, COL_TEXT, COL_MUTED, COL_ACCENT, COL_OK, COL_BAD;
 
 static const char *EQ_NAME[] = { "Classic", "Rock", "Pop", "User" };
+
+static void mcu_send(const char *stage, const char *cmd, const char *consent);
 
 static unsigned accent_rgb(void)
 {
@@ -377,6 +389,45 @@ static int run_helper(const char *cmd)
 	return system(cmd);
 }
 
+static void aux_cmd(const char *args)
+{
+	char cmd[256];
+
+	snprintf(cmd, sizeof cmd,
+		 "ZCD_AUX_EXECUTE=1 /usr/diag/zcd-aux.bin %s --execute >/dev/null", args);
+	run_helper(cmd);
+}
+
+static void apply_speakers(void)
+{
+	char args[80];
+
+	snprintf(args, sizeof args, "plan-speakers --bal %d --fad %d",
+		 g_pref.balance, g_pref.fade);
+	aux_cmd(args);
+}
+
+static void apply_volume(void)
+{
+	char args[64];
+	int vol = g_pref.mute ? 0 : ((g_in_call && g_call_route) ? g_pref.call_vol : g_pref.volume);
+
+	snprintf(args, sizeof args, "plan-vol-only --vol %d", vol);
+	aux_cmd(args);
+}
+
+static void write_knob_file(int vol)
+{
+	FILE *fp = fopen(g_volfile, "w");
+
+	if (fp) {
+		fprintf(fp, "%d\n", vol);
+		fclose(fp);
+	}
+	g_knob_seen = vol;
+	g_knob_have = 1;
+}
+
 static void fm_cmd(const char *mode)
 {
 	char cmd[256];
@@ -387,30 +438,199 @@ static void fm_cmd(const char *mode)
 	run_helper(cmd);
 }
 
+static void fm_open_tuner(void)
+{
+	fm_cmd("open");
+	g_fm_open = 1;
+}
+
+static void fm_ensure_open(void)
+{
+	if (!g_fm_open)
+		fm_open_tuner();
+}
+
 static void fm_tune(void)
 {
+	fm_ensure_open();
 	fm_cmd("tune");
 }
 
-static void apply_volume(void)
+static void fm_mixer_route(void)
 {
-	char cmd[192];
+	run_helper("/usr/bin/tinymix -D 0 set \"Headphone Source Playback Route\" Mixer >/dev/null");
+	run_helper("/usr/bin/tinymix -D 0 set \"Left Mixer FM In Playback Switch\" 1 >/dev/null");
+	run_helper("/usr/bin/tinymix -D 0 set \"Right Mixer FM In Playback Switch\" 1 >/dev/null");
+	run_helper("/usr/bin/tinymix -D 0 set \"FM In Playback Volume\" 4 >/dev/null");
+	run_helper("/usr/bin/tinymix -D 0 set \"Headphone Playback Volume\" 20 >/dev/null");
+	run_helper("/usr/bin/tinymix -D 0 set \"Headphone Playback Switch\" 1 1 >/dev/null");
+}
+
+static void source_stage(const char *stage)
+{
+	mcu_send(stage, "83", "none");
+}
+
+static void source_unmute(const char *stage)
+{
+	if (!g_pref.mute)
+		mcu_send(stage, "84", "none");
+}
+
+static void open_fm_source(void)
+{
+	char args[64];
 	int vol = g_pref.mute ? 0 : g_pref.volume;
 
-	snprintf(cmd, sizeof cmd,
-		 "ZCD_AUX_EXECUTE=1 /usr/diag/zcd-aux.bin plan-vol-only --vol %d --execute >/dev/null",
-		 vol);
-	run_helper(cmd);
+	source_stage("fm");
+	aux_cmd("plan-mute");
+	fm_open_tuner();
+	fm_mixer_route();
+	snprintf(args, sizeof args, "plan-fm-factory --vol %d", vol);
+	aux_cmd(args);
+	apply_speakers();
+	apply_volume();
+	source_unmute("fm");
+	snprintf(g_pref.source, sizeof g_pref.source, "FM Radio");
+}
+
+static void open_bt_source(int vol)
+{
+	char args[64];
+
+	source_stage("bt");
+	aux_cmd("plan-mute");
+	snprintf(args, sizeof args, "plan-bt-factory --vol %d", vol);
+	aux_cmd(args);
+	apply_speakers();
+	snprintf(args, sizeof args, "plan-vol-only --vol %d", vol);
+	aux_cmd(args);
+	if (!g_pref.mute)
+		mcu_send("bt", "84", "none");
+}
+
+static void restore_source(void)
+{
+	if (!strcmp(g_pref.source, "Bluetooth"))
+		open_bt_source(g_pref.mute ? 0 : g_pref.volume);
+	else
+		open_fm_source();
+}
+
+static void open_call_route(void)
+{
+	if (!g_in_call) {
+		snprintf(g_pre_source, sizeof g_pre_source, "%s", g_pref.source);
+		g_pre_vol = g_pref.volume;
+		g_pre_mute = g_pref.mute;
+	}
+	g_pref.mute = 0;
+	open_bt_source(g_pref.call_vol);
+	g_call_route = 1;
+}
+
+static void restore_after_call(void)
+{
+	if (!g_call_route && !g_in_call)
+		return;
+	g_pref.volume = g_pre_vol;
+	g_pref.mute = g_pre_mute;
+	snprintf(g_pref.source, sizeof g_pref.source, "%s",
+		 g_pre_source[0] ? g_pre_source : "FM Radio");
+	if (g_pref.mute) {
+		mcu_send("audio", "83", "none");
+		aux_cmd("plan-mute");
+	} else {
+		restore_source();
+	}
+	g_call_route = 0;
+	write_knob_file(g_pref.volume);
 }
 
 static void apply_mute(int mute)
 {
 	g_pref.mute = mute;
-	if (mute)
-		run_helper("ZCD_AUX_EXECUTE=1 /usr/diag/zcd-aux.bin plan-mute --execute >/dev/null");
-	else
+	if (mute) {
+		mcu_send("audio", "83", "none");
+		aux_cmd("plan-mute");
+	} else {
+		apply_speakers();
 		apply_volume();
+		source_unmute(!strcmp(g_pref.source, "Bluetooth") ? "bt" : "fm");
+	}
 	pref_save();
+}
+
+static const char *page_name(enum page p)
+{
+	switch (p) {
+	case PG_HOME: return "home";
+	case PG_PHONE: return "phone";
+	case PG_AA: return "aa";
+	case PG_MEDIA: return "media";
+	case PG_SETTINGS: return "settings";
+	case PG_FM: return "fm";
+	case PG_BT: return "bt";
+	case PG_INCOMING: return "incoming";
+	case PG_ACTIVE: return "active";
+	default: return "other";
+	}
+}
+
+static void sync_call_page(void)
+{
+	if (g_hw.fixture)
+		return;
+	if (g_hw.call) {
+		if (!g_in_call) {
+			g_pre_call = (g_page == PG_INCOMING || g_page == PG_ACTIVE) ? PG_HOME : g_page;
+			snprintf(g_pre_source, sizeof g_pre_source, "%s", g_pref.source);
+			g_pre_vol = g_pref.volume;
+			g_pre_mute = g_pref.mute;
+			g_in_call = 1;
+		}
+		if (g_hw.call_mode == 2) {
+			g_page = PG_INCOMING;
+		} else {
+			g_page = PG_ACTIVE;
+			if (!g_call_started)
+				g_call_started = time(NULL);
+			if (!g_call_route)
+				open_call_route();
+		}
+	} else if (g_in_call) {
+		restore_after_call();
+		g_page = g_pre_call;
+		g_in_call = 0;
+		g_call_started = 0;
+		g_keypad = 0;
+	}
+}
+
+static void consume_knob(void)
+{
+	FILE *vf = fopen(g_volfile, "r");
+	int knob;
+
+	if (!vf)
+		return;
+	if (fscanf(vf, "%d", &knob) == 1 && knob >= 0 && knob <= 39) {
+		if (!g_knob_have) {
+			g_knob_seen = knob;
+			g_knob_have = 1;
+		} else if (knob != g_knob_seen) {
+			g_knob_seen = knob;
+			if (g_page == PG_INCOMING || g_page == PG_ACTIVE)
+				g_pref.call_vol = knob;
+			else
+				g_pref.volume = knob;
+			g_pref.mute = 0;
+			apply_speakers();
+			apply_volume();
+			pref_save();
+		}
+	}
+	fclose(vf);
 }
 
 static void mcu_send(const char *stage, const char *cmd, const char *consent)
@@ -788,8 +1008,6 @@ static void render(void)
 	g_nhit = 0;
 	colors();
 	zcd_fill(&g_cv, 0, 0, 800, 480, COL_BG);
-	if (g_hw.call && g_page != PG_INCOMING && g_page != PG_ACTIVE && !g_hw.fixture)
-		g_page = g_hw.call_mode == 2 ? PG_INCOMING : PG_ACTIVE;
 	if (g_hw.fixture && (g_page == PG_INCOMING || g_page == PG_ACTIVE)) {
 		/* Fixture call screens stay on the requested page. */
 	}
@@ -1009,10 +1227,11 @@ static int action(const char *id, int x)
 	else if (!strcmp(id, "Settings"))
 		go(PG_SETTINGS);
 	else if (!strcmp(id, "FM Radio")) {
-		snprintf(g_pref.source, sizeof g_pref.source, "FM Radio");
+		open_fm_source();
 		go(PG_FM);
 	} else if (!strcmp(id, "Bluetooth")) {
 		snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
+		open_bt_source(g_pref.mute ? 0 : g_pref.volume);
 		go(PG_BT);
 	} else if (!strcmp(id, "USB"))
 		go(PG_USB);
@@ -1060,12 +1279,16 @@ static int action(const char *id, int x)
 			g_pref.call_vol = vol;
 		else
 			g_pref.volume = vol;
+		if (g_pref.mute)
+			apply_speakers();
 		g_pref.mute = 0;
 		apply_volume();
+		write_knob_file(vol);
 		pref_save();
 	} else if (!strcmp(id, "volup")) {
 		g_pref.volume = (g_pref.volume + 1) % 40;
 		apply_volume();
+		write_knob_file(g_pref.volume);
 		pref_save();
 	} else if (!strncmp(id, "key:", 4) && strlen(g_digits) < 15) {
 		size_t n = strlen(g_digits);
@@ -1084,28 +1307,38 @@ static int action(const char *id, int x)
 	else if (!strncmp(id, "pre:", 4)) {
 		g_pref.freq = g_pref.presets[atoi(id + 4)];
 		fm_tune();
-	} else if (!strcmp(id, "fmseekup"))
+	} else if (!strcmp(id, "fmseekup")) {
+		fm_ensure_open();
 		fm_cmd("seek-up");
-	else if (!strcmp(id, "fmseekdn"))
+	} else if (!strcmp(id, "fmseekdn")) {
+		fm_ensure_open();
 		fm_cmd("seek-down");
-	else if (!strcmp(id, "fmscan"))
+	} else if (!strcmp(id, "fmscan")) {
+		fm_ensure_open();
 		fm_cmd("scan");
-	else if (!strcmp(id, "btplay"))
+	} else if (!strcmp(id, "btplay"))
 		mcu_send("bt", "88", "none");
 	else if (!strcmp(id, "btnext"))
 		mcu_send("bt", "8A", "none");
 	else if (!strcmp(id, "btprev"))
 		mcu_send("bt", "8B", "none");
 	else if (!strcmp(id, "answer")) {
+		open_call_route();
 		mcu_send("phone", "87", "call");
 		g_call_started = time(NULL);
 		g_page = PG_ACTIVE;
 	} else if (!strcmp(id, "reject")) {
 		mcu_send("phone", "86", "call");
-		home();
+		restore_after_call();
+		g_page = g_in_call ? g_pre_call : PG_HOME;
+		g_in_call = 0;
+		g_call_started = 0;
 	} else if (!strcmp(id, "hang")) {
 		mcu_send("phone", "85", "call");
-		home();
+		restore_after_call();
+		g_page = g_in_call ? g_pre_call : PG_HOME;
+		g_in_call = 0;
+		g_call_started = 0;
 	} else if (!strcmp(id, "transfer"))
 		mcu_send("phone", "93", "call");
 	else if (!strcmp(id, "keypad"))
@@ -1164,7 +1397,7 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "startdiag"))
 		return 2;
 	else if (!strcmp(id, "camprev"))
-		run_helper("/usr/diag/zcd-cam-preview >/dev/null");
+		run_helper("/bin/sh /usr/diag/zcd-camera-preview.sh >/dev/null");
 	else if (!strcmp(id, "dial")) {
 		/* Outgoing dialing stays unavailable. */
 	}
@@ -1205,6 +1438,9 @@ int main(int argc, char **argv)
 	const char *hit = NULL;
 	int hx = -1, hy = -1;
 	int i, rc;
+	int tick = 0;
+	const char *replay_call = NULL;
+	const char *replay_knob = NULL;
 
 	pref_defaults();
 	g_art = getenv("ZCD_HIGHLANDER_ART");
@@ -1228,7 +1464,15 @@ int main(int argc, char **argv)
 			g_art = argv[++i];
 		else if (!strcmp(argv[i], "--action") && i + 1 < argc)
 			hit = argv[++i];
+		else if (!strcmp(argv[i], "--tick"))
+			tick = 1;
+		else if (!strcmp(argv[i], "--replay-call") && i + 1 < argc)
+			replay_call = argv[++i];
+		else if (!strcmp(argv[i], "--replay-knob") && i + 1 < argc)
+			replay_knob = argv[++i];
 	}
+	if (getenv("ZCD_UI_VOLFILE"))
+		g_volfile = getenv("ZCD_UI_VOLFILE");
 	if (g_host || g_ppm) {
 		if (zcd_open_mem(&g_cv))
 			return 1;
@@ -1242,6 +1486,60 @@ int main(int argc, char **argv)
 	else
 		hw_refresh();
 	g_page = page_from_name(page);
+	if (replay_call) {
+		char path[160];
+		const char *p = replay_call;
+
+		snprintf(path, sizeof path, "%s/mcu-state", g_logdir);
+		mkdir(g_logdir, 0755);
+		while (*p) {
+			FILE *fp;
+			int mode = atoi(p);
+
+			fp = fopen(path, "w");
+			if (fp) {
+				fprintf(fp, "bt=3\ncall=%d\n", mode);
+				fclose(fp);
+			}
+			hw_refresh();
+			sync_call_page();
+			printf("%s\n", page_name(g_page));
+			while (*p && *p != ',')
+				p++;
+			if (*p == ',')
+				p++;
+		}
+		zcd_close(&g_cv);
+		return 0;
+	}
+	if (replay_knob) {
+		const char *p = replay_knob;
+
+		while (*p) {
+			FILE *fp = fopen(g_volfile, "w");
+			int knob = atoi(p);
+
+			if (fp) {
+				fprintf(fp, "%d\n", knob);
+				fclose(fp);
+			}
+			consume_knob();
+			printf("vol=%d\n", g_pref.volume);
+			while (*p && *p != ',')
+				p++;
+			if (*p == ',')
+				p++;
+		}
+		zcd_close(&g_cv);
+		return 0;
+	}
+	if (tick) {
+		consume_knob();
+		sync_call_page();
+		printf("%s vol=%d mute=%d\n", page_name(g_page), g_pref.volume, g_pref.mute);
+		zcd_close(&g_cv);
+		return 0;
+	}
 	if (hit)
 		action(hit, 0);
 	render();
@@ -1261,21 +1559,10 @@ int main(int argc, char **argv)
 	}
 	for (;;) {
 		int x, y, act;
-		FILE *vf;
-		int knob;
 
 		hw_refresh();
-		vf = fopen("/tmp/zcd-ui-vol", "r");
-		if (vf) {
-			if (fscanf(vf, "%d", &knob) == 1 && knob >= 0 && knob <= 39 &&
-			    knob != g_pref.volume) {
-				g_pref.volume = knob;
-				g_pref.mute = 0;
-				apply_volume();
-				pref_save();
-			}
-			fclose(vf);
-		}
+		sync_call_page();
+		consume_knob();
 		if (read_tap(&x, &y)) {
 			act = action(hit_at(x, y), x);
 			if (act == 2) {

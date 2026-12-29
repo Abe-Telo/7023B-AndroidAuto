@@ -205,6 +205,11 @@ start_mcu_service() {
 		return 0
 	fi
 	_svc=$(helper_path zcd-mcu-svc)
+	if z_svc_ok; then
+		z_kill "$(cat "$LOGROOT/mcu-svc.pid")"
+		rm -f "$LOGROOT/mcu-svc.pid"
+		log "0103 MCU SERVICE previous owner stopped"
+	fi
 	rm -f "$LOGROOT/mcu-stage" "$LOGROOT/mcu-tx.cmd" "$LOGROOT/mcu-consent" \
 		"$LOGROOT/mcu-btconfirm" "$LOGROOT/mcu-sensitive"
 	if [ -n "$_svc" ]; then

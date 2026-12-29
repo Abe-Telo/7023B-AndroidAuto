@@ -14,6 +14,10 @@ The complete 0105R2 diagnostic remains packaged as the fallback. The SD card was
 
 The MCU service remains the exclusive UART2 owner at 460800. The production UI writes `mcu-tx.cmd`, `mcu-stage` and `mcu-consent` under the existing 0103 consent rules. Host and fixture modes never open UART, I2C, SPI or the SD card.
 
+Selecting FM opens the tuner, applies the verified FM mixer and `plan-fm-factory` route, then MCU unmute `0x84` unless the user is muted. Selecting Bluetooth applies `plan-bt-factory` and the same unmute. Tune, seek and scan open the tuner first. Unmute restores speaker attenuation with `plan-speakers` before master volume. Answering a call opens the verified Bluetooth telephone route and restores the previous source when the call ends. Live preview runs `zcd-camera-preview.sh`, which loads `sun4i_tvd` and discovers the TVD node.
+
+Diagnostics stops the production MCU service and input helpers, then starts its own UART owner. Returning from diagnostics stops that owner and restarts the production MCU service, touch stream and persistent knob watcher.
+
 ## Screens
 
 Home follows the approved Highlander layout: vehicle artwork on the left, live clock and date, Phone, Android Auto, Media and Settings, and a persistent volume footer. Demo Call, fictional contacts and simulated station names are absent.

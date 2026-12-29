@@ -14,6 +14,21 @@ export ZCD_LOGROOT="$LOGROOT"
 export ZCD_UI_PREFS=${ZCD_UI_PREFS:-/var/log/zcd-ui/prefs.conf}
 export ZCD_HIGHLANDER_ART=${ZCD_HIGHLANDER_ART:-/usr/share/zcd/highlander.zrgb}
 
+stop_pidfile() {
+	_spf=$1
+	[ -f "$_spf" ] || return 0
+	_spid=$(cat "$_spf" 2>/dev/null || true)
+	[ -n "$_spid" ] || { rm -f "$_spf"; return 0; }
+	kill "$_spid" 2>/dev/null || true
+	_si=0
+	while kill -0 "$_spid" 2>/dev/null && [ "$_si" -lt 60 ]; do
+		usleep 50000
+		_si=$((_si + 1))
+	done
+	kill -0 "$_spid" 2>/dev/null && kill -9 "$_spid" 2>/dev/null
+	rm -f "$_spf"
+}
+
 start_mcu() {
 	if [ -f "$LOGROOT/mcu-svc.pid" ] && kill -0 "$(cat "$LOGROOT/mcu-svc.pid")" 2>/dev/null; then
 		return 0
@@ -28,31 +43,56 @@ start_mcu() {
 }
 
 start_touch() {
+	if [ -f /tmp/zcd-ui-touch.pid ] && kill -0 "$(cat /tmp/zcd-ui-touch.pid)" 2>/dev/null; then
+		return 0
+	fi
 	if [ -x /usr/diag/zcd-touch-choice ]; then
 		/usr/diag/zcd-touch-choice --stream /tmp/zcd-ui-tap >>"$LOGROOT/ui-touch.log" 2>&1 &
 		echo $! > /tmp/zcd-ui-touch.pid
 	fi
 }
 
+pref_volume() {
+	_pv=20
+	if [ -f "$ZCD_UI_PREFS" ]; then
+		_pv=$(awk -F= '/^volume=/{print $2; exit}' "$ZCD_UI_PREFS")
+	fi
+	case "$_pv" in
+	[0-9]|[1-3][0-9]) ;;
+	*) _pv=20 ;;
+	esac
+	echo "$_pv"
+}
+
 start_knob() {
+	if [ -f /tmp/zcd-ui-knob.pid ] && kill -0 "$(cat /tmp/zcd-ui-knob.pid)" 2>/dev/null; then
+		return 0
+	fi
 	if [ -x /usr/diag/zcd-input-watch ] && [ "${ZCD_LIVE_PACKAGE:-0}" = 1 ]; then
-		/usr/diag/zcd-input-watch --vol-start 20 --vol-max 39 --vol-file /tmp/zcd-ui-vol \
-			--invert-knob >>"$LOGROOT/ui-knob.log" 2>&1 &
+		/usr/diag/zcd-input-watch --persist --vol-start "$(pref_volume)" --vol-max 39 \
+			--vol-file /tmp/zcd-ui-vol --invert-knob >>"$LOGROOT/ui-knob.log" 2>&1 &
 		echo $! > /tmp/zcd-ui-knob.pid
 	fi
 }
 
 stop_ui_helpers() {
-	if [ -f /tmp/zcd-ui-touch.pid ]; then
-		kill "$(cat /tmp/zcd-ui-touch.pid)" 2>/dev/null || true
-	fi
-	if [ -f /tmp/zcd-ui-knob.pid ]; then
-		kill "$(cat /tmp/zcd-ui-knob.pid)" 2>/dev/null || true
-	fi
+	stop_pidfile /tmp/zcd-ui-touch.pid
+	stop_pidfile /tmp/zcd-ui-knob.pid
+}
+
+stop_mcu() {
+	stop_pidfile "$LOGROOT/mcu-svc.pid"
+}
+
+start_prod_helpers() {
+	start_mcu
+	start_touch
+	start_knob
 }
 
 run_diag() {
 	stop_ui_helpers
+	stop_mcu
 	if [ -x /usr/bin/zcd-menu.sh ]; then
 		if [ -x /usr/diag/zcd-highlander ] && [ ! -f /etc/zcd-ui-diag ]; then
 			ZCD_UI_RETURN=1 /bin/sh /usr/bin/zcd-menu.sh
@@ -60,6 +100,8 @@ run_diag() {
 			/bin/sh /usr/bin/zcd-menu.sh
 		fi
 	fi
+	stop_ui_helpers
+	stop_mcu
 }
 
 if [ "${ZCD_UI_MODE:-prod}" = diag ] || [ -f /etc/zcd-ui-diag ]; then
@@ -73,14 +115,13 @@ if [ ! -x /usr/diag/zcd-highlander ]; then
 	exit $?
 fi
 
-start_mcu
-start_touch
-start_knob
+start_prod_helpers
 while true; do
 	/usr/diag/zcd-highlander >>"$LOGROOT/ui.log" 2>&1
 	rc=$?
 	if [ "$rc" = 2 ]; then
 		run_diag
+		start_prod_helpers
 		continue
 	fi
 	if [ "$rc" != 0 ]; then
