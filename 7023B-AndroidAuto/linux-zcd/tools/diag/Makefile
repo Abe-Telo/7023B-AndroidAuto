@@ -16,7 +16,7 @@ test-arm-sync: test_arm_sync_ptr.c zcd-play.c
 TINYALSA_INC ?= ../../output/host/arm-buildroot-linux-gnueabi/sysroot/usr/include
 TINYALSA_LIB ?= ../../output/target/lib
 
-all: zcd-touch-choice zcd-uart-map zcd-fb-menu zcd-reg zcd-input-watch zcd-cam-preview zcd-pcm-snap zcd-play
+all: zcd-touch-choice zcd-uart-map zcd-fb-menu zcd-reg zcd-input-watch zcd-cam-preview zcd-pcm-snap zcd-play zcd-panel-svc
 
 zcd-touch-choice: zcd-touch-choice.c
 	$(CC) $(CFLAGS) -o $@ zcd-touch-choice.c
@@ -42,11 +42,14 @@ zcd-pcm-snap: zcd-pcm-snap.c
 zcd-play: zcd-play.c
 	$(CC) $(CFLAGS) -DZCD_PLAY_HOST -o $@ zcd-play.c
 
+zcd-panel-svc: zcd-panel-svc.c ../ui/zcd_panel.h
+	$(CC) $(CFLAGS) -o $@ zcd-panel-svc.c
+
 test-drain: test_real_drain.c zcd-play.c
 	$(CC) $(CFLAGS) -ffunction-sections -Wl,--gc-sections -I/usr/include -I. -Itinyalsa-compat -I$(TINYALSA_INC) -o $@ test_real_drain.c
 	./test-drain
 
-arm: zcd-touch-choice.c zcd-uart-map.c zcd-fb-menu.c zcd-reg.c zcd-input-watch.c zcd-cam-preview.c zcd-pcm-snap.c zcd-play.c
+arm: zcd-touch-choice.c zcd-uart-map.c zcd-fb-menu.c zcd-reg.c zcd-input-watch.c zcd-cam-preview.c zcd-pcm-snap.c zcd-play.c zcd-panel-svc.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-touch-choice.arm zcd-touch-choice.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-uart-map.arm zcd-uart-map.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-fb-menu.arm zcd-fb-menu.c
@@ -55,10 +58,12 @@ arm: zcd-touch-choice.c zcd-uart-map.c zcd-fb-menu.c zcd-reg.c zcd-input-watch.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-cam-preview.arm zcd-cam-preview.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-pcm-snap.arm zcd-pcm-snap.c
 	$(ARM_CC) $(CFLAGS) -I. -Itinyalsa-compat -I$(TINYALSA_INC) -o zcd-play.arm zcd-play.c -L$(TINYALSA_LIB) -ltinyalsa
+	$(ARM_CC) $(CFLAGS) -static -o zcd-panel-svc.arm zcd-panel-svc.c
 
 clean:
 	rm -f zcd-touch-choice zcd-touch-choice.arm zcd-uart-map zcd-uart-map.arm \
 		zcd-fb-menu zcd-fb-menu.arm zcd-reg zcd-reg.arm \
 		zcd-input-watch zcd-input-watch.arm \
 		zcd-cam-preview zcd-cam-preview.arm \
-		zcd-pcm-snap zcd-pcm-snap.arm zcd-play zcd-play.arm test-drain test-arm-sync
+		zcd-pcm-snap zcd-pcm-snap.arm zcd-play zcd-play.arm zcd-panel-svc zcd-panel-svc.arm \
+		test-drain test-arm-sync

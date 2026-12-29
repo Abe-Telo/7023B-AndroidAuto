@@ -61,6 +61,10 @@ python3 -B "$ROOT/tools/diag/test_0105r2_camsteer.py" "$SPI"
 make -C "$ROOT/tools/ui" all
 python3 -B "$ROOT/tools/ui/test_0106_ui.py"
 python3 -B "$ROOT/tools/ui/test_0107_ui.py"
+python3 -B "$ROOT/tools/ui/test_0107_panel.py"
+python3 -B "$ROOT/tools/audio/audit_panel_edges.py" "$SPI" </dev/null
+python3 -B "$ROOT/tools/audio/audit_sel_mute.py" "$SPI"
+python3 -B "$ROOT/tools/audio/verify_0107_panel.py" "$SPI"
 (cd "$ROOT/tools/ui" && sh test_return.sh)
 if [ -n "${ZCD_TOYOTA_KIT:-}" ]; then
 	python3 -B "$ROOT/tools/audio/camsteer_preset.py" "$ROOT/tools/diag/toyota-highlander.json" \

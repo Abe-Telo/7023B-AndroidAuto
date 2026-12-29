@@ -4,6 +4,10 @@ set -eu
 make
 python3 test_0106_ui.py
 python3 test_0107_ui.py
+cc -std=c99 -O2 -Wall -Wextra -Werror test_zcd_panel.c -o test-zcd-panel
+./test-zcd-panel
+../diag/zcd-panel-svc --host-test
+python3 test_0107_panel.py
 cc -std=c99 -O2 -Wall -Wextra -Werror test_return.c zcd_draw.c -lm -o test-return
 ./test-return
 for f in zcd-ui.sh ../diag/zcd-0103.sh ../diag/zcd-menu.sh; do sh -n "$f"; done

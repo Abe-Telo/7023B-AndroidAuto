@@ -91,9 +91,20 @@ start_knob() {
 	fi
 }
 
+start_panel() {
+	if [ -f /tmp/zcd-ui-panel.pid ] && kill -0 "$(cat /tmp/zcd-ui-panel.pid)" 2>/dev/null; then
+		return 0
+	fi
+	if [ -x /usr/diag/zcd-panel-svc ] && [ "${ZCD_LIVE_PACKAGE:-0}" = 1 ]; then
+		/usr/diag/zcd-panel-svc --persist --dir "$LOGROOT" >>"$LOGROOT/ui-panel.log" 2>&1 &
+		echo $! > /tmp/zcd-ui-panel.pid
+	fi
+}
+
 stop_ui_helpers() {
 	stop_pidfile /tmp/zcd-ui-touch.pid
 	stop_pidfile /tmp/zcd-ui-knob.pid
+	stop_pidfile /tmp/zcd-ui-panel.pid
 }
 
 stop_mcu() {
@@ -105,6 +116,7 @@ start_prod_helpers() {
 	start_mcu
 	start_touch
 	start_knob
+	start_panel
 }
 
 run_diag() {

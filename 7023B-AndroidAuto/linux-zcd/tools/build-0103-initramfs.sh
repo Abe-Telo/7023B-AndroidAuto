@@ -65,6 +65,7 @@ cp "$ROOT/tools/diag/zcd-touch-choice.arm" "$STAGE/usr/diag/zcd-touch-choice"
 cp "$ROOT/tools/diag/zcd-fb-menu.arm" "$STAGE/usr/diag/zcd-fb-menu"
 cp "$ROOT/tools/diag/zcd-reg.arm" "$STAGE/usr/diag/zcd-reg"
 cp "$ROOT/tools/diag/zcd-input-watch.arm" "$STAGE/usr/diag/zcd-input-watch"
+cp "$ROOT/tools/diag/zcd-panel-svc.arm" "$STAGE/usr/diag/zcd-panel-svc"
 cp "$ROOT/tools/diag/zcd-cam-preview.arm" "$STAGE/usr/diag/zcd-cam-preview"
 cp "$ROOT/tools/diag/zcd-play.arm" "$STAGE/usr/diag/zcd-play"
 cp "$ROOT/tools/mcu/zcd-mcu-svc.arm" "$STAGE/usr/diag/zcd-mcu-svc"
@@ -101,7 +102,8 @@ fm_source="$ROOT/rootfs-overlay/usr/bin/zcd-fm-test.sh"
 grep -q 'plan-fm-factory' "$fm_source"
 text "$fm_source" "$STAGE/usr/diag/zcd-fm-test.sh" 755
 chmod 755 "$STAGE/usr/diag/zcd-touch-choice" "$STAGE/usr/diag/zcd-fb-menu" "$STAGE/usr/diag/zcd-reg" \
-	"$STAGE/usr/diag/zcd-input-watch" "$STAGE/usr/diag/zcd-cam-preview" "$STAGE/usr/diag/zcd-play" \
+	"$STAGE/usr/diag/zcd-input-watch" "$STAGE/usr/diag/zcd-panel-svc" \
+	"$STAGE/usr/diag/zcd-cam-preview" "$STAGE/usr/diag/zcd-play" \
 	"$STAGE/usr/diag/zcd-mcu-svc"
 if [ -f "$BUILD/card-read/0087-fat-return/zcd-fm.bin" ]; then
 	cp "$BUILD/card-read/0087-fat-return/zcd-fm.bin" "$STAGE/usr/diag/zcd-fm.bin"
@@ -160,6 +162,7 @@ chmod -R a+rX "$STAGE"
 		mcu:usr/diag/zcd-mcu-svc aux:usr/diag/zcd-aux.bin audio:usr/diag/zcd-audio-func.sh \
 		fm:usr/diag/zcd-fm-test.sh fmbin:usr/diag/zcd-fm.bin play:usr/diag/zcd-play \
 		fb:usr/diag/zcd-fb-menu touch:usr/diag/zcd-touch-choice input:usr/diag/zcd-input-watch \
+		panel:usr/diag/zcd-panel-svc \
 		reg:usr/diag/zcd-reg camera:usr/diag/zcd-camera-preview.sh campreview:usr/diag/zcd-cam-preview \
 		live:etc/zcd-live.conf fmtuner:usr/diag/zcd-fm-tuner speakermap:etc/zcd-speaker-map.conf \
 		preset:etc/zcd-vehicle-preset.json ui:usr/diag/zcd-highlander \

@@ -5,6 +5,7 @@
  */
 #define _DEFAULT_SOURCE
 #include "zcd_draw.h"
+#include "zcd_panel.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -22,7 +23,7 @@
 #define BUILD_ID "ZCD7106-20261228-0107"
 #define FOOT_Y 416
 #define HEAD_H 48
-#define MAX_HIT 32
+#define MAX_HIT 48
 #define PREF_MAX 2048
 
 enum page {
@@ -31,7 +32,8 @@ enum page {
 	PG_SOUND, PG_EQ, PG_BAL, PG_CONN, PG_DISPLAY, PG_CLOCK,
 	PG_CAM, PG_VEH, PG_CALLS, PG_DIAG, PG_SYS,
 	PG_CONTACTS, PG_RECENTS, PG_INCOMING, PG_ACTIVE,
-	PG_TOUCHCAL, PG_PANEL
+	PG_TOUCHCAL, PG_PANEL, PG_CONTROLS, PG_MAP, PG_LEARN,
+	PG_DAYNIGHT, PG_HEADCAL, PG_PANELDIAG, PG_POWER
 };
 
 struct hit {
@@ -45,6 +47,8 @@ struct prefs {
 	int accent, home_layout, toyota_logo, guidelines;
 	int freq, presets[4];
 	int clock_manual, man_year, man_month, man_day, man_hour, man_minute;
+	int day_bri, night_bri, daynight, knob_mode, mode_short;
+	int lights_cal, lights_auto;
 	char source[16];
 };
 
@@ -110,6 +114,14 @@ static int g_cal_raw[8];
 static int g_tap_raw_x, g_tap_raw_y;
 static unsigned g_mcu_seq = 1;
 static char g_mcu_last[48];
+static struct zcd_panel_map g_maps[ZCD_PANEL_MAP_N];
+static int g_nmap;
+static struct zcd_light_state g_lights;
+static struct zcd_cal g_cal;
+static int g_learn_role, g_learn_n, g_learn_index, g_learn_ok;
+static int g_sel, g_panel_seq, g_head_on, g_mcu_seen;
+static const char *g_mappath = "/var/log/zcd-ui/panel.map";
+static char g_learn_note[80];
 
 static int mcu_send(const char *stage, const char *cmd, const char *consent);
 static int clock_valid(int year, int month, int day, int hour, int minute, int second);
@@ -118,6 +130,7 @@ static int apply_volume(void);
 static int apply_tone(void);
 static int apply_loudness(const char *source);
 static int camera_session(const char *dir);
+static int action(const char *id, int x);
 static int set_backlight(const char *root, int percent);
 static int media_present(int usb);
 static int stop_playback(void);
@@ -146,8 +159,22 @@ static int weekday(int y, int m, int d)
 
 static void colors(void)
 {
-	int dim = g_pref.night ? 180 : 255;
-	int bri = g_pref.brightness;
+	int night = g_pref.night;
+	int dim = night ? 180 : 255;
+	int bri = night ? g_pref.night_bri : g_pref.day_bri;
+
+	if (g_pref.daynight == 2)
+		night = 1;
+	else if (g_pref.daynight == 1)
+		night = 0;
+	else if (g_pref.daynight == 0 && g_pref.lights_auto && g_pref.lights_cal &&
+		 g_lights.stable == ZCD_LIGHT_ON)
+		night = 1;
+	else if (g_pref.daynight == 0 && g_pref.lights_auto && g_pref.lights_cal &&
+		 g_lights.stable == ZCD_LIGHT_OFF)
+		night = 0;
+	dim = night ? 180 : 255;
+	bri = night ? g_pref.night_bri : g_pref.day_bri;
 
 	if (bri < 40)
 		bri = 40;
@@ -245,6 +272,9 @@ static void pref_defaults(void)
 	g_pref.balance = 15;
 	g_pref.fade = 15;
 	g_pref.brightness = 90;
+	g_pref.day_bri = 90;
+	g_pref.night_bri = 50;
+	g_pref.daynight = 1;
 	g_pref.hour24 = 0;
 	g_pref.show_date = 1;
 	g_pref.toyota_logo = 1;
@@ -298,6 +328,20 @@ static void pref_load(void)
 			g_pref.brightness = atoi(eq + 1);
 		else if (!strcmp(line, "night"))
 			g_pref.night = atoi(eq + 1);
+		else if (!strcmp(line, "day_bri"))
+			g_pref.day_bri = atoi(eq + 1);
+		else if (!strcmp(line, "night_bri"))
+			g_pref.night_bri = atoi(eq + 1);
+		else if (!strcmp(line, "daynight"))
+			g_pref.daynight = atoi(eq + 1);
+		else if (!strcmp(line, "knob_mode"))
+			g_pref.knob_mode = atoi(eq + 1);
+		else if (!strcmp(line, "mode_short"))
+			g_pref.mode_short = atoi(eq + 1);
+		else if (!strcmp(line, "lights_cal"))
+			g_pref.lights_cal = atoi(eq + 1);
+		else if (!strcmp(line, "lights_auto"))
+			g_pref.lights_auto = atoi(eq + 1);
 		else if (!strcmp(line, "hour24"))
 			g_pref.hour24 = atoi(eq + 1);
 		else if (!strcmp(line, "show_date"))
@@ -340,6 +384,16 @@ static void pref_load(void)
 		g_pref.volume = 0;
 	if (g_pref.volume > 39)
 		g_pref.volume = 39;
+	if (g_pref.day_bri < 40)
+		g_pref.day_bri = 40;
+	if (g_pref.day_bri > 100)
+		g_pref.day_bri = 100;
+	if (g_pref.night_bri < 40)
+		g_pref.night_bri = 40;
+	if (g_pref.night_bri > 100)
+		g_pref.night_bri = 100;
+	if (g_pref.daynight < 0 || g_pref.daynight > 2)
+		g_pref.daynight = 1;
 }
 
 static int pref_flush(void)
@@ -363,13 +417,16 @@ static int pref_flush(void)
 		"night=%d\nhour24=%d\nshow_date=%d\naccent=%d\nfreq=%d\nsource=%s\n"
 		"p0=%d\np1=%d\np2=%d\np3=%d\nclock_manual=%d\n"
 		"man_year=%d\nman_month=%d\nman_day=%d\nman_hour=%d\nman_minute=%d\n"
-		"logo=%d\n",
+		"logo=%d\nday_bri=%d\nnight_bri=%d\ndaynight=%d\nknob_mode=%d\n"
+		"mode_short=%d\nlights_cal=%d\nlights_auto=%d\n",
 		g_pref.volume, g_pref.call_vol, g_pref.mute, g_pref.bass, g_pref.treble,
 		g_pref.balance, g_pref.fade, g_pref.loudness, g_pref.eq, g_pref.brightness,
 		g_pref.night, g_pref.hour24, g_pref.show_date, g_pref.accent, g_pref.freq,
 		g_pref.source, g_pref.presets[0], g_pref.presets[1], g_pref.presets[2],
 		g_pref.presets[3], g_pref.clock_manual, g_pref.man_year, g_pref.man_month,
-		g_pref.man_day, g_pref.man_hour, g_pref.man_minute, g_pref.toyota_logo);
+		g_pref.man_day, g_pref.man_hour, g_pref.man_minute, g_pref.toyota_logo,
+		g_pref.day_bri, g_pref.night_bri, g_pref.daynight, g_pref.knob_mode,
+		g_pref.mode_short, g_pref.lights_cal, g_pref.lights_auto);
 	int failed = ferror(fp) || fflush(fp) || fsync(fileno(fp));
 	if (fclose(fp) || failed || rename(tmp, g_prefpath)) {
 		unlink(tmp);
@@ -437,6 +494,14 @@ static void hw_fixture(const char *name)
 	if (!strcmp(name, "bt")) {
 		snprintf(g_hw.title, sizeof g_hw.title, "No track metadata");
 		snprintf(g_hw.artist, sizeof g_hw.artist, "Bluetooth source");
+	}
+	if (!strcmp(name, "nightlights")) {
+		g_pref.daynight = 2;
+		g_pref.night = 1;
+		g_pref.lights_cal = 1;
+		g_lights.stable = ZCD_LIGHT_ON;
+		g_lights.available = 1;
+		g_head_on = 1;
 	}
 }
 
@@ -1311,6 +1376,11 @@ static void draw_home(void)
 		zcd_text_center(&g_cv, 0, 336, 180, "2007 HIGHLANDER", 2, COL_MUTED);
 	}
 	zcd_text_center(&g_cv, 0, 336, 384, "2007 HIGHLANDER", 2, COL_TEXT);
+	if (g_head_on && (g_pref.lights_cal || g_hw.fixture)) {
+		zcd_circle(&g_cv, 28, 28, 10, COL_ACCENT, 1);
+		zcd_circle(&g_cv, 52, 28, 10, COL_ACCENT, 1);
+		zcd_text(&g_cv, 68, 20, "HEADLIGHTS", 1, COL_ACCENT);
+	}
 	if (g_hw.fixture)
 		zcd_text(&g_cv, 8, 4, "OFFLINE FIXTURE", 1, COL_ACCENT);
 	if (!g_hw.have_clock && !g_hw.fixture) {
@@ -1592,10 +1662,10 @@ static void draw_settings_page(void)
 {
 	static const char *names[] = {
 		"Sound", "Connections", "Display", "Clock", "Camera", "Vehicle",
-		"Calls", "Diagnostics", "System"
+		"Calls", "Diagnostics", "System", "Controls"
 	};
 	header("Settings");
-	draw_tiles(names, 9);
+	draw_tiles(names, 10);
 }
 
 static void render(void)
@@ -1673,13 +1743,15 @@ static void render(void)
 		break;
 	case PG_DISPLAY:
 		header("Display");
-		draw_list_item(64, backlight_ok ? "Brightness" : "UI shade",
+		draw_list_item(56, backlight_ok ? "Brightness" : "UI shade",
 			       backlight_ok ? "40-100" : "40-100; backlight provider absent", "bri");
-		draw_list_item(112, "Night mode", g_pref.night ? "On" : "Off", "night");
-		draw_list_item(160, "Accent", g_pref.accent == 1 ? "Amber" : g_pref.accent == 2 ? "Mint" : "Cyan", "accent");
-		draw_list_item(208, "Toyota startup logo", g_pref.toyota_logo ? "On" : "Off", "logo");
-		draw_list_item(256, "Touch calibration", "Four corners; invert_x recovery", "touchcal");
-		draw_list_item(304, "Home layout", "Highlander", NULL);
+		draw_list_item(104, "Automatic Day/Night",
+			       g_pref.daynight == 0 ? "Automatic" :
+			       g_pref.daynight == 2 ? "Always Night" : "Always Day", "daynight");
+		draw_list_item(152, "Accent", g_pref.accent == 1 ? "Amber" : g_pref.accent == 2 ? "Mint" : "Cyan", "accent");
+		draw_list_item(200, "Toyota startup logo", g_pref.toyota_logo ? "On" : "Off", "logo");
+		draw_list_item(248, "Touch calibration", "Four corners; invert_x recovery", "touchcal");
+		draw_list_item(296, "Home layout", "Highlander", NULL);
 		break;
 	case PG_CLOCK:
 		header("Clock");
@@ -1706,7 +1778,9 @@ static void render(void)
 	case PG_VEH:
 		header("Vehicle");
 		draw_list_item(72, "Profile", "2007 Toyota Highlander", NULL);
-		draw_list_item(128, "Headlights", "LRADC candidate; unverified", NULL);
+		draw_list_item(128, "Headlights",
+			       g_pref.lights_cal ? (g_head_on ? "Calibrated ON" : "Calibrated OFF") :
+			       "LRADC candidate; unverified", NULL);
 		draw_list_item(184, "Reverse", "PE11 low in Reverse", NULL);
 		draw_list_item(240, "Steering", "No angle source", NULL);
 		draw_list_item(296, "Illustration", "Neutral; no decorative live arrows", NULL);
@@ -1723,9 +1797,9 @@ static void render(void)
 		draw_list_item(72, "Complete diagnostic", "0105R2 fallback application", "startdiag");
 		draw_list_item(128, "Hardware ownership", "Transferred on entry", NULL);
 		draw_list_item(184, "Return", "RETURN TO HOME after diagnostics", NULL);
-		draw_list_item(232, "Panel capture", "Observe-only; mapping unconfirmed", "panel");
-		button(24, 284, 776, 340, "startdiag", "Open diagnostics", NULL, 1);
-		button(24, 352, 776, 404, "home", "RETURN TO HOME", NULL, 0);
+		draw_list_item(220, "Front Panel and Headlights", "Learn, calibrate, live status", "paneldiag");
+		button(24, 276, 776, 328, "startdiag", "Open diagnostics", NULL, 1);
+		button(24, 340, 776, 392, "home", "RETURN TO HOME", NULL, 0);
 		break;
 	case PG_SYS:
 		header("System");
@@ -1756,6 +1830,92 @@ static void render(void)
 		draw_list_item(160, "Knob push", "Do not assume mute code 0x0B", NULL);
 		draw_list_item(208, "MODE/HOME/POWER", "Short presses only until logs saved", NULL);
 		draw_list_item(256, "Production map", "Conservative until physically confirmed", NULL);
+		break;
+	case PG_CONTROLS:
+		header("Controls");
+		draw_list_item(56, "Button Mapping", "NEXT PREVIOUS knob MODE remote", "map");
+		draw_list_item(104, "Knob mode", g_pref.knob_mode ? "Factory SEL cycle" : "Highlander", "knobmode");
+		draw_list_item(152, "MODE short press", g_pref.mode_short ? "Cycle sources" : "Home", "modeshort");
+		draw_list_item(200, "Knob push", "Mute until a learned mapping exists", NULL);
+		draw_list_item(248, "Knob hold", "Sound settings; reassign in mapping", NULL);
+		draw_list_item(296, "Restore defaults", "Clears learned mappings", "mapreset");
+		break;
+	case PG_MAP:
+		header("Button Mapping");
+		draw_list_item(52, "NEXT", "Factory candidate 0x216; unconfirmed", "learn:1");
+		draw_list_item(96, "PREVIOUS", "Factory candidate 0x215; unconfirmed", "learn:2");
+		draw_list_item(140, "Knob push", "Not defaulted to index 0x0B", "learn:3");
+		draw_list_item(184, "Knob hold", "Learn after three stable holds", "learn:4");
+		draw_list_item(228, "MODE/HOME/POWER", "One physical button", "learn:5");
+		draw_list_item(272, "External remote", "Optional accessory; separate test", "learn:6");
+		button(24, 324, 250, 372, "mapreset", "Restore defaults", NULL, 0);
+		button(266, 324, 500, 372, "mapclear", "Clear learned", NULL, 0);
+		button(516, 324, 776, 372, "maptest", "Test last mapping", NULL, 0);
+		break;
+	case PG_LEARN:
+		header("Button learning");
+		zcd_text(&g_cv, 24, 64, zcd_role_name(g_learn_role), 2, COL_TEXT);
+		zcd_text(&g_cv, 24, 96, "Press the control three times.", 2, COL_MUTED);
+		{
+			char nbuf[48];
+			snprintf(nbuf, sizeof nbuf, "Captured %d / 3", g_learn_n);
+			zcd_text(&g_cv, 24, 128, nbuf, 2, COL_ACCENT);
+		}
+		zcd_text(&g_cv, 24, 164, g_learn_note[0] ? g_learn_note : "Waiting for a stable unique event", 1, COL_MUTED);
+		zcd_text(&g_cv, 24, 196, "MCU, factory action, Linux, GPIO, ADC and duration are saved.", 1, COL_MUTED);
+		button(24, 240, 380, 292, "learnok", "Save mapping", NULL, g_learn_ok);
+		button(400, 240, 776, 292, "maptest", "Test production action", NULL, 0);
+		break;
+	case PG_DAYNIGHT:
+		header("Automatic Day/Night");
+		draw_list_item(52, "Mode",
+			       g_pref.daynight == 0 ? "Automatic" :
+			       g_pref.daynight == 2 ? "Always Night" : "Always Day", "dnmode");
+		draw_list_item(96, "Day brightness", "Independent day preference", "daybri");
+		draw_list_item(140, "Night brightness", "Independent night preference", "nightbri");
+		draw_list_item(184, "Headlight signal calibration",
+			       g_pref.lights_cal ? "Accepted" : "Required before automatic", "headcal");
+		draw_list_item(228, "Live sensor status",
+			       !g_lights.available ? "Unavailable" :
+			       g_lights.stable == ZCD_LIGHT_ON ? "Headlights ON" :
+			       g_lights.stable == ZCD_LIGHT_OFF ? "Headlights OFF" : "Settling", NULL);
+		draw_list_item(272, "Automatic follow", g_pref.lights_auto ? "Enabled" : "Off until calibrated", "lauto");
+		zcd_text(&g_cv, 24, 328, "High-beam is not shown. No separate signal is verified.", 1, COL_MUTED);
+		break;
+	case PG_HEADCAL:
+		header("Headlight calibration");
+		zcd_text(&g_cv, 24, 60, zcd_cal_prompt(g_cal.stage), 2, COL_TEXT);
+		zcd_text(&g_cv, 24, 96, g_cal.note, 1, COL_MUTED);
+		{
+			char sbuf[80];
+			snprintf(sbuf, sizeof sbuf, "ADC %d  lights %s", g_lights.adc,
+				 g_lights.stable == ZCD_LIGHT_ON ? "ON" :
+				 g_lights.stable == ZCD_LIGHT_OFF ? "OFF" : "unknown");
+			zcd_text(&g_cv, 24, 124, sbuf, 2, COL_ACCENT);
+		}
+		button(24, 168, 380, 220, "calnext", "Next stage", NULL, 1);
+		button(400, 168, 776, 220, "calobs", "Record sample", NULL, 0);
+		button(24, 236, 776, 288, "calauto", "Enable automatic day/night", NULL, g_cal.ok);
+		zcd_text(&g_cv, 24, 308, "Rejects knob or button false headlight ON.", 1, COL_MUTED);
+		break;
+	case PG_PANELDIAG:
+		header("Front Panel and Headlights");
+		draw_list_item(52, "MCU panel", g_mcu_seen ? "Events seen" : "No 0x10/0x11 in saved logs", NULL);
+		draw_list_item(96, "Learned maps", g_nmap ? "Present" : "None; factory candidates only", NULL);
+		draw_list_item(140, "Headlight ADC",
+			       g_lights.available ? "Factory classifier with debounce" : "Unavailable", NULL);
+		draw_list_item(184, "Calibration", g_pref.lights_cal ? "Accepted" : "Not confirmed", "headcal");
+		draw_list_item(228, "Button Mapping", "Three-press guided learning", "map");
+		button(24, 284, 250, 332, "startdiag", "Full hardware test", NULL, 0);
+		button(266, 284, 500, 332, "home", "RETURN TO HOME", NULL, 0);
+		button(516, 284, 776, 332, "back", "BACK", NULL, 0);
+		zcd_text(&g_cv, 24, 348, "STOP BACK SKIP FINISH stay in the diagnostic runner.", 1, COL_MUTED);
+		break;
+	case PG_POWER:
+		header("Power");
+		zcd_text(&g_cv, 24, 72, "Standby menu. Identification never shuts down.", 2, COL_TEXT);
+		button(24, 140, 776, 196, "safeshut", "Save and shut down", NULL, 0);
+		button(24, 216, 776, 272, "home", "Cancel", NULL, 0);
 		break;
 	case PG_CONTACTS:
 		header("Contacts");
@@ -1838,7 +1998,183 @@ static enum page page_from_name(const char *n)
 		return PG_TOUCHCAL;
 	if (!strcmp(n, "panel"))
 		return PG_PANEL;
+	if (!strcmp(n, "controls"))
+		return PG_CONTROLS;
+	if (!strcmp(n, "map") || !strcmp(n, "mapping"))
+		return PG_MAP;
+	if (!strcmp(n, "learn"))
+		return PG_LEARN;
+	if (!strcmp(n, "daynight"))
+		return PG_DAYNIGHT;
+	if (!strcmp(n, "headcal"))
+		return PG_HEADCAL;
+	if (!strcmp(n, "paneldiag"))
+		return PG_PANELDIAG;
+	if (!strcmp(n, "power"))
+		return PG_POWER;
+	if (!strcmp(n, "nightlights"))
+		return PG_HOME;
 	return PG_HOME;
+}
+
+static void cycle_source(void)
+{
+	static const char *src[] = { "FM Radio", "Bluetooth", "USB", "SD Card", "AUX" };
+	int i, cur = 0;
+
+	for (i = 0; i < 5; i++)
+		if (!strcmp(g_pref.source, src[i]))
+			cur = i;
+	(void)select_source(src[(cur + 1) % 5]);
+}
+
+static void apply_sel(void)
+{
+	if (g_sel == 0 && !g_pref.eq)
+		action("bass", 0);
+	else if (g_sel == 1 && !g_pref.eq)
+		action("treble", 0);
+	else if (g_sel == 2)
+		action("bal+", 0);
+	else if (g_sel == 3)
+		action("fade+", 0);
+	else if (g_sel == 4)
+		action(g_pref.eq >= 3 ? "eq:0" : "eq:1", 0);
+	else if (g_sel == 5)
+		action("loud", 0);
+	else if (g_sel == 6)
+		action("volup", 0);
+	else if (g_sel == 7)
+		action("bri", 0);
+}
+
+static void apply_panel_role(int role, int hold)
+{
+	if (g_page == PG_LEARN)
+		return;
+	if (role == ZCD_ROLE_NEXT && !hold) {
+		if (!strcmp(g_pref.source, "FM Radio"))
+			action("fmseekup", 0);
+		else if (!strcmp(g_pref.source, "USB") || !strcmp(g_pref.source, "SD Card"))
+			action("filenext", 0);
+		else
+			action("btnext", 0);
+	} else if (role == ZCD_ROLE_PREV && !hold) {
+		if (!strcmp(g_pref.source, "FM Radio"))
+			action("fmseekdn", 0);
+		else if (!strcmp(g_pref.source, "USB") || !strcmp(g_pref.source, "SD Card"))
+			action("fileprev", 0);
+		else
+			action("btprev", 0);
+	} else if (role == ZCD_ROLE_VOL_UP && !hold) {
+		action("volup", 0);
+	} else if (role == ZCD_ROLE_VOL_DOWN && !hold) {
+		if (g_pref.volume > 0) {
+			g_pref.volume--;
+			if (apply_volume())
+				g_pref.volume++;
+			else
+				pref_save();
+		}
+	} else if (role == ZCD_ROLE_KNOB_PUSH && !hold) {
+		if (g_pref.knob_mode) {
+			g_sel = zcd_sel_next(g_sel, g_pref.eq);
+			apply_sel();
+		} else {
+			action("mute", 0);
+		}
+	} else if ((role == ZCD_ROLE_KNOB_PUSH || role == ZCD_ROLE_KNOB_HOLD) && hold) {
+		go(PG_SOUND);
+	} else if (role == ZCD_ROLE_MODE && !hold) {
+		if (g_pref.mode_short)
+			cycle_source();
+		else
+			home();
+	} else if (role == ZCD_ROLE_MODE && hold) {
+		if (g_page != PG_LEARN && g_page != PG_PANEL && g_page != PG_PANELDIAG)
+			go(PG_POWER);
+	}
+}
+
+static void learn_capture(unsigned char index, unsigned host, long long held)
+{
+	if (g_page != PG_LEARN || !g_learn_role)
+		return;
+	if (g_learn_n && g_learn_index != index) {
+		snprintf(g_learn_note, sizeof g_learn_note, "Index changed; restart the three presses");
+		g_learn_n = 0;
+		g_learn_ok = 0;
+		return;
+	}
+	g_learn_index = index;
+	g_learn_n++;
+	snprintf(g_learn_note, sizeof g_learn_note, "index=%02X host=%03X held=%lld",
+		 index, host, held);
+	if (g_learn_n >= 3 && zcd_map_unique(g_maps, g_nmap, -1, index, host))
+		g_learn_ok = 1;
+	else if (g_learn_n >= 3)
+		snprintf(g_learn_note, sizeof g_learn_note, "Mapping is not unique");
+}
+
+static int consume_panel(void)
+{
+	FILE *fp = fopen("/tmp/zcd-ui-panel", "r");
+	char line[192];
+	int dirty = 0;
+	if (!fp)
+		return dirty;
+	while (fgets(line, sizeof line, fp)) {
+		unsigned seq = 0, type = 0, index = 0, host = 0;
+		long long ms = 0, held = -1;
+		char cmd[16], edge[16];
+
+		if (sscanf(line, "%u %lld act %u %x %15s held=%lld",
+			   &seq, &ms, &index, &host, edge, &held) == 6) {
+			if ((int)seq <= g_panel_seq)
+				continue;
+			g_panel_seq = (int)seq;
+			g_mcu_seen = 1;
+			if (g_page == PG_LEARN)
+				learn_capture((unsigned char)index, host, held);
+			else
+				apply_panel_role(zcd_map_role(g_maps, g_nmap, (unsigned char)index, host),
+						 !strcmp(edge, "hold"));
+			dirty = 1;
+			continue;
+		}
+		if (sscanf(line, "%u %lld %15s %u %u %x %15s",
+			   &seq, &ms, cmd, &type, &index, &host, edge) >= 6) {
+			if ((int)seq <= g_panel_seq)
+				continue;
+			g_panel_seq = (int)seq;
+			g_mcu_seen = 1;
+			dirty = 1;
+		}
+	}
+	fclose(fp);
+	return dirty;
+}
+
+static int consume_lights(void)
+{
+	FILE *fp = fopen("/tmp/zcd-ui-lights", "r");
+	int adc = -1, raw = -1, stable = -1, available = 0;
+	int old = g_lights.stable;
+	int old_head = g_head_on;
+
+	if (!fp)
+		return 0;
+	if (fscanf(fp, "adc=%d raw=%d stable=%d available=%d", &adc, &raw, &stable, &available) >= 3) {
+		g_lights.adc = adc;
+		g_lights.raw = raw;
+		g_lights.stable = stable;
+		g_lights.available = available;
+		if (g_page == PG_HEADCAL)
+			zcd_cal_observe(&g_cal, adc, stable);
+	}
+	fclose(fp);
+	g_head_on = g_pref.lights_cal && g_lights.stable == ZCD_LIGHT_ON;
+	return old != g_lights.stable || old_head != g_head_on;
 }
 
 static int action(const char *id, int x)
@@ -1914,6 +2250,8 @@ static int action(const char *id, int x)
 		go(PG_DIAG);
 	else if (!strcmp(id, "System"))
 		go(PG_SYS);
+	else if (!strcmp(id, "Controls"))
+		go(PG_CONTROLS);
 	else if (!strcmp(id, "Contacts"))
 		go(PG_CONTACTS);
 	else if (!strcmp(id, "Recents"))
@@ -2089,6 +2427,62 @@ static int action(const char *id, int x)
 		go(PG_TOUCHCAL);
 	} else if (!strcmp(id, "panel")) {
 		go(PG_PANEL);
+	} else if (!strcmp(id, "map")) {
+		go(PG_MAP);
+	} else if (!strcmp(id, "daynight")) {
+		go(PG_DAYNIGHT);
+	} else if (!strcmp(id, "paneldiag")) {
+		go(PG_PANELDIAG);
+	} else if (!strcmp(id, "headcal")) {
+		zcd_cal_init(&g_cal);
+		go(PG_HEADCAL);
+	} else if (!strcmp(id, "knobmode")) {
+		g_pref.knob_mode = !g_pref.knob_mode;
+	} else if (!strcmp(id, "modeshort")) {
+		g_pref.mode_short = !g_pref.mode_short;
+	} else if (!strcmp(id, "dnmode")) {
+		g_pref.daynight = (g_pref.daynight + 1) % 3;
+	} else if (!strcmp(id, "daybri")) {
+		g_pref.day_bri = g_pref.day_bri >= 100 ? 40 : g_pref.day_bri + 10;
+	} else if (!strcmp(id, "nightbri")) {
+		g_pref.night_bri = g_pref.night_bri >= 100 ? 40 : g_pref.night_bri + 10;
+	} else if (!strcmp(id, "lauto")) {
+		if (g_pref.lights_cal)
+			g_pref.lights_auto = !g_pref.lights_auto;
+	} else if (!strncmp(id, "learn:", 6)) {
+		g_learn_role = atoi(id + 6);
+		g_learn_n = 0;
+		g_learn_ok = 0;
+		g_learn_note[0] = 0;
+		go(PG_LEARN);
+	} else if (!strcmp(id, "learnok") && g_learn_ok && g_nmap < ZCD_PANEL_MAP_N) {
+		struct zcd_panel_map *m = &g_maps[g_nmap++];
+
+		memset(m, 0, sizeof *m);
+		m->role = g_learn_role;
+		m->cmd = 0x10;
+		m->index = (unsigned char)g_learn_index;
+		m->host = zcd_factory_host(0, m->index);
+		m->stable = 1;
+		(void)zcd_map_save(g_mappath, g_maps, g_nmap);
+		snprintf(g_learn_note, sizeof g_learn_note, "Saved. Test the production action.");
+	} else if (!strcmp(id, "mapreset") || !strcmp(id, "mapclear")) {
+		memset(g_maps, 0, sizeof g_maps);
+		g_nmap = 0;
+		unlink(g_mappath);
+	} else if (!strcmp(id, "maptest") && g_learn_role) {
+		apply_panel_role(g_learn_role, g_learn_role == ZCD_ROLE_KNOB_HOLD);
+	} else if (!strcmp(id, "calobs")) {
+		zcd_cal_observe(&g_cal, g_lights.adc < 0 ? 39 : g_lights.adc, g_lights.stable);
+	} else if (!strcmp(id, "calnext")) {
+		int rc = zcd_cal_advance(&g_cal);
+
+		if (rc > 0)
+			g_pref.lights_cal = 1;
+	} else if (!strcmp(id, "calauto") && g_cal.ok) {
+		g_pref.lights_cal = 1;
+		g_pref.lights_auto = 1;
+		g_pref.daynight = 0;
 	} else if (!strcmp(id, "calreset")) {
 		FILE *fp = fopen("/var/log/zcd-ui/zcd-touch.cal", "w");
 		if (fp) {
@@ -2268,6 +2662,8 @@ int main(int argc, char **argv)
 		g_logdir = getenv("ZCD_LOGROOT");
 	if (getenv("ZCD_UI_PREFS"))
 		g_prefpath = getenv("ZCD_UI_PREFS");
+	if (getenv("ZCD_UI_MAP"))
+		g_mappath = getenv("ZCD_UI_MAP");
 	for (i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "--host"))
 			g_host = 1;
@@ -2303,6 +2699,9 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	pref_load();
+	g_nmap = zcd_map_load(g_mappath, g_maps, ZCD_PANEL_MAP_N);
+	zcd_light_init(&g_lights);
+	zcd_cal_init(&g_cal);
 	if (fixture)
 		hw_fixture(fixture);
 	else
@@ -2444,6 +2843,8 @@ int main(int argc, char **argv)
 			dirty = 1;
 		} else {
 			consume_knob();
+			dirty |= consume_panel();
+			dirty |= consume_lights();
 			if (g_bt_ask[0] && g_hw.bt != 3 && g_hw.bt != 5) {
 				g_bt_ask[0] = 0;
 				dirty = 1;
@@ -2488,6 +2889,13 @@ int main(int argc, char **argv)
 				fprintf(stderr, "UI preference save failed\n");
 			save_due = 0;
 		}
+		if (live_ok() && backlight_ok && dirty)
+			(void)set_backlight("/sys/class/backlight",
+					    (g_pref.daynight == 2 ||
+					     (g_pref.daynight == 0 && g_pref.lights_auto &&
+					      g_pref.lights_cal && g_lights.stable == ZCD_LIGHT_ON) ||
+					     (g_pref.daynight == 1 && g_pref.night)) ?
+					    g_pref.night_bri : g_pref.day_bri);
 		if (live_ok() && now >= checkpoint) {
 			FILE *fp = fopen("/var/log/zcd-ui/checkpoint.log", "w");
 			checkpoint = now + 30000;
