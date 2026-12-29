@@ -3191,8 +3191,8 @@ panel_timeline() {
 			mcu*) awk -v n="$Z_M0" '$1=="EV" && $2>n && $6 !~ /^cmd=0x(14|16|17|19|30|31|32|33)$/ { print substr($3, 3), "MCU", $0 }' "$LOGROOT/$_lg" ;;
 			*) awk -v n="$Z_I0" -v a="$1" -v b="$2" '
 			$1 == "EV" && $2 > n { print substr($3, 3), "IN", $0 }
-			$1 == "OBS" && $2 == "adc_window" { t = substr($4, 3); if (t >= a && substr($3, 7) <= b) print t, "IN", $0 }
-			$1 == "OBS" && $2 == "touch" { t = substr($3, 3); if (t >= a && t <= b) print t, "IN", $0 }' "$LOGROOT/$_lg" ;;
+			$1 == "OBS" && $2 == "adc_window" { s = substr($3, 7)+0; t = substr($4, 3)+0; if (s >= a+0 && t >= s && t <= b+0) print t, "IN", $0; else if (t >= a+0 && s <= b+0) print t, "PARTIAL", $0 }
+			$1 == "OBS" && $2 == "touch" { t = substr($3, 3)+0; if (t >= a+0 && t <= b+0) print t, "IN", $0 }' "$LOGROOT/$_lg" ;;
 			esac
 		done
 		cat "$Z_TMP/ptouch"
@@ -3265,6 +3265,7 @@ panel_signals() {
 		return n }
 	function adc(v) { if (v < lo - 2) print "adc_low"; if (v > hi + 2) print "adc_high" }
 	{
+		if ($2 == "PARTIAL") next
 		if ($2 == "MCU") {
 			c = val($8)
 			if (c == "0x10" || c == "0x11")
@@ -3299,6 +3300,7 @@ panel_range() {
 	function val(s) { sub(/^[^=]*=/, "", s); return s + 0 }
 	function see(v) { if (!n || v < lo) lo = v; if (!n || v > hi) hi = v; n++ }
 	BEGIN { if (cur != "") see(cur) }
+	$2 == "PARTIAL" { next }
 	$3 == "OBS" && $4 == "adc_window" { see(val($9)); see(val($10)) }
 	$7 == "ADC" { see(val($8)); see(val($9)) }
 	END { if (n) print lo, hi; else print -100, 200 }' "$Z_TMP/pline"

@@ -2281,7 +2281,7 @@ static int consume_panel(void)
 			g_learn_gpio = gpio;
 			g_learn_adc = adc;
 			g_learn_idle = idle;
-			if (!strcmp(edge, "repeat") || !strcmp(cmd, "1c"))
+			if (!strcmp(edge, "repeat") && strcmp(cmd, "1c"))
 				g_learn_repeats++;
 		}
 	}

@@ -76,6 +76,11 @@ static int parse_mcu_line(const char *line, unsigned char *cmd, unsigned char *p
 		return 0;
 	if (sscanf(c, "cmd=0x%x", &v) != 1)
 		return 0;
+	if (v == 0x10 || v == 0x11) {
+		unsigned declared;
+		if (sscanf(c, "cmd=0x%*x len=%u", &declared) != 1 || declared != 6)
+			return 0;
+	}
 	*cmd = (unsigned char)v;
 	*len = parse_hex_bytes(d + 5, payload, 6);
 	return *len > 0;
@@ -190,7 +195,7 @@ int main(int argc, char **argv)
 
 		if (dir) {
 			while ((ent = readdir(dir)) != NULL && nfds < 8) {
-				char path[64];
+				char path[280];
 				int fd;
 
 				if (strncmp(ent->d_name, "event", 5))
@@ -280,7 +285,7 @@ int main(int argc, char **argv)
 					if (cmd == 0x1c) {
 						FILE *fp = fopen(event_path, "a");
 						if (fp) {
-							fprintf(fp, "%u %lld 1c 0 0 0 repeat linux=%d gpio=%d adc=%d\n",
+							fprintf(fp, "%u %lld 1c 0 0 0 observed linux=%d gpio=%d adc=%d\n",
 								++seq, now, last_linux, last_gpio, adc);
 							fclose(fp);
 						}

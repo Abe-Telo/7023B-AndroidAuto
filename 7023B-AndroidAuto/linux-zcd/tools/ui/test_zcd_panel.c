@@ -15,6 +15,16 @@ int main(void)
 	unsigned char p[6] = { 0, 0, 0, 0, 0, 4 };
 	int i, n, shorts = 0;
 
+	p[5] = 0x13;
+	assert(zcd_decode_panel(0x10,p,6,100,&ev) && ev.host==0x215);
+	p[5] = 0x14;
+	assert(zcd_decode_panel(0x11,p,6,200,&ev) && ev.host==0x216);
+	assert(zcd_map_role(maps,0,0,0x14,0x216)==ZCD_ROLE_NONE);
+	p[0]=1;
+	assert(!zcd_decode_panel(0x11,p,6,200,&ev));
+	p[5]=32;
+	assert(!zcd_decode_panel(0x10,p,6,200,&ev));
+	p[0]=0; p[5]=4;
 	assert(zcd_factory_map[0] == 0x223 && zcd_factory_map[3] == 0x215);
 	assert(zcd_factory_map[4] == 0x216 && zcd_factory_map[7] == 0x20c);
 	assert(zcd_factory_map[8] == 0x20d && zcd_factory_map[11] == 0x224);
