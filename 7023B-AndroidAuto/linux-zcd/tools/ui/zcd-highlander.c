@@ -46,7 +46,8 @@ struct prefs {
 struct hw {
 	int live;
 	int fixture;
-	int bt, call, call_mode;
+	int bt, call, call_mode, bt_gen;
+	long long bt_until;
 	int year, month, day, hour, minute, second;
 	int have_clock;
 	int freq, rssi, stereo, have_fm;
@@ -83,6 +84,7 @@ static int g_pre_vol;
 static int g_pre_mute;
 static int g_knob_seen;
 static int g_knob_have;
+static char g_bt_ask[4];
 static unsigned COL_BG, COL_PANEL, COL_BTN, COL_LINE, COL_TEXT, COL_MUTED, COL_ACCENT, COL_OK, COL_BAD;
 
 static const char *EQ_NAME[] = { "Classic", "Rock", "Pop", "User" };
@@ -185,6 +187,21 @@ static int kv_int(const char *path, const char *key, int fallback)
 	char v[32];
 
 	return read_kv(path, key, v, sizeof v) ? atoi(v) : fallback;
+}
+
+static long long kv_ll(const char *path, const char *key, long long fallback)
+{
+	char v[32];
+
+	return read_kv(path, key, v, sizeof v) ? atoll(v) : fallback;
+}
+
+static long long mono_ms(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
 static void pref_defaults(void)
@@ -340,6 +357,8 @@ static void hw_refresh(void)
 	snprintf(path, sizeof path, "%s/mcu-state", g_logdir);
 	snprintf(meta, sizeof meta, "%s/meta", g_logdir);
 	g_hw.bt = kv_int(path, "bt", -1);
+	g_hw.bt_gen = kv_int(path, "bt_gen", 0);
+	g_hw.bt_until = kv_ll(path, "bt_until", -1);
 	g_hw.call_mode = kv_int(path, "call", -1);
 	g_hw.call = g_hw.call_mode == 2 || g_hw.call_mode == 3 || g_hw.call_mode == 4 ||
 		    g_hw.call_mode == 6;
@@ -410,7 +429,8 @@ static void apply_speakers(void)
 static void apply_volume(void)
 {
 	char args[64];
-	int vol = g_pref.mute ? 0 : ((g_in_call && g_call_route) ? g_pref.call_vol : g_pref.volume);
+	int on_call = g_page == PG_INCOMING || g_page == PG_ACTIVE;
+	int vol = g_pref.mute ? 0 : (on_call ? g_pref.call_vol : g_pref.volume);
 
 	snprintf(args, sizeof args, "plan-vol-only --vol %d", vol);
 	aux_cmd(args);
@@ -450,10 +470,31 @@ static void fm_ensure_open(void)
 		fm_open_tuner();
 }
 
+static void fm_adopt_status(void)
+{
+	FILE *fp = fopen("/tmp/zcd-fm-status", "r");
+	char line[128];
+	int freq = 0, f;
+
+	if (!fp)
+		return;
+	while (fgets(line, sizeof line, fp)) {
+		if (sscanf(line, "tuner seek found freq=%d", &f) == 1 ||
+		    sscanf(line, "tuner tuned freq=%d", &f) == 1 ||
+		    sscanf(line, "tuner station freq=%d", &f) == 1)
+			freq = f;
+	}
+	fclose(fp);
+	if (freq >= 8750 && freq <= 10800)
+		g_pref.freq = freq;
+}
+
 static void fm_tune(void)
 {
 	fm_ensure_open();
 	fm_cmd("tune");
+	if (live_ok())
+		fm_adopt_status();
 }
 
 static void fm_mixer_route(void)
@@ -633,7 +674,14 @@ static void consume_knob(void)
 	fclose(vf);
 }
 
-static void mcu_send(const char *stage, const char *cmd, const char *consent)
+static int bt_fresh(void)
+{
+	if (g_hw.bt != 3 && g_hw.bt != 5)
+		return 0;
+	return g_hw.bt_until >= 0 && mono_ms() <= g_hw.bt_until;
+}
+
+static void mcu_send_ex(const char *stage, const char *cmd, const char *consent, int btconfirm)
 {
 	char path[160], tmp[168];
 	FILE *fp;
@@ -655,6 +703,14 @@ static void mcu_send(const char *stage, const char *cmd, const char *consent)
 			fclose(fp);
 		}
 	}
+	if (btconfirm) {
+		snprintf(path, sizeof path, "%s/mcu-btconfirm", g_logdir);
+		fp = fopen(path, "w");
+		if (fp) {
+			fprintf(fp, "%u %d\n", seq, g_hw.bt_gen);
+			fclose(fp);
+		}
+	}
 	snprintf(path, sizeof path, "%s/mcu-tx.cmd", g_logdir);
 	snprintf(tmp, sizeof tmp, "%s.tmp", path);
 	fp = fopen(tmp, "w");
@@ -669,6 +725,23 @@ static void mcu_send(const char *stage, const char *cmd, const char *consent)
 	fclose(fp);
 	rename(tmp, path);
 	seq++;
+}
+
+static void mcu_send(const char *stage, const char *cmd, const char *consent)
+{
+	mcu_send_ex(stage, cmd, consent, 0);
+}
+
+static void bt_request(const char *cmd)
+{
+	if (g_hw.bt != 3 && g_hw.bt != 5)
+		return;
+	if (bt_fresh()) {
+		mcu_send("bt", cmd, "none");
+		g_bt_ask[0] = 0;
+		return;
+	}
+	snprintf(g_bt_ask, sizeof g_bt_ask, "%s", cmd);
 }
 
 static void button(int x0, int y0, int x1, int y1, const char *id, const char *label,
@@ -929,6 +1002,11 @@ static void draw_bt(void)
 	button(40, 290, 260, 350, "btprev", "Prev", NULL, 0);
 	button(290, 290, 510, 350, "btplay", "Play/Pause", NULL, 0);
 	button(540, 290, 760, 350, "btnext", "Next", NULL, 0);
+	if (g_bt_ask[0]) {
+		zcd_text(&g_cv, 40, 360, "Bluetooth status is stale. Confirm this command.", 1, COL_ACCENT);
+		button(40, 380, 260, 412, "btconfirm", "Confirm", NULL, 1);
+		button(290, 380, 510, 412, "btcancel", "Cancel", NULL, 0);
+	}
 }
 
 static void draw_media_src(const char *title, int present, const char *note)
@@ -1286,9 +1364,15 @@ static int action(const char *id, int x)
 		write_knob_file(vol);
 		pref_save();
 	} else if (!strcmp(id, "volup")) {
-		g_pref.volume = (g_pref.volume + 1) % 40;
-		apply_volume();
-		write_knob_file(g_pref.volume);
+		if (g_page == PG_INCOMING || g_page == PG_ACTIVE) {
+			g_pref.call_vol = (g_pref.call_vol + 1) % 40;
+			apply_volume();
+			write_knob_file(g_pref.call_vol);
+		} else {
+			g_pref.volume = (g_pref.volume + 1) % 40;
+			apply_volume();
+			write_knob_file(g_pref.volume);
+		}
 		pref_save();
 	} else if (!strncmp(id, "key:", 4) && strlen(g_digits) < 15) {
 		size_t n = strlen(g_digits);
@@ -1310,18 +1394,29 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "fmseekup")) {
 		fm_ensure_open();
 		fm_cmd("seek-up");
+		if (live_ok())
+			fm_adopt_status();
 	} else if (!strcmp(id, "fmseekdn")) {
 		fm_ensure_open();
 		fm_cmd("seek-down");
+		if (live_ok())
+			fm_adopt_status();
 	} else if (!strcmp(id, "fmscan")) {
 		fm_ensure_open();
 		fm_cmd("scan");
+		if (live_ok())
+			fm_adopt_status();
 	} else if (!strcmp(id, "btplay"))
-		mcu_send("bt", "88", "none");
+		bt_request("88");
 	else if (!strcmp(id, "btnext"))
-		mcu_send("bt", "8A", "none");
+		bt_request("8A");
 	else if (!strcmp(id, "btprev"))
-		mcu_send("bt", "8B", "none");
+		bt_request("8B");
+	else if (!strcmp(id, "btconfirm") && g_bt_ask[0]) {
+		mcu_send_ex("bt", g_bt_ask, "none", 1);
+		g_bt_ask[0] = 0;
+	} else if (!strcmp(id, "btcancel"))
+		g_bt_ask[0] = 0;
 	else if (!strcmp(id, "answer")) {
 		open_call_route();
 		mcu_send("phone", "87", "call");

@@ -406,10 +406,26 @@ void zcd_icon(struct zcd_canvas *cv, int x, int y, int size, const char *name, u
 
 int zcd_load_rgb(struct zcd_canvas *cv, const char *path, int dx, int dy, int dw, int dh)
 {
-	FILE *fp = fopen(path, "rb");
+	static char cache_path[256];
+	static int cache_dw, cache_dh;
+	static unsigned char *cache_rgb;
+	FILE *fp;
 	unsigned char hdr[16];
+	unsigned char *src;
 	int w, h, x, y;
+	size_t nbytes;
 
+	if (cache_rgb && cache_dw == dw && cache_dh == dh && !strcmp(cache_path, path)) {
+		for (y = 0; y < dh; y++) {
+			for (x = 0; x < dw; x++) {
+				unsigned char *pix = cache_rgb + ((y * dw + x) * 3);
+
+				zcd_put(cv, dx + x, dy + y, zcd_rgb(pix[0], pix[1], pix[2], cv->bpp));
+			}
+		}
+		return 0;
+	}
+	fp = fopen(path, "rb");
 	if (!fp)
 		return -1;
 	if (fread(hdr, 1, 16, fp) != 16 || memcmp(hdr, "ZRGB", 4)) {
@@ -422,21 +438,37 @@ int zcd_load_rgb(struct zcd_canvas *cv, const char *path, int dx, int dy, int dw
 		fclose(fp);
 		return -1;
 	}
+	nbytes = (size_t)w * (size_t)h * 3;
+	src = malloc(nbytes);
+	if (!src || fread(src, 1, nbytes, fp) != nbytes) {
+		free(src);
+		fclose(fp);
+		return -1;
+	}
+	fclose(fp);
+	free(cache_rgb);
+	cache_rgb = malloc((size_t)dw * (size_t)dh * 3);
+	if (!cache_rgb) {
+		free(src);
+		return -1;
+	}
+	snprintf(cache_path, sizeof cache_path, "%s", path);
+	cache_dw = dw;
+	cache_dh = dh;
 	for (y = 0; y < dh; y++) {
 		int sy = y * h / dh;
 		for (x = 0; x < dw; x++) {
-			unsigned char pix[3];
 			int sx = x * w / dw;
-			long off = 16 + ((long)sy * w + sx) * 3;
+			unsigned char *pix = src + ((sy * w + sx) * 3);
+			unsigned char *dst = cache_rgb + ((y * dw + x) * 3);
 
-			if (fseek(fp, off, SEEK_SET) || fread(pix, 1, 3, fp) != 3) {
-				fclose(fp);
-				return -1;
-			}
+			dst[0] = pix[0];
+			dst[1] = pix[1];
+			dst[2] = pix[2];
 			zcd_put(cv, dx + x, dy + y, zcd_rgb(pix[0], pix[1], pix[2], cv->bpp));
 		}
 	}
-	fclose(fp);
+	free(src);
 	return 0;
 }
 

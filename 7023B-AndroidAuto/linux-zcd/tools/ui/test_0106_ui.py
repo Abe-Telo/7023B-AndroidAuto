@@ -95,6 +95,11 @@ def main():
         check("launcher persist knob", "--persist" in launch)
         check("launcher restarts helpers", "start_prod_helpers" in launch and "stop_mcu" in launch)
         check("watcher persist mode", "--persist" in watch)
+        draw = (HERE / "zcd_draw.c").read_text(encoding="utf-8")
+        check("bt stale confirm", "mcu-btconfirm" in src and "btconfirm" in src)
+        check("call volume applied", "on_call ? g_pref.call_vol" in src)
+        check("seek adopts tuner freq", "fm_adopt_status" in src and "tuner seek found freq=" in src)
+        check("artwork cached", "cache_rgb" in draw)
         logdir = Path(tmp) / "logs"
         logdir.mkdir()
         env["ZCD_LOGROOT"] = str(logdir)

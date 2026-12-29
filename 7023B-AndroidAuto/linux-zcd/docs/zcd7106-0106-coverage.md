@@ -10,13 +10,13 @@ GREEN physically verified. YELLOW implemented and offline tested. ORANGE partial
 | 0105R2 diagnostic fallback | YELLOW | Packaged as recovery with 0106 build identity and RETURN TO HOME. Last physical diagnostic return is 0104. |
 | Speaker map 0x80/0xA0/0xC0/0xE0 | GREEN | 0104 verified. Shown on balance page. |
 | Volume 0-39 and mute | YELLOW | Unmute restores speaker attenuation and master volume. Cabin result for 0106 is untested. |
-| Bluetooth reconnect and metadata | GREEN | 0104 verified. UI reads MCU state and metadata files. |
+| Bluetooth reconnect and metadata | GREEN | 0104 verified. UI reads MCU state and metadata files. Play, next and previous need fresh Bluetooth evidence or a one-shot confirm. |
 | Incoming, answer, reject, hang-up, transfer | GREEN | 0104 verified commands. UI sends them only on the live radio path. Call screens follow ringing, active and idle. |
 | Two-way call audio | GREEN | 0104 verified factory Bluetooth route. Answer opens that route and restores the previous source afterward. |
 | Outgoing dialing | ORANGE | Not independently verified. UI marks Call unavailable. |
 | Contacts and recents | GRAY | Unavailable until MCU 0x90/0x91 return data. |
 | FM 106.7 baseline | GREEN | 0104 heard. |
-| FM tune, seek, scan, presets | ORANGE | 0105 tuner packaged. 0105R2 parked-car test has not returned. |
+| FM tune, seek, scan, presets | ORANGE | 0105 tuner packaged. Seek and scan adopt the tuner-reported frequency. 0105R2 parked-car test has not returned. |
 | USB/SD detection | YELLOW | Detects block devices. Boot card is not opened as a library. |
 | Linux cabin playback | RED | Still unresolved. UI does not block other sources. |
 | AUX / AV In | ORANGE | Source pages identify availability. AV handler unverified. |
