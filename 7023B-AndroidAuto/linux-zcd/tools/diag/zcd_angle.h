@@ -97,7 +97,7 @@ static const volatile uint32_t *ang_map(const char *env, off_t base)
 static int angle_record(const char *root, const char *ctrl)
 {
 	char path[400], stage_path[400], cam_path[400];
-	char stage[128], last_stage[128] = "", cam[400];
+	char stage[128], last_stage[128] = "", cam[640];
 	int fds[16], n, i, ncan;
 	char names[16][64];
 	struct ang_can can[4];

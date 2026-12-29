@@ -41,7 +41,7 @@ static void select_build(void)
 		FILE *fp = fopen("/etc/zcd-0103", "r");
 
 		g_0103 = 1;
-		g_rev = "ZCD7106-20261228-0105R1";
+		g_rev = "ZCD7106-20261228-0105R2";
 		if (fp && fgets(rev, sizeof rev, fp)) {
 			char *nl = strchr(rev, '\n');
 			if (nl)
@@ -53,7 +53,7 @@ static void select_build(void)
 		if (fp)
 			fclose(fp);
 		if (g_rev == NULL || strncmp(g_rev, "ZCD7106-", 8))
-			g_rev = "ZCD7106-20261228-0105R1";
+			g_rev = "ZCD7106-20261228-0105R2";
 		{
 			static char ramdir[64];
 			static char sddir[72];
@@ -609,6 +609,7 @@ int main(int argc, char **argv)
 	if (g_0103) {
 		setenv("ZCD_MCU_TX_PROFILE", "0103", 1);
 		setenv("ZCD_MCU_REDACT", "1", 1);
+		setenv("ZCD_SPLASH_RESULT", g_splash_line[0] ? g_splash_line : "SPLASH missing", 1);
 	}
 	setenv("PATH", "/bin:/usr/bin:/usr/sbin:/usr/diag:/sbin", 1);
 	if (!g_splash || g_fail_op[0])

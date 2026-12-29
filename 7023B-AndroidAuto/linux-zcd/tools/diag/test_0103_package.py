@@ -19,13 +19,13 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = "ZCD7106-20261228-0105R1"
+BUILD = "ZCD7106-20261228-0105R2"
 IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
 
 MENU = ["full", "audio", "bt", "phone", "fm", "panel", "angle", "camera",
-        "vehicle", "usb", "mcu", "review", "keyoff", "finish", "steer", "speakers"]
+        "vehicle", "usb", "mcu", "review", "keyoff", "finish", "steer", "speakers", "camsteer"]
 LAYOUTS = {
     "run": (["run", "skip", "back", "stop"], 4),
     "consent": (["run", "skip", "back", "stop"], 4),
@@ -50,12 +50,14 @@ LAYOUTS = {
     "scope": (["new", "all", "back", "stop"], 4),
     "tuner": (["seekdn", "down", "up", "seekup", "mhz", "done", "repeat", "skip", "back", "stop"], 5),
     "preset": (["prevst", "nextst", "done", "repeat", "skip", "stop"], 3),
+    "camsteer": (["live", "auto", "pe11", "park", "reverse", "combined", "monitor", "results",
+                  "factory", "checklist", "remote", "back"], 3),
 }
 DEFAULT = {"run": "run", "consent": "run", "watch": "done", "heard": "heard",
            "ask": "pass", "after": "next", "review": "back", "info": "next",
            "yesno": "yes", "motion": "moving", "where": "fl", "side": "left",
            "spk": "correct", "adjust": "done", "resume": "restart",
-           "scope": "all", "tuner": "done", "preset": "done"}
+           "scope": "all", "tuner": "done", "preset": "done", "camsteer": "back"}
 CONSENT = ("p_book", "p_hist", "m_raw", "p_autoon", "f_station", "f_scan", "r_pe11")
 CYCLES = {"p_frombt": ("bt", 2), "p_fromfm": ("fm", 2), "p_fromlinux": ("linux", 2), "p_frommenu": ("menu", 2),
           "p_out": ("bt", 3), "p_muted": ("bt", 2)}
@@ -72,14 +74,16 @@ def button_xy(layout, hit):
     w = 790 // cols
     if layout == "strip":
         return 10 + i * w + 20, 440
-    return 10 + (i % cols) * w + 20, 480 - (rows - i // cols) * 72 + 20
+    h = 86 if layout == "camsteer" else 72
+    return 10 + (i % cols) * w + 20, 480 - (rows - i // cols) * h + 20
 
 
 def menu_xy(name):
+    if name == "camsteer":
+        return 400, 420
     i = MENU.index(name)
     bw = (800 - 50) // 4
-    bh = (480 - 44 - 50) // 4
-    return 10 + (i % 4) * (bw + 10) + 20, 54 + (i // 4) * (bh + 10) + 20
+    return 10 + (i % 4) * (bw + 10) + 20, 46 + (i // 4) * 80 + 20
 
 
 def frame(cmd, payload):
@@ -318,7 +322,9 @@ if [ -n "$sess" ]; then
 		if [ -n "$snapd" ] && [ "$allow" = 1 ] && [ -n "$tag" ] && [ "$tag" != "$last" ]; then
 			last=$tag; snaps=$((snaps+1)); echo frame > $snapd/cam-$tag.nv12
 		fi
-		echo "t=1 phase=run frames=$n shown=$n lock=$lock status=0x0 display=$show color=1 luma=100 chroma=20 marks=40 mark_x=300 mark_top=0 snaps=$snaps" > $sess/st.t
+		ref=$(cat $sess/ref 2>/dev/null)
+		case "$ref" in c*) cref=$ref; lref=; rref= ;; l*) lref=$ref ;; r*) rref=$ref ;; esac
+		echo "t=1 phase=run frames=$n shown=$n lock=$lock status=0x0 display=$show color=1 luma=100 chroma=20 marks=40 mark_x=300 mark_top=0 snaps=$snaps fps10=250 mdiff=2 cref=${cref:-none} dref=3 dx=0 lref=${lref:-none} dl=3 rref=${rref:-none} dr=3" > $sess/st.t
 		mv $sess/st.t $sess/state
 		usleep 20000
 	done
@@ -335,7 +341,7 @@ echo "cam-preview frames=50"
     "usr/diag/zcd-input-watch": r'''#!/bin/sh
 case "$1" in
 --angle-record) ZCD_ANGLE_PIO=/mock/pio ZCD_ANGLE_ADC=/mock/adc exec /mock/iw "$@" ;;
---angle-report) exec /mock/iw "$@" ;;
+--angle-report|--camsteer-report) exec /mock/iw "$@" ;;
 esac
 [ "$1" = --observe ] || exit 1
 echo "OBS start devices=4 pio=1 lradc=1" >> "$2"
@@ -430,6 +436,8 @@ class Harness:
                "ZCD_MCU_REDACT": "1", "PATH": "/bin:/usr/bin:/usr/sbin:/usr/diag:/sbin",
                "ZCD_0103_HOLD_S": "0", "ZCD_0103_WATCH_S": "2", "ZCD_0103_IDLE_S": "20",
                "ZCD_COLLECT_SECONDS": "5", "ZCD_ANGLE_MS": "80", "ZCD_0105_PRESS_S": "1"}
+        if (mock / "splashresult").exists():
+            env["ZCD_SPLASH_RESULT"] = (mock / "splashresult").read_text()
         # Device overrides a live image must ignore.
         if name == "full":
             env.update({"ZCD_PCM_STATUS": "/missing", "ZCD_ASOUND_ROOT": "/missing", "ZCD_TONE": "/missing",
@@ -622,6 +630,16 @@ class Session:
             if phase:
                 # A synthetic unknown field follows the wheel; PE11 follows reverse.
                 data += frame(0x60, [{"left": 20, "center": 100, "right": 180}[wheel], 0])
+                with open(self.mock / "pio", "r+b") as fp:
+                    fp.seek(0x8A0)
+                    fp.write((0x1000 if gear == "reverse" else 0x1800).to_bytes(4, "little"))
+        if tid.startswith("t_") and not (self.mock / "quiet").exists():
+            try:
+                _, _, phase, gear, wheel = (self.root / "tmp/zcd0103/angle/stage").read_text().split()
+            except (OSError, ValueError):
+                phase = ""
+            if phase:
+                data += frame(0x60, [{"left": 20, "right": 180}.get(wheel, 100), 0])
                 with open(self.mock / "pio", "r+b") as fp:
                     fp.seek(0x8A0)
                     fp.write((0x1000 if gear == "reverse" else 0x1800).to_bytes(4, "little"))
@@ -1680,6 +1698,7 @@ def main():
     s = get("skip-full")
     check("skip full session sends nothing", not functional(s.cmds()) and not s.tx_bytes())
     pool.shutdown()
+    camsteer_tests(h)
 
     # Service authorization.
     service_tests(h)
@@ -1687,6 +1706,184 @@ def main():
     shutil.rmtree(work, ignore_errors=True)
     print(f"PACKAGE_TESTS passed={len(PASSES)} failed={len(FAILS)}")
     return 1 if FAILS else 0
+
+
+def cs_rules(*choices, **extra):
+    rules = {("camsteer", "camsteer", i): c for i, c in enumerate(choices)}
+    rules.update(extra.get("rules", {}))
+    return rules
+
+
+def when(text, hit=None, act=None, once=True):
+    state = {"done": False}
+
+    def rule(s):
+        if (state["done"] and once) or text not in s.pages[-1]:
+            return None
+        state["done"] = True
+        if act:
+            act(s)
+        return hit
+    return rule
+
+
+def reg(s, value, name="reg0x01C208A0"):
+    (s.mock / name).write_text(value + "\n")
+
+
+def camsteer_tests(h):
+    manifest = dict(l.split() for l in (h.img / "etc/zcd-0103-hashes").read_text().splitlines())
+    import hashlib
+    preset = h.img / "etc/zcd-vehicle-preset.json"
+    data = json.loads(preset.read_text())
+    check("camsteer preset packaged", data["schema"] == "highlander-preview-v1" and
+          manifest.get("preset") == hashlib.sha256(preset.read_bytes()).hexdigest())
+    names = {p.name.lower() for p in h.img.rglob("*")}
+    check("no update or factory configuration files staged", not names & {
+        "config.bin", "app_config.bin", "setting.bin", "epdkv100.img", "toyota.png", "bg_default6.bgd"})
+
+    def flag(*fs, **vals):
+        def setup(r):
+            for f in fs:
+                (r / "mock" / f).touch()
+            for k, v in vals.items():
+                (r / "mock" / k).write_text(v)
+        return setup
+
+    def run(name, rules, setup=None, menu=("camsteer",)):
+        s = h.session(name, menu=menu, rules=rules, setup=setup)
+        check(f"{name} exits", s.error is None and s.rc == 0, s.out[-1500:] + "\n".join(s.pages[-5:]))
+        check(f"{name} sends no MCU command", not s.tx_bytes() and
+              not [c for c in s.cmds() if c.startswith(("TX ", "AUX ", "ARM "))], s.cmds())
+        hw = (s.mock / "hw").read_text().splitlines()
+        pe = [l.split()[1] for l in hw if l.startswith("PE11 ")]
+        cfg = (s.mock / "reg0x01C20894")
+        check(f"{name} PE11 restored", pe.count("input") == pe.count("restore") and
+              (not pe or int(cfg.read_text(), 16) == 0x47663), (pe, cfg.read_text() if cfg.exists() else ""))
+        opens = sum(c.startswith("CAMERA open") for c in s.cmds())
+        closes = sum(c.startswith("CAMERA closed") for c in s.cmds())
+        check(f"{name} cleanup", opens == closes and not (s.logs / "mcu-trace").exists() and
+              not [c for c in s.cmds() if "cleanup failed" in c] and
+              not list(s.root.rglob("*.nv12")) and "--snap-dir" not in "\n".join(hw), (opens, closes))
+        return s
+
+    # Live camera, loss and recovery.
+    def live_seq(s):
+        page = s.pages[-1]
+        if "LIVE CAMERA  FRAMES" in page and not (s.mock / "lost").exists():
+            (s.mock / "lost").touch()
+            (s.mock / "nolock").touch()
+            return None
+        if "NO VIDEO SIGNAL" in page and (s.mock / "lost").exists():
+            (s.mock / "nolock").unlink(missing_ok=True)
+            (s.mock / "back").touch()
+            return None
+        if "LIVE CAMERA  FRAMES" in page and (s.mock / "back").exists():
+            return "done"
+        return None
+
+    def auto_seq(s):
+        page = s.pages[-1]
+        if "WAITING FOR REVERSE" in page:
+            reg(s, "0x00001000")
+        elif "REVERSE DETECTED ON PE11" in page:
+            reg(s, "0x00001800")
+        elif "REVERSE RELEASED" in page:
+            return "done"
+        return None
+
+    rules = cs_rules("live", "auto", "pe11", "monitor", "checklist", "factory", "results", rules={
+        ("t_live", "strip"): live_seq, ("t_live", "stage"): live_seq,
+        ("t_auto", "strip"): auto_seq, ("t_auto", "stage"): auto_seq,
+        ("t_monitor", "stage"): "done"})
+    s1 = run("cs-views", rules, flag("signals", splashresult="SPLASH drawn 800x480 bpp=32 source=x ms=5"))
+
+    no_page = run("cs-nosignal", cs_rules("live", "auto", "park", rules={
+        ("t_live", "stage", 0): "done", ("t_auto", "stage", 1): "done"}), flag("nolock", "quiet"))
+    stopped = run("cs-stop", cs_rules("combined", rules={
+        ("t_combined", "strip"): when("REVERSE 1/2 TURN LEFT", "stop")}))
+    skipped = run("cs-skip", cs_rules("park", rules={("t_park", "strip"): when("NOW: PARK 1/2 TURN RIGHT", "skip"),
+                                                      ("t_park", "after", 0): "repeat"}))
+
+    def missing(r):
+        (r / "etc/zcd-vehicle-preset.json").unlink()
+        (r / "usr/share/zcd/splash.zsp").unlink(missing_ok=True)
+        (r / "mock/splashresult").write_text("SPLASH missing")
+
+    gone = run("cs-missing", cs_rules("results"), missing)
+
+    def nocam(r):
+        (r / "usr/diag/zcd-camera-preview.sh").unlink()
+
+    remote = {("camsteer", "camsteer", 0): "remote", ("*", "run"): "skip"}
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        jobs = {
+            "cam": pool.submit(run, "cs-nocam", cs_rules("combined"), nocam),
+            "comb": pool.submit(run, "cs-combined", cs_rules("combined", "factory", "results")),
+            "guided": pool.submit(run, "cs-guided", cs_rules("park", "reverse", "results")),
+            "remote": pool.submit(run, "cs-remote", remote),
+        }
+        nc, comb, guided, rem = (jobs[k].result() for k in ("cam", "comb", "guided", "remote"))
+
+    res = s1.results()
+    notes = {a[1]: a[5] for a in s1.attempts()}
+    check("live camera video loss and recovery", res.get("t_live") == "OBSERVED" and "losses=1" in notes["t_live"], notes)
+    check("automatic reverse follows PE11", res.get("t_auto") == "OBSERVED" and
+          "reverse_events=1 releases=1" in notes["t_auto"], notes)
+    check("reverse input reuses r_pe11", res.get("r_pe11") == "PASS", notes)
+    check("signal monitor shows live values", any("PE11=1 MUX=0 PULL=1" in p and "NO ANGLE DATA" in p
+                                                  for p in s1.pages))
+    check("splash render recorded", "splash_rendered=1" in s1.read("startup-preset.txt") and
+          s1.read("vehicle-preset.json") == preset.read_text())
+    csv = s1.read("camsteer-observations.csv").splitlines()
+    check("factory comparison entry saved", len(csv) == 5 and csv[1].startswith("Factory,park,yes,yes,yes"), csv)
+    check("checklist shown", any("ORIGINAL RADIO COMPARISON" in p for p in s1.pages))
+    check("results screen shown", any("CAMERA & STEERING REVIEW 1/" in p for p in s1.pages))
+
+    notes = {a[1]: a[5] for a in no_page.attempts()}
+    rep = no_page.read("camsteer-park/report.txt")
+    check("no video signal distinct", notes.get("t_live", "").startswith("NO VIDEO SIGNAL"), notes)
+    check("no reverse event distinct", notes.get("t_auto", "").startswith("NO REVERSE EVENT"), notes)
+    check("no angle data distinct", "PARK SIGNAL: NO ANGLE DATA" in rep and "NO VIDEO SIGNAL" in rep, rep[-800:])
+
+    check("camsteer STOP", stopped.results().get("t_combined") == "STOPPED" and
+          "stop reverse left" in stopped.read("camsteer-combined/angle-signals.log"),
+          stopped.results())
+    pk = skipped.read("camsteer-park.prev/angle-signals.log")
+    check("camsteer skip recorded", " skip park right" in pk)
+    check("camsteer retry keeps earlier run", len([a for a in skipped.attempts() if a[1] == "t_park"]) == 2 and
+          skipped.results().get("t_park") == "OBSERVED")
+    check("missing preset falls back", "preset=missing" in gone.read("startup-preset.txt") and
+          "splash_rendered=0 SPLASH missing" in gone.read("startup-preset.txt"))
+    check("missing camera helper fails cleanly", nc.results().get("t_combined") == "FAILED", nc.results())
+
+    rep = comb.read("camsteer-combined/report.txt")
+    sig = comb.read("camsteer-combined/angle-signals.log")
+    done = re.findall(r"^S \d+ \d+ (\d+) done (\w+) (\w+)", sig, re.M)
+    cycle = ["center", "left", "center", "right", "center"] * 2
+    check("combined repeated windows", [w for _, g, w in done if g == "park"] == ["still"] + cycle + ["still"] and
+          [w for _, g, w in done if g == "reverse"] == ["still", "still"] + cycle and done[-1][0] == "24", done)
+    check("combined logs signals", all(k in sig for k in ("mux=0 pull=", "fps10=250", "mdiff=2", "cref=c13", "lref=l3"))
+          and " 60 2 " in comb.read("camsteer-combined/angle-mcu.log"))
+    check("combined report finds repeated candidate", "SAME CANDIDATE IN BOTH" in rep, rep[-900:])
+    check("combined report keeps observations", "Linux.reverse.curved yes" in rep, rep[-1400:])
+    pages = comb.pages
+    last_rev = max(i for i, p in enumerate(pages) if "HOLD STILL: REVERSE" in p)
+    first_q = min(i for i, p in enumerate(pages) if "| yesno |" in p)
+    check("questions only after returning to park", first_q > last_rev and
+          any("RETURN TO PARK" in p for p in pages[last_rev:first_q]))
+    check("hands-free countdown drawn", any(re.search(r"\[t_combined\] \d+S  NOW:", p) for p in pages))
+    check("factory and linux compared", "REVERSE LINES: FACTORY YES / LINUX YES" in comb.read("camsteer-review.txt"))
+    check("no private data in camsteer logs", b"SONG" not in b"".join(
+        p.read_bytes() for p in (comb.logs / "camsteer-combined").iterdir()) and
+        b"SONG".hex() not in comb.read("camsteer-combined/angle-mcu.log"))
+    check("park and reverse tests separate", guided.results().get("t_park") == "OBSERVED" and
+          guided.results().get("t_reverse") == "OBSERVED" and
+          "REVERSE SIGNAL: REPEATED CANDIDATE FIELD" in guided.read("camsteer-reverse/report.txt") and
+          "REVERSE SIGNAL" not in guided.read("camsteer-park/report.txt"), guided.results())
+    check("remote buttons reachable", "s_0_PREV" in rem.results() and "s_learn" in rem.results(), rem.results())
+    for x in (s1, no_page, stopped, skipped, gone, nc, comb, guided, rem):
+        shutil.rmtree(x.root, ignore_errors=True)
 
 
 def service_tests(h):

@@ -30,7 +30,7 @@ zcd-fb-menu: zcd-fb-menu.c
 zcd-reg: zcd-reg.c
 	$(CC) $(CFLAGS) -DZCD_REG_HOST -o $@ zcd-reg.c
 
-zcd-input-watch: zcd-input-watch.c zcd_angle.h
+zcd-input-watch: zcd-input-watch.c zcd_angle.h zcd_camsteer.h
 	$(CC) $(CFLAGS) -o $@ zcd-input-watch.c
 
 zcd-cam-preview: zcd-cam-preview.c

@@ -356,6 +356,97 @@ static void frame_stats(const struct frame *f, struct stats *s, struct view *v)
 		s->mark_x = (int)(xs / s->marks);
 }
 
+/* Frame comparison on a coarse luma grid held in memory. Only the
+ * resulting numbers leave this process. */
+#define GRID_W 80
+#define GRID_H 48
+#define GRID_N (GRID_W * GRID_H)
+
+struct grid {
+	unsigned char v[GRID_N];
+};
+
+static void grid_from(const struct frame *f, struct grid *g, struct view *v)
+{
+	unsigned gx, gy;
+
+	for (gy = 0; gy < GRID_H; gy++) {
+		unsigned sy = (2 * gy + 1) * f->h / (2 * GRID_H);
+
+		memcpy(v->row, f->y + (size_t)sy * f->stride, f->w);
+		for (gx = 0; gx < GRID_W; gx++) {
+			unsigned x0 = gx * f->w / GRID_W, x1 = (gx + 1) * f->w / GRID_W, x, sum = 0;
+
+			if (x1 <= x0)
+				x1 = x0 + 1;
+			for (x = x0; x < x1; x++)
+				sum += v->row[x];
+			g->v[gy * GRID_W + gx] = (unsigned char)(sum / (x1 - x0));
+		}
+	}
+}
+
+/* Mean absolute difference in tenths of a luma step. dx is the horizontal
+ * centre of the changed cells from -100 at the left to 100 at the right. */
+static int grid_diff(const struct grid *a, const struct grid *b, int *dx)
+{
+	long sum = 0, weight = 0, wsum = 0;
+	int i;
+
+	for (i = 0; i < GRID_N; i++) {
+		int d = abs((int)a->v[i] - (int)b->v[i]);
+
+		sum += d;
+		if (d > 16) {
+			weight += d;
+			wsum += (long)d * (i % GRID_W);
+		}
+	}
+	if (dx)
+		*dx = weight ? (int)((2 * wsum / weight - (GRID_W - 1)) * 100 / (GRID_W - 1)) : 0;
+	return (int)(sum * 10 / GRID_N);
+}
+
+struct motion {
+	struct grid cur, prev, ref[3];
+	int have;
+	int mdiff, d[3], dx;
+	char id[3][16];
+};
+
+/* slot 0 fixed reference, 1 first left hold, 2 first right hold. */
+static void motion_take(struct motion *m, const struct frame *f, struct view *v)
+{
+	int i;
+
+	grid_from(f, &m->cur, v);
+	m->mdiff = m->have ? grid_diff(&m->cur, &m->prev, NULL) : -1;
+	m->prev = m->cur;
+	m->have = 1;
+	for (i = 0; i < 3; i++)
+		m->d[i] = m->id[i][0] ? grid_diff(&m->cur, &m->ref[i], i == 0 ? &m->dx : NULL) : -1;
+}
+
+static void motion_ref(struct motion *m, const char *word)
+{
+	int slot = word[0] == 'c' ? 0 : word[0] == 'l' ? 1 : word[0] == 'r' ? 2 : -1;
+	const char *p;
+
+	if (slot < 0 || !m->have || strlen(word) >= sizeof(m->id[0]) || !strcmp(word, m->id[slot]))
+		return;
+	for (p = word + 1; *p; p++)
+		if (*p < '0' || *p > '9')
+			return;
+	if (slot == 0) {
+		m->id[1][0] = m->id[2][0] = 0;
+		m->d[1] = m->d[2] = -1;
+		m->dx = 0;
+	}
+	m->ref[slot] = m->cur;
+	strcpy(m->id[slot], word);
+	m->d[slot] = 0;
+}
+
 static int host_self_test(void)
 {
 	unsigned char frame[8 * 4];
@@ -458,6 +549,32 @@ static int host_self_test(void)
 		}
 	}
 	printf("cam-preview host-test renderer=row-batched matches=0104\n");
+	{
+		static unsigned char img[160 * 96];
+		static struct motion m;
+
+		memset(img, 80, sizeof(img));
+		frame_from(&f, img, sizeof(img), 160, 160, 96);
+		motion_take(&m, &f, &v);
+		motion_ref(&m, "c1");
+		motion_take(&m, &f, &v);
+		if (m.mdiff || m.d[0] || m.d[1] != -1)
+			return fprintf(stderr, "FAIL still frame\n"), 1;
+		for (y = 0; y < 96; y++)
+			memset(img + y * 160, 180, 16);
+		motion_take(&m, &f, &v);
+		if (m.d[0] != 100 || m.mdiff != 100 || m.dx > -80)
+			return fprintf(stderr, "FAIL frame difference %d %d\n", m.d[0], m.dx), 1;
+		motion_ref(&m, "l1");
+		motion_take(&m, &f, &v);
+		if (m.d[1] != 0 || m.mdiff != 0)
+			return fprintf(stderr, "FAIL left reference\n"), 1;
+		memset(img, 80, sizeof(img));
+		motion_take(&m, &f, &v);
+		if (m.d[0] != 0 || m.d[1] != 100)
+			return fprintf(stderr, "FAIL return to reference\n"), 1;
+	}
+	printf("cam-preview host-test motion=numeric-frame-difference stored=memory-only\n");
 
 	printf("cam-preview host-test color=bt601-nv12 gray=fallback\n");
 	return 0;
@@ -518,7 +635,9 @@ struct cam_state {
 	int color;
 	int snaps;
 	int blit_ms;
+	int fps10;
 	struct stats st;
+	struct motion *m;
 };
 
 static void write_state(const char *dir, const struct cam_state *c, const char *phase)
@@ -534,9 +653,13 @@ static void write_state(const char *dir, const struct cam_state *c, const char *
 	if (!fp)
 		return;
 	fprintf(fp, "t=%lld phase=%s frames=%d shown=%d lock=%d status=0x%x display=%d color=%d "
-		"luma=%u chroma=%u marks=%u mark_x=%d mark_top=%u snaps=%d blit_ms=%d\n",
+		"luma=%u chroma=%u marks=%u mark_x=%d mark_top=%u snaps=%d blit_ms=%d fps10=%d "
+		"mdiff=%d cref=%s dref=%d dx=%d lref=%s dl=%d rref=%s dr=%d\n",
 		mono_ms(), phase, c->frames, c->shown, c->lock, c->status, c->display, c->color,
-		c->st.luma, c->st.chroma, c->st.marks, c->st.mark_x, c->st.mark_top, c->snaps, c->blit_ms);
+		c->st.luma, c->st.chroma, c->st.marks, c->st.mark_x, c->st.mark_top, c->snaps, c->blit_ms,
+		c->fps10, c->m->mdiff, c->m->id[0][0] ? c->m->id[0] : "none", c->m->d[0], c->m->dx,
+		c->m->id[1][0] ? c->m->id[1] : "none", c->m->d[1],
+		c->m->id[2][0] ? c->m->id[2] : "none", c->m->d[2]);
 	if (fclose(fp) == 0)
 		rename(tmp, path);
 }
@@ -622,6 +745,9 @@ int main(int argc, char **argv)
 	static struct view v;
 	struct sigaction sa;
 	char last_snap[32] = "";
+	static struct motion mo;
+	long long fps_t = 0;
+	int fps_n = 0;
 
 	color_init();
 	if (argc == 6 && strcmp(argv[1], "--convert") == 0)
@@ -663,6 +789,8 @@ int main(int argc, char **argv)
 	memset(&c, 0, sizeof(c));
 	c.lock = -1;
 	c.st.mark_x = -1;
+	c.m = &mo;
+	mo.mdiff = mo.d[0] = mo.d[1] = mo.d[2] = -1;
 	memset(&sa, 0, sizeof(sa));
 	sa.sa_handler = on_quit;
 	sigaction(SIGTERM, &sa, NULL);
@@ -798,6 +926,7 @@ int main(int argc, char **argv)
 	}
 
 	t0 = mono_ms();
+	fps_t = t0;
 	poll_lock(vfd, input, &c);
 	write_state(session, &c, "open");
 	while (!g_quit) {
@@ -812,6 +941,15 @@ int main(int argc, char **argv)
 			break;
 		if (now >= next_state) {
 			poll_lock(vfd, input, &c);
+			if (now - fps_t >= 1000) {
+				c.fps10 = (int)((c.frames - fps_n) * 10000LL / (now - fps_t));
+				if (c.frames == fps_n)
+					mo.mdiff = mo.d[0] = mo.d[1] = mo.d[2] = -1;
+				fps_n = c.frames;
+				fps_t = now;
+			}
+			if (c.lock == 0)
+				mo.mdiff = mo.d[0] = mo.d[1] = mo.d[2] = -1;
 			write_state(session, &c, "run");
 			next_state = now + 200;
 		}
@@ -841,6 +979,13 @@ int main(int argc, char **argv)
 			long long s0 = mono_ms();
 
 			frame_stats(&f, &c.st, &v);
+			if (session && c.lock != 0) {
+				char ref[32];
+
+				motion_take(&mo, &f, &v);
+				read_word(session, "ref", ref, sizeof(ref));
+				motion_ref(&mo, ref);
+			}
 			stats_ms += mono_ms() - s0;
 		}
 		if (session) {

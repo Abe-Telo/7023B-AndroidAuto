@@ -4,7 +4,7 @@
 # RUN, SKIP, BACK, STOP and REPEAT. Hardware writes need the exact live
 # marker and an armed stage. PE2 and A5 stay undriven.
 
-Z_BUILD=ZCD7106-20261228-0105R1
+Z_BUILD=ZCD7106-20261228-0105R2
 Z_TMP=/tmp/zcd0103
 Z_ATT=$LOGROOT/attempts.tsv
 Z_CMD=$LOGROOT/commands.log
@@ -141,6 +141,7 @@ POWER OFF THE RADIO"
 		echo "Front-panel tests are observe-only and send no MCU command"
 		echo "PE11 input-only with consent; restored afterward"
 		echo "FM station selection and scanning need consent"
+		echo "CAMERA & STEERING records real camera video and passive inputs; no MCU transmit, no overlay, no saved images"
 	} > "$LOGROOT/test-classes.txt"
 	: >> "$Z_ATT"
 	: >> "$Z_CMD"
@@ -152,6 +153,7 @@ POWER OFF THE RADIO"
 	echo "$Z_MODE" > "$LOGROOT/mode"
 	z_keep_previous
 	cp /etc/zcd-speaker-map.conf "$LOGROOT/speaker-map-verified.conf" 2>/dev/null || note_log_fail
+	t_boot
 	return 0
 }
 
@@ -824,6 +826,9 @@ z_fm() {
 }
 
 z_cleanup() {
+	if [ "${T_OPEN:-0}" = 1 ]; then
+		t_close
+	fi
 	Z_KEPT=0
 	Z_TUNER=0
 	Z_GAIN=0
@@ -3459,9 +3464,9 @@ g_mark() {
 			_gi=$((_gi + 1))
 		done
 	else
-		echo "S $(z_ms) $_gm" >> "$LOGROOT/angle-signals.log"
+		echo "S $(z_ms) $_gm" >> "${G_LOG:-$LOGROOT}/angle-signals.log"
 	fi
-	echo "$(z_now) g_angle try=$Z_TRY stage=$G_N phase=$1 gear=$G_GEAR wheel=$G_WHEEL" >> "$Z_OBS"
+	echo "$(z_now) ${G_ID:-g_angle} try=$Z_TRY stage=$G_N phase=$1 gear=$G_GEAR wheel=$G_WHEEL" >> "$Z_OBS"
 }
 
 # Camera video is shown only while the decoder reports a usable signal.
@@ -3744,6 +3749,719 @@ run_0103_angle() {
 	g_close
 }
 
+# ---------- CAMERA & STEERING ----------
+# Reuses the session camera, the angle recorder, the PE11 input setup and
+# the MCU receive trace. Nothing here transmits to the MCU or draws over
+# the camera image.
+
+T_OPEN=0
+T_HELD=0
+T_VEHICLE="GENERIC RADIO"
+T_PROMPTS="center left center right center"
+T_PRESET=fallback
+T_SPLASH="NOT RECORDED"
+
+# Load the display and diagnostic preset and record the splash outcome.
+t_boot() {
+	_tp=/etc/zcd-vehicle-preset.json
+	_tj=
+	[ -f "$_tp" ] && _tj=$(tr -d ' \t\r\n' < "$_tp")
+	_tok=1
+	for _tk in '"schema":"highlander-preview-v1"' '"platform":"ZCD7106-6925C-V2.0"' \
+		'"width":800' '"height":480' '"delay_ms":0' '"manual_preview":true' \
+		'"modes":["park","reverse"]' '"prompts":["center","left","center","right","center"]' \
+		'"repetitions":2' '"angle_source":null' '"overlay":false' '"save_images":false' '"mcu_tx":false'; do
+		case "$_tj" in *"$_tk"*) ;; *) _tok=0 ;; esac
+	done
+	_tv=$(sed -n 's/.*"vehicle": *"\([A-Za-z0-9 -]*\)".*/\1/p' "$_tp" 2>/dev/null)
+	if [ "$_tok" = 1 ] && [ -n "$_tv" ]; then
+		T_PRESET=loaded
+		T_VEHICLE=$_tv
+		T_PROMPTS=$(echo "$_tj" | sed -n 's/.*"prompts":\[\([^]]*\)\].*/\1/p' | tr -d '"' | tr ',' ' ')
+		cp "$_tp" "$LOGROOT/vehicle-preset.json" 2>/dev/null || note_log_fail
+	elif [ -f "$_tp" ]; then
+		T_PRESET=rejected
+	else
+		T_PRESET=missing
+	fi
+	_ts=${ZCD_SPLASH_RESULT:-}
+	case "$_ts" in
+	"SPLASH drawn "*) T_SPLASH="RENDERED" ;;
+	"") _ts="SPLASH not reported" ;;
+	*) T_SPLASH="FALLBACK" ;;
+	esac
+	{
+		echo "splash_rendered=$([ "$T_SPLASH" = RENDERED ] && echo 1 || echo 0) $_ts"
+		echo "preset=$T_PRESET vehicle=$T_VEHICLE prompts=$T_PROMPTS repetitions=2"
+		echo "angle_source=none overlay=off save_images=off mcu_tx=off delay_ms=0"
+		echo "logo artwork is display only and is not a steering source"
+	} > "$LOGROOT/startup-preset.txt" || note_log_fail
+	log "0105R2 preset=$T_PRESET splash=$T_SPLASH"
+	return 0
+}
+
+t_up() { printf '%s\n' "$1" | tr 'a-z' 'A-Z' | tr -c 'A-Z0-9 .:/?=\n_&-' ' '; }
+
+t_event() { echo "T $(z_ms) $Z_ID $*" >> "$LOGROOT/camsteer-events.log"; }
+
+# Read PE11 through the same registers r_pe11 uses. Sets T_MUX T_PULL T_PIN.
+t_pin() {
+	_tc=$(devmem 0x01C20894 32 2>/dev/null)
+	_tu=$(devmem 0x01C208AC 32 2>/dev/null)
+	_td=$(devmem 0x01C208A0 32 2>/dev/null)
+	T_MUX=-1 T_PULL=-1 T_PIN=-1
+	case "$_tc$_tu$_td" in
+	0x*0x*0x*)
+		T_MUX=$(( (_tc >> 12) & 15 ))
+		T_PULL=$(( (_tu >> 22) & 3 ))
+		T_PIN=$(( (_td >> 11) & 1 ))
+		;;
+	esac
+}
+
+# Video is present only while frames keep arriving and the decoder is locked.
+t_video() {
+	g_video || return 1
+	_tf=$(g_cam frames 0)
+	_tn=$(z_ms)
+	if [ "$_tf" != "${T_FR:-}" ]; then
+		T_FR=$_tf
+		T_FT=$_tn
+	fi
+	[ $((_tn - T_FT)) -lt 2000 ]
+}
+
+t_open() {
+	z_live || { z_na "CAMERA & STEERING needs the radio hardware"; return 1; }
+	z_disarm
+	_tw=$(helper_path zcd-input-watch)
+	_tk=$(helper_path zcd-camera-preview.sh)
+	[ -n "$_tw" ] || { z_fail "signal recorder missing"; return 1; }
+	[ -n "$_tk" ] || { z_fail "camera preview missing"; return 1; }
+	G_LOG=$LOGROOT/camsteer-$1
+	if [ -d "$G_LOG" ]; then
+		rm -rf "$G_LOG.prev"
+		mv "$G_LOG" "$G_LOG.prev"
+	fi
+	mkdir -p "$G_LOG" || { G_LOG=; z_fail "recording directory failed"; return 1; }
+	rm -rf "$G_DIR"
+	mkdir -p "$G_DIR" || { G_LOG=; z_fail "session directory failed"; return 1; }
+	G_ID=$Z_ID
+	G_SEQ=0
+	G_N=0
+	G_GEAR=park
+	G_WHEEL=still
+	G_DONE=0
+	G_SHOWN=0
+	T_TOTAL=0
+	T_FR=
+	T_OPEN=1
+	z_busy "STARTING CAMERA AND SIGNAL RECORDING"
+	g_put show 0
+	# Borrow the MCU trace file and give the earlier angle trace back afterward.
+	if [ -f "$LOGROOT/angle-mcu.log" ]; then
+		mv "$LOGROOT/angle-mcu.log" "$Z_TMP/angle-mcu.held" || { z_fail "could not keep the earlier trace"; return 1; }
+		T_HELD=1
+	fi
+	: > "$LOGROOT/angle-mcu.log"
+	: > "$G_LOG/angle-signals.log"
+	: > "$G_LOG/angle-answers.log"
+	: > "$LOGROOT/mcu-trace"
+	"$_tw" --angle-record "$G_LOG" "$G_DIR" 2>>"$ERRDST" &
+	G_REC=$!
+	z_cmd "CAMSTEER recorder started pid=$G_REC"
+	z_cmd "CAMERA open session save_images=0"
+	ZCD_CAMERA_CANCEL=1 ZCD_CAMERA_SESSION="$G_DIR" ZCD_CAMERA_SNAPDIR= \
+		ZCD_CAMERA_SNAP_ALLOW=0 /bin/sh "$_tk" > /dev/null 2>>"$ERRDST" &
+	G_CAM=$!
+	g_mark start
+	_t1=$(z_ms)
+	while [ -n "$G_CAM" ] && kill -0 "$G_CAM" 2>/dev/null && [ "$(g_cam phase none)" != run ] &&
+	      [ $(( $(z_ms) - _t1 )) -lt 8000 ]; do
+		z_poll_stop && break
+		z_pause 100000
+	done
+	_t1=$(z_ms)
+	while [ "$Z_STOP" = 0 ] && [ $(( $(z_ms) - _t1 )) -lt "$G_UNIT" ]; do
+		z_poll_stop && break
+		z_pause 50000
+	done
+	if [ "$Z_STOP" = 0 ] && ! kill -0 "$G_REC" 2>/dev/null; then
+		z_fail "signal recorder stopped"
+		return 1
+	fi
+	z_going
+}
+
+t_close() {
+	[ "$T_OPEN" = 1 ] || return 0
+	T_OPEN=0
+	T_LAST=$(cat "$G_DIR/state" 2>/dev/null)
+	g_close
+	# Let the MCU service notice that tracing is off.
+	z_pause 80000
+	[ -f "$LOGROOT/angle-mcu.log" ] && mv "$LOGROOT/angle-mcu.log" "$G_LOG/angle-mcu.log"
+	if [ "$T_HELD" = 1 ]; then
+		mv "$Z_TMP/angle-mcu.held" "$LOGROOT/angle-mcu.log" || note_log_fail
+		T_HELD=0
+	fi
+	echo "${T_LAST:-phase=absent}" > "$G_LOG/camera-last.txt"
+	rm -rf "$G_DIR"
+	G_LOG=
+	G_ID=
+	return 0
+}
+
+# Finish an action: recording closed and PE11 restored on every path.
+t_end() {
+	t_close
+	if [ -n "$Z_PE11" ] && ! z_pe11_restore; then
+		Z_SAFE=0
+		return 1
+	fi
+	return 0
+}
+
+# Take PE11 as an input. The caller decides whether failure is fatal.
+t_pe11() {
+	z_live || { z_na "CAMERA & STEERING needs the radio hardware"; return 1; }
+	z_pe11_input || return 1
+	t_pin
+	if [ "$T_MUX" != 0 ] || [ "$T_PULL" != 1 ]; then
+		z_fail "PE11 input not confirmed mux=$T_MUX pull=$T_PULL"
+		return 1
+	fi
+	t_event "pe11 input mux=$T_MUX pull=$T_PULL level=$T_PIN"
+	return 0
+}
+
+t_status() {
+	_f10=$(g_cam fps10 0)
+	echo "FRAMES $(g_cam frames 0)  FPS $((_f10 / 10)).$((_f10 % 10))  LOCK $(g_cam lock)"
+}
+
+t_live() {
+	t_open live || { t_end; return 1; }
+	z_flush_tap
+	_seen=0 _loss=0 _was=-1 _t1=$(z_ms) _last=-10000
+	while z_going && [ $(( $(z_ms) - _t1 )) -lt $((120 * G_UNIT)) ]; do
+		if t_video; then _v=1; else _v=0; fi
+		if [ "$_v" != "$_was" ]; then
+			[ "$_was" = 1 ] && _loss=$((_loss + 1))
+			[ "$_v" = 1 ] && _seen=1
+			t_event "video=$_v"
+			_was=$_v
+			_last=-10000
+		fi
+		if [ $(( $(z_ms) - _last )) -ge 1000 ]; then
+			_last=$(z_ms)
+			if [ "$_v" = 1 ]; then
+				z_draw strip "LIVE CAMERA  $(t_status)" ""
+				g_put show 1
+			else
+				g_hide
+				z_draw stage "$Z_TITLE" "!NO VIDEO SIGNAL
+The camera input is open and waiting for video.
+>$(t_status)"
+			fi
+		fi
+		if z_hit; then
+			[ "$Z_HIT" = stop ] && z_nav stop
+			break
+		fi
+		z_pause 50000
+	done
+	Z_NOTE="video_seen=$_seen losses=$_loss $(t_status)"
+	Z_EVID="camera frames=$(g_cam frames 0) video=$_seen"
+	t_end || return 1
+	if [ "$_seen" = 1 ]; then Z_RES=OBSERVED; else Z_RES=PARTIAL; Z_NOTE="NO VIDEO SIGNAL. $Z_NOTE"; fi
+	return 0
+}
+
+# Show the camera only while the PE11 input reads the factory reverse level.
+t_auto() {
+	t_pe11 || { t_end; return 1; }
+	t_open auto || { t_end; return 1; }
+	z_flush_tap
+	_ev=0 _rel=0 _st=0 _seq=0 _was=-1 _t1=$(z_ms) _last=-10000
+	_low0=$T_PIN
+	while z_going && [ $(( $(z_ms) - _t1 )) -lt $((180 * G_UNIT)) ]; do
+		t_pin
+		if [ "$T_MUX" != 0 ]; then
+			z_fail "PE11 left input mode"
+			break
+		fi
+		# Three matching reads debounce the pin.
+		if { [ "$T_PIN" = 0 ] && [ "$_st" = 0 ]; } || { [ "$T_PIN" = 1 ] && [ "$_st" = 1 ]; }; then
+			_seq=$((_seq + 1))
+		else
+			_seq=0
+		fi
+		if [ "$_seq" -ge 3 ]; then
+			_st=$((1 - _st))
+			_seq=0
+			if [ "$_st" = 1 ]; then
+				_ev=$((_ev + 1)); G_GEAR=reverse
+				t_event "reverse entered pe11=0"
+			else
+				_rel=$((_rel + 1)); G_GEAR=park
+				t_event "reverse released pe11=1"
+			fi
+			g_mark edge
+			_last=-10000
+		fi
+		_v=0
+		[ "$_st" = 1 ] && t_video && _v=1
+		if [ "$_v" != "$_was" ] || [ $(( $(z_ms) - _last )) -ge 1000 ]; then
+			_was=$_v
+			_last=$(z_ms)
+			if [ "$_v" = 1 ]; then
+				z_draw strip "REVERSE DETECTED ON PE11  RELEASE BY RETURNING TO PARK" ""
+				g_put show 1
+			else
+				g_hide
+				if [ "$_st" = 1 ]; then
+					_m="!REVERSE DETECTED BUT NO VIDEO SIGNAL"
+				elif [ "$_ev" = 0 ]; then
+					_m="!WAITING FOR REVERSE. NO REVERSE EVENT YET"
+				else
+					_m="!REVERSE RELEASED. CAMERA HIDDEN"
+				fi
+				z_draw stage "$Z_TITLE" "$_m
+>PE11=$T_PIN MUX=$T_MUX PULL=$T_PULL  EVENTS=$_ev RELEASES=$_rel
+>$(t_status)
+Hands off in REVERSE. Brake on. Return to PARK to hide the camera."
+			fi
+		fi
+		if z_hit; then
+			case "$Z_HIT" in
+			stop) z_nav stop; break ;;
+			done|skip) break ;;
+			esac
+		fi
+		z_pause 50000
+	done
+	_note="reverse_events=$_ev releases=$_rel start_level=$_low0 factory_active=0"
+	[ -n "$Z_RES" ] && _note="$Z_NOTE $_note"
+	Z_NOTE=$_note
+	Z_EVID="pe11 reverse_events=$_ev releases=$_rel"
+	t_end || return 1
+	[ "$Z_RES" = FAILED ] && return 1
+	if [ "$_ev" = 0 ]; then
+		Z_RES=PARTIAL; Z_NOTE="NO REVERSE EVENT. $Z_NOTE"
+	elif [ "$_rel" -ge "$_ev" ] && [ "$_low0" = 1 ]; then
+		Z_RES=OBSERVED
+	else
+		Z_RES=PARTIAL
+	fi
+	return 0
+}
+
+t_monitor_text() {
+	t_pin
+	if t_video; then _mv=PRESENT; else _mv="NO VIDEO SIGNAL"; fi
+	_md=$(g_cam mdiff -1)
+	if [ "$_md" -ge 0 ]; then _md="$((_md / 10)).$((_md % 10))"; else _md=NONE; fi
+	echo "!SIGNALS READ FROM THE RADIO"
+	echo ">PE11=$T_PIN MUX=$T_MUX PULL=$T_PULL"
+	z_gpio | fold_gpio
+	echo ">VIDEO: $_mv"
+	echo ">$(t_status)"
+	echo ">VIDEO FRAME CHANGE: $_md"
+	echo ">MCU RX FRAMES $(z_st frames)  UNKNOWN $(z_st unknown)"
+	if [ -s "$LOGROOT/angle-mcu.log" ]; then
+		tail -n 40 "$LOGROOT/angle-mcu.log" | awk '{c[$3]++} END {s=">RECENT MCU RX"; for (k in c) s=s " 0X" toupper(k) "=" c[k]; print s}'
+	fi
+	echo "!DECODED STEERING ANGLE: NO ANGLE DATA"
+	echo "No verified steering angle source exists on this radio."
+}
+
+fold_gpio() {
+	awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^(PE_DAT|PF_DAT|LRADC|mcu_key|flags|factory_lights)=/) s = s " " $i; print ">" toupper(s) }'
+}
+
+t_monitor() {
+	t_pe11 || { t_end; return 1; }
+	t_open monitor || { t_end; return 1; }
+	g_mark watch
+	z_flush_tap
+	_t1=$(z_ms) _last=-10000
+	while z_going && [ $(( $(z_ms) - _t1 )) -lt $((300 * G_UNIT)) ]; do
+		if [ $(( $(z_ms) - _last )) -ge 1000 ]; then
+			_last=$(z_ms)
+			z_draw stage "$Z_TITLE" "$(t_monitor_text)"
+		fi
+		if z_hit; then
+			[ "$Z_HIT" = stop ] && z_nav stop
+			break
+		fi
+		z_pause 50000
+	done
+	t_pin
+	Z_NOTE="monitor pe11=$T_PIN mux=$T_MUX pull=$T_PULL $(t_status) angle=none"
+	Z_EVID="passive signals recorded"
+	t_end || return 1
+	Z_RES=OBSERVED
+	return 0
+}
+
+# ---------- guided repeated steering windows ----------
+
+t_screen() {
+	if t_video; then
+		z_draw strip "$1S  $2" ""
+		g_put show 1
+	else
+		g_hide
+		z_draw stage "$Z_TITLE" "!$2
+!COUNTDOWN $1
+GEAR: $G_GEAR   WHEEL: $G_WHEEL
+>NO VIDEO SIGNAL. RECORDING CONTINUES.
+This step advances on its own. Brake on and vehicle stationary."
+	fi
+}
+
+# t_phase name units text. Returns 0 to continue, 1 on skip, 2 on stop.
+t_phase() {
+	g_mark "$1"
+	_p0=$(z_ms)
+	_pl=$(( $2 * G_UNIT ))
+	_ps=-1
+	while :; do
+		[ "$Z_STOP" = 1 ] && return 2
+		_pe=$(( $(z_ms) - _p0 ))
+		[ "$_pe" -ge "$_pl" ] && return 0
+		_pc=$(( (_pl - _pe + G_UNIT - 1) / G_UNIT ))
+		if [ "$_pc" != "$_ps" ]; then
+			_ps=$_pc
+			t_screen "$_pc" "$3"
+		fi
+		if z_hit; then
+			case "$Z_HIT" in
+			done) return 0 ;;
+			skip) return 1 ;;
+			stop) z_nav stop; return 2 ;;
+			esac
+		fi
+		z_pause 50000
+	done
+}
+
+# Ask the camera to keep this frame in memory for numeric comparison.
+t_ref() {
+	[ -n "$1" ] || return 0
+	t_video || { t_event "reference $1 unavailable"; return 0; }
+	case "$1" in c*) _rq=cref ;; l*) _rq=lref ;; *) _rq=rref ;; esac
+	g_put ref "$1"
+	_ri=0
+	while [ "$(g_cam "$_rq" none)" != "$1" ] && [ "$_ri" -lt 40 ]; do
+		z_pause 25000
+		_ri=$((_ri + 1))
+	done
+	t_event "reference $1 acknowledged=$(g_cam "$_rq" none)"
+	rm -f "$G_DIR/ref"
+	return 0
+}
+
+# t_stage n gear wheel text move_units [ref]
+t_stage() {
+	G_N=$1
+	G_GEAR=$2
+	G_WHEEL=$3
+	T_TOTAL=$((T_TOTAL + 1))
+	z_flush_tap
+	t_phase move "$5" "NOW: $4"
+	_tr=$?
+	if [ "$_tr" = 0 ]; then
+		t_ref "${6:-}"
+		t_phase hold 4 "HOLD STILL: $4"
+		_tr=$?
+	fi
+	case "$_tr" in
+	0) g_mark done; G_DONE=$((G_DONE + 1)); return 0 ;;
+	1) g_mark skip; return 0 ;;
+	esac
+	g_mark stop
+	return 1
+}
+
+# One gear: stationary baseline, then two center left center right center cycles.
+t_block() {
+	_b=$1 _g=$2 _gu=$(t_up "$2")
+	t_stage "$_b" "$_g" still "$_gu BASELINE: HOLD CENTER" 3 "c$_b" || return 1
+	_k=0
+	while [ "$_k" -lt 2 ]; do
+		_k=$((_k + 1))
+		_i=0
+		for _w in $T_PROMPTS; do
+			_i=$((_i + 1))
+			_sn=$(( _b + (_k - 1) * 5 + _i ))
+			_rf=
+			case "$_w" in
+			left) _tx="$_gu $_k/2 TURN LEFT"; [ "$_k" = 1 ] && _rf=l$_sn ;;
+			right) _tx="$_gu $_k/2 TURN RIGHT"; [ "$_k" = 1 ] && _rf=r$_sn ;;
+			*) _tx="$_gu $_k/2 CENTER THE WHEEL" ;;
+			esac
+			t_stage "$_sn" "$_g" "$_w" "$_tx" 5 "$_rf" || return 1
+		done
+	done
+}
+
+t_ask() {
+	# t_ask file key question
+	z_ask yesno "$Z_TITLE" "!$3
+Answer from what you actually saw."
+	case "$Z_HIT" in
+	stop) z_nav stop; return 1 ;;
+	repeat) Z_AFTER=repeat; return 1 ;;
+	esac
+	echo "A $(z_ms) $2 $Z_HIT" >> "$1"
+	echo "$(z_now) $Z_ID try=$Z_TRY answer $2=$Z_HIT" >> "$Z_OBS"
+	T_ANS=$Z_HIT
+	return 0
+}
+
+t_report() {
+	_tw=$(helper_path zcd-input-watch)
+	if [ -n "$_tw" ] && "$_tw" --camsteer-report "$LOGROOT" "$1" 2>>"$ERRDST"; then
+		z_cmd "CAMSTEER report $1"
+		return 0
+	fi
+	z_cmd "CAMSTEER report $1 failed"
+	return 1
+}
+
+t_csv() {
+	_out=$LOGROOT/camsteer-observations.csv
+	echo "system,mode,automatic_preview,video_visible,lines_visible,lines_changed_left,lines_changed_right,returned_to_center,notes" > "$_out"
+	for _sys in Factory Linux; do
+		for _md in park reverse; do
+			_row=
+			for _kk in auto video lines left right center; do
+				_vv=$(awk -v k="$_sys.$_md.$_kk" '$3 == k { v = $4 } END { print (v == "" ? "unanswered" : v) }' \
+					"$LOGROOT/camsteer-answers.log" 2>/dev/null)
+				_row="$_row,${_vv:-unanswered}"
+			done
+			echo "$_sys,$_md$_row,manual entry" >> "$_out"
+		done
+	done
+}
+
+t_questions() {
+	# t_questions system gear
+	_qf=$LOGROOT/camsteer-answers.log
+	_qk=$1.$2
+	_qu=$(t_up "$1 $2")
+	if [ "$2" = park ]; then
+		t_ask "$_qf" "$_qk.auto" "$_qu: DID THE CAMERA APPEAR AUTOMATICALLY?" || return 1
+	else
+		t_ask "$_qf" "$_qk.auto" "$_qu: DID THE CAMERA APPEAR AUTOMATICALLY IN REVERSE?" || return 1
+	fi
+	t_ask "$_qf" "$_qk.video" "$_qu: WAS THE CAMERA VIDEO VISIBLE?" || return 1
+	t_ask "$_qf" "$_qk.lines" "$_qu: WERE PARKING LINES VISIBLE?" || return 1
+	[ "$T_ANS" = no ] && return 0
+	t_ask "$_qf" "$_qk.curved" "$_qu: DID THE LINES ACTUALLY CURVE WITH THE WHEEL?" || return 1
+	t_ask "$_qf" "$_qk.left" "$_qu: DID THE LINES CHANGE ON A LEFT TURN?" || return 1
+	t_ask "$_qf" "$_qk.right" "$_qu: DID THE LINES CHANGE ON A RIGHT TURN?" || return 1
+	t_ask "$_qf" "$_qk.center" "$_qu: DID THE LINES RETURN TO CENTER?" || return 1
+}
+
+t_guided() {
+	_mode=$1
+	# PE11 is read as an input when that pin is free.
+	if ! t_pe11; then
+		z_going || { t_end; return 1; }
+		[ -n "$Z_PE11" ] && { t_end; return 1; }
+		t_event "pe11 unavailable $Z_NOTE"
+		Z_RES=
+		Z_NOTE=
+	fi
+	t_open "$_mode" || { t_end; return 1; }
+	_dir=$G_LOG
+	case "$_mode" in
+	park) t_block 1 park ;;
+	reverse)
+		t_stage 12 reverse still "SHIFT TO REVERSE. BRAKE ON" 8 &&
+			t_block 13 reverse
+		;;
+	combined)
+		t_block 1 park &&
+			t_stage 12 reverse still "SHIFT TO REVERSE. BRAKE ON" 8 &&
+			t_block 13 reverse
+		;;
+	esac
+	if [ "$_mode" != park ] && z_going; then
+		t_stage 24 park still "RETURN TO PARK" 8
+	fi
+	G_N=0
+	g_mark end
+	Z_NOTE="windows recorded=$G_DONE/$T_TOTAL save_images=0 mcu_tx=0"
+	Z_EVID="camsteer windows=$G_DONE"
+	t_end || return 1
+	if ! z_going; then
+		t_report "$_mode"
+		return 1
+	fi
+	_keep=$Z_NOTE
+	_af=$LOGROOT/camsteer-answers.log
+	_a0=0
+	[ -f "$_af" ] && _a0=$(wc -l < "$_af" | tr -d ' ')
+	if [ "$_mode" != park ]; then
+		z_ask info "$Z_TITLE" "!CONFIRM THE VEHICLE IS IN PARK
+The questions below are only asked after returning to PARK."
+	fi
+	case "$_mode" in park|combined) t_questions Linux park ;; esac
+	if z_going && [ -z "$Z_AFTER" ]; then
+		case "$_mode" in reverse|combined) t_questions Linux reverse ;; esac
+	fi
+	[ -f "$_af" ] && tail -n +$((_a0 + 1)) "$_af" >> "$_dir/angle-answers.log"
+	t_csv
+	Z_NOTE=$_keep
+	t_report "$_mode" || { z_fail "$_keep report failed"; return 1; }
+	z_going || return 1
+	[ -n "$Z_AFTER" ] && return 0
+	if [ "$G_DONE" = "$T_TOTAL" ]; then Z_RES=OBSERVED; else Z_RES=PARTIAL; fi
+	z_ask after "$Z_TITLE" "!$Z_NOTE
+$(cat "$_dir/summary.txt")"
+	Z_AFTER=$Z_HIT
+	Z_ASKED=1
+	return 0
+}
+
+t_park() { t_guided park; }
+t_reverse() { t_guided reverse; }
+t_combined() { t_guided combined; }
+
+t_factory() {
+	t_questions Factory park
+	if z_going && [ -z "$Z_AFTER" ]; then
+		t_questions Factory reverse
+	fi
+	t_csv
+	Z_NOTE="factory comparison entered by hand in camsteer-observations.csv"
+	z_going || return 1
+	Z_USERANS=1
+	Z_RES=OBSERVED
+	return 0
+}
+
+T_CHECKLIST="!ORIGINAL RADIO COMPARISON
+Power off and boot the original firmware with this SD card removed.
+1 In Park: is there any camera view or are lines shown?
+2 Brake on in Reverse: does the camera appear automatically?
+3 Is real video visible and are parking lines visible?
+4 Turn left then center then right then center while parked.
+5 Note whether the lines truly curve and return to center.
+6 Return to Park and enter the answers under FACTORY ENTRY.
+Do not open factory settings. Do not insert update files."
+
+t_results() {
+	Z_ID=t_results
+	echo t_results > "$LOGROOT/collect.testid"
+	_rs=$Z_TMP/camsteer-review
+	{
+		echo "!STARTUP: SPLASH $T_SPLASH  PRESET $(t_up "$T_PRESET")"
+		for _nm in live auto monitor; do
+			_rl=$(awk -F '\t' -v i="t_$_nm" '$2 == i { v = $4 " " $6 } END { print v }' "$Z_ATT")
+			[ -n "$_rl" ] && echo "$(t_up "$_nm"): $(t_up "$_rl")"
+		done
+		_rl=$(awk -F '\t' '$2 == "r_pe11" { v = $4 " " $6 } END { print v }' "$Z_ATT")
+		[ -n "$_rl" ] && echo "REVERSE INPUT: $(t_up "$_rl")"
+		for _nm in park reverse combined; do
+			[ -f "$LOGROOT/camsteer-$_nm/summary.txt" ] || continue
+			echo "!$(t_up "$_nm") TEST"
+			cat "$LOGROOT/camsteer-$_nm/summary.txt"
+		done
+		if [ -s "$LOGROOT/camsteer-answers.log" ]; then
+			echo "!FACTORY / LINUX COMPARISON"
+			for _md in park reverse; do
+				for _kk in auto:auto-camera video:video lines:lines curved:curved left:left right:right center:center; do
+					_k=${_kk%%:*}
+					_fa=$(awk -v k="Factory.$_md.$_k" '$3 == k { v = $4 } END { print (v == "" ? "-" : v) }' "$LOGROOT/camsteer-answers.log")
+					_li=$(awk -v k="Linux.$_md.$_k" '$3 == k { v = $4 } END { print (v == "" ? "-" : v) }' "$LOGROOT/camsteer-answers.log")
+					echo "$(t_up "$_md ${_kk#*:}: FACTORY $_fa / LINUX $_li")"
+				done
+			done
+		fi
+		echo "!DECODED STEERING ANGLE: NONE. VIDEO CHANGE IS NOT AN ANGLE."
+	} > "$_rs"
+	cp "$_rs" "$LOGROOT/camsteer-review.txt"
+	_cnt=$(wc -l < "$_rs" | tr -d ' ')
+	_pg=0
+	while :; do
+		_from=$((_pg * 12 + 1))
+		z_ask review "CAMERA & STEERING REVIEW $((_pg + 1))/$(( (_cnt + 11) / 12 ))" "$(sed -n "$_from,$((_from + 11))p" "$_rs")"
+		case "$Z_HIT" in
+		next) [ $((_from + 11)) -lt "$_cnt" ] && _pg=$((_pg + 1)) ;;
+		prev) [ "$_pg" -gt 0 ] && _pg=$((_pg - 1)) ;;
+		*) return 0 ;;
+		esac
+	done
+}
+
+# PE11 changes reuse the r_pe11 consent prompt.
+T_PINNOTE="PE11 is set only as a pulled-up input and restored afterward."
+T_GUIDE="Vehicle stationary. Brake on. Each step has its own countdown and advances without a touch. SKIP and STOP stay available."
+
+run_0103_camsteer() {
+	Z_SECTION=camsteer
+	while z_going && [ "$Z_SAFE" = 1 ]; do
+		Z_ID=camsteer
+		echo camsteer > "$LOGROOT/collect.testid"
+		z_ask camsteer "CAMERA & STEERING" "!$(t_up "$T_VEHICLE")   PRESET $(t_up "$T_PRESET")
+SPLASH $T_SPLASH. Real hardware readings only. Keep the vehicle stationary with the brake pressed."
+		_ch=$Z_HIT
+		log "0105R2 CAMERA & STEERING $_ch"
+		case "$_ch" in
+		live)
+			z_step t_live "LIVE CAMERA" "Opens the camera now in any gear. Video is shown whenever a signal is present. Nothing is drawn over the image." t_live
+			;;
+		auto)
+			z_step t_auto "AUTOMATIC REVERSE" "$T_PINNOTE The camera appears while PE11 reads the factory reverse level and hides when it is released. Start in PARK." t_auto consent
+			;;
+		pe11)
+			z_step r_pe11 "CAMERA: REVERSE INPUT PE11" "New. Sets only PE11 as a pulled-up input, the way the factory firmware reads reverse, and restores it afterward. Stay parked with the brake pressed." r_pe11 consent
+			;;
+		park)
+			z_step t_park "STEERING IN PARK" "$T_GUIDE A baseline and two center left center right center cycles. $T_PINNOTE" t_park consent
+			;;
+		reverse)
+			z_step t_reverse "STEERING IN REVERSE" "$T_GUIDE Shift to REVERSE on the prompt and back to PARK at the end. $T_PINNOTE" t_reverse consent
+			;;
+		combined)
+			z_step t_combined "COMBINED TEST" "$T_GUIDE PARK cycles then REVERSE cycles then back to PARK. About four minutes. $T_PINNOTE" t_combined consent
+			;;
+		monitor)
+			z_step t_monitor "SIGNAL MONITOR" "Shows live PE11, passive inputs, camera status and MCU receive counts. $T_PINNOTE No MCU command is sent." t_monitor consent
+			;;
+		results) t_results ;;
+		factory)
+			z_step t_factory "FACTORY COMPARISON" "Enter what you saw on the original radio software. This only stores your answers." t_factory
+			;;
+		checklist)
+			Z_ID=t_checklist
+			echo t_checklist > "$LOGROOT/collect.testid"
+			z_ask info "ORIGINAL RADIO CHECKLIST" "$T_CHECKLIST"
+			;;
+		remote) z_resume_offer steer && z_section steer; Z_RESUME=0 ;;
+		*) break ;;
+		esac
+		t_end
+		z_cleanup
+		z_mem camsteer
+		z_save || log "0105R2 checkpoint after $_ch not saved"
+		Z_SECTION=camsteer
+		if [ "$Z_BACK" = 1 ]; then
+			Z_BACK=0
+		fi
+		if [ "${Z_LOWMEM:-0}" = 1 ]; then
+			z_nav stop
+		fi
+	done
+	t_end
+	return 0
+}
+
 # ---------- camera and vehicle ----------
 
 z_preview() {
@@ -3836,7 +4554,7 @@ z_pe11_restore() {
 
 r_level() { echo "$1" | sed -n 's/.* PE11=\([^ ]*\) .*/\1/p'; }
 
-r_pe11() {
+z_pe11_input() {
 	if z_live; then
 		_rg=$(helper_path zcd-reg)
 		_c=$(devmem 0x01C20894 32 2>/dev/null)
@@ -3857,6 +4575,11 @@ r_pe11() {
 	else
 		z_cmd "PE11 input SIMULATED"
 	fi
+	return 0
+}
+
+r_pe11() {
+	z_pe11_input || return 1
 	z_signal "Keep the brake pressed and shift into REVERSE. Tap DONE while still in reverse." \
 		"Shift back into PARK. Tap DONE." || return 1
 	_l0=$(r_level "$_base")
@@ -4263,6 +4986,7 @@ z_resume_offer() {
 		for (id in l) {
 			if (s != "full" && index(id, px[s]) != 1) continue
 			if (id ~ /^(p_auto|p_autoon|m_raw|v_keyoff)$/) continue
+			if (id ~ /^t_/) continue
 			if (l[id] ~ /^(STOPPED|FAILED|NOT_AVAILABLE|SKIPPED)$/) continue
 			print id
 		}
@@ -4339,8 +5063,8 @@ Every test remains available from the main menu."
 }
 
 show_menu_0103() {
-	_t="ZCD7106 0105R1 HARDWARE TEST"
-	z_live || _t="ZCD7106 0105R1 SIMULATION"
+	_t="ZCD7106 0105R2 HARDWARE TEST"
+	z_live || _t="ZCD7106 0105R2 SIMULATION"
 	if [ -n "$Z_FB" ] && [ -e /dev/fb0 ]; then
 		"$Z_FB" --menu-0103 "$_t" 2>>"$ERRDST" && return 0
 	fi
@@ -4368,6 +5092,7 @@ run_choice_0103() {
 		z_resume_offer "$1" && z_section "$1"
 		Z_RESUME=0
 		;;
+	camsteer) run_0103_camsteer ;;
 	review) run_0103_review ;;
 	keyoff) run_0103_keyoff ;;
 	finish)

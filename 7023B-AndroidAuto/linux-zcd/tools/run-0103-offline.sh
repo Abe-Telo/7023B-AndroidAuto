@@ -54,9 +54,14 @@ python3 -B "$ROOT/tools/audio/audit_0104_eq.py" "$SPI"
 python3 -B "$ROOT/tools/diag/test_0104_angle.py"
 python3 -B "$ROOT/tools/audio/audit_factory_config.py" "$SPI"
 python3 -B "$ROOT/tools/diag/test_0105r1_splash.py" "$SPI"
+python3 -B "$ROOT/tools/diag/test_0105r2_camsteer.py" "$SPI"
+if [ -n "${ZCD_TOYOTA_KIT:-}" ]; then
+	python3 -B "$ROOT/tools/audio/camsteer_preset.py" "$ROOT/tools/diag/toyota-highlander.json" \
+		--kit "$ZCD_TOYOTA_KIT" --spi "$SPI"
+fi
 
-echo "=== build 0105R1 ==="
-OUT=${ZCD_0103_OUT:-$BUILD/0105r1}
+echo "=== build 0105R2 ==="
+OUT=${ZCD_0103_OUT:-$BUILD/0105r2}
 mkdir -p "$OUT"
 # Side-by-side asset for the FAT root. Embedding is opt-in for local builds.
 if python3 -B "$ROOT/tools/audio/extract_toyota_splash.py" "$SPI" "$OUT/zcd-splash.zsp"; then
