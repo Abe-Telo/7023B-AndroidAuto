@@ -233,7 +233,6 @@ if [ -e $ZCD_LOGROOT/audio.gain ]; then
 		printf '0x%08X\n' $((g & 0x7FFFFFFF)) > /mock/reg0x01C23C00
 		echo "ZCD_PLAY open_failed"; exit 3
 	fi
-	[ -f /mock/gaincall ] && : > /mock/menuheld
 fi
 if [ "$ZCD_AUDIO_ROUTE" = mixer ] || [ "$ZCD_AUDIO_ROUTE" = fm-dac ]; then
     # Power the DACs and mixers at start. Do not synthesize input selection.
@@ -256,9 +255,20 @@ while [ $pass -lt $rep ]; do
 		printf 'state: RUNNING\nowner_pid   : %s\nhw_ptr      : %s\nappl_ptr    : %s\n' $$ $hw $hw > $st.t
 		mv $st.t $st
 		usleep 40000
-		[ -f /mock/gaincall ] && [ -e $ZCD_LOGROOT/audio.gain ] && usleep 150000
 		i=$((i+1))
 	done
+	if [ -f /mock/gaincall ] && [ -e $ZCD_LOGROOT/audio.gain ]; then
+		# Ring only after the raised step is inside its playback wait.
+		w=0
+		while [ $w -lt 100 ]; do
+			[ "$(grep -c 'AUDIO snapshot during-playback' $ZCD_LOGROOT/commands.log)" -ge 2 ] && break
+			usleep 40000; w=$((w+1))
+		done
+		usleep 400000
+		: > /mock/menuheld
+		w=0
+		while [ $w -lt 100 ]; do usleep 50000; w=$((w+1)); done
+	fi
 	pass=$((pass+1))
 done
 echo closed > $st
@@ -1529,6 +1539,11 @@ def main():
               and (dpc >> 12) & 63 == 43 and om & 63 == 20 and not (s.logs / "audio.gain").exists()
               and not (s.logs / "audio.fgain.success").exists() and "CLEANUP done rc=0" in c,
               (s.results().get("a_fgain"), hex(dpc), hex(om), c))
+        if name == "fgrainskip":
+            routes = [x for x in c if x.startswith("ROUTE planned=")]
+            check("factory gain route log keeps headphone gain",
+                  routes and all(" hpvol=20 " in x for x in routes)
+                  and not any(" dvol=43 hpvol=20 " in x and "snapshot=elevated" in x for x in c), routes)
         if name == "fgraincall":
             check("incoming call interrupts raised factory gain", "PLAY interrupted call" in c
                   and "FGAIN interrupt call" in c, c)

@@ -664,18 +664,18 @@ z_can_write() {
 # Wait for a background helper while watching for STOP.
 # z_wait_helper pid cancel|finish
 z_wait_helper() {
-	_hp=$1
-	while kill -0 "$_hp" 2>/dev/null; do
+	_whp=$1
+	while kill -0 "$_whp" 2>/dev/null; do
 		if [ "$Z_STAGE" != cleanup ]; then
 			z_pending_stop
 			if [ "$Z_STOP" = 1 ] && [ "$2" = cancel ]; then
-				z_kill "$_hp"
+				z_kill "$_whp"
 				return 143
 			fi
 		fi
 		z_pause 20000
 	done
-	wait "$_hp"
+	wait "$_whp"
 	_hrc=$?
 	if [ "$Z_STAGE" != cleanup ]; then
 		z_pending_stop
