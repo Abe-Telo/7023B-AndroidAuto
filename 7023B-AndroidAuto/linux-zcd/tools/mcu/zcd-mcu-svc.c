@@ -588,6 +588,31 @@ static void dispatch_0103(const struct zcd_mcu_frame *frame)
 			n += snprintf(hex + n, sizeof(hex) - (size_t)n, "%s%02X", i ? " " : "", p[i]);
 	}
 	switch (cmd) {
+	case 0x10:
+	case 0x11: {
+		/* Factory lookup candidates only. No key injection or TX.
+		 * Payload byte 0 is table type, not a press flag.
+		 * 0x10 is press and 0x11 is release. Duration is press-to-release. */
+		static const unsigned map[16] = {0x223, 0x22f, 0x212, 0x215, 0x216, 0, 0, 0x20c,
+			0x20d, 0x229, 0x217, 0x224, 0x223, 0x22b, 0, 0};
+		static long long press_ms[16];
+		if (frame->length == 6 && p[0] <= 1 && p[5] < 16) {
+			long long held = -1;
+
+			if (cmd == 0x10) {
+				press_ms[p[5]] = now;
+			} else if (press_ms[p[5]]) {
+				held = now - press_ms[p[5]];
+				press_ms[p[5]] = 0;
+			}
+			/* Keep the 0103 parser fields: data= type byte and payload byte 5. */
+			event_0103("cmd=0x%02x len=%u data=%s candidate=0x%04x hold_ms=%lld",
+				   cmd, frame->length, hex, map[p[5]], held);
+		} else {
+			event_0103("cmd=0x%02x len=%u data=%s", cmd, frame->length, hex);
+		}
+		break;
+	}
 	case 0x12:
 		g_clock++;
 		if (zcd_mcu_decode_clock(frame, &g_clk_year, &g_clk_mon, &g_clk_day,

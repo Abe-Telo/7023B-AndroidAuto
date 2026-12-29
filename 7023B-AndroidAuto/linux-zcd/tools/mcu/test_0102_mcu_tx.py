@@ -53,21 +53,22 @@ class McuTx0102(unittest.TestCase):
         env["ZCD_MCU_TX"] = "1"
         with tempfile.TemporaryDirectory() as work:
             proc = subprocess.Popen(
-                [str(SVC), "--tx-enable", "--dir", work, "--mock-uart", "--seconds", "3"],
+                [str(SVC), "--tx-enable", "--dir", work, "--mock-uart", "--seconds", "8"],
                 env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             try:
                 time.sleep(0.3)
                 Path(work, "mcu-tx.cmd").write_text("0x83\n", encoding="utf-8")
-                deadline = time.time() + 2
+                deadline = time.time() + 3
                 while time.time() < deadline and not Path(work, "mcu-tx.result").exists():
                     time.sleep(0.05)
                 self.assertEqual(Path(work, "mcu-tx.result").read_text().strip(), "OK 0x83")
                 Path(work, "mcu-tx.cmd").write_text("0x84\n", encoding="utf-8")
-                deadline = time.time() + 2
+                deadline = time.time() + 3
                 while time.time() < deadline and Path(work, "mcu-tx.result").read_text().strip() != "OK 0x84":
                     time.sleep(0.05)
+                self.assertEqual(Path(work, "mcu-tx.result").read_text().strip(), "OK 0x84")
                 Path(work, "mcu-tx.cmd").write_text("0x0F\n", encoding="utf-8")
-                deadline = time.time() + 2
+                deadline = time.time() + 3
                 while time.time() < deadline and "FAIL" not in Path(work, "mcu-tx.result").read_text():
                     time.sleep(0.05)
             finally:

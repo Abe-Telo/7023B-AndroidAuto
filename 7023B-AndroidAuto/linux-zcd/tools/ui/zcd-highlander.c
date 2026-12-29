@@ -1,4 +1,4 @@
-/* 0106 Highlander production interface for the 800x480 ZCD7106 panel.
+/* 0107 Highlander production interface for the 800x480 ZCD7106 panel.
  * Native framebuffer UI. The MCU service remains the exclusive UART owner.
  * Host and fixture modes never open UART, I2C, SPI or the SD card.
  * Fixture screenshots are labeled and are not live hardware state.
@@ -19,7 +19,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#define BUILD_ID "ZCD7106-20261228-0106"
+#define BUILD_ID "ZCD7106-20261228-0107"
 #define FOOT_Y 416
 #define HEAD_H 48
 #define MAX_HIT 32
@@ -30,7 +30,8 @@ enum page {
 	PG_FM, PG_BT, PG_USB, PG_SD, PG_AUX, PG_AV,
 	PG_SOUND, PG_EQ, PG_BAL, PG_CONN, PG_DISPLAY, PG_CLOCK,
 	PG_CAM, PG_VEH, PG_CALLS, PG_DIAG, PG_SYS,
-	PG_CONTACTS, PG_RECENTS, PG_INCOMING, PG_ACTIVE
+	PG_CONTACTS, PG_RECENTS, PG_INCOMING, PG_ACTIVE,
+	PG_TOUCHCAL, PG_PANEL
 };
 
 struct hit {
@@ -43,6 +44,7 @@ struct prefs {
 	int loudness, eq, brightness, night, hour24, show_date;
 	int accent, home_layout, toyota_logo, guidelines;
 	int freq, presets[4];
+	int clock_manual, man_year, man_month, man_day, man_hour, man_minute;
 	char source[16];
 };
 
@@ -52,7 +54,7 @@ struct hw {
 	int bt, call, call_mode, bt_gen;
 	long long bt_until;
 	int year, month, day, hour, minute, second;
-	int have_clock;
+	int have_clock, clock_kind;
 	int freq, rssi, stereo, have_fm;
 	int usb, sdcard;
 	int muted;
@@ -85,6 +87,7 @@ static enum page g_pre_call = PG_HOME;
 static char g_pre_source[16];
 static int g_pre_vol;
 static int g_pre_mute;
+static int g_pre_media;
 static int g_knob_seen;
 static int g_knob_have;
 static char g_bt_ask[4];
@@ -99,9 +102,27 @@ static enum page g_pre_rev = PG_HOME;
 static pid_t g_cam_pid;
 static unsigned COL_BG, COL_PANEL, COL_BTN, COL_LINE, COL_TEXT, COL_MUTED, COL_ACCENT, COL_OK, COL_BAD;
 
-static const char *EQ_NAME[] = { "Classic", "Rock", "Pop", "User" };
+static const char *EQ_NAME[] = { "User", "Classic", "Rock", "Pop" };
+static int g_hw_err;
+static int preset_pick, saved_source, backlight_ok;
+static int g_cal_step;
+static int g_cal_raw[8];
+static int g_tap_raw_x, g_tap_raw_y;
+static unsigned g_mcu_seq = 1;
+static char g_mcu_last[48];
 
-static void mcu_send(const char *stage, const char *cmd, const char *consent);
+static int mcu_send(const char *stage, const char *cmd, const char *consent);
+static int clock_valid(int year, int month, int day, int hour, int minute, int second);
+static int apply_speakers(void);
+static int apply_volume(void);
+static int apply_tone(void);
+static int apply_loudness(const char *source);
+static int camera_session(const char *dir);
+static int set_backlight(const char *root, int percent);
+static int media_present(int usb);
+static int stop_playback(void);
+static int remount_media(int which);
+static const int eq_levels[4][2] = { {0, 0}, {3, 1}, {4, 6}, {0, 4} };
 
 static unsigned accent_rgb(void)
 {
@@ -232,6 +253,12 @@ static void pref_defaults(void)
 	g_pref.presets[1] = 9450;
 	g_pref.presets[2] = 10110;
 	g_pref.presets[3] = 10670;
+	g_pref.clock_manual = 0;
+	g_pref.man_year = 2026;
+	g_pref.man_month = 12;
+	g_pref.man_day = 28;
+	g_pref.man_hour = 12;
+	g_pref.man_minute = 0;
 	snprintf(g_pref.source, sizeof g_pref.source, "FM Radio");
 }
 
@@ -279,8 +306,34 @@ static void pref_load(void)
 			g_pref.accent = atoi(eq + 1);
 		else if (!strcmp(line, "freq"))
 			g_pref.freq = atoi(eq + 1);
-		else if (!strcmp(line, "source"))
+		else if (!strcmp(line, "source") &&
+			 (!strcmp(eq + 1, "Bluetooth") || !strcmp(eq + 1, "FM Radio") ||
+			  !strcmp(eq + 1, "AUX") || !strcmp(eq + 1, "USB") ||
+			  !strcmp(eq + 1, "SD Card"))) {
 			snprintf(g_pref.source, sizeof g_pref.source, "%s", eq + 1);
+			saved_source = 1;
+		} else if (!strcmp(line, "logo") || !strcmp(line, "toyota_logo"))
+			g_pref.toyota_logo = !!atoi(eq + 1);
+		else if (!strcmp(line, "p0"))
+			g_pref.presets[0] = atoi(eq + 1);
+		else if (!strcmp(line, "p1"))
+			g_pref.presets[1] = atoi(eq + 1);
+		else if (!strcmp(line, "p2"))
+			g_pref.presets[2] = atoi(eq + 1);
+		else if (!strcmp(line, "p3"))
+			g_pref.presets[3] = atoi(eq + 1);
+		else if (!strcmp(line, "clock_manual"))
+			g_pref.clock_manual = atoi(eq + 1);
+		else if (!strcmp(line, "man_year"))
+			g_pref.man_year = atoi(eq + 1);
+		else if (!strcmp(line, "man_month"))
+			g_pref.man_month = atoi(eq + 1);
+		else if (!strcmp(line, "man_day"))
+			g_pref.man_day = atoi(eq + 1);
+		else if (!strcmp(line, "man_hour"))
+			g_pref.man_hour = atoi(eq + 1);
+		else if (!strcmp(line, "man_minute"))
+			g_pref.man_minute = atoi(eq + 1);
 	}
 	fclose(fp);
 	if (g_pref.volume < 0)
@@ -307,11 +360,16 @@ static int pref_flush(void)
 		return -1;
 	fprintf(fp, "volume=%d\ncall_vol=%d\nmute=%d\nbass=%d\ntreble=%d\n"
 		"balance=%d\nfade=%d\nloudness=%d\neq=%d\nbrightness=%d\n"
-		"night=%d\nhour24=%d\nshow_date=%d\naccent=%d\nfreq=%d\nsource=%s\n",
+		"night=%d\nhour24=%d\nshow_date=%d\naccent=%d\nfreq=%d\nsource=%s\n"
+		"p0=%d\np1=%d\np2=%d\np3=%d\nclock_manual=%d\n"
+		"man_year=%d\nman_month=%d\nman_day=%d\nman_hour=%d\nman_minute=%d\n"
+		"logo=%d\n",
 		g_pref.volume, g_pref.call_vol, g_pref.mute, g_pref.bass, g_pref.treble,
 		g_pref.balance, g_pref.fade, g_pref.loudness, g_pref.eq, g_pref.brightness,
 		g_pref.night, g_pref.hour24, g_pref.show_date, g_pref.accent, g_pref.freq,
-		g_pref.source);
+		g_pref.source, g_pref.presets[0], g_pref.presets[1], g_pref.presets[2],
+		g_pref.presets[3], g_pref.clock_manual, g_pref.man_year, g_pref.man_month,
+		g_pref.man_day, g_pref.man_hour, g_pref.man_minute, g_pref.toyota_logo);
 	int failed = ferror(fp) || fflush(fp) || fsync(fileno(fp));
 	if (fclose(fp) || failed || rename(tmp, g_prefpath)) {
 		unlink(tmp);
@@ -329,6 +387,20 @@ static void pref_save(void)
 	else
 		save_due = mono_ms() + 600;
 }
+
+static int clock_valid(int year, int month, int day, int hour, int minute, int second)
+{
+	/* 0105R2 MCU 0x12 frames decoded as 2020-01-07, matching 0106 TUE, JAN 7. */
+	if (year < 2024 || year > 2030)
+		return 0;
+	if (month < 1 || month > 12 || day < 1 || day > 31)
+		return 0;
+	if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59)
+		return 0;
+	return 1;
+}
+
+#include "local_clock.h"
 
 static void hw_fixture(const char *name)
 {
@@ -388,35 +460,60 @@ static void hw_refresh(void)
 	g_hw.call_mode = kv_int(path, "call", -1);
 	g_hw.call = g_hw.call_mode == 2 || g_hw.call_mode == 3 || g_hw.call_mode == 4 ||
 		    g_hw.call_mode == 6;
-	if (kv_int(path, "clk_year", 0) > 0) {
+	if (clock_valid(kv_int(path, "clk_year", 0), kv_int(path, "clk_mon", 0),
+			kv_int(path, "clk_day", 0), kv_int(path, "clk_hour", 0),
+			kv_int(path, "clk_min", 0), kv_int(path, "clk_sec", 0))) {
 		g_hw.have_clock = 1;
+		g_hw.clock_kind = 1;
 		g_hw.year = kv_int(path, "clk_year", 0);
 		g_hw.month = kv_int(path, "clk_mon", 0);
 		g_hw.day = kv_int(path, "clk_day", 0);
 		g_hw.hour = kv_int(path, "clk_hour", 0);
 		g_hw.minute = kv_int(path, "clk_min", 0);
 		g_hw.second = kv_int(path, "clk_sec", 0);
+	} else if (g_pref.clock_manual &&
+		   clock_valid(g_pref.man_year, g_pref.man_month, g_pref.man_day,
+			       g_pref.man_hour, g_pref.man_minute, 0)) {
+		g_hw.have_clock = 1;
+		g_hw.clock_kind = 3;
+		g_hw.year = g_pref.man_year;
+		g_hw.month = g_pref.man_month;
+		g_hw.day = g_pref.man_day;
+		g_hw.hour = g_pref.man_hour;
+		g_hw.minute = g_pref.man_minute;
+		g_hw.second = 0;
 	} else {
 		now = time(NULL);
 		tm = localtime(&now);
-		if (tm) {
+		if (tm && clock_valid(tm->tm_year + 1900, tm->tm_mon + 1, tm->tm_mday,
+				      tm->tm_hour, tm->tm_min, tm->tm_sec)) {
+			g_hw.have_clock = 1;
+			g_hw.clock_kind = 1;
 			g_hw.year = tm->tm_year + 1900;
 			g_hw.month = tm->tm_mon + 1;
 			g_hw.day = tm->tm_mday;
 			g_hw.hour = tm->tm_hour;
 			g_hw.minute = tm->tm_min;
 			g_hw.second = tm->tm_sec;
+		} else {
+			g_hw.have_clock = 0;
+			g_hw.clock_kind = 0;
+			g_hw.year = 2026;
+			g_hw.month = 12;
+			g_hw.day = 28;
+			g_hw.hour = 0;
+			g_hw.minute = 0;
+			g_hw.second = 0;
 		}
 	}
+	refresh_time();
 	read_kv(meta, "30", g_hw.title, sizeof g_hw.title);
 	read_kv(meta, "31", g_hw.artist, sizeof g_hw.artist);
 	read_kv(meta, "32", g_hw.album, sizeof g_hw.album);
 	read_kv(meta, "15", g_hw.number, sizeof g_hw.number);
 	read_kv(meta, "19", g_hw.caller, sizeof g_hw.caller);
-	if (access("/sys/block/sda", F_OK) == 0)
-		g_hw.usb = 1;
-	if (access("/sys/block/mmcblk1", F_OK) == 0)
-		g_hw.sdcard = 1;
+	g_hw.usb = media_present(1);
+	g_hw.sdcard = media_present(0);
 	(void)v;
 }
 
@@ -429,10 +526,17 @@ static int live_ok(void)
 
 static int run_helper(const char *cmd)
 {
+	int rc;
+
 	if (!live_ok())
 		return 0;
-	return system(cmd);
+	rc = system(cmd);
+	if (rc != 0)
+		g_hw_err = 1;
+	return rc;
 }
+
+#include "media_files.h"
 
 static int helper_line(const char *cmd, char *buf, size_t n)
 {
@@ -498,11 +602,32 @@ static void cam_stop(void)
 	g_cam_pid = 0;
 }
 
+static int camera_session(const char *dir)
+{
+	char path[256];
+	FILE *fp;
+	int failed;
+
+	if (mkdir(dir, 0700) && errno != EEXIST)
+		return -1;
+	if (snprintf(path, sizeof path, "%s/show", dir) >= (int)sizeof path)
+		return -1;
+	fp = fopen(path, "w");
+	if (!fp)
+		return -1;
+	failed = fputs("1\n", fp) < 0;
+	return fclose(fp) || failed ? -1 : 0;
+}
+
 static void cam_start_reverse(void)
 {
 	pid_t pid;
+	static long long retry;
 
-	if (!live_ok() || g_cam_pid > 0)
+	if (!live_ok() || g_cam_pid > 0 || mono_ms() < retry)
+		return;
+	retry = mono_ms() + 1500;
+	if (camera_session("/tmp/zcd-ui-rev"))
 		return;
 	pid = fork();
 	if (pid == 0) {
@@ -571,6 +696,7 @@ static void reverse_enter(void)
 {
 	if (g_reverse)
 		return;
+	(void)stop_playback();
 	g_pre_rev = g_page;
 	g_reverse = 1;
 	g_page = PG_CAM;
@@ -593,7 +719,7 @@ static void pe11_poll(void)
 	if (g_host || g_hw.fixture) {
 		if (pe11_read())
 			return;
-	} else if (!live_ok() || pe11_read()) {
+	} else if (!live_ok() || !g_pe11_claimed || pe11_read()) {
 		return;
 	}
 	level = g_pe11_level;
@@ -608,38 +734,125 @@ static void pe11_poll(void)
 	if (g_pe11_seq < 3 || level == g_pe11_applied)
 		return;
 	g_pe11_applied = level;
+	fprintf(stderr, "PE11 at=%lld claimed=%d mux=%u pull=%u level=%d seq=%d\n",
+		mono_ms(), g_pe11_claimed, g_pe11_mux, g_pe11_pull, level, g_pe11_seq);
 	if (level == 0)
 		reverse_enter();
 	else
 		reverse_leave();
 }
 
-static void aux_cmd(const char *args)
+static int aux_cmd(const char *args)
 {
+#ifdef TEST_AUX
+	if (g_host)
+		return test_aux(args);
+#endif
 	char cmd[256];
 
 	snprintf(cmd, sizeof cmd,
 		 "ZCD_AUX_EXECUTE=1 /usr/diag/zcd-aux.bin %s --execute >/dev/null", args);
-	run_helper(cmd);
+	return run_helper(cmd);
 }
 
-static void apply_speakers(void)
+static int apply_tone(void)
+{
+	char args[80];
+
+	if (g_pref.eq > 0 || (!g_pref.bass && !g_pref.treble)) {
+		snprintf(args, sizeof args, "plan-eq --preset %d", g_pref.eq);
+		return aux_cmd(args);
+	}
+	snprintf(args, sizeof args, "plan-bass --step %d", g_pref.bass);
+	if (aux_cmd(args))
+		return -1;
+	snprintf(args, sizeof args, "plan-treble --step %d", g_pref.treble);
+	return aux_cmd(args);
+}
+
+static int apply_loudness(const char *source)
+{
+	char args[80];
+	int base = !strcmp(source, "Bluetooth") ? 0x50 :
+		   !strcmp(source, "AUX") ? 0x41 :
+		   file_source(source) ? 0x49 : 0x42;
+
+	snprintf(args, sizeof args, "plan-mod --src 0x%02X --loudness %d",
+		 base, g_pref.loudness ? 1 : 0);
+	return aux_cmd(args);
+}
+
+static int apply_speakers(void)
 {
 	char args[80];
 
 	snprintf(args, sizeof args, "plan-speakers --bal %d --fad %d",
 		 g_pref.balance, g_pref.fade);
-	aux_cmd(args);
+	return aux_cmd(args);
 }
 
-static void apply_volume(void)
+static int apply_volume(void)
 {
 	char args[64];
 	int on_call = g_page == PG_INCOMING || g_page == PG_ACTIVE;
 	int vol = g_pref.mute ? 0 : (on_call ? g_pref.call_vol : g_pref.volume);
 
 	snprintf(args, sizeof args, "plan-vol-only --vol %d", vol);
-	aux_cmd(args);
+	return aux_cmd(args);
+}
+
+static int sound_delta(const struct prefs *old)
+{
+	if ((old->bass != g_pref.bass || old->treble != g_pref.treble || old->eq != g_pref.eq) &&
+	    apply_tone())
+		return -1;
+	if (old->loudness != g_pref.loudness && apply_loudness(g_pref.source))
+		return -1;
+	if ((old->balance != g_pref.balance || old->fade != g_pref.fade) &&
+	    !g_pref.mute && apply_speakers())
+		return -1;
+	return 0;
+}
+
+static int set_backlight(const char *root, int percent)
+{
+	char path[512], name[256] = {0};
+	DIR *dir;
+	struct dirent *entry;
+	FILE *fp;
+	int max = 0, valid, failed;
+
+	if (percent < 40 || percent > 100)
+		return 0;
+	dir = opendir(root);
+	if (!dir)
+		return 0;
+	while ((entry = readdir(dir))) {
+		if (entry->d_name[0] == '.')
+			continue;
+		if (*name) {
+			closedir(dir);
+			return 0;
+		}
+		snprintf(name, sizeof name, "%s", entry->d_name);
+	}
+	closedir(dir);
+	if (!*name)
+		return 0;
+	snprintf(path, sizeof path, "%s/%s/max_brightness", root, name);
+	fp = fopen(path, "r");
+	if (!fp)
+		return 0;
+	valid = fscanf(fp, "%d", &max) == 1 && max > 0 && max <= 1000000;
+	fclose(fp);
+	if (!valid)
+		return 0;
+	snprintf(path, sizeof path, "%s/%s/brightness", root, name);
+	fp = fopen(path, "w");
+	if (!fp)
+		return 0;
+	failed = fprintf(fp, "%d\n", (max * percent + 99) / 100) < 0;
+	return fclose(fp) == 0 && !failed;
 }
 
 static void write_knob_file(int vol)
@@ -664,10 +877,11 @@ static void fm_cmd(const char *mode)
 	run_helper(cmd);
 }
 
-static void fm_open_tuner(void)
+static int fm_open_tuner(void)
 {
 	fm_cmd("open");
 	g_fm_open = 1;
+	return g_hw_err ? -1 : 0;
 }
 
 static void fm_ensure_open(void)
@@ -703,65 +917,71 @@ static void fm_tune(void)
 		fm_adopt_status();
 }
 
-static void fm_mixer_route(void)
+static int fm_mixer_route(void)
 {
-	run_helper("/usr/bin/tinymix -D 0 set \"Headphone Source Playback Route\" Mixer >/dev/null");
-	run_helper("/usr/bin/tinymix -D 0 set \"Left Mixer FM In Playback Switch\" 1 >/dev/null");
-	run_helper("/usr/bin/tinymix -D 0 set \"Right Mixer FM In Playback Switch\" 1 >/dev/null");
-	run_helper("/usr/bin/tinymix -D 0 set \"FM In Playback Volume\" 4 >/dev/null");
-	run_helper("/usr/bin/tinymix -D 0 set \"Headphone Playback Volume\" 20 >/dev/null");
-	run_helper("/usr/bin/tinymix -D 0 set \"Headphone Playback Switch\" 1 1 >/dev/null");
+	if (run_helper("/usr/bin/tinymix -D 0 set \"Headphone Source Playback Route\" 1 1 >/dev/null"))
+		return -1;
+	if (run_helper("/usr/bin/tinymix -D 0 set \"Left Mixer FM In Playback Switch\" 1 >/dev/null"))
+		return -1;
+	if (run_helper("/usr/bin/tinymix -D 0 set \"Right Mixer FM In Playback Switch\" 1 >/dev/null"))
+		return -1;
+	if (run_helper("/usr/bin/tinymix -D 0 set \"FM In Playback Volume\" 4 >/dev/null"))
+		return -1;
+	if (run_helper("/usr/bin/tinymix -D 0 set \"Headphone Playback Volume\" 20 >/dev/null"))
+		return -1;
+	if (run_helper("/usr/bin/tinymix -D 0 set \"Headphone Playback Switch\" 1 1 >/dev/null"))
+		return -1;
+	return 0;
 }
 
-static void source_stage(const char *stage)
-{
-	mcu_send(stage, "83", "none");
-}
-
-static void source_unmute(const char *stage)
-{
-	if (!g_pref.mute)
-		mcu_send(stage, "84", "none");
-}
-
-static void open_fm_source(void)
+/* The service result confirms a local UART write only. Never unmute on setup failure. */
+static int route(const char *src, int vol)
 {
 	char args[64];
-	int vol = g_pref.mute ? 0 : g_pref.volume;
+	int bt = !strcmp(src, "Bluetooth"), fm = !strcmp(src, "FM Radio");
+	const char *stage = bt ? "bt" : fm ? "fm" : "audio";
+	int media = file_source(src);
 
-	source_stage("fm");
-	aux_cmd("plan-mute");
-	fm_open_tuner();
-	fm_mixer_route();
-	snprintf(args, sizeof args, "plan-fm-factory --vol %d", vol);
-	aux_cmd(args);
-	apply_speakers();
-	apply_volume();
-	source_unmute("fm");
-	snprintf(g_pref.source, sizeof g_pref.source, "FM Radio");
-}
-
-static void open_bt_source(int vol)
-{
-	char args[64];
-
-	source_stage("bt");
-	aux_cmd("plan-mute");
-	snprintf(args, sizeof args, "plan-bt-factory --vol %d", vol);
-	aux_cmd(args);
-	apply_speakers();
+	if (!bt && !fm && !media && strcmp(src, "AUX"))
+		return -1;
+	if (!media && mounted_media && stop_files())
+		goto fail;
+	if (mcu_send(stage, "83", "none") || aux_cmd("plan-mute"))
+		goto fail;
+	if (media && dac_mixer())
+		goto fail;
+	if (fm && (fm_open_tuner() || fm_mixer_route()))
+		goto fail;
+	snprintf(args, sizeof args, "%s --vol %d",
+		 bt ? "plan-bt-factory" : fm ? "plan-fm-factory" :
+		 media ? "plan-media-factory" : "plan-aux", vol);
+	if (aux_cmd(args) || apply_tone() || apply_loudness(src) || apply_speakers())
+		goto fail;
 	snprintf(args, sizeof args, "plan-vol-only --vol %d", vol);
-	aux_cmd(args);
-	if (!g_pref.mute)
-		mcu_send("bt", "84", "none");
+	if (aux_cmd(args))
+		goto fail;
+	if (!g_pref.mute && mcu_send(stage, "84", "none"))
+		goto fail;
+	g_hw_err = 0;
+	return 0;
+fail:
+	g_hw_err = 1;
+	(void)aux_cmd("plan-mute");
+	return -1;
+}
+
+static int select_source(const char *src)
+{
+	if (route(src, g_pref.mute ? 0 : g_pref.volume))
+		return -1;
+	if (strcmp(src, g_pref.source))
+		snprintf(g_pref.source, sizeof g_pref.source, "%s", src);
+	return 0;
 }
 
 static void restore_source(void)
 {
-	if (!strcmp(g_pref.source, "Bluetooth"))
-		open_bt_source(g_pref.mute ? 0 : g_pref.volume);
-	else
-		open_fm_source();
+	(void)select_source(g_pref.source);
 }
 
 static void open_call_route(void)
@@ -770,10 +990,12 @@ static void open_call_route(void)
 		snprintf(g_pre_source, sizeof g_pre_source, "%s", g_pref.source);
 		g_pre_vol = g_pref.volume;
 		g_pre_mute = g_pref.mute;
+		g_pre_media = mounted_media;
 	}
 	g_pref.mute = 0;
-	open_bt_source(g_pref.call_vol);
-	g_call_route = 1;
+	g_call_route = !route("Bluetooth", g_pref.call_vol);
+	if (!g_call_route)
+		g_pref.mute = g_pre_mute;
 }
 
 static void restore_after_call(void)
@@ -790,6 +1012,9 @@ static void restore_after_call(void)
 	} else {
 		restore_source();
 	}
+	if (g_pre_media)
+		(void)remount_media(g_pre_media);
+	g_pre_media = 0;
 	g_call_route = 0;
 	write_knob_file(g_pref.volume);
 }
@@ -800,10 +1025,8 @@ static void apply_mute(int mute)
 	if (mute) {
 		mcu_send("audio", "83", "none");
 		aux_cmd("plan-mute");
-	} else {
-		apply_speakers();
-		apply_volume();
-		source_unmute(!strcmp(g_pref.source, "Bluetooth") ? "bt" : "fm");
+	} else if (select_source(g_pref.source)) {
+		g_pref.mute = 1;
 	}
 	pref_save();
 }
@@ -835,6 +1058,7 @@ static void sync_call_page(void)
 			snprintf(g_pre_source, sizeof g_pre_source, "%s", g_pref.source);
 			g_pre_vol = g_pref.volume;
 			g_pre_mute = g_pref.mute;
+			g_pre_media = mounted_media;
 			g_in_call = 1;
 		}
 		if (g_hw.call_mode == 2) {
@@ -868,14 +1092,21 @@ static void consume_knob(void)
 			g_knob_have = 1;
 		} else if (knob != g_knob_seen) {
 			g_knob_seen = knob;
-			if (g_page == PG_INCOMING || g_page == PG_ACTIVE)
-				g_pref.call_vol = knob;
-			else
-				g_pref.volume = knob;
+			int *slot = (g_page == PG_INCOMING || g_page == PG_ACTIVE) ?
+				    &g_pref.call_vol : &g_pref.volume;
+			int old = *slot;
+			int old_mute = g_pref.mute;
+
+			*slot = knob;
 			g_pref.mute = 0;
-			apply_speakers();
-			apply_volume();
-			pref_save();
+			if (apply_speakers() || apply_volume()) {
+				*slot = old;
+				g_pref.mute = old_mute;
+				(void)apply_volume();
+				g_hw_err = 1;
+			} else {
+				pref_save();
+			}
 		}
 	}
 	fclose(vf);
@@ -888,14 +1119,59 @@ static int bt_fresh(void)
 	return g_hw.bt_until >= 0 && mono_ms() <= g_hw.bt_until;
 }
 
-static void mcu_send_ex(const char *stage, const char *cmd, const char *consent, int btconfirm)
+static int mcu_wait(unsigned seq, unsigned expect)
 {
-	char path[160], tmp[168];
+	char path[160], line[80];
 	FILE *fp;
-	static unsigned seq = 1;
+	int waited = 0;
+	unsigned got = 0;
+	char status[16], why[24];
+	int cmd = 0;
+
+	snprintf(path, sizeof path, "%s/mcu-tx.result", g_logdir);
+	while (waited < 40) {
+		fp = fopen(path, "r");
+		if (fp) {
+			if (fgets(line, sizeof line, fp) &&
+			    sscanf(line, "%15s %u 0x%x %23s", status, &got, &cmd, why) >= 3 &&
+			    got == seq && (unsigned)cmd == expect) {
+				fclose(fp);
+				snprintf(g_mcu_last, sizeof g_mcu_last, "%s %u 0x%02x %s",
+					 status, seq, cmd & 0xff, why);
+				fprintf(stderr, "MCU result %s\n", g_mcu_last);
+				return !strcmp(status, "OK") ? 0 : -1;
+			}
+			fclose(fp);
+		}
+		usleep(20000);
+		waited++;
+	}
+	snprintf(g_mcu_last, sizeof g_mcu_last, "TIMEOUT %u", seq);
+	fprintf(stderr, "MCU timeout seq=%u\n", seq);
+	return -1;
+}
+
+static int mcu_send_ex(const char *stage, const char *cmd, const char *consent, int btconfirm)
+{
+	char path[160], tmp[168], result[160];
+	FILE *fp;
+	unsigned seq = g_mcu_seq;
+	int waited = 0;
+	int rc;
 
 	if (!live_ok())
-		return;
+		return 0;
+	snprintf(path, sizeof path, "%s/mcu-tx.cmd", g_logdir);
+	while (access(path, F_OK) == 0 && waited < 40) {
+		usleep(20000);
+		waited++;
+	}
+	if (access(path, F_OK) == 0) {
+		fprintf(stderr, "MCU busy; command not queued\n");
+		return -1;
+	}
+	snprintf(result, sizeof result, "%s/mcu-tx.result", g_logdir);
+	unlink(result);
 	snprintf(path, sizeof path, "%s/mcu-stage", g_logdir);
 	fp = fopen(path, "w");
 	if (fp) {
@@ -922,21 +1198,24 @@ static void mcu_send_ex(const char *stage, const char *cmd, const char *consent,
 	snprintf(tmp, sizeof tmp, "%s.tmp", path);
 	fp = fopen(tmp, "w");
 	if (!fp)
-		return;
+		return -1;
 	if (g_dtmf)
 		fprintf(fp, "%u %s %s prodnonce %s %c\n", seq, cmd, stage,
 			consent ? consent : "none", g_dtmf);
 	else
 		fprintf(fp, "%u %s %s prodnonce %s\n", seq, cmd, stage, consent ? consent : "none");
 	g_dtmf = 0;
-	fclose(fp);
-	rename(tmp, path);
-	seq++;
+	if (fclose(fp) || rename(tmp, path))
+		return -1;
+	fprintf(stderr, "MCU send seq=%u cmd=%s stage=%s software-queued\n", seq, cmd, stage);
+	rc = mcu_wait(seq, (unsigned)strtoul(cmd, NULL, 16));
+	g_mcu_seq++;
+	return rc;
 }
 
-static void mcu_send(const char *stage, const char *cmd, const char *consent)
+static int mcu_send(const char *stage, const char *cmd, const char *consent)
 {
-	mcu_send_ex(stage, cmd, consent, 0);
+	return mcu_send_ex(stage, cmd, consent, 0);
 }
 
 static void bt_request(const char *cmd)
@@ -1034,7 +1313,9 @@ static void draw_home(void)
 	zcd_text_center(&g_cv, 0, 336, 384, "2007 HIGHLANDER", 2, COL_TEXT);
 	if (g_hw.fixture)
 		zcd_text(&g_cv, 8, 4, "OFFLINE FIXTURE", 1, COL_ACCENT);
-	if (!g_pref.hour24) {
+	if (!g_hw.have_clock && !g_hw.fixture) {
+		snprintf(clock, sizeof clock, "--:--");
+	} else if (!g_pref.hour24) {
 		ampm = hour >= 12 ? "PM" : "AM";
 		hour = hour % 12;
 		if (!hour)
@@ -1186,7 +1467,7 @@ static void draw_fm(void)
 		snprintf(st, sizeof st, "Tuner status unread");
 	zcd_text_center(&g_cv, 0, 800, 140, st, 2, COL_MUTED);
 	button(40, 190, 260, 250, "fmdn", "- 0.1", NULL, 0);
-	button(290, 190, 510, 250, "fmsave", "Save preset", NULL, 0);
+	button(290, 190, 510, 250, "fmsave", preset_pick ? "Cancel" : "Save preset", NULL, 0);
 	button(540, 190, 760, 250, "fmup", "+ 0.1", NULL, 0);
 	button(40, 262, 260, 318, "fmseekdn", "Seek -", NULL, 0);
 	button(290, 262, 510, 318, "fmscan", "Scan", NULL, 0);
@@ -1194,6 +1475,8 @@ static void draw_fm(void)
 	for (i = 0; i < 4; i++) {
 		char lab[16], id[12];
 		snprintf(lab, sizeof lab, "%d.%d", g_pref.presets[i] / 100, (g_pref.presets[i] / 10) % 10);
+		if (preset_pick)
+			snprintf(lab, sizeof lab, "Save %d", i + 1);
 		snprintf(id, sizeof id, "pre:%d", i);
 		button(40 + i * 190, 334, 210 + i * 190, 394, id, lab, NULL, g_pref.freq == g_pref.presets[i]);
 	}
@@ -1227,6 +1510,31 @@ static void draw_media_src(const char *title, int present, const char *note)
 	zcd_text(&g_cv, 40, 260, note, 2, COL_MUTED);
 }
 
+static void draw_files(void)
+{
+	int match = mounted_media == (g_page == PG_USB ? 1 : 2);
+	char label[42];
+
+	header(g_page == PG_USB ? "USB" : "External SD");
+	draw_list_item(64, "Format", "48 kHz stereo PCM WAV, 16 bit", NULL);
+	draw_list_item(122, "Status", mounted_media && !match ? "Other device selected" : file_status, NULL);
+	if (match && file_count) {
+		snprintf(label, sizeof label, "%d/%d %.26s", selected_file + 1, file_count,
+			 file_names[selected_file]);
+		zcd_text(&g_cv, 30, 202, label, 2, COL_TEXT);
+		if (!wav_pid) {
+			button(26, 246, 240, 304, "fileprev", "Previous", NULL, 0);
+			button(270, 246, 530, 304, "fileplay", "Play", NULL, 1);
+			button(560, 246, 772, 304, "filenext", "Next", NULL, 0);
+		}
+	}
+	if (!wav_pid)
+		button(26, 326, 380, 395, "filescan", "Scan /Music", NULL, 0);
+	if (mounted_media)
+		button(400, 326, 772, 395, "fileeject", "Stop and eject", NULL, 0);
+	zcd_text(&g_cv, 24, 400, "Linux speaker audio remains physically unconfirmed.", 1, COL_MUTED);
+}
+
 static void draw_sound(void)
 {
 	char v[16];
@@ -1243,7 +1551,8 @@ static void draw_sound(void)
 	button(528, 208, 776, 260, "loud", g_pref.loudness ? "Loudness On" : "Loudness Off", NULL, g_pref.loudness);
 	button(24, 276, 400, 328, "mute", g_pref.mute ? "Unmute" : "Mute", NULL, g_pref.mute);
 	button(416, 276, 776, 328, "neutral", "Reset to neutral", NULL, 0);
-	zcd_text(&g_cv, 24, 348, "External volume, DAC gain and headphone gain stay separate.", 1, COL_MUTED);
+	zcd_text(&g_cv, 24, 348, g_hw_err ? "Hardware apply failed. Settings were not confirmed." :
+		 "AuxDevice volume 0-39. DAC gain stays separate.", 1, g_hw_err ? COL_BAD : COL_MUTED);
 }
 
 static void draw_eq(void)
@@ -1254,7 +1563,8 @@ static void draw_eq(void)
 	for (i = 0; i < 4; i++) {
 		char id[8];
 		snprintf(id, sizeof id, "eq:%d", i);
-		button(40, 70 + i * 70, 760, 128 + i * 70, id, EQ_NAME[i], NULL, g_pref.eq == i);
+		button(40, 70 + i * 70, 760, 128 + i * 70, id, EQ_NAME[i], NULL,
+		       g_pref.eq == i && (i || (!g_pref.bass && !g_pref.treble)));
 	}
 }
 
@@ -1333,13 +1643,14 @@ static void render(void)
 		draw_bt();
 		break;
 	case PG_USB:
-		draw_media_src("USB", g_hw.usb, "Detection only. USB playback is unavailable here.");
-		break;
 	case PG_SD:
-		draw_media_src("SD Card", g_hw.sdcard, "The boot card is not opened as a media library.");
+		draw_files();
 		break;
 	case PG_AUX:
-		draw_media_src("AUX", 0, "AUX source switching is unavailable here.");
+		header("AUX");
+		draw_list_item(80, "Line input", !strcmp(g_pref.source, "AUX") && !g_hw_err ?
+			       "Factory source 0x41 selected" : "Physical AUX input unverified", "auxon");
+		draw_list_item(136, "Playback", "Linux cabin audio unresolved", NULL);
 		break;
 	case PG_AV:
 		draw_media_src("AV In", 0, "AV input remains unavailable until a verified handler exists.");
@@ -1362,24 +1673,33 @@ static void render(void)
 		break;
 	case PG_DISPLAY:
 		header("Display");
-		draw_list_item(72, "Brightness", "40-100", "bri");
-		draw_list_item(128, "Night mode", g_pref.night ? "On" : "Off", "night");
-		draw_list_item(184, "Accent", g_pref.accent == 1 ? "Amber" : g_pref.accent == 2 ? "Mint" : "Cyan", "accent");
-		draw_list_item(240, "Toyota startup logo", "Set by boot image", NULL);
-		draw_list_item(296, "Home layout", "Highlander", NULL);
+		draw_list_item(64, backlight_ok ? "Brightness" : "UI shade",
+			       backlight_ok ? "40-100" : "40-100; backlight provider absent", "bri");
+		draw_list_item(112, "Night mode", g_pref.night ? "On" : "Off", "night");
+		draw_list_item(160, "Accent", g_pref.accent == 1 ? "Amber" : g_pref.accent == 2 ? "Mint" : "Cyan", "accent");
+		draw_list_item(208, "Toyota startup logo", g_pref.toyota_logo ? "On" : "Off", "logo");
+		draw_list_item(256, "Touch calibration", "Four corners; invert_x recovery", "touchcal");
+		draw_list_item(304, "Home layout", "Highlander", NULL);
 		break;
 	case PG_CLOCK:
 		header("Clock");
-		draw_list_item(72, "Time source", g_hw.have_clock ? "MCU clock" : "System clock", NULL);
-		draw_list_item(128, "24-hour clock", g_pref.hour24 ? "On" : "Off", "hour24");
-		draw_list_item(184, "Show date", g_pref.show_date ? "On" : "Off", "showdate");
-		draw_list_item(240, "Manual correction", "Unverified", NULL);
+		draw_list_item(64, "Time source",
+			       g_hw.clock_kind == 2 ? "Phone" :
+			       g_hw.clock_kind == 1 ? "MCU or system" :
+			       g_pref.clock_manual ? "Manual" : "Unset", NULL);
+		draw_list_item(112, "24-hour clock", g_pref.hour24 ? "On" : "Off", "hour24");
+		draw_list_item(160, "Show date", g_pref.show_date ? "On" : "Off", "showdate");
+		draw_list_item(208, "Manual clock", g_pref.clock_manual ? "On" : "Off", "manclock");
+		button(24, 264, 200, 316, "hour+", "Hour +", NULL, 0);
+		button(216, 264, 392, 316, "min+", "Min +", NULL, 0);
+		button(408, 264, 584, 316, "day+", "Day +", NULL, 0);
+		button(600, 264, 776, 316, "mon+", "Month +", NULL, 0);
 		break;
 	case PG_CAM:
 		header("Camera");
 		draw_list_item(72, "Live preview", "Uses 0105R2 camera renderer", "camprev");
 		draw_list_item(128, "Reverse detection",
-			       g_reverse ? "Reverse: PE11 low" : "PE11 trigger unconfirmed", NULL);
+			       g_reverse ? "Reverse: PE11 low" : "PE11 low in Reverse", NULL);
 		draw_list_item(184, "Parking guidelines", "Embedded in camera video", NULL);
 		draw_list_item(240, "Camera diagnostics", "HOME Settings Diagnostics", NULL);
 		break;
@@ -1387,7 +1707,7 @@ static void render(void)
 		header("Vehicle");
 		draw_list_item(72, "Profile", "2007 Toyota Highlander", NULL);
 		draw_list_item(128, "Headlights", "LRADC candidate; unverified", NULL);
-		draw_list_item(184, "Reverse", "PE11 trigger unconfirmed", NULL);
+		draw_list_item(184, "Reverse", "PE11 low in Reverse", NULL);
 		draw_list_item(240, "Steering", "No angle source", NULL);
 		draw_list_item(296, "Illustration", "Neutral; no decorative live arrows", NULL);
 		break;
@@ -1403,18 +1723,39 @@ static void render(void)
 		draw_list_item(72, "Complete diagnostic", "0105R2 fallback application", "startdiag");
 		draw_list_item(128, "Hardware ownership", "Transferred on entry", NULL);
 		draw_list_item(184, "Return", "RETURN TO HOME after diagnostics", NULL);
-		button(24, 260, 776, 330, "startdiag", "Open diagnostics", NULL, 1);
-		button(24, 344, 776, 400, "home", "RETURN TO HOME", NULL, 0);
+		draw_list_item(232, "Panel capture", "Observe-only; mapping unconfirmed", "panel");
+		button(24, 284, 776, 340, "startdiag", "Open diagnostics", NULL, 1);
+		button(24, 352, 776, 404, "home", "RETURN TO HOME", NULL, 0);
 		break;
 	case PG_SYS:
 		header("System");
-		draw_list_item(64, "Build", BUILD_ID, NULL);
-		draw_list_item(112, "Hardware", "7023B ZCD7106 V129.49", NULL);
-		draw_list_item(160, "Display", "800x480", NULL);
-		draw_list_item(208, "MCU UART", "Service owns ttyS2 460800", NULL);
-		draw_list_item(256, "Recovery", "Diagnostic boot if UI fails", NULL);
+		draw_list_item(56, "Build", BUILD_ID, NULL);
+		draw_list_item(100, "Hardware", "7023B ZCD7106 V129.49", NULL);
+		draw_list_item(144, "MCU UART", "Service owns ttyS2 460800", NULL);
+		draw_list_item(188, "Recovery", "Diagnostic boot if UI fails", NULL);
+		button(24, 244, 400, 296, "savelogs", "Save logs", NULL, 0);
+		button(416, 244, 776, 296, "safeshut", "Save and shut down", NULL, 0);
 		button(24, 312, 400, 364, "resetpref", "Reset preferences", NULL, 0);
 		button(416, 312, 776, 364, "home", "RETURN TO HOME", NULL, 0);
+		break;
+	case PG_TOUCHCAL:
+		header("Touch calibration");
+		zcd_text(&g_cv, 24, 64, g_cal_step == 0 ? "Tap top-left" :
+			 g_cal_step == 1 ? "Tap top-right" :
+			 g_cal_step == 2 ? "Tap bottom-left" : "Tap bottom-right", 2, COL_TEXT);
+		button(24, 120, 200, 200, "caltl", "TL", NULL, g_cal_step == 0);
+		button(600, 120, 776, 200, "caltr", "TR", NULL, g_cal_step == 1);
+		button(24, 280, 200, 360, "calbl", "BL", NULL, g_cal_step == 2);
+		button(600, 280, 776, 360, "calbr", "BR", NULL, g_cal_step == 3);
+		button(240, 200, 560, 260, "calreset", "Restore invert_x 1", NULL, 0);
+		break;
+	case PG_PANEL:
+		header("Panel capture");
+		draw_list_item(64, "Mode", "Observe-only. No invented events.", NULL);
+		draw_list_item(112, "NEXT / PREV", "Three short, double, 1s and 3s holds", NULL);
+		draw_list_item(160, "Knob push", "Do not assume mute code 0x0B", NULL);
+		draw_list_item(208, "MODE/HOME/POWER", "Short presses only until logs saved", NULL);
+		draw_list_item(256, "Production map", "Conservative until physically confirmed", NULL);
 		break;
 	case PG_CONTACTS:
 		header("Contacts");
@@ -1493,6 +1834,10 @@ static enum page page_from_name(const char *n)
 		return PG_CONTACTS;
 	if (!strcmp(n, "recents"))
 		return PG_RECENTS;
+	if (!strcmp(n, "touchcal"))
+		return PG_TOUCHCAL;
+	if (!strcmp(n, "panel"))
+		return PG_PANEL;
 	return PG_HOME;
 }
 
@@ -1503,7 +1848,27 @@ static int action(const char *id, int x)
 		return 0;
 	if (strcmp(id, "btconfirm") && strcmp(id, "btcancel"))
 		g_bt_ask[0] = 0;
-	if (!strcmp(id, "home"))
+	if (strcmp(id, "fmsave") && strncmp(id, "pre:", 4))
+		preset_pick = 0;
+	if (!strcmp(id, "filescan") && !wav_pid)
+		scan_media(g_page == PG_USB);
+	else if (!strcmp(id, "fileeject")) {
+		if (stop_files())
+			file_status = "Busy - do not remove";
+		else
+			file_status = "Unmounted";
+	} else if (!strcmp(id, "fileplay") && !wav_pid && file_count &&
+		   mounted_media == (g_page == PG_USB ? 1 : 2)) {
+		if (select_source(g_page == PG_USB ? "USB" : "SD Card") || start_file())
+			file_status = "Start failed";
+	} else if (!strcmp(id, "filenext") && file_count)
+		selected_file = (selected_file + 1) % file_count;
+	else if (!strcmp(id, "fileprev") && file_count)
+		selected_file = (selected_file + file_count - 1) % file_count;
+	else if (!strcmp(id, "auxon")) {
+		if (!select_source("AUX"))
+			go(PG_AUX);
+	} else if (!strcmp(id, "home"))
 		home();
 	else if (!strcmp(id, "back"))
 		back();
@@ -1516,18 +1881,19 @@ static int action(const char *id, int x)
 	else if (!strcmp(id, "Settings"))
 		go(PG_SETTINGS);
 	else if (!strcmp(id, "FM Radio")) {
-		open_fm_source();
-		go(PG_FM);
+		if (!select_source("FM Radio"))
+			go(PG_FM);
 	} else if (!strcmp(id, "Bluetooth")) {
-		snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
-		open_bt_source(g_pref.mute ? 0 : g_pref.volume);
-		go(PG_BT);
+		if (!select_source("Bluetooth"))
+			go(PG_BT);
 	} else if (!strcmp(id, "USB"))
 		go(PG_USB);
 	else if (!strcmp(id, "SD Card"))
 		go(PG_SD);
-	else if (!strcmp(id, "AUX"))
-		go(PG_AUX);
+	else if (!strcmp(id, "AUX")) {
+		if (!select_source("AUX"))
+			go(PG_AUX);
+	}
 	else if (!strcmp(id, "AV In"))
 		go(PG_AV);
 	else if (!strcmp(id, "Sound"))
@@ -1558,30 +1924,34 @@ static int action(const char *id, int x)
 		go(PG_BAL);
 	else if (!strcmp(id, "mute"))
 		apply_mute(!g_pref.mute);
-	else if (!strcmp(id, "volbar")) {
-		int vol = (x - 80) * 39 / 260;
-		if (vol < 0)
-			vol = 0;
-		if (vol > 39)
-			vol = 39;
-		if (g_page == PG_INCOMING || g_page == PG_ACTIVE)
-			g_pref.call_vol = vol;
-		else
-			g_pref.volume = vol;
-		if (g_pref.mute)
+	else if (!strcmp(id, "volbar") || !strcmp(id, "volup")) {
+		int *slot = (g_page == PG_INCOMING || g_page == PG_ACTIVE) ?
+			    &g_pref.call_vol : &g_pref.volume;
+		int old = *slot;
+		int old_mute = g_pref.mute;
+		int vol = old;
+
+		if (!strcmp(id, "volbar")) {
+			vol = (x - 80) * 39 / 260;
+			if (vol < 0)
+				vol = 0;
+			if (vol > 39)
+				vol = 39;
+		} else {
+			vol = (old + 1) % 40;
+		}
+		*slot = vol;
+		if (old_mute)
 			apply_speakers();
 		g_pref.mute = 0;
-		apply_volume();
-		write_knob_file(vol);
-	} else if (!strcmp(id, "volup")) {
-		if (g_page == PG_INCOMING || g_page == PG_ACTIVE) {
-			g_pref.call_vol = (g_pref.call_vol + 1) % 40;
-			apply_volume();
-			write_knob_file(g_pref.call_vol);
+		if (apply_volume()) {
+			*slot = old;
+			g_pref.mute = old_mute;
+			(void)apply_volume();
+			g_hw_err = 1;
 		} else {
-			g_pref.volume = (g_pref.volume + 1) % 40;
-			apply_volume();
-			write_knob_file(g_pref.volume);
+			g_hw_err = 0;
+			write_knob_file(vol);
 		}
 	} else if (!strncmp(id, "key:", 4) && strlen(g_digits) < 15) {
 		size_t n = strlen(g_digits);
@@ -1595,11 +1965,19 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "fmdn") && g_pref.freq > 8750) {
 		g_pref.freq -= 10;
 		fm_tune();
-	} else if (!strcmp(id, "fmsave"))
-		g_pref.presets[0] = g_pref.freq;
-	else if (!strncmp(id, "pre:", 4)) {
-		g_pref.freq = g_pref.presets[atoi(id + 4)];
-		fm_tune();
+	} else if (!strcmp(id, "fmsave")) {
+		preset_pick = !preset_pick;
+	} else if (!strncmp(id, "pre:", 4)) {
+		int slot = atoi(id + 4);
+		if (slot < 0 || slot > 3)
+			return 0;
+		if (preset_pick) {
+			g_pref.presets[slot] = g_pref.freq;
+			preset_pick = 0;
+		} else {
+			g_pref.freq = g_pref.presets[slot];
+			fm_tune();
+		}
 	} else if (!strcmp(id, "fmseekup")) {
 		fm_ensure_open();
 		fm_cmd("seek-up");
@@ -1652,8 +2030,10 @@ static int action(const char *id, int x)
 		mcu_send("phone", "8C", "keypad");
 	}
 	else if (!strcmp(id, "bass")) {
+		g_pref.eq = 0;
 		g_pref.bass = g_pref.bass >= 7 ? -7 : g_pref.bass + 1;
 	} else if (!strcmp(id, "treble")) {
+		g_pref.eq = 0;
 		g_pref.treble = g_pref.treble >= 7 ? -7 : g_pref.treble + 1;
 	} else if (!strcmp(id, "loud")) {
 		g_pref.loudness = !g_pref.loudness;
@@ -1663,15 +2043,21 @@ static int action(const char *id, int x)
 		g_pref.loudness = 0;
 		g_pref.eq = 0;
 	} else if (!strncmp(id, "eq:", 3)) {
-		g_pref.eq = atoi(id + 3);
-	} else if (!strcmp(id, "bal-") && g_pref.balance > 0)
+		int i = atoi(id + 3);
+		if (i < 0 || i >= 4)
+			return 0;
+		g_pref.eq = i;
+		g_pref.bass = eq_levels[i][0];
+		g_pref.treble = eq_levels[i][1];
+	} else if (!strcmp(id, "bal-") && g_pref.balance > 0) {
 		g_pref.balance--;
-	else if (!strcmp(id, "bal+") && g_pref.balance < 30)
+	} else if (!strcmp(id, "bal+") && g_pref.balance < 30) {
 		g_pref.balance++;
-	else if (!strcmp(id, "fade-") && g_pref.fade > 0)
+	} else if (!strcmp(id, "fade-") && g_pref.fade > 0) {
 		g_pref.fade--;
-	else if (!strcmp(id, "fade+") && g_pref.fade < 30)
+	} else if (!strcmp(id, "fade+") && g_pref.fade < 30) {
 		g_pref.fade++;
+	}
 	else if (!strcmp(id, "night")) {
 		g_pref.night = !g_pref.night;
 	} else if (!strcmp(id, "accent")) {
@@ -1684,26 +2070,150 @@ static int action(const char *id, int x)
 		g_pref.toyota_logo = !g_pref.toyota_logo;
 	} else if (!strcmp(id, "bri")) {
 		g_pref.brightness = g_pref.brightness >= 100 ? 40 : g_pref.brightness + 10;
+		if (live_ok())
+			backlight_ok = set_backlight("/sys/class/backlight", g_pref.brightness);
 	} else if (!strcmp(id, "resetpref")) {
 		pref_defaults();
 	} else if (!strcmp(id, "startdiag")) {
+		if (stop_files())
+			return 0;
 		pe11_restore();
 		return 2;
 	} else if (!strcmp(id, "camprev")) {
-		if (!g_reverse)
+		if (!g_reverse && !camera_session("/tmp/zcd-ui-rev")) {
+			setenv("ZCD_CAMERA_SESSION", "/tmp/zcd-ui-rev", 1);
 			run_helper("/bin/sh /usr/diag/zcd-camera-preview.sh >/dev/null");
+		}
+	} else if (!strcmp(id, "touchcal")) {
+		g_cal_step = 0;
+		go(PG_TOUCHCAL);
+	} else if (!strcmp(id, "panel")) {
+		go(PG_PANEL);
+	} else if (!strcmp(id, "calreset")) {
+		FILE *fp = fopen("/var/log/zcd-ui/zcd-touch.cal", "w");
+		if (fp) {
+			fprintf(fp, "width 800\nheight 480\nswap 0\ninvert_x 1\ninvert_y 0\n");
+			fclose(fp);
+		}
+		fp = fopen("/tmp/zcd-touch.cal", "w");
+		if (fp) {
+			fprintf(fp, "width 800\nheight 480\nswap 0\ninvert_x 1\ninvert_y 0\n");
+			fclose(fp);
+		}
+	} else if (g_page == PG_TOUCHCAL) {
+		FILE *fp;
+		int dx, dy, left, right, top, bottom, swap, invert_x, invert_y;
+
+		g_cal_raw[g_cal_step * 2] = g_tap_raw_x ? g_tap_raw_x : x;
+		g_cal_raw[g_cal_step * 2 + 1] = g_tap_raw_y;
+		g_cal_step++;
+		if (g_cal_step >= 4) {
+			dx = abs(g_cal_raw[2] - g_cal_raw[0]) + abs(g_cal_raw[6] - g_cal_raw[4]);
+			dy = abs(g_cal_raw[3] - g_cal_raw[1]) + abs(g_cal_raw[7] - g_cal_raw[5]);
+			swap = dy > dx;
+			if (swap) {
+				left = (g_cal_raw[1] + g_cal_raw[5]) / 2;
+				right = (g_cal_raw[3] + g_cal_raw[7]) / 2;
+				top = (g_cal_raw[0] + g_cal_raw[2]) / 2;
+				bottom = (g_cal_raw[4] + g_cal_raw[6]) / 2;
+			} else {
+				left = (g_cal_raw[0] + g_cal_raw[4]) / 2;
+				right = (g_cal_raw[2] + g_cal_raw[6]) / 2;
+				top = (g_cal_raw[1] + g_cal_raw[3]) / 2;
+				bottom = (g_cal_raw[5] + g_cal_raw[7]) / 2;
+			}
+			invert_x = left > right;
+			invert_y = top > bottom;
+			fp = fopen("/var/log/zcd-ui/zcd-touch.cal", "w");
+			if (fp) {
+				fprintf(fp, "width 800\nheight 480\nswap %d\ninvert_x %d\ninvert_y %d\n",
+					swap, invert_x, invert_y);
+				fclose(fp);
+			}
+			fp = fopen("/tmp/zcd-touch.cal", "w");
+			if (fp) {
+				fprintf(fp, "width 800\nheight 480\nswap %d\ninvert_x %d\ninvert_y %d\n",
+					swap, invert_x, invert_y);
+				fclose(fp);
+			}
+			g_cal_step = 0;
+			back();
+		}
+	} else if (!strcmp(id, "manclock")) {
+		g_pref.clock_manual = !g_pref.clock_manual;
+	} else if (!strcmp(id, "hour+")) {
+		g_pref.clock_manual = 1;
+		g_pref.man_hour = (g_pref.man_hour + 1) % 24;
+	} else if (!strcmp(id, "min+")) {
+		g_pref.clock_manual = 1;
+		g_pref.man_minute = (g_pref.man_minute + 1) % 60;
+	} else if (!strcmp(id, "day+")) {
+		g_pref.clock_manual = 1;
+		g_pref.man_day = g_pref.man_day >= 31 ? 1 : g_pref.man_day + 1;
+	} else if (!strcmp(id, "mon+")) {
+		g_pref.clock_manual = 1;
+		g_pref.man_month = g_pref.man_month >= 12 ? 1 : g_pref.man_month + 1;
+	} else if (!strcmp(id, "savelogs")) {
+		run_helper("mkdir -p /var/log/zcd-ui; cp /ram/" BUILD_ID "/ui.log /var/log/zcd-ui/checkpoint.log 2>/dev/null");
+	} else if (!strcmp(id, "safeshut")) {
+		if (save_due)
+			(void)pref_flush();
+		(void)stop_files();
+		pe11_restore();
+		return 3;
 	}
 	else if (!strcmp(id, "dial")) {
 		/* Outgoing dialing stays unavailable. */
 	}
-	if (memcmp(&before, &g_pref, sizeof before))
-		pref_save();
+	if (memcmp(&before, &g_pref, sizeof before)) {
+		if (sound_delta(&before)) {
+			struct prefs failed = g_pref;
+			g_pref = before;
+			(void)sound_delta(&failed);
+			g_hw_err = 1;
+		} else {
+			pref_save();
+		}
+	}
 	return 0;
 }
 
 static int read_tap(int *x, int *y)
 {
-	FILE *fp;
+	FILE *fp, *out;
+	char line[80], rest[512];
+	int nkeep = 0;
+
+	fp = fopen("/tmp/zcd-ui-tap.q", "r");
+	if (fp) {
+		if (!fgets(line, sizeof line, fp)) {
+			fclose(fp);
+			unlink("/tmp/zcd-ui-tap.q");
+			return 0;
+		}
+		rest[0] = 0;
+		while (fgets(rest + nkeep, (int)sizeof rest - nkeep, fp))
+			nkeep = (int)strlen(rest);
+		fclose(fp);
+		out = fopen("/tmp/zcd-ui-tap.q", "w");
+		if (out) {
+			fputs(rest, out);
+			fclose(out);
+		}
+		{
+			int seq = 0, sx = 0, sy = 0, rx = 0, ry = 0, n;
+
+			n = sscanf(line, "%d %d %d %d %d", &seq, &sx, &sy, &rx, &ry);
+			if (n >= 3 && sx >= 0 && sx < 800 && sy >= 0 && sy < 480) {
+				*x = sx;
+				*y = sy;
+				g_tap_raw_x = n >= 5 ? rx : sx;
+				g_tap_raw_y = n >= 5 ? ry : sy;
+				return 1;
+			}
+		}
+		return 0;
+	}
 	/* Claim before reading so a newer release cannot be unlinked. */
 	if (rename("/tmp/zcd-ui-tap", "/tmp/zcd-ui-claimed"))
 		return 0;
@@ -1890,7 +2400,12 @@ int main(int argc, char **argv)
 		return 0;
 	}
 	fprintf(stderr, "PE11 claim rc=%d\n", pe11_claim());
+	if (live_ok())
+		backlight_ok = set_backlight("/sys/class/backlight", g_pref.brightness);
+	int resume = saved_source;
+	long long resume_until = mono_ms() + 30000;
 	long long refresh = 0;
+	long long checkpoint = 0;
 	time_t tick_time = time(NULL);
 	for (;;) {
 		int x, y, st, dirty = 0;
@@ -1902,7 +2417,7 @@ int main(int argc, char **argv)
 			struct hw old = g_hw;
 			refresh = now + 80;
 			hw_refresh();
-			dirty = visual_change(old, g_hw);
+			dirty = visual_change(old, g_hw) | poll_file();
 			if (!g_reverse)
 				sync_call_page();
 			pe11_poll();
@@ -1911,10 +2426,20 @@ int main(int argc, char **argv)
 			if (g_reverse && g_cam_pid <= 0)
 				cam_start_reverse();
 		}
+		if (now >= resume_until || g_in_call || g_hw.call || g_page != PG_HOME)
+			resume = 0;
+		if (resume && !g_reverse && !was_reverse && !g_in_call && !g_hw.call &&
+		    g_page == PG_HOME && access("/tmp/zcd-ui-tap.q", F_OK) &&
+		    (!strcmp(g_pref.source, "Bluetooth") ? (g_hw.bt == 3 || g_hw.bt == 5) : 1)) {
+			resume = 0;
+			restore_source();
+			dirty = 1;
+		}
 		if (was_reverse != g_reverse)
 			fprintf(stderr, "UI reverse=%d at=%lld\n", g_reverse, now);
 		if (g_reverse || was_reverse || previous != g_page) {
 			unlink("/tmp/zcd-ui-tap");
+			unlink("/tmp/zcd-ui-tap.q");
 			g_bt_ask[0] = 0;
 			dirty = 1;
 		} else {
@@ -1924,6 +2449,10 @@ int main(int argc, char **argv)
 				dirty = 1;
 			} else if (read_tap(&x, &y)) {
 				const char *id = hit_at(x, y);
+				resume = 0;
+				if (g_page == PG_TOUCHCAL && strcmp(id, "back") &&
+				    strcmp(id, "home") && strcmp(id, "calreset"))
+					id = "caltap";
 				/* Never record dialed digits or phone-screen coordinates. */
 				static unsigned samples;
 				if (samples++ < 256 && g_page != PG_PHONE && g_page != PG_ACTIVE &&
@@ -1938,6 +2467,10 @@ int main(int argc, char **argv)
 						pe11_restore();
 						zcd_close(&g_cv);
 						return 2;
+					}
+					if (act == 3) {
+						zcd_close(&g_cv);
+						return 3;
 					}
 					dirty = 1;
 				}
@@ -1954,6 +2487,16 @@ int main(int argc, char **argv)
 			if (pref_flush())
 				fprintf(stderr, "UI preference save failed\n");
 			save_due = 0;
+		}
+		if (live_ok() && now >= checkpoint) {
+			FILE *fp = fopen("/var/log/zcd-ui/checkpoint.log", "w");
+			checkpoint = now + 30000;
+			if (fp) {
+				fprintf(fp, "at=%lld page=%s reverse=%d pe11=%d claimed=%d vol=%d mute=%d\n",
+					now, page_name(g_page), g_reverse, g_pe11_level, g_pe11_claimed,
+					g_pref.volume, g_pref.mute);
+				fclose(fp);
+			}
 		}
 		usleep(15000);
 	}

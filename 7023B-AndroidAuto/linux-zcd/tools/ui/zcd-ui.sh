@@ -3,7 +3,7 @@
 # The MCU service remains the exclusive UART owner.
 # Diagnostic recovery runs if the UI cannot start or the user opens Diagnostics.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261228-0106}
+REV=${ZCD_MENU_REV:-ZCD7106-20261228-0107}
 if grep -q 'ZCD_LIVE_PACKAGE=1' /etc/zcd-live.conf 2>/dev/null; then
 	export ZCD_LIVE_PACKAGE=1
 fi
@@ -148,6 +148,11 @@ while true; do
 		[ "$_diag_rc" = 20 ] || exit "$_diag_rc"
 		start_prod_helpers
 		continue
+	fi
+	if [ "$rc" = 3 ]; then
+		echo "UI save and shutdown" >>"$LOGROOT/ui.log"
+		restore_pe11
+		exit 0
 	fi
 	if [ "$rc" != 0 ]; then
 		echo "UI exit $rc; diagnostic recovery" >>"$LOGROOT/ui.log"

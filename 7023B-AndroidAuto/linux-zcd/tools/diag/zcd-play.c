@@ -79,7 +79,7 @@ static unsigned int le32(const unsigned char *p)
 	       ((unsigned int)p[2] << 16) | ((unsigned int)p[3] << 24);
 }
 
-static int read_wav(const char *path, struct wav_info *info, unsigned char **pcm)
+static int read_wav(const char *path, struct wav_info *info, FILE **input)
 {
 	FILE *fp;
 	unsigned char hdr[12];
@@ -88,7 +88,7 @@ static int read_wav(const char *path, struct wav_info *info, unsigned char **pcm
 	int have_data = 0;
 
 	memset(info, 0, sizeof(*info));
-	*pcm = NULL;
+	*input = NULL;
 	fp = fopen(path, "rb");
 	if (!fp)
 		return -1;
@@ -99,13 +99,17 @@ static int read_wav(const char *path, struct wav_info *info, unsigned char **pcm
 	}
 	while (fread(chunk, 1, 8, fp) == 8) {
 		unsigned int size = le32(chunk + 4);
+		if (size > 0x7fffffffU) {
+			fclose(fp);
+			return -1;
+		}
 		if (!memcmp(chunk, "fmt ", 4)) {
 			unsigned char fmt[16];
 			if (size < 16 || fread(fmt, 1, 16, fp) != 16) {
 				fclose(fp);
 				return -1;
 			}
-			if (le16(fmt) != 1) {
+			if (have_fmt || le16(fmt) != 1 || le16(fmt + 12) != 4) {
 				fclose(fp);
 				return -1;
 			}
@@ -120,14 +124,15 @@ static int read_wav(const char *path, struct wav_info *info, unsigned char **pcm
 		} else if (!memcmp(chunk, "data", 4)) {
 			info->data_bytes = size;
 			info->data_off = ftell(fp);
-			*pcm = malloc(size ? size : 1);
-			if (!*pcm || fread(*pcm, 1, size, fp) != size) {
-				free(*pcm);
-				*pcm = NULL;
+			if (have_data || info->data_off < 0 || size > 0x7fffffffU ||
+			    fseek(fp, 0, SEEK_END) ||
+			    ftell(fp) < (long long)info->data_off + size ||
+			    fseek(fp, info->data_off, SEEK_SET)) {
 				fclose(fp);
 				return -1;
 			}
 			have_data = 1;
+			break;
 		} else if (fseek(fp, (long)size, SEEK_CUR) != 0) {
 			fclose(fp);
 			return -1;
@@ -135,13 +140,28 @@ static int read_wav(const char *path, struct wav_info *info, unsigned char **pcm
 		if (size & 1)
 			fseek(fp, 1, SEEK_CUR);
 	}
-	fclose(fp);
-	if (!have_fmt || !have_data || info->channels == 0 || info->bits == 0)
+	if (!have_fmt || !have_data || info->channels != EXPECT_CHANNELS ||
+	    info->bits != EXPECT_BITS || info->rate != EXPECT_RATE ||
+	    !info->data_bytes || info->data_bytes % 4) {
+		fclose(fp);
 		return -1;
-	if (info->data_bytes % (info->channels * (info->bits / 8)))
-		return -1;
-	info->frames = info->data_bytes / (info->channels * (info->bits / 8));
+	}
+	info->frames = info->data_bytes / 4;
+	*input = fp;
 	return 0;
+}
+
+/* Bound resident memory to one period even for long files. */
+static int period_read(FILE *fp, const struct wav_info *wav, unsigned idx,
+		       unsigned count, unsigned char *buf)
+{
+	long offset = wav->data_off + (long)idx * 4;
+
+	if (count > PERIOD_SIZE || idx >= wav->frames || count > wav->frames - idx)
+		return -1;
+	if (ftell(fp) != offset && fseek(fp, offset, SEEK_SET))
+		return -1;
+	return fread(buf, 4, count, fp) == count ? 0 : -1;
 }
 
 static int wav_ok(const struct wav_info *info)
@@ -419,7 +439,8 @@ int main(int argc, char **argv)
 {
 	struct wav_info wav;
 	struct play_stats st;
-	unsigned char *pcm_bytes = NULL;
+	unsigned char pcm_bytes[PERIOD_SIZE * 4];
+	FILE *input = NULL;
 	const char *path;
 	const char *mock = NULL;
 	unsigned int repeat = 1;
@@ -434,9 +455,10 @@ int main(int argc, char **argv)
 	path = argv[1];
 	if (argc >= 4 && !strcmp(argv[2], "--mock"))
 		mock = argv[3];
-	if (read_wav(path, &wav, &pcm_bytes) != 0 || !wav_ok(&wav)) {
+	if (read_wav(path, &wav, &input) != 0 || !wav_ok(&wav)) {
 		fprintf(stderr, "ZCD_PLAY bad_wav\n");
-		free(pcm_bytes);
+		if (input)
+			fclose(input);
 		return 2;
 	}
 	st.requested = wav.frames;
@@ -447,6 +469,10 @@ int main(int argc, char **argv)
 
 		if (r > 1 && r <= 15)
 			repeat = (unsigned int)r;
+		if (wav.frames > 0xffffffffU / repeat) {
+			fclose(input);
+			return 2;
+		}
 		st.requested = wav.frames * repeat;
 	}
 
@@ -461,13 +487,21 @@ int main(int argc, char **argv)
 		printf("ZCD_PLAY stream period=%u repeat=%u\n", PERIOD_SIZE, repeat);
 		while (left) {
 			unsigned int chunk = left > PERIOD_SIZE ? PERIOD_SIZE : left;
+			unsigned idx = st.accepted % wav.frames;
+			if (chunk > wav.frames - idx)
+				chunk = wav.frames - idx;
+			if (period_read(input, &wav, idx, chunk, pcm_bytes)) {
+				fclose(input);
+				return 2;
+			}
 			int n = mock_write(&mp, chunk, &st);
 			if (n <= 0) {
 				print_stats(&wav, &st, PERIOD_SIZE, PERIOD_COUNT,
 					    PERIOD_SIZE * PERIOD_COUNT, EXPECT_RATE,
 					    PERIOD_SIZE * PERIOD_COUNT, PERIOD_SIZE * PERIOD_COUNT);
 				printf("ZCD_PLAY result=FAIL\n");
-				free(pcm_bytes);
+				if (input)
+					fclose(input);
 				return 5;
 			}
 			left -= (unsigned int)n;
@@ -478,14 +512,16 @@ int main(int argc, char **argv)
 				    PERIOD_SIZE * PERIOD_COUNT, EXPECT_RATE,
 				    PERIOD_SIZE * PERIOD_COUNT, PERIOD_SIZE * PERIOD_COUNT);
 			printf("ZCD_PLAY result=FAIL\n");
-			free(pcm_bytes);
+			if (input)
+				fclose(input);
 			return 6;
 		}
 		print_stats(&wav, &st, PERIOD_SIZE, PERIOD_COUNT,
 			    PERIOD_SIZE * PERIOD_COUNT, EXPECT_RATE,
 			    PERIOD_SIZE * PERIOD_COUNT, PERIOD_SIZE * PERIOD_COUNT);
 		printf("ZCD_PLAY result=OK\n");
-		free(pcm_bytes);
+		if (input)
+			fclose(input);
 		return 0;
 	}
 #else
@@ -514,13 +550,15 @@ int main(int argc, char **argv)
 				pcm ? pcm_get_error(pcm) : "null");
 			if (pcm)
 				pcm_close(pcm);
-			free(pcm_bytes);
+			if (input)
+				fclose(input);
 			return 3;
 		}
 		got = pcm_get_config(pcm);
 		if (real_prepare(pcm, &st) < 0) {
 			pcm_close(pcm);
-			free(pcm_bytes);
+			if (input)
+				fclose(input);
 			return 3;
 		}
 		printf("ZCD_PLAY open norestart=1 prebuffer_frames=%u\n",
@@ -553,7 +591,8 @@ int main(int argc, char **argv)
 					chunk = wav.frames - idx;
 				if (chunk > st.requested - produced)
 					chunk = st.requested - produced;
-				if (real_write_all(pcm, pcm_bytes + idx * frame_bytes,
+				if (period_read(input, &wav, idx, chunk, pcm_bytes) ||
+				    real_write_all(pcm, pcm_bytes,
 						   chunk, frame_bytes, &st) != 0) {
 					failed = 1;
 					break;
@@ -571,7 +610,8 @@ int main(int argc, char **argv)
 				    got ? got->stop_threshold : 0);
 			printf("ZCD_PLAY result=FAIL\n");
 			pcm_close(pcm);
-			free(pcm_bytes);
+			if (input)
+				fclose(input);
 			return st.stop ? 7 : (st.xruns ? 5 : (st.timeout ? 6 : 4));
 		}
 		print_stats(&wav, &st, got ? got->period_size : 0,
@@ -581,7 +621,8 @@ int main(int argc, char **argv)
 			    got ? got->stop_threshold : 0);
 		printf("ZCD_PLAY result=OK\n");
 		pcm_close(pcm);
-		free(pcm_bytes);
+		if (input)
+			fclose(input);
 		return 0;
 	}
 #endif

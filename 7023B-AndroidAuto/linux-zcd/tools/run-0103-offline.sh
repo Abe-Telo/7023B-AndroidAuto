@@ -20,7 +20,8 @@ strip_cr \
 	"$ROOT/tools/build-0103-initramfs.sh" "$ROOT/tools/host-0103-ram.sh" \
 	"$ROOT/tools/run-0103-offline.sh" "$ROOT/tools/diag/zcd-camera-preview.sh" \
 	"$ROOT/tools/ui/zcd-ui.sh" \
-	"$ROOT/overlay/usr/bin/zcd-fm-test.sh" "$ROOT/diag-fat/zcd-fm-test.sh"
+	"$ROOT/overlay/usr/bin/zcd-fm-test.sh" "$ROOT/diag-fat/zcd-fm-test.sh" \
+	"$ROOT/tools/ui/highlander-touch.cal" "$ROOT/tools/ui/test_return.sh"
 
 echo "=== SPI hashes ==="
 sha256sum "$SPI" "$BACKUP"
@@ -59,13 +60,15 @@ python3 -B "$ROOT/tools/diag/test_0105r1_splash.py" "$SPI"
 python3 -B "$ROOT/tools/diag/test_0105r2_camsteer.py" "$SPI"
 make -C "$ROOT/tools/ui" all
 python3 -B "$ROOT/tools/ui/test_0106_ui.py"
+python3 -B "$ROOT/tools/ui/test_0107_ui.py"
+(cd "$ROOT/tools/ui" && sh test_return.sh)
 if [ -n "${ZCD_TOYOTA_KIT:-}" ]; then
 	python3 -B "$ROOT/tools/audio/camsteer_preset.py" "$ROOT/tools/diag/toyota-highlander.json" \
 		--kit "$ZCD_TOYOTA_KIT" --spi "$SPI"
 fi
 
-echo "=== build 0106 ==="
-OUT=${ZCD_0103_OUT:-$BUILD/0106}
+echo "=== build 0107 ==="
+OUT=${ZCD_0103_OUT:-$BUILD/0107}
 mkdir -p "$OUT"
 # Side-by-side asset for the FAT root. Embedding is opt-in for local builds.
 # Factory splash stays outside the Git checkout. Copy the verified file into OUT.

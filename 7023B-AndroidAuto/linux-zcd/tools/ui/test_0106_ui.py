@@ -86,7 +86,7 @@ def main():
         check("uart owner comment", "exclusive UART owner" in src)
         check("no pe2 drive", "PE2" not in src or "undriven" in src.lower() or "PE2" not in src)
         check("fm source opens tuner", 'fm_cmd("open")' in src and "plan-fm-factory" in src)
-        check("bt source factory plan", "plan-bt-factory" in src and 'mcu_send("bt", "84"' in src)
+        check("bt source factory plan", "plan-bt-factory" in src and 'mcu_send(stage, "84"' in src)
         check("unmute restores speakers", "plan-speakers" in src and "apply_speakers()" in src)
         check("call route on answer", "open_call_route()" in src and "restore_after_call()" in src)
         check("camera setup wrapper", "zcd-camera-preview.sh" in src)
@@ -100,7 +100,9 @@ def main():
         check("call volume applied", "on_call ? g_pref.call_vol" in src)
         check("seek adopts tuner freq", "fm_adopt_status" in src and "tuner seek found freq=" in src)
         check("artwork cached", "cache_rgb" in draw)
-        check("pe11 reverse labels", "PE11 unverified" not in src and "No confirmed signal" not in src)
+        check("pe11 reverse labels", "PE11 unverified" not in src and "No confirmed signal" not in src
+              and "PE11 trigger unconfirmed" not in src and "PE11 %d (unverified)" not in src
+              and "PE11 low in Reverse" in src)
         check("pe11 claim restore", "pe11_claim()" in src and "pe11_restore()" in src)
         check("pe11 never driven", "pe11 restore" in src and "pe11 input" in src)
         check("reverse holds camera framebuffer",

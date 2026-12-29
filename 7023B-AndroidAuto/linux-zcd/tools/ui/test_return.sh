@@ -3,6 +3,7 @@
 set -eu
 make
 python3 test_0106_ui.py
+python3 test_0107_ui.py
 cc -std=c99 -O2 -Wall -Wextra -Werror test_return.c zcd_draw.c -lm -o test-return
 ./test-return
 for f in zcd-ui.sh ../diag/zcd-0103.sh ../diag/zcd-menu.sh; do sh -n "$f"; done
@@ -27,3 +28,7 @@ run_diag() { echo DIAG; last=$code; code=0; return "$last"; }
     assert r.stdout.split() == ['START','DIAG']*count and r.returncode == int(status==1), r
 print('RETURN_LAUNCH_OK')
 PY
+cc -std=c99 -O2 -Wall -Wextra -Werror test_features.c zcd_draw.c -lm -o test-features
+dir=$(mktemp -d)
+bin="$PWD/test-features"
+(cd "$dir" && "$bin")

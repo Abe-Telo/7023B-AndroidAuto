@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = "ZCD7106-20261228-0106"
+BUILD = "ZCD7106-20261228-0107"
 IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
@@ -403,6 +403,20 @@ class Harness:
             dst = root / "lib" / lib.name
             dst.unlink(missing_ok=True)
             shutil.copy(lib, dst)
+        # BusyBox ash can treat insmod as a builtin and skip the stand-in.
+        dash = Path("/bin/dash")
+        if dash.exists():
+            shutil.copy(dash, root / "bin/dash")
+            ldd = subprocess.run(["ldd", str(dash)], capture_output=True, text=True).stdout
+            for tok in ldd.split():
+                if tok.startswith("/") and Path(tok).exists():
+                    dst = root / "lib" / Path(tok).name
+                    dst.unlink(missing_ok=True)
+                    shutil.copy(tok, dst)
+            sh = root / "bin/sh"
+            if sh.exists() or sh.is_symlink():
+                sh.unlink()
+            sh.symlink_to("dash")
         for rel, body in STANDINS.items():
             p = root / rel
             p.unlink()
@@ -794,6 +808,7 @@ def main():
     check("manifest guide hash", manifest["guide"] == hashlib.sha256((img / "usr/diag/zcd-0103.sh").read_bytes()).hexdigest())
     player = (img / "usr/diag/zcd-play").read_bytes()
     check("packaged player writes directly", b"pcm_writei\0" not in player and b"ZCD_PLAY threshold state=" in player)
+    check("packaged player streams wav", b"ZCD_PLAY stream period=" in player)
     smap_img = (img / "etc/zcd-speaker-map.conf").read_text()
     check("verified speaker map packaged", all(x in smap_img.splitlines() for x in (
         "channel_80=fl", "channel_A0=fr", "channel_C0=rl", "channel_E0=rr", "verified=1")), smap_img)

@@ -1,0 +1,78 @@
+#define TEST_AUX
+static int test_aux(const char *);
+#define main radio_main
+#include "zcd-highlander.c"
+#undef main
+#include <assert.h>
+static char last[128];
+static int fail;
+static int test_aux(const char *args)
+{
+	snprintf(last, sizeof last, "%s", args);
+	if (fail) {
+		fail = 0;
+		return -1;
+	}
+	return 0;
+}
+int main(void)
+{
+	g_host = 1;
+	g_prefpath = "./prefs.conf";
+	g_volfile = "./level";
+	pref_defaults();
+	action("eq:2", 0);
+	assert(g_pref.eq == 2 && g_pref.bass == 4 && g_pref.treble == 6);
+	assert(!strcmp(last, "plan-eq --preset 2"));
+	fail = 1;
+	action("eq:1", 0);
+	assert(g_pref.eq == 2 && !strcmp(last, "plan-eq --preset 2"));
+	action("bass", 0);
+	assert(!g_pref.eq && strstr(last, "plan-treble"));
+	action("loud", 0);
+	assert(strstr(last, "plan-mod"));
+	g_pref.mute = 0;
+	action("bal-", 0);
+	action("fade+", 0);
+	assert(strstr(last, "--bal 14 --fad 16"));
+	{
+		int old = g_pref.volume;
+		fail = 1;
+		action("volup", 0);
+		assert(g_pref.volume == old);
+		assert(strstr(last, "plan-vol-only"));
+	}
+	g_pref.freq = 9870;
+	action("fmsave", 0);
+	action("pre:2", 0);
+	action("logo", 0);
+	assert(!pref_flush());
+	pref_defaults();
+	pref_load();
+	assert(g_pref.presets[2] == 9870 && !g_pref.toyota_logo);
+	assert(!accept_time("1735689600 900 100", 100));
+	assert(!accept_time("1735689600 0 100", 11000));
+	assert(accept_time("1735689600 -300 100", 100));
+	struct hw h = {0};
+	display_time(&h, 1100);
+	assert(h.clock_kind == 2 && h.year == 2024 && h.month == 12 && h.day == 31 &&
+	       h.hour == 19 && h.second == 1);
+	assert(!camera_session("preview"));
+	FILE *fp = fopen("preview/show", "r");
+	assert(fp && fgetc(fp) == '1');
+	fclose(fp);
+	assert(!mkdir("light", 0700) && !mkdir("light/lcd", 0700));
+	fp = fopen("light/lcd/max_brightness", "w");
+	assert(fp && fputs("255", fp) >= 0 && !fclose(fp));
+	assert(set_backlight("light", 40));
+	fp = fopen("light/lcd/brightness", "r");
+	int v;
+	assert(fp && fscanf(fp, "%d", &v) == 1 && v == 102);
+	fclose(fp);
+	fp = fopen("song.WAV", "w");
+	assert(fp && !ftruncate(fileno(fp), 44) && !fclose(fp));
+	assert(!symlink("song.WAV", "link.wav"));
+	scan_files(".");
+	assert(file_count == 1 && !strcmp(file_names[0], "song.WAV"));
+	puts("FEATURES_OK");
+}
