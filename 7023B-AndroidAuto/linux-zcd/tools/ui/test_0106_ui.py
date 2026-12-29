@@ -103,7 +103,14 @@ def main():
         check("pe11 reverse labels", "PE11 unverified" not in src and "No confirmed signal" not in src)
         check("pe11 claim restore", "pe11_claim()" in src and "pe11_restore()" in src)
         check("pe11 never driven", "pe11 restore" in src and "pe11 input" in src)
+        check("reverse holds camera framebuffer",
+              "Camera preview owns /dev/fb0 while PE11 stays low." in src and
+              "if (!g_reverse)\n\t\t\trender();" in src)
+        check("pe11 restore keeps saved mux on failure",
+              "if (run_helper(cmd))\n\t\treturn;" in src)
         check("launcher restores pe11", "restore_pe11" in launch and "ZCD_PE11_EXECUTE=1" in launch)
+        check("launcher keeps pe11 save on restore failure",
+              "if ZCD_PE11_EXECUTE=1 /usr/diag/zcd-reg pe11 restore" in launch)
         r = run(["--host", "--page", "home", "--replay-pe11", "1,1,1,0,0,0,1,1,1"], env)
         check("pe11 reverse debounce",
               r.stdout.splitlines() == [

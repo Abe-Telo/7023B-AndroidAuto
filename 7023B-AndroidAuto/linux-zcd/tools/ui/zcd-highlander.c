@@ -512,7 +512,8 @@ static void pe11_restore(void)
 	snprintf(cmd, sizeof cmd,
 		 "ZCD_PE11_EXECUTE=1 /usr/diag/zcd-reg pe11 restore %u %u >/dev/null",
 		 g_pe11_mux, g_pe11_pull);
-	run_helper(cmd);
+	if (run_helper(cmd))
+		return;
 	unlink("/tmp/zcd-ui-pe11");
 	g_pe11_claimed = 0;
 }
@@ -540,6 +541,14 @@ static int pe11_claim(void)
 	}
 	if (run_helper("ZCD_PE11_EXECUTE=1 /usr/diag/zcd-reg pe11 input >/dev/null"))
 		return -1;
+	if (helper_line("/usr/diag/zcd-reg pe11 read", line, sizeof line) ||
+	    pe11_parse(line, &mux, &pull, &g_pe11_level) || mux != 0) {
+		snprintf(line, sizeof line,
+			 "ZCD_PE11_EXECUTE=1 /usr/diag/zcd-reg pe11 restore %u %u >/dev/null",
+			 g_pe11_mux, g_pe11_pull);
+		run_helper(line);
+		return -1;
+	}
 	g_pe11_claimed = 1;
 	return 0;
 }
@@ -1869,12 +1878,16 @@ int main(int argc, char **argv)
 		int st;
 
 		hw_refresh();
-		sync_call_page();
-		consume_knob();
+		if (!g_reverse) {
+			sync_call_page();
+			consume_knob();
+		}
 		pe11_poll();
 		if (g_cam_pid > 0 && waitpid(g_cam_pid, &st, WNOHANG) > 0)
 			g_cam_pid = 0;
-		if (read_tap(&x, &y)) {
+		if (g_reverse && g_cam_pid <= 0)
+			cam_start_reverse();
+		if (!g_reverse && read_tap(&x, &y)) {
 			act = action(hit_at(x, y), x);
 			if (act == 2) {
 				pe11_restore();
@@ -1882,7 +1895,9 @@ int main(int argc, char **argv)
 				return 2;
 			}
 		}
-		render();
+		/* Camera preview owns /dev/fb0 while PE11 stays low. */
+		if (!g_reverse)
+			render();
 		usleep(80000);
 	}
 }

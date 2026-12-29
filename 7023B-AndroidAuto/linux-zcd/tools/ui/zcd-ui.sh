@@ -21,7 +21,10 @@ restore_pe11() {
 	[ -f /tmp/zcd-ui-pe11 ] || return 0
 	set -- $(cat /tmp/zcd-ui-pe11)
 	if [ -x /usr/diag/zcd-reg ] && [ -n "${1:-}" ] && [ -n "${2:-}" ]; then
-		ZCD_PE11_EXECUTE=1 /usr/diag/zcd-reg pe11 restore "$1" "$2" >/dev/null 2>&1 || true
+		if ZCD_PE11_EXECUTE=1 /usr/diag/zcd-reg pe11 restore "$1" "$2" >/dev/null 2>&1; then
+			rm -f /tmp/zcd-ui-pe11
+		fi
+		return 0
 	fi
 	rm -f /tmp/zcd-ui-pe11
 }
