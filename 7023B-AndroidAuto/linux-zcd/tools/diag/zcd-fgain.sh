@@ -35,6 +35,9 @@ fg_restore_gain_only() {
 
 fg_interrupt() {
 	_why=${ZCD_FGAIN_INTERRUPT:-}
+	if [ -z "$_why" ] && z_live && z_call_is "2 3 4 6"; then
+		_why=call
+	fi
 	[ -n "$_why" ] || return 0
 	fg_log "interrupt $_why"
 	case "$_why" in
@@ -44,6 +47,10 @@ fg_interrupt() {
 	mixer) z_fail "mixer failure"; return 1 ;;
 	restore) z_fail "failed gain restoration"; return 1 ;;
 	call|reverse|bt)
+		if [ -n "${Z_PLAYER:-}" ]; then
+			z_kill "$Z_PLAYER"
+			Z_PLAYER=
+		fi
 		fg_restore || true
 		Z_RES=STOPPED
 		Z_NOTE="$Z_NOTE interrupt=$_why"
@@ -159,6 +166,7 @@ DVOL $_dvol  HPVOL $_hp  ROUTE $_route"
 	elif [ "$_route" = fm-dac ]; then
 		z_audio prepare-fm-dac || { z_fail "FM DAC mix preparation failed"; return 1; }
 	else
+		fg_interrupt || return 1
 		Z_GAIN=1
 		z_audio gain-fgain "$_dvol" "$_hp" || { Z_GAIN=0; z_fail "gain step dvol=$_dvol hpvol=$_hp failed"; return 1; }
 		Z_GAIN=0
@@ -173,7 +181,14 @@ DVOL $_dvol  HPVOL $_hp  ROUTE $_route"
 	fi
 	z_play_start 1 || { z_fail "playback did not become active"; fg_restore; return 1; }
 	fg_interrupt || { fg_restore; return 1; }
-	z_play_end all || { z_fail "playback or drain not verified"; fg_restore; return 1; }
+	Z_FG_WATCH=1
+	z_play_end all || {
+		Z_FG_WATCH=0
+		fg_interrupt || return 1
+		z_fail "playback or drain not verified"; fg_restore; return 1
+	}
+	Z_FG_WATCH=0
+	fg_interrupt || return 1
 	# Sample live elevated-step registers while gain is still raised.
 	if [ "$_dvol" != 43 ] || [ "$_hp" != 20 ]; then
 		fg_evidence play "$1" "$2" "${3:-dac}" elevated || { z_fail "elevated sample logging failed"; fg_restore; return 1; }

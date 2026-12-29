@@ -228,6 +228,13 @@ if [ -f /mock/gainstop ] && [ "$g" != 0x8002B000 ]; then
 	rm /mock/gainstop
 	echo "900 30 430" > /tmp/zcd0103/tap.c; mv /tmp/zcd0103/tap.c /tmp/zcd0103/tap
 fi
+if [ -e $ZCD_LOGROOT/audio.gain ]; then
+	if [ -f /mock/gainfail ]; then
+		printf '0x%08X\n' $((g & 0x7FFFFFFF)) > /mock/reg0x01C23C00
+		echo "ZCD_PLAY open_failed"; exit 3
+	fi
+	[ -f /mock/gaincall ] && : > /mock/menuheld
+fi
 if [ "$ZCD_AUDIO_ROUTE" = mixer ] || [ "$ZCD_AUDIO_ROUTE" = fm-dac ]; then
     # Power the DACs and mixers at start. Do not synthesize input selection.
     r=/mock/reg0x01C23C20
@@ -249,6 +256,7 @@ while [ $pass -lt $rep ]; do
 		printf 'state: RUNNING\nowner_pid   : %s\nhw_ptr      : %s\nappl_ptr    : %s\n' $$ $hw $hw > $st.t
 		mv $st.t $st
 		usleep 40000
+		[ -f /mock/gaincall ] && [ -e $ZCD_LOGROOT/audio.gain ] && usleep 150000
 		i=$((i+1))
 	done
 	pass=$((pass+1))
@@ -1345,6 +1353,14 @@ def main():
                                             ("a_fgain", "consent", 1): "skip"})
     run("fgainback", menu=["audio"], rules={**only("a_fgain"), ("a_fgain", "heard", 0): "back"})
     run("fgainmcu", menu=["audio"], setup=lambda r: (r / "mock/nosvc").touch(), rules=only("a_fgain"))
+    run("fgrainstop", menu=["audio"], setup=lambda r: (r / "mock/gainstop").touch(), rules=dict(fgain_silent))
+    run("fgrainfail", menu=["audio"], setup=lambda r: (r / "mock/gainfail").touch(), rules=dict(fgain_silent))
+    run("fgraincall", menu=["audio"], setup=lambda r: (r / "mock/gaincall").touch(), rules=dict(fgain_silent))
+    run("fgrainskip", menu=["audio"], rules={**fgain_silent, ("a_fgain", "heard", 1): "skip"})
+    run("fgrainback", menu=["audio"], rules={**fgain_silent, ("a_fgain", "heard", 1): "back"})
+    run("fgrainblip", menu=["audio"], rules={**fgain_silent, ("a_fgain", "heard", 1): "blip",
+                                             ("a_fgain", "consent", 2): "skip", ("a_fgain", "consent", 3): "skip",
+                                             ("a_fgain", "consent", 4): "skip"})
     run("panelstop", menu=["panel"], rules={**only("c_idle"), ("c_idle", "busy", 0): "stop"})
     run("noobs", menu=["panel"], setup=lambda r: (r / "usr/diag/zcd-input-watch").write_text("#!/bin/sh\nexit 1\n"),
         rules=only("c_idle"))
@@ -1502,6 +1518,20 @@ def main():
     s = get("fgainmcu")
     check("factory gain MCU failure restores",
           s.results().get("a_fgain") == "FAILED" and not (s.logs / "audio.gain").exists(), s.cmds("a_fgain"))
+    for name, want in (("fgrainstop", "STOPPED"), ("fgrainfail", "FAILED"), ("fgraincall", "STOPPED"),
+                       ("fgrainskip", "SKIPPED"), ("fgrainback", "STOPPED"), ("fgrainblip", "BLIP_ONLY")):
+        s = get(name)
+        c = s.cmds("a_fgain")
+        dpc = int((s.mock / "reg0x01C23C00").read_text().strip(), 16)
+        om = int((s.mock / "reg0x01C23C20").read_text().strip(), 16)
+        check(f"{name} restores raised factory gain",
+              s.results().get("a_fgain") == want and any("gain-fgain 40 20 rc=0" in x for x in c)
+              and (dpc >> 12) & 63 == 43 and om & 63 == 20 and not (s.logs / "audio.gain").exists()
+              and not (s.logs / "audio.fgain.success").exists() and "CLEANUP done rc=0" in c,
+              (s.results().get("a_fgain"), hex(dpc), hex(om), c))
+        if name == "fgraincall":
+            check("incoming call interrupts raised factory gain", "PLAY interrupted call" in c
+                  and "FGAIN interrupt call" in c, c)
     s = get("pe11busy")
     check("claimed pe11 left alone", s.results().get("r_pe11") == "NOT_AVAILABLE" and
           not ((s.mock / "hw").exists() and "PE11" in (s.mock / "hw").read_text()), s.results())
@@ -2012,6 +2042,15 @@ def service_tests(h):
     rx(frame(0x14, [5, 5]))
     check("svc bt control", tx("88", "bt")[0] == "OK")
     check("svc first connection recorded", "bt_first=5\n" in (d / "mcu-state").read_text())
+    rx(frame(0x10, [0, 0, 0, 0, 0, 0x14]) + frame(0x11, [1, 0, 0, 0, 0, 0x14]) + frame(0x11, [0, 0, 0, 0, 0, 0x14]))
+    rx(frame(0x1C, list(range(1, 12))))
+    ev = (d / "mcu-events.log").read_text()
+    check("svc logs upper factory panel index",
+          "cmd=0x10 len=6 data=00 00 00 00 00 14 candidate=0x0216 hold_ms=-1" in ev, ev[-600:])
+    check("svc keeps panel payload types separate",
+          "cmd=0x11 len=6 data=01 00 00 00 00 14 candidate=0x0216 hold_ms=-1" in ev
+          and re.search(r"cmd=0x11 len=6 data=00 00 00 00 00 14 candidate=0x0216 hold_ms=\d+", ev), ev[-600:])
+    check("svc keeps raw 0x1c evidence", "cmd=0x1c len=11 data=01 02 03 04 05 06 07 08 09 0A 0B" in ev, ev[-600:])
     stage("phone")
     check("svc optional env ignored", tx("90", "phone")[-1] == "consent")
     check("svc consent must be granted", tx("90", "phone", "phonebook")[-1] == "consent")

@@ -11,7 +11,7 @@ int main(void)
 	struct zcd_panel_hold hold;
 	struct zcd_light_state lights;
 	struct zcd_cal cal;
-	struct zcd_panel_map maps[ZCD_PANEL_MAP_N];
+	struct zcd_panel_map maps[ZCD_PANEL_MAP_N] = { 0 };
 	unsigned char p[6] = { 0, 0, 0, 0, 0, 4 };
 	int i, n, shorts = 0;
 
@@ -21,7 +21,8 @@ int main(void)
 	assert(zcd_decode_panel(0x11,p,6,200,&ev) && ev.host==0x216);
 	assert(zcd_map_role(maps,0,0,0x14,0x216)==ZCD_ROLE_NONE);
 	p[0]=1;
-	assert(!zcd_decode_panel(0x11,p,6,200,&ev));
+	assert(zcd_decode_panel(0x11,p,6,200,&ev) && ev.host==0x216 && ev.type==1);
+	assert(zcd_map_role(maps,0,1,0x14,0x216)==ZCD_ROLE_NONE);
 	p[5]=32;
 	assert(!zcd_decode_panel(0x10,p,6,200,&ev));
 	p[0]=0; p[5]=4;
@@ -29,8 +30,12 @@ int main(void)
 	assert(zcd_factory_map[4] == 0x216 && zcd_factory_map[7] == 0x20c);
 	assert(zcd_factory_map[8] == 0x20d && zcd_factory_map[11] == 0x224);
 	assert(zcd_factory_map[5] == 0 && zcd_factory_map[14] == 0);
-	assert(zcd_factory_map_type1[1] == 0x223 && zcd_factory_map_type1[5] == 0x20d);
-	assert(zcd_factory_map_type1[7] == 0x20c && zcd_factory_map_type1[3] == 0);
+	for (i = 0; i < ZCD_PANEL_INDEX_N; i++) {
+		assert(zcd_factory_host(1, (unsigned char)i) == zcd_factory_map[i]);
+		if (i >= 16)
+			assert(zcd_map_role(maps, 0, 0, (unsigned char)i, zcd_factory_map[i]) == ZCD_ROLE_NONE);
+	}
+	assert(zcd_factory_map[0x1f] == 0x22a && zcd_factory_host(2, 4) == 0);
 	assert(zcd_factory_lights(0) == 1 && zcd_factory_lights(35) == 1);
 	assert(zcd_factory_lights(36) == 0 && zcd_factory_lights(45) == 0);
 	assert(zcd_factory_lights(46) == 1 && zcd_factory_lights(57) == 1);
@@ -46,8 +51,10 @@ int main(void)
 	assert(!zcd_decode_panel(0x10, p, 6, 10, &ev));
 	p[0] = 1;
 	p[5] = 3;
-	assert(!zcd_decode_panel(0x10, p, 6, 10, &ev));
+	assert(zcd_decode_panel(0x10, p, 6, 10, &ev) && ev.host == 0x215 && ev.type == 1);
 	p[5] = 5;
+	assert(!zcd_decode_panel(0x11, p, 6, 20, &ev));
+	p[5] = 8;
 	assert(zcd_decode_panel(0x11, p, 6, 20, &ev) && ev.host == 0x20d && ev.type == 1);
 	p[0] = 0;
 	p[5] = 3;

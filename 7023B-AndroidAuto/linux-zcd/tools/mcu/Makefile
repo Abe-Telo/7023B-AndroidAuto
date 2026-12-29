@@ -14,7 +14,7 @@ zcd-mcu-parse: zcd-mcu-parse.c zcd_mcu_frame.c zcd_mcu_frame.h
 zcd-uart-listen: zcd-uart-listen.c zcd_mcu_frame.c zcd_mcu_frame.h
 	$(CC) $(CFLAGS) -o $@ zcd-uart-listen.c zcd_mcu_frame.c
 
-zcd-mcu-svc: zcd-mcu-svc.c zcd_mcu_frame.c zcd_mcu_frame.h
+zcd-mcu-svc: zcd-mcu-svc.c zcd_mcu_frame.c zcd_mcu_frame.h ../ui/zcd_panel_table.h
 	$(CC) $(CFLAGS) -o $@ zcd-mcu-svc.c zcd_mcu_frame.c
 
 test_zcd_mcu_frame: test_zcd_mcu_frame.c zcd_mcu_frame.c zcd_mcu_frame.h

@@ -1019,6 +1019,13 @@ static int route(const char *src, int vol)
 		goto fail;
 	if (mcu_send(stage, "83", "none") || aux_cmd("plan-mute"))
 		goto fail;
+	/* Source changes and call routes never inherit leftover diagnostic gain. */
+	if (live_ok() && g_logdir) {
+		char gain[256];
+		snprintf(gain, sizeof gain, "%s/audio.gain", g_logdir);
+		if (!access(gain, F_OK) && run_helper("/bin/sh /usr/diag/zcd-gain-recover.sh >/dev/null"))
+			goto fail;
+	}
 	if (media && dac_mixer())
 		goto fail;
 	if (fm && (fm_open_tuner() || fm_mixer_route()))
@@ -1886,8 +1893,10 @@ static void render(void)
 		break;
 	case PG_MAP:
 		header("Button Mapping");
-		draw_list_item(52, "NEXT", "Factory candidate 0x216; unconfirmed", "learn:1");
-		draw_list_item(96, "PREVIOUS", "Factory candidate 0x215; unconfirmed", "learn:2");
+		button(24, 52, 392, 94, "learn:1", "NEXT short", NULL, 0);
+		button(408, 52, 776, 94, "learn:9", "NEXT hold", NULL, 0);
+		button(24, 96, 392, 138, "learn:2", "PREVIOUS short", NULL, 0);
+		button(408, 96, 776, 138, "learn:10", "PREVIOUS hold", NULL, 0);
 		draw_list_item(140, "Knob push", "Not defaulted to index 0x0B", "learn:3");
 		draw_list_item(184, "Knob hold", "Learn after three stable holds", "learn:4");
 		draw_list_item(228, "MODE/HOME/POWER", "One physical button", "learn:5");
@@ -1895,11 +1904,12 @@ static void render(void)
 		button(24, 324, 250, 372, "mapreset", "Restore defaults", NULL, 0);
 		button(266, 324, 500, 372, "mapclear", "Clear learned", NULL, 0);
 		button(516, 324, 776, 372, "maptest", "Test last mapping", NULL, 0);
+		zcd_text(&g_cv, 24, 388, "Factory candidates NEXT 0x216 and PREVIOUS 0x215 are unconfirmed.", 1, COL_MUTED);
 		break;
 	case PG_LEARN:
 		header("Button learning");
 		zcd_text(&g_cv, 24, 64, zcd_role_name(g_learn_role), 2, COL_TEXT);
-		zcd_text(&g_cv, 24, 96, g_learn_role==ZCD_ROLE_KNOB_HOLD ?
+		zcd_text(&g_cv, 24, 96, zcd_role_is_hold(g_learn_role) ?
 			"Hold 1 second, release. Do this 3 times." : "Tap 3 times. Release between taps.", 2, COL_MUTED);
 		{
 			char nbuf[48];
@@ -2099,14 +2109,15 @@ static void apply_panel_role(int role, int hold)
 {
 	if (g_page == PG_LEARN)
 		return;
-	if (role == ZCD_ROLE_NEXT && !hold) {
+	/* A learned NEXT or PREVIOUS hold reuses the existing direction action. */
+	if ((role == ZCD_ROLE_NEXT && !hold) || (role == ZCD_ROLE_NEXT_HOLD && hold)) {
 		if (!strcmp(g_pref.source, "FM Radio"))
 			action("fmseekup", 0);
 		else if (!strcmp(g_pref.source, "USB") || !strcmp(g_pref.source, "SD Card"))
 			action("filenext", 0);
 		else
 			action("btnext", 0);
-	} else if (role == ZCD_ROLE_PREV && !hold) {
+	} else if ((role == ZCD_ROLE_PREV && !hold) || (role == ZCD_ROLE_PREV_HOLD && hold)) {
 		if (!strcmp(g_pref.source, "FM Radio"))
 			action("fmseekdn", 0);
 		else if (!strcmp(g_pref.source, "USB") || !strcmp(g_pref.source, "SD Card"))
@@ -2148,8 +2159,7 @@ static int panel_role(unsigned type,unsigned index,unsigned host,int hold)
 	for (int i=0;i<g_nmap;i++) {
 		struct zcd_panel_map *m=&g_maps[i];
 		if (m->type!=type || m->index!=index || !m->stable || m->host!=host) continue;
-		if (m->role==ZCD_ROLE_KNOB_HOLD && !hold) continue;
-		if (m->role==ZCD_ROLE_KNOB_PUSH && hold) continue;
+		if (zcd_role_pair(m->role)!=ZCD_ROLE_NONE && zcd_role_is_hold(m->role)!=!!hold) continue;
 		return m->role;
 	}
 	return zcd_map_role(NULL,0,type,index,host);
@@ -2179,7 +2189,7 @@ static void learn_capture(unsigned char index, unsigned host, long long held)
 		learn_log("adc-gpio-only");
 		return;
 	}
-	if (held<20 || held>10000 || (held>=ZCD_PANEL_HOLD_MS)!=(g_learn_role==ZCD_ROLE_KNOB_HOLD)) {
+	if (held<20 || held>10000 || (held>=ZCD_PANEL_HOLD_MS)!=zcd_role_is_hold(g_learn_role)) {
 		g_learn_n=g_learn_ok=0;
 		snprintf(g_learn_note,sizeof g_learn_note,"Wrong press length. Try again.");
 		learn_log("wrong-press-length");
@@ -2211,14 +2221,14 @@ static void learn_capture(unsigned char index, unsigned host, long long held)
 			return;
 		}
 		if (m->type!=g_candidate_type || m->index!=index) continue;
-		if ((m->role==ZCD_ROLE_KNOB_PUSH && g_learn_role==ZCD_ROLE_KNOB_HOLD) ||
-		    (m->role==ZCD_ROLE_KNOB_HOLD && g_learn_role==ZCD_ROLE_KNOB_PUSH)) continue;
+		if (zcd_role_pair(m->role)==g_learn_role) continue;
 		snprintf(g_learn_note,sizeof g_learn_note,"Button already used. Pick another.");
 		learn_log("button-used");
 		return;
 	}
 	g_learn_ok=1;
-	snprintf(g_learn_note,sizeof g_learn_note,"3 matches. Tap Save mapping.");
+	snprintf(g_learn_note,sizeof g_learn_note,"3 matches. Tap Save mapping. type=%u index=%02X host=%03X",
+		 g_candidate_type, index, host);
 }
 
 static int consume_panel(void)
@@ -2275,13 +2285,16 @@ static int consume_panel(void)
 				continue;
 			}
 			g_panel_seq = (int)seq;
+			/* 0x1C is unclassified evidence and never feeds button learning. */
+			if (strcmp(cmd, "10") && strcmp(cmd, "11"))
+				continue;
 			g_mcu_seen = 1;
 
 			g_learn_linux = linux_code;
 			g_learn_gpio = gpio;
 			g_learn_adc = adc;
 			g_learn_idle = idle;
-			if (!strcmp(edge, "repeat") && strcmp(cmd, "1c"))
+			if (!strcmp(edge, "repeat"))
 				g_learn_repeats++;
 		}
 	}
@@ -2630,7 +2643,7 @@ static int action(const char *id, int x)
 		g_nmap = 0;
 		unlink(g_mappath);
 	} else if (!strcmp(id, "maptest") && g_learn_role) {
-		apply_panel_role(g_learn_role, g_learn_role == ZCD_ROLE_KNOB_HOLD);
+		apply_panel_role(g_learn_role, zcd_role_is_hold(g_learn_role));
 	} else if (!strcmp(id, "calobs")) {
 		zcd_cal_init(&g_cal);
 	} else if (!strcmp(id, "calnext")) {

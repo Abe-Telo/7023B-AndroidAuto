@@ -23,7 +23,7 @@ strip_cr \
 	"$ROOT/overlay/usr/bin/zcd-fm-test.sh" "$ROOT/diag-fat/zcd-fm-test.sh" \
 	"$ROOT/tools/ui/highlander-touch.cal" "$ROOT/tools/ui/test_return.sh" \
 	"$ROOT/tools/diag/zcd-gain-recover.sh" "$ROOT/tools/diag/test_focused_gain.sh" \
-	"$ROOT/tools/diag/test_gain_recover.sh"
+	"$ROOT/tools/diag/test_gain_recover.sh" "$ROOT/tools/diag/test_panel_timing_r1.sh"
 
 echo "=== SPI hashes ==="
 sha256sum "$SPI" "$BACKUP"
@@ -73,6 +73,15 @@ make -C "$ROOT/tools/diag" test-drain \
 rm -f "$ROOT/tools/diag/test-drain"
 python3 -B "$ROOT/tools/diag/test_suniv_mix.py"
 python3 -B "$ROOT/tools/diag/test_panel_windows.py"
+sh "$ROOT/tools/diag/test_panel_timing_r1.sh"
+if [ -x "${ZCD_TEST_BUSYBOX:-}" ]; then
+	BB=$(mktemp -d)
+	"$ZCD_TEST_BUSYBOX" --install -s "$BB"
+	PATH="$BB" "$ZCD_TEST_BUSYBOX" sh "$ROOT/tools/diag/test_panel_timing_r1.sh"
+	rm -rf "$BB"
+fi
+python3 -B "$ROOT/tools/diag/replay_panel_timing.py" \
+	/work/f1c200s-linux-zcd/output/card-read/extract-0105r2-return/ZCD7106-20261228-0105R2/panel-correlation.log
 make -C "$ROOT/tools/fm" zcd-fm zcd-fm-tuner
 python3 -B "$ROOT/tools/diag/test_0105_offline.py" "$SPI"
 python3 -B "$ROOT/tools/audio/audit_steer_music.py" "$SPI"

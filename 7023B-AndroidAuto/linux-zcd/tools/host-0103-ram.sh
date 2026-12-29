@@ -52,6 +52,7 @@ if [ -z "$BUSYBOX" ]; then
 	exit 1
 fi
 mkdir -p "$OUT/package-tests"
+python3 -B "$ROOT/tools/ui/test_packaged_learning.py" "$OUT/zcd-0103.cpio.gz" "$OUT/package-tests/learning"
 python3 -B "$ROOT/tools/diag/test_0103_package.py" "$OUT/zcd-0103.cpio.gz" "$BUSYBOX" \
 	"$OUT/package-tests" | tee "$OUT/package-tests/results.txt"
 grep -q '^PACKAGE_TESTS passed=[0-9]* failed=0$' "$OUT/package-tests/results.txt"

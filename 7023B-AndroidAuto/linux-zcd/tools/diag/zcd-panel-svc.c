@@ -127,12 +127,15 @@ static int run_host_test(void)
 		return 1;
 	if (zcd_factory_lights(32) != 1 || zcd_factory_lights(39) != 0)
 		return 1;
+	payload[5] = 0x14;
+	if (!zcd_decode_panel(0x10, payload, 6, 100, &ev) || ev.host != 0x216)
+		return 1;
 	payload[0] = 1;
-	payload[5] = 3;
+	payload[5] = 5;
 	if (zcd_decode_panel(0x10, payload, 6, 100, &ev))
 		return 1;
-	payload[5] = 5;
-	if (!zcd_decode_panel(0x10, payload, 6, 100, &ev) || ev.host != 0x20d)
+	payload[5] = 8;
+	if (!zcd_decode_panel(0x10, payload, 6, 100, &ev) || ev.host != 0x20d || ev.type != 1)
 		return 1;
 	if (zcd_decode_panel(0x10, payload, 5, 100, &ev))
 		return 1;
@@ -167,7 +170,6 @@ int main(int argc, char **argv)
 	long long pressed[8][KEY_MAX+1]={{0}};
 	int old_adc=-1,old_gpio=-1,observed=0;
 	char evidence[220];
-	snprintf(evidence,sizeof evidence,"%s/panel-samples.log",logdir);
 
 	for (i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "--persist"))
@@ -186,6 +188,7 @@ int main(int argc, char **argv)
 	memset(&hold, 0, sizeof hold);
 	zcd_light_init(&lights);
 	snprintf(mcu_path, sizeof mcu_path, "%s/mcu-events.log", logdir);
+	snprintf(evidence,sizeof evidence,"%s/panel-samples.log",logdir);
 	if (access("/sys/bus/platform/devices/1c23400.lradc/driver", F_OK) == 0)
 		lradc = map_ro(0x01C23000);
 	pio = map_ro(0x01C20000);
@@ -283,10 +286,18 @@ int main(int argc, char **argv)
 					if (!parse_mcu_line(line, &cmd, payload, &len))
 						continue;
 					if (cmd == 0x1c) {
+						/* Unclassified factory numeric fields. Keep the raw payload. */
+						unsigned char raw[16];
+						char hex[2 * sizeof raw + 1];
+						int rawn = parse_hex_bytes(strstr(line, "data=") + 5, raw, sizeof raw);
 						FILE *fp = fopen(event_path, "a");
+
+						for (int b = 0; b < rawn; b++)
+							snprintf(hex + 2 * b, 3, "%02X", raw[b]);
+						hex[2 * rawn] = 0;
 						if (fp) {
-							fprintf(fp, "%u %lld 1c 0 0 0 observed linux=%d gpio=%d adc=%d\n",
-								++seq, now, last_linux, last_gpio, adc);
+							fprintf(fp, "%u %lld 1c 0 0 0 observed linux=%d gpio=%d adc=%d raw=%s\n",
+								++seq, now, last_linux, last_gpio, adc, hex);
 							fclose(fp);
 						}
 						continue;

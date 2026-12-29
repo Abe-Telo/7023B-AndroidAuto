@@ -10,6 +10,7 @@
  */
 #define _DEFAULT_SOURCE
 #include "zcd_mcu_frame.h"
+#include "../ui/zcd_panel_table.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -592,22 +593,22 @@ static void dispatch_0103(const struct zcd_mcu_frame *frame)
 	case 0x11: {
 		/* Factory lookup candidates only. No key injection or TX.
 		 * Payload byte 0 is table type, not a press flag.
-		 * 0x10 is press and 0x11 is release. Duration is press-to-release. */
-		static const unsigned map[16] = {0x223, 0x22f, 0x212, 0x215, 0x216, 0, 0, 0x20c,
-			0x20d, 0x229, 0x217, 0x224, 0x223, 0x22b, 0, 0};
-		static long long press_ms[16];
-		if (frame->length == 6 && p[0] <= 1 && p[5] < 16) {
+		 * 0x10 is press and 0x11 is release. Duration is press-to-release,
+		 * tracked separately for each payload type and index. */
+		static long long press_ms[ZCD_PANEL_TYPE_N][ZCD_PANEL_INDEX_N];
+		if (frame->length == 6 && p[0] < ZCD_PANEL_TYPE_N && p[5] < ZCD_PANEL_INDEX_N) {
+			long long *down = &press_ms[p[0]][p[5]];
 			long long held = -1;
 
 			if (cmd == 0x10) {
-				press_ms[p[5]] = now;
-			} else if (press_ms[p[5]]) {
-				held = now - press_ms[p[5]];
-				press_ms[p[5]] = 0;
+				*down = now;
+			} else if (*down) {
+				held = now - *down;
+				*down = 0;
 			}
 			/* Keep the 0103 parser fields: data= type byte and payload byte 5. */
 			event_0103("cmd=0x%02x len=%u data=%s candidate=0x%04x hold_ms=%lld",
-				   cmd, frame->length, hex, map[p[5]], held);
+				   cmd, frame->length, hex, zcd_factory_host(p[0], p[5]), held);
 		} else {
 			event_0103("cmd=0x%02x len=%u data=%s", cmd, frame->length, hex);
 		}

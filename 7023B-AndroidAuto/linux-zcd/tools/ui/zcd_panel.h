@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "zcd_panel_table.h"
 
 #define ZCD_PANEL_HOLD_MS 800
 #define ZCD_PANEL_MAP_N 8
@@ -26,7 +27,9 @@ enum zcd_panel_role {
 	ZCD_ROLE_MODE,
 	ZCD_ROLE_REMOTE,
 	ZCD_ROLE_VOL_UP,
-	ZCD_ROLE_VOL_DOWN
+	ZCD_ROLE_VOL_DOWN,
+	ZCD_ROLE_NEXT_HOLD,
+	ZCD_ROLE_PREV_HOLD
 };
 
 enum zcd_panel_edge {
@@ -94,19 +97,6 @@ struct zcd_cal {
 	char note[96];
 };
 
-static const unsigned zcd_factory_map[32] __attribute__((unused)) = {
-	0x223, 0x22f, 0x212, 0x215, 0x216, 0, 0, 0x20c,
-	0x20d, 0x229, 0x217, 0x224, 0x223, 0x22b, 0, 0,
-	0, 0x22f, 0x202, 0x215, 0x216, 0x206, 0x207, 0x229,
-	0x225, 0x223, 0x218, 0x211, 0x211, 0, 0, 0x22a
-};
-
-/* KEY_IC type 1 uses table VA 0xE0A03940, not the profile-zero table. */
-static const unsigned zcd_factory_map_type1[32] __attribute__((unused)) = {
-	0, 0x223, 0, 0, 0, 0x20d, 0, 0x20c,
-	0, 0x229, 0, 0, 0, 0, 0, 0, [31] = 0x22a
-};
-
 static const char *zcd_role_name(int role) __attribute__((unused));
 static const char *zcd_role_name(int role)
 {
@@ -119,6 +109,8 @@ static const char *zcd_role_name(int role)
 	case ZCD_ROLE_REMOTE: return "External remote";
 	case ZCD_ROLE_VOL_UP: return "Volume up";
 	case ZCD_ROLE_VOL_DOWN: return "Volume down";
+	case ZCD_ROLE_NEXT_HOLD: return "NEXT hold";
+	case ZCD_ROLE_PREV_HOLD: return "PREVIOUS hold";
 	default: return "None";
 	}
 }
@@ -131,16 +123,25 @@ static int zcd_factory_lights(int adc)
 	return adc <= 35 || (adc >= 46 && adc <= 57);
 }
 
-static unsigned zcd_factory_host(unsigned char type, unsigned char index) __attribute__((unused));
-static unsigned zcd_factory_host(unsigned char type, unsigned char index)
+static int zcd_role_is_hold(int role) __attribute__((unused));
+static int zcd_role_is_hold(int role)
 {
-	if (index >= 32)
-		return 0;
-	if (type == 0)
-		return zcd_factory_map[index];
-	if (type == 1)
-		return zcd_factory_map_type1[index];
-	return 0;
+	return role == ZCD_ROLE_KNOB_HOLD || role == ZCD_ROLE_NEXT_HOLD || role == ZCD_ROLE_PREV_HOLD;
+}
+
+/* The short role paired with a hold role, or the hold role paired with a short role. */
+static int zcd_role_pair(int role) __attribute__((unused));
+static int zcd_role_pair(int role)
+{
+	switch (role) {
+	case ZCD_ROLE_KNOB_PUSH: return ZCD_ROLE_KNOB_HOLD;
+	case ZCD_ROLE_KNOB_HOLD: return ZCD_ROLE_KNOB_PUSH;
+	case ZCD_ROLE_NEXT: return ZCD_ROLE_NEXT_HOLD;
+	case ZCD_ROLE_NEXT_HOLD: return ZCD_ROLE_NEXT;
+	case ZCD_ROLE_PREV: return ZCD_ROLE_PREV_HOLD;
+	case ZCD_ROLE_PREV_HOLD: return ZCD_ROLE_PREV;
+	default: return ZCD_ROLE_NONE;
+	}
 }
 
 static int zcd_decode_panel(unsigned char cmd, const unsigned char *payload, int len,
@@ -159,7 +160,7 @@ static int zcd_decode_panel(unsigned char cmd, const unsigned char *payload, int
 	out->cmd = cmd;
 	out->type = payload[0];
 	out->index = payload[5];
-	if (payload[0] > 1 || payload[5] >= 32)
+	if (payload[0] >= ZCD_PANEL_TYPE_N || payload[5] >= ZCD_PANEL_INDEX_N)
 		return 0;
 	out->host = zcd_factory_host(payload[0], payload[5]);
 	if (!out->host)
@@ -453,7 +454,8 @@ static int zcd_map_role(const struct zcd_panel_map *maps, int n, unsigned char t
 		if (index < 16 && maps[i].index < 16 && host && maps[i].host == host && maps[i].type == type)
 			return maps[i].role;
 	}
-	/* Factory candidates only for profile-zero type 0. Knob push is never defaulted to 0x0B. */
+	/* Factory candidates only for payload type 0. Upper indices and type 1 stay
+	 * unassigned until learned. Knob push is never defaulted to 0x0B. */
 	if (type != 0)
 		return ZCD_ROLE_NONE;
 	if (index == 0x03 && host == 0x215)

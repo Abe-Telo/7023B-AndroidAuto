@@ -142,5 +142,35 @@ int main(void)
 		consume_panel();
 		assert(g_learn_n==1);
 	}
+	action("mapclear",0);
+	action("learn:1",0);
+	g_learn_type=0;
+	for(int i=0;i<3;i++) learn_capture(0x14,0x216,90);
+	assert(g_learn_ok && strstr(g_learn_note,"index=14"));
+	action("learnok",0);
+	action("learn:9",0);
+	learn_capture(0x14,0x216,90);
+	assert(!g_learn_n);
+	for(int i=0;i<3;i++) learn_capture(0x14,0x216,900);
+	action("learnok",0);
+	assert(g_nmap==2 && panel_role(0,0x14,0x216,0)==ZCD_ROLE_NEXT);
+	assert(panel_role(0,0x14,0x216,1)==ZCD_ROLE_NEXT_HOLD);
+	action("learn:10",0);
+	for(int i=0;i<3;i++) learn_capture(0x13,0x215,900);
+	action("learnok",0);
+	assert(g_nmap==3 && panel_role(0,0x13,0x215,1)==ZCD_ROLE_PREV_HOLD);
+	assert(panel_role(0,0x13,0x215,0)==ZCD_ROLE_NONE);
+	action("learn:5",0);
+	for(int i=0;i<3;i++) learn_capture(0x14,0x216,90);
+	assert(!g_learn_ok);
+	{
+		FILE *f=fopen("/tmp/zcd-ui-panel","w");
+		assert(f);
+		fprintf(f,"20 %lld 1c 0 0 0 observed linux=0 gpio=7 adc=9 raw=0102\n",mono_ms());
+		fclose(f);
+		g_panel_off=0;g_panel_seq=0;g_mcu_seen=0;g_learn_adc=39;
+		consume_panel();
+		assert(!g_mcu_seen && g_learn_adc==39 && !g_learn_repeats);
+	}
 	puts("FEATURES_OK");
 }

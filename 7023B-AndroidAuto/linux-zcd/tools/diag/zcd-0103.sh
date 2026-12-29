@@ -1156,8 +1156,16 @@ z_play_end() {
 	_whole=${1:-}
 	[ "$_whole" = all ] || : > "$Z_TMP/play.end"
 	_t0=$(z_ms)
+	_fw=0
 	while kill -0 "$Z_PLAYER" 2>/dev/null; do
 		z_poll_stop && return 1
+		if [ "${Z_FG_WATCH:-0}" = 1 ]; then
+			_fw=$((_fw + 1))
+			if [ $((_fw % 4)) = 0 ] && z_call_is "2 3 4 6"; then
+				z_cmd "PLAY interrupted call"
+				return 1
+			fi
+		fi
 		if [ $(( $(z_ms) - _t0 )) -gt 8000 ]; then
 			z_cmd "PLAY timeout"
 			return 1

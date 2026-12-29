@@ -20,8 +20,8 @@ def profile(spi):
         require(word(k, offset) == value, hex(offset))
     require(target(k, 0x1600) == 0x11b4 and target(k, 0x1840) == 0x11e4, "edges")
     start = word(k, 0x19f8) - base
-    table = [word(data, start + 4*i) for i in range(16)]
-    require(table[3:5] == [0x215, 0x216], "track indices")
+    table = [word(data, start + 4*i) for i in range(32)]
+    require(table[3:5] == table[0x13:0x15] == [0x215, 0x216], "track indices")
     return table
 
 
@@ -54,6 +54,6 @@ def decode(rows, table):
 
 if __name__ == "__main__":
     keys = profile(Path(sys.argv[1]).read_bytes())
-    print("profile 0 first 16", " ".join(f"{x:03X}" for x in keys))
+    print("profile 0", " ".join(f"{x:03X}" for x in keys))
     for event in decode(sys.stdin, keys):
         print(event)

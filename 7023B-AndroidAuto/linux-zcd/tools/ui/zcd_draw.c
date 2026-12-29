@@ -41,6 +41,24 @@ int zcd_open_fb(struct zcd_canvas *cv)
 	struct fb_fix_screeninfo f;
 
 	memset(cv, 0, sizeof(*cv));
+	{
+		/* Offline stand-in for /dev/fb0. Ignored by the live package. */
+		const char *file = getenv("ZCD_UI_FBFILE");
+		const char *live = getenv("ZCD_LIVE_PACKAGE");
+
+		if (file && file[0] && !(live && !strcmp(live, "1"))) {
+			if (zcd_open_mem(cv))
+				return -1;
+			cv->fd = open(file, O_RDWR | O_CREAT | O_TRUNC, 0600);
+			if (cv->fd < 0 || ftruncate(cv->fd, (off_t)cv->smem_len))
+				return -1;
+			cv->front = mmap(NULL, cv->smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, cv->fd, 0);
+			if (cv->front == MAP_FAILED)
+				return -1;
+			cv->mapped = 1;
+			return 0;
+		}
+	}
 	cv->fd = open("/dev/fb0", O_RDWR);
 	if (cv->fd < 0)
 		return -1;

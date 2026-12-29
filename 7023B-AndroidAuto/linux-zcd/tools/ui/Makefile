@@ -13,7 +13,7 @@ font: zcd_font.h
 zcd_font.h: make_font.py
 	python3 make_font.py
 
-zcd-highlander: zcd-highlander.c zcd_draw.c zcd_draw.h local_clock.h media_files.h zcd_font.h zcd_panel.h
+zcd-highlander: zcd-highlander.c zcd_draw.c zcd_draw.h local_clock.h media_files.h zcd_font.h zcd_panel.h zcd_panel_table.h
 	$(CC) $(CFLAGS) -o $@ zcd-highlander.c zcd_draw.c -lm
 
 arm: font zcd-highlander.c zcd_draw.c local_clock.h media_files.h zcd_panel.h

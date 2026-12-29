@@ -35,7 +35,7 @@ def main():
     r = subprocess.run([str(SVC), "--host-test"], capture_output=True, text=True)
     check("panel host-test", r.returncode == 0 and "host-test ok" in r.stdout, r.stdout + r.stderr)
     src = (HERE / "zcd-highlander.c").read_text(encoding="utf-8")
-    hdr = (HERE / "zcd_panel.h").read_text(encoding="utf-8")
+    hdr = (HERE / "zcd_panel.h").read_text(encoding="utf-8") + (HERE / "zcd_panel_table.h").read_text(encoding="utf-8")
     svc = (HERE.parent / "diag" / "zcd-panel-svc.c").read_text(encoding="utf-8")
     check("no uart in panel svc", "ttyS2" not in svc or "ZCD_PANEL_HOST" in svc)
     check("no factory tx", "0x223" in hdr and "Does not transmit" in svc)
@@ -79,6 +79,10 @@ def main():
         check("open controls", r.returncode == 0, r.stderr)
         r = run(["--host", "--page", "map", "--action", "learn:1"], env)
         check("start learn", r.returncode == 0, r.stderr)
+        check("hold learning entries", all(f'"learn:{n}"' in src for n in (1, 2, 3, 4, 5, 9, 10)))
+        for n in (9, 10):
+            r = run(["--host", "--page", "map", "--action", f"learn:{n}"], env)
+            check(f"start hold learn {n}", r.returncode == 0, r.stderr)
         r = run(["--host", "--page", "daynight", "--action", "dnmode"], env)
         check("daynight persist", r.returncode == 0 and "daynight=" in Path(env["ZCD_UI_PREFS"]).read_text(),
               Path(env["ZCD_UI_PREFS"]).read_text() if Path(env["ZCD_UI_PREFS"]).exists() else "")
