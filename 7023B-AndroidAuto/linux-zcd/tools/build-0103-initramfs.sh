@@ -89,7 +89,8 @@ text "$ROOT/overlay/etc/zcd-speaker-map.conf" "$STAGE/etc/zcd-speaker-map.conf" 
 # Display and diagnostic preset only. The logo artwork stays a separate asset.
 python3 -B "$ROOT/tools/audio/camsteer_preset.py" "$ROOT/tools/diag/toyota-highlander.json"
 text "$ROOT/tools/diag/toyota-highlander.json" "$STAGE/etc/zcd-vehicle-preset.json" 644
-text "$BUILD/target-touch-cal.txt" "$STAGE/etc/zcd-touch.cal" 644
+# Matching saved four-corner calibrations from 0103R2, 0104 and 0105R2.
+text "$ROOT/tools/ui/highlander-touch.cal" "$STAGE/etc/zcd-touch.cal" 644
 # The 0103 marker is one exact line. The shared 0102 file keeps its comments.
 tr -d '\r' < "$ROOT/overlay/etc/zcd-live.conf" | grep -qx 'ZCD_LIVE_PACKAGE=1'
 printf 'ZCD_LIVE_PACKAGE=1\n' > "$STAGE/etc/zcd-live.conf"

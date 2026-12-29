@@ -105,7 +105,7 @@ def main():
         check("pe11 never driven", "pe11 restore" in src and "pe11 input" in src)
         check("reverse holds camera framebuffer",
               "Camera preview owns /dev/fb0 while PE11 stays low." in src and
-              "if (!g_reverse)\n\t\t\trender();" in src)
+              "if (!g_reverse && (dirty || memcmp(&before, &g_pref, sizeof before)))\n\t\t\trender();" in src)
         check("pe11 restore keeps saved mux on failure",
               "if (run_helper(cmd))\n\t\treturn;" in src)
         check("launcher restores pe11", "restore_pe11" in launch and "ZCD_PE11_EXECUTE=1" in launch)

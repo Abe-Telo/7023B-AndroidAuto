@@ -50,7 +50,7 @@ start_mcu() {
 	fi
 	if [ -x /usr/diag/zcd-mcu-svc ] && [ "${ZCD_LIVE_PACKAGE:-0}" = 1 ]; then
 		ZCD_MCU_TX=1 ZCD_MCU_TX_PROFILE=0103 ZCD_MCU_REDACT=1 \
-			ZCD_MCU_DISPLAY="$LOGROOT/meta" \
+			ZCD_MCU_DISPLAY=/tmp/zcd-ui/meta \
 			/usr/diag/zcd-mcu-svc --tx-enable --device /dev/ttyS2 --baud 460800 \
 			--dir "$LOGROOT" --seconds 0 >>"$LOGROOT/ui-mcu.log" 2>&1 &
 		echo $! > "$LOGROOT/mcu-svc.pid"
@@ -62,6 +62,7 @@ start_touch() {
 		return 0
 	fi
 	if [ -x /usr/diag/zcd-touch-choice ]; then
+		rm -f /tmp/zcd-ui-tap /tmp/zcd-ui-claimed
 		/usr/diag/zcd-touch-choice --stream /tmp/zcd-ui-tap >>"$LOGROOT/ui-touch.log" 2>&1 &
 		echo $! > /tmp/zcd-ui-touch.pid
 	fi
@@ -97,6 +98,7 @@ stop_ui_helpers() {
 
 stop_mcu() {
 	stop_pidfile "$LOGROOT/mcu-svc.pid"
+	rm -f /tmp/zcd-ui/meta /tmp/zcd-ui/meta.tmp
 }
 
 start_prod_helpers() {
@@ -106,18 +108,22 @@ start_prod_helpers() {
 }
 
 run_diag() {
+	_diag_rc=1
 	restore_pe11
 	stop_ui_helpers
 	stop_mcu
 	if [ -x /usr/bin/zcd-menu.sh ]; then
 		if [ -x /usr/diag/zcd-highlander ] && [ ! -f /etc/zcd-ui-diag ]; then
 			ZCD_UI_RETURN=1 /bin/sh /usr/bin/zcd-menu.sh
+			_diag_rc=$?
 		else
 			/bin/sh /usr/bin/zcd-menu.sh
+			_diag_rc=$?
 		fi
 	fi
 	stop_ui_helpers
 	stop_mcu
+	return "$_diag_rc"
 }
 
 if [ "${ZCD_UI_MODE:-prod}" = diag ] || [ -f /etc/zcd-ui-diag ]; then
@@ -137,6 +143,9 @@ while true; do
 	rc=$?
 	if [ "$rc" = 2 ]; then
 		run_diag
+		# Only an explicit Home requests a restart. FINISH returns to RAM init.
+		_diag_rc=$?
+		[ "$_diag_rc" = 20 ] || exit "$_diag_rc"
 		start_prod_helpers
 		continue
 	fi

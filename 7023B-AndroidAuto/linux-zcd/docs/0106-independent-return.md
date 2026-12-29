@@ -1,0 +1,20 @@
+# Highlander 0106 return review
+
+Reviewed the local read-only return images against f7429d0. No radio or card operation. SHA-256 matches the recorded p2 EC6F7524…A623 and p3 A086C99F…EB77. The installed gzip hashes to 0432ed033f0129a83dfbb9628a84acf08dd98ea9f174218d697a52872751a95f. A clean ARM rebuild of the original UI matches the installed 24f0bfb92471648bd0e789e2a697117f9348f2454b41a8b003f5166180c3f3ec. Launcher hash also matched. No original videos were reviewed independently. See zcd7106-0106-return.md for Cursor's observations.
+
+## Evidence and repairs
+
+* The 80-byte ram-init.log only records mount and RAM collection. Preferences show Bluetooth, volume 16 and mute 0. No tap timing, frame timing, UART or camera traces for this boot. No basis for diagnosing a crash or missing splash from the short file alone.
+* The shipped etc/zcd-touch.cal has invert_x 0. The three saved files under 0103R2, 0104 and 0105R2 agree byte for byte with tools/ui/highlander-touch.cal, invert_x 1. Production bypasses diagnostic calibration. At y 138 a phone tap near x 568 instead maps to 231, outside all home tiles. The old Confirm center 150,396 maps to 649,396, a miss. Build from the tracked calibration. Check physical alignment with harmless targets before any live command.
+* Rendering cleared and repainted mmap every loop before sleeping 80 ms. Use a separate frame in RAM and copy the finished image only after changes. Extra memory at packed 800x480 is 750 KiB at 16 bpp or 1500 KiB at 32 bpp. No vsync guarantee. Validate available RAM, scanout and reverse camera takeover on device.
+* The loop now checks input after a 15 ms sleep, separately limiting status refresh. Claim the tap file before reading, discard obsolete taps across camera transitions, enlarge Confirm/Cancel and clear stale pending actions. Debounce preference writes for 600 ms and avoid disk sync on navigation. Abrupt power loss can still lose the last change. The touch producer still emits on release with about 200 ms idle and a single pending file. Slow synchronous helpers can still delay input or lose rapid taps.
+* Only explicit Home returns status 20 after diagnostic cleanup. FINISH goes to the RAM parent to copy logs and detach. Previously both exits restarted production. Active automatic-call menu now also checks title taps. Raw metadata moves out of the saved log tree. Add bounded non-phone tap observations to ui.log. A clean finish is still needed.
+* Offline checks in tools/ui/test_return.sh include 84 UI checks, C input/render regressions and stubbed launcher exit tests. ARM static UI rebuilt, 765344 bytes, SHA-256 78c91d8de93d7600be5c9ce31e632e0a419e7ab04efc891cc4538b337e7ab442. No new boot package or hardware validation.
+
+## Remaining release work
+
+1. Time actual input, helper calls and frame copies. Camera PE11 uses a synchronous subprocess and three samples. Reverse was not confirmed. Test failed claim, camera process exit and manual camera blocking before relying on automatic preview.
+2. MCU requests share a single replaceable command file with no completion wait in the production sender. Route and call operations can overlap. Serialize them with explicit service responses and handle failed routing before unmute. Never assume a UI state proves a hardware response.
+3. Sound controls change preferences. Bass, treble, EQ and loudness do not apply the diagnostic chip plans. Balance/fade can reach the chip later during speaker restoration. EQ names differ from the verified preset order. FM presets are missing from serialization. Saved source text alone does not initialize playback at boot. Clock trusts the MCU date. Brightness changes colors, not the backlight.
+4. USB/SD playback, AUX/AV routing, Android Auto projection, front buttons, vehicle signals, and Linux speaker audio remain unresolved. Earlier diagnostic passes do not establish equivalent production behavior.
+5. Integrate separately from Cursor, rebuild under a new ID, verify packed calibration, launcher, memory and clean diagnostic return. Do not redeploy unchanged 0106.

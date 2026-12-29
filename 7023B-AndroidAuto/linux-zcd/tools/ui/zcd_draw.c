@@ -57,8 +57,20 @@ int zcd_open_fb(struct zcd_canvas *cv)
 		close(cv->fd);
 		return -1;
 	}
-	cv->px = mmap(NULL, cv->smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, cv->fd, 0);
-	if (cv->px == MAP_FAILED) {
+	if (v.xoffset || v.yoffset || cv->stride < cv->w * (cv->bpp / 8) ||
+	    (unsigned)cv->stride > cv->smem_len / cv->h) {
+		close(cv->fd);
+		return -1;
+	}
+	cv->px = calloc(cv->h, cv->stride);
+	if (!cv->px) {
+		close(cv->fd);
+		return -1;
+	}
+	cv->front = mmap(NULL, cv->smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, cv->fd, 0);
+	if (cv->front == MAP_FAILED) {
+		free(cv->px);
+		cv->px = NULL;
 		close(cv->fd);
 		return -1;
 	}
@@ -70,16 +82,21 @@ int zcd_open_fb(struct zcd_canvas *cv)
 #endif
 }
 
+void zcd_present(struct zcd_canvas *cv)
+{
+	if (cv->mapped)
+		memcpy(cv->front, cv->px, (size_t)cv->stride * cv->h);
+}
+
 void zcd_close(struct zcd_canvas *cv)
 {
 	if (!cv->px)
 		return;
 #ifdef __linux__
 	if (cv->mapped)
-		munmap(cv->px, cv->smem_len);
-	else
+		munmap(cv->front, cv->smem_len);
 #endif
-		free(cv->px);
+	free(cv->px);
 	if (cv->fd >= 0)
 		close(cv->fd);
 	cv->px = NULL;

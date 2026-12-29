@@ -4939,7 +4939,11 @@ zcd_0103_menu_choice() {
 		wait "$_mp" 2>/dev/null
 		set -- $(cat "$Z_TMP/menuxy")
 		[ -n "${2:-}" ] || continue
-		Z_CHOICE=$("$Z_FB" --hit-menu-0103 "$1" "$2" 2>>"$ERRDST")
+		if [ "${ZCD_UI_RETURN:-0}" = 1 ] && [ "$2" -ge 0 ] && [ "$2" -lt 40 ]; then
+			Z_CHOICE=uihome
+		else
+			Z_CHOICE=$("$Z_FB" --hit-menu-0103 "$1" "$2" 2>>"$ERRDST")
+		fi
 		if [ -n "$Z_CHOICE" ]; then
 			log "tap menu x=$1 y=$2 hit=$Z_CHOICE"
 		else

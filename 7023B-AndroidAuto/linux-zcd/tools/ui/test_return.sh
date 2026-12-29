@@ -1,0 +1,29 @@
+#!/bin/sh
+# Run from tools/ui in a disposable host build directory.
+set -eu
+make
+python3 test_0106_ui.py
+cc -std=c99 -O2 -Wall -Wextra -Werror test_return.c zcd_draw.c -lm -o test-return
+./test-return
+for f in zcd-ui.sh ../diag/zcd-0103.sh ../diag/zcd-menu.sh; do sh -n "$f"; done
+grep -qx 'invert_x 1' highlander-touch.cal
+grep -q 'tools/ui/highlander-touch.cal' ../build-0103-initramfs.sh
+# Exercise the actual launch loop, replacing hardware programs with counters.
+python3 - <<'PY'
+from pathlib import Path
+import subprocess
+launch = Path('zcd-ui.sh').read_text()
+loop = launch[launch.index('\nstart_prod_helpers\n'):]
+loop = loop.replace('/usr/diag/zcd-highlander >>"$LOGROOT/ui.log" 2>&1', 'exit_ui')
+assert '/usr/' not in loop and '/dev/' not in loop
+for status,count in [(0,1),(20,2),(1,1)]:
+    setup = """
+start_prod_helpers() { echo START; }
+exit_ui() { return 2; }
+run_diag() { echo DIAG; last=$code; code=0; return "$last"; }
+"""
+    r = subprocess.run(['sh'], input=f'code={status}\n'+setup+loop, text=True,
+                       capture_output=True, timeout=3)
+    assert r.stdout.split() == ['START','DIAG']*count and r.returncode == int(status==1), r
+print('RETURN_LAUNCH_OK')
+PY

@@ -289,7 +289,7 @@ static void pref_load(void)
 		g_pref.volume = 39;
 }
 
-static int pref_save(void)
+static int pref_flush(void)
 {
 	char tmp[160], dir[128];
 	FILE *fp;
@@ -312,9 +312,22 @@ static int pref_save(void)
 		g_pref.balance, g_pref.fade, g_pref.loudness, g_pref.eq, g_pref.brightness,
 		g_pref.night, g_pref.hour24, g_pref.show_date, g_pref.accent, g_pref.freq,
 		g_pref.source);
-	if (fflush(fp) || fsync(fileno(fp)) || fclose(fp))
+	int failed = ferror(fp) || fflush(fp) || fsync(fileno(fp));
+	if (fclose(fp) || failed || rename(tmp, g_prefpath)) {
+		unlink(tmp);
 		return -1;
-	return rename(tmp, g_prefpath);
+	}
+	return 0;
+}
+
+/* Keep disk sync off the input path. The host test harness exits after one action. */
+static long long save_due;
+static void pref_save(void)
+{
+	if (g_host)
+		(void)pref_flush();
+	else
+		save_due = mono_ms() + 600;
 }
 
 static void hw_fixture(const char *name)
@@ -367,7 +380,8 @@ static void hw_refresh(void)
 	snprintf(g_hw.bt_name, sizeof g_hw.bt_name, "CAR-KIT");
 	g_hw.freq = g_pref.freq;
 	snprintf(path, sizeof path, "%s/mcu-state", g_logdir);
-	snprintf(meta, sizeof meta, "%s/meta", g_logdir);
+	/* Unredacted caller and track text must stay outside the save tree. */
+	snprintf(meta, sizeof meta, "%s/meta", g_host ? g_logdir : "/tmp/zcd-ui");
 	g_hw.bt = kv_int(path, "bt", -1);
 	g_hw.bt_gen = kv_int(path, "bt_gen", 0);
 	g_hw.bt_until = kv_ll(path, "bt_until", -1);
@@ -1192,14 +1206,16 @@ static void draw_bt(void)
 	draw_list_item(120, "Title", g_hw.title[0] ? g_hw.title : "Unavailable", NULL);
 	draw_list_item(172, "Artist", g_hw.artist[0] ? g_hw.artist : "Unavailable", NULL);
 	draw_list_item(224, "Album", g_hw.album[0] ? g_hw.album : "Unavailable", NULL);
+	if (g_bt_ask[0]) {
+		zcd_text(&g_cv, 40, 288, !strcmp(g_bt_ask,"88") ? "Play/Pause on connected phone?" :
+			 !strcmp(g_bt_ask,"8A") ? "Next on connected phone?" : "Previous on connected phone?", 2, COL_ACCENT);
+		button(40, 326, 384, 404, "btconfirm", "Confirm", NULL, 1);
+		button(416, 326, 760, 404, "btcancel", "Cancel", NULL, 0);
+		return;
+	}
 	button(40, 290, 260, 350, "btprev", "Prev", NULL, 0);
 	button(290, 290, 510, 350, "btplay", "Play/Pause", NULL, 0);
 	button(540, 290, 760, 350, "btnext", "Next", NULL, 0);
-	if (g_bt_ask[0]) {
-		zcd_text(&g_cv, 40, 360, "Bluetooth status is stale. Confirm this command.", 1, COL_ACCENT);
-		button(40, 380, 260, 412, "btconfirm", "Confirm", NULL, 1);
-		button(290, 380, 510, 412, "btcancel", "Cancel", NULL, 0);
-	}
 }
 
 static void draw_media_src(const char *title, int present, const char *note)
@@ -1317,13 +1333,13 @@ static void render(void)
 		draw_bt();
 		break;
 	case PG_USB:
-		draw_media_src("USB", g_hw.usb, "USB media uses the repaired Linux player when a stick is present.");
+		draw_media_src("USB", g_hw.usb, "Detection only. USB playback is unavailable here.");
 		break;
 	case PG_SD:
 		draw_media_src("SD Card", g_hw.sdcard, "The boot card is not opened as a media library.");
 		break;
 	case PG_AUX:
-		draw_media_src("AUX", 0, "AUX source switching uses the factory AuxDevice plan.");
+		draw_media_src("AUX", 0, "AUX source switching is unavailable here.");
 		break;
 	case PG_AV:
 		draw_media_src("AV In", 0, "AV input remains unavailable until a verified handler exists.");
@@ -1349,7 +1365,7 @@ static void render(void)
 		draw_list_item(72, "Brightness", "40-100", "bri");
 		draw_list_item(128, "Night mode", g_pref.night ? "On" : "Off", "night");
 		draw_list_item(184, "Accent", g_pref.accent == 1 ? "Amber" : g_pref.accent == 2 ? "Mint" : "Cyan", "accent");
-		draw_list_item(240, "Toyota startup logo", g_pref.toyota_logo ? "On" : "Off", "logo");
+		draw_list_item(240, "Toyota startup logo", "Set by boot image", NULL);
 		draw_list_item(296, "Home layout", "Highlander", NULL);
 		break;
 	case PG_CLOCK:
@@ -1363,7 +1379,7 @@ static void render(void)
 		header("Camera");
 		draw_list_item(72, "Live preview", "Uses 0105R2 camera renderer", "camprev");
 		draw_list_item(128, "Reverse detection",
-			       g_reverse ? "Reverse: PE11 low" : "PE11 low in Reverse", NULL);
+			       g_reverse ? "Reverse: PE11 low" : "PE11 trigger unconfirmed", NULL);
 		draw_list_item(184, "Parking guidelines", "Embedded in camera video", NULL);
 		draw_list_item(240, "Camera diagnostics", "HOME Settings Diagnostics", NULL);
 		break;
@@ -1371,7 +1387,7 @@ static void render(void)
 		header("Vehicle");
 		draw_list_item(72, "Profile", "2007 Toyota Highlander", NULL);
 		draw_list_item(128, "Headlights", "LRADC candidate; unverified", NULL);
-		draw_list_item(184, "Reverse", "PE11 low in Reverse", NULL);
+		draw_list_item(184, "Reverse", "PE11 trigger unconfirmed", NULL);
 		draw_list_item(240, "Steering", "No angle source", NULL);
 		draw_list_item(296, "Illustration", "Neutral; no decorative live arrows", NULL);
 		break;
@@ -1409,10 +1425,8 @@ static void render(void)
 		draw_list_item(80, "Recent calls", "Unavailable until MCU 0x91 returns data", NULL);
 		break;
 	}
-	if (g_page != PG_HOME)
-		footer();
-	else
-		footer();
+	footer();
+	zcd_present(&g_cv);
 }
 
 static const char *hit_at(int x, int y)
@@ -1484,8 +1498,11 @@ static enum page page_from_name(const char *n)
 
 static int action(const char *id, int x)
 {
+	struct prefs before = g_pref;
 	if (!id || !id[0])
 		return 0;
+	if (strcmp(id, "btconfirm") && strcmp(id, "btcancel"))
+		g_bt_ask[0] = 0;
 	if (!strcmp(id, "home"))
 		home();
 	else if (!strcmp(id, "back"))
@@ -1556,7 +1573,6 @@ static int action(const char *id, int x)
 		g_pref.mute = 0;
 		apply_volume();
 		write_knob_file(vol);
-		pref_save();
 	} else if (!strcmp(id, "volup")) {
 		if (g_page == PG_INCOMING || g_page == PG_ACTIVE) {
 			g_pref.call_vol = (g_pref.call_vol + 1) % 40;
@@ -1567,7 +1583,6 @@ static int action(const char *id, int x)
 			apply_volume();
 			write_knob_file(g_pref.volume);
 		}
-		pref_save();
 	} else if (!strncmp(id, "key:", 4) && strlen(g_digits) < 15) {
 		size_t n = strlen(g_digits);
 		g_digits[n] = id[4];
@@ -1638,22 +1653,17 @@ static int action(const char *id, int x)
 	}
 	else if (!strcmp(id, "bass")) {
 		g_pref.bass = g_pref.bass >= 7 ? -7 : g_pref.bass + 1;
-		pref_save();
 	} else if (!strcmp(id, "treble")) {
 		g_pref.treble = g_pref.treble >= 7 ? -7 : g_pref.treble + 1;
-		pref_save();
 	} else if (!strcmp(id, "loud")) {
 		g_pref.loudness = !g_pref.loudness;
-		pref_save();
 	} else if (!strcmp(id, "neutral")) {
 		g_pref.bass = g_pref.treble = 0;
 		g_pref.balance = g_pref.fade = 15;
 		g_pref.loudness = 0;
 		g_pref.eq = 0;
-		pref_save();
 	} else if (!strncmp(id, "eq:", 3)) {
 		g_pref.eq = atoi(id + 3);
-		pref_save();
 	} else if (!strcmp(id, "bal-") && g_pref.balance > 0)
 		g_pref.balance--;
 	else if (!strcmp(id, "bal+") && g_pref.balance < 30)
@@ -1664,25 +1674,18 @@ static int action(const char *id, int x)
 		g_pref.fade++;
 	else if (!strcmp(id, "night")) {
 		g_pref.night = !g_pref.night;
-		pref_save();
 	} else if (!strcmp(id, "accent")) {
 		g_pref.accent = (g_pref.accent + 1) % 3;
-		pref_save();
 	} else if (!strcmp(id, "hour24")) {
 		g_pref.hour24 = !g_pref.hour24;
-		pref_save();
 	} else if (!strcmp(id, "showdate")) {
 		g_pref.show_date = !g_pref.show_date;
-		pref_save();
 	} else if (!strcmp(id, "logo")) {
 		g_pref.toyota_logo = !g_pref.toyota_logo;
-		pref_save();
 	} else if (!strcmp(id, "bri")) {
 		g_pref.brightness = g_pref.brightness >= 100 ? 40 : g_pref.brightness + 10;
-		pref_save();
 	} else if (!strcmp(id, "resetpref")) {
 		pref_defaults();
-		pref_save();
 	} else if (!strcmp(id, "startdiag")) {
 		pe11_restore();
 		return 2;
@@ -1693,13 +1696,19 @@ static int action(const char *id, int x)
 	else if (!strcmp(id, "dial")) {
 		/* Outgoing dialing stays unavailable. */
 	}
-	pref_save();
+	if (memcmp(&before, &g_pref, sizeof before))
+		pref_save();
 	return 0;
 }
 
 static int read_tap(int *x, int *y)
 {
-	FILE *fp = fopen("/tmp/zcd-ui-tap", "r");
+	FILE *fp;
+	/* Claim before reading so a newer release cannot be unlinked. */
+	if (rename("/tmp/zcd-ui-tap", "/tmp/zcd-ui-claimed"))
+		return 0;
+	fp = fopen("/tmp/zcd-ui-claimed", "r");
+	unlink("/tmp/zcd-ui-claimed");
 
 	if (!fp)
 		return 0;
@@ -1719,8 +1728,16 @@ static int read_tap(int *x, int *y)
 		}
 	}
 	fclose(fp);
-	unlink("/tmp/zcd-ui-tap");
-	return 1;
+	return *x >= 0 && *x < 800 && *y >= 0 && *y < 480;
+}
+
+/* UART freshness and seconds change even when the screen is identical. */
+static int visual_change(struct hw old, struct hw now)
+{
+	old.bt_gen = now.bt_gen;
+	old.bt_until = now.bt_until;
+	old.second = now.second;
+	return memcmp(&old, &now, sizeof old) != 0;
 }
 
 int main(int argc, char **argv)
@@ -1872,32 +1889,72 @@ int main(int argc, char **argv)
 		zcd_close(&g_cv);
 		return 0;
 	}
-	pe11_claim();
+	fprintf(stderr, "PE11 claim rc=%d\n", pe11_claim());
+	long long refresh = 0;
+	time_t tick_time = time(NULL);
 	for (;;) {
-		int x, y, act;
-		int st;
-
-		hw_refresh();
-		if (!g_reverse) {
-			sync_call_page();
-			consume_knob();
+		int x, y, st, dirty = 0;
+		long long now = mono_ms();
+		enum page previous = g_page;
+		int was_reverse = g_reverse;
+		struct prefs before = g_pref;
+		if (now >= refresh) {
+			struct hw old = g_hw;
+			refresh = now + 80;
+			hw_refresh();
+			dirty = visual_change(old, g_hw);
+			if (!g_reverse)
+				sync_call_page();
+			pe11_poll();
+			if (g_cam_pid > 0 && waitpid(g_cam_pid, &st, WNOHANG) > 0)
+				g_cam_pid = 0;
+			if (g_reverse && g_cam_pid <= 0)
+				cam_start_reverse();
 		}
-		pe11_poll();
-		if (g_cam_pid > 0 && waitpid(g_cam_pid, &st, WNOHANG) > 0)
-			g_cam_pid = 0;
-		if (g_reverse && g_cam_pid <= 0)
-			cam_start_reverse();
-		if (!g_reverse && read_tap(&x, &y)) {
-			act = action(hit_at(x, y), x);
-			if (act == 2) {
-				pe11_restore();
-				zcd_close(&g_cv);
-				return 2;
+		if (was_reverse != g_reverse)
+			fprintf(stderr, "UI reverse=%d at=%lld\n", g_reverse, now);
+		if (g_reverse || was_reverse || previous != g_page) {
+			unlink("/tmp/zcd-ui-tap");
+			g_bt_ask[0] = 0;
+			dirty = 1;
+		} else {
+			consume_knob();
+			if (g_bt_ask[0] && g_hw.bt != 3 && g_hw.bt != 5) {
+				g_bt_ask[0] = 0;
+				dirty = 1;
+			} else if (read_tap(&x, &y)) {
+				const char *id = hit_at(x, y);
+				/* Never record dialed digits or phone-screen coordinates. */
+				static unsigned samples;
+				if (samples++ < 256 && g_page != PG_PHONE && g_page != PG_ACTIVE &&
+				    g_page != PG_INCOMING && g_page != PG_CONTACTS && g_page != PG_RECENTS)
+					fprintf(stderr, "UI at=%lld page=%s tap=%d,%d hit=%s\n",
+						now, page_name(g_page), x, y, *id ? id : "miss");
+				if (*id) {
+					int act = action(id, x);
+					if (act == 2) {
+						if (save_due)
+							(void)pref_flush();
+						pe11_restore();
+						zcd_close(&g_cv);
+						return 2;
+					}
+					dirty = 1;
+				}
 			}
 		}
+		if (g_page == PG_ACTIVE && time(NULL) != tick_time) {
+			tick_time = time(NULL);
+			dirty = 1;
+		}
 		/* Camera preview owns /dev/fb0 while PE11 stays low. */
-		if (!g_reverse)
+		if (!g_reverse && (dirty || memcmp(&before, &g_pref, sizeof before)))
 			render();
-		usleep(80000);
+		if (save_due && mono_ms() >= save_due) {
+			if (pref_flush())
+				fprintf(stderr, "UI preference save failed\n");
+			save_due = 0;
+		}
+		usleep(15000);
 	}
 }

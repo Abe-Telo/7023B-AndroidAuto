@@ -9,6 +9,7 @@
 
 struct zcd_canvas {
 	unsigned char *px;
+	unsigned char *front;
 	int w;
 	int h;
 	int stride;
@@ -22,6 +23,7 @@ unsigned zcd_rgb(unsigned r, unsigned g, unsigned b, int bpp);
 int zcd_open_mem(struct zcd_canvas *cv);
 int zcd_open_fb(struct zcd_canvas *cv);
 void zcd_close(struct zcd_canvas *cv);
+void zcd_present(struct zcd_canvas *cv);
 int zcd_write_ppm(struct zcd_canvas *cv, const char *path);
 void zcd_put(struct zcd_canvas *cv, int x, int y, unsigned color);
 void zcd_fill(struct zcd_canvas *cv, int x0, int y0, int x1, int y1, unsigned color);
