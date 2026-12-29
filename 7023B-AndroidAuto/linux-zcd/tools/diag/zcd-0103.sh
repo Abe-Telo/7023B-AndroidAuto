@@ -62,7 +62,7 @@ Z_PANEL0=
 Z_PRESS_S=${ZCD_0105_PRESS_S:-4}
 # The 0105 objectives first. Earlier audio checks stay in ALL TESTS and
 # the audio menu.
-Z_NEW_TESTS=" f_daconfm f_station f_scan c_idle c_knob_push c_home c_mode c_next c_prev c_power a_media a_mixer r_preview r_pe11 v_lights "
+Z_NEW_TESTS=" f_daconfm f_station f_scan c_idle c_knob_push c_home c_mode c_next c_prev c_power a_media a_mixer a_fgain r_preview r_pe11 v_lights "
 
 z_in_scope() {
 	[ "$Z_NEWONLY" = 1 ] || return 0
@@ -1094,6 +1094,7 @@ z_play_start() {
 	_f=$(helper_path zcd-audio-func.sh)
 	[ -n "$_f" ] || return 1
 	ZCD_PLAY_CAPTURE=1 ZCD_PLAY_REPEAT="$_rep" ZCD_PLAY_END="$Z_TMP/play.end" ZCD_AUDIO_ROUTE="$Z_ROUTE" \
+		ZCD_AUDIO_TESTID="$Z_ID" ZCD_FGAIN_TONE=$([ "$Z_ID" = a_fgain ] && echo 1 || echo 0) \
 		/bin/sh "$_f" play > "$Z_PLOG" 2>&1 &
 	Z_PLAYER=$!
 	Z_PSTART=$(z_ms)
@@ -1455,6 +1456,7 @@ run_0103_audio() {
 	z_step a_knob "AUDIO: VOLUME KNOB" "Turn the volume knob while a continuous tone plays. The factory range goes up to 39. Volume returns to 20 afterward." a_knob
 	z_step a_loud "AUDIO: MEDIA LOUDNESS" "A continuous tone plays while loudness is turned on and off from the media base source 0x49." a_loud
 	z_step a_long "AUDIO: SUSTAINED" "A continuous tone plays for several seconds." a_long
+	z_step a_fgain "AUDIO: FACTORY GAIN COMPARISON" "Linux Audio Factory Gain Comparison. Bluetooth baseline, then a Linux tone. Gain rises only after a separate confirmation and always returns to the reference." a_fgain
 }
 
 # ---------- speakers and EQ over Bluetooth music ----------
@@ -5138,3 +5140,12 @@ zcd_0103_finish() {
 	fi
 	sync
 }
+
+# Factory Gain Comparison lives beside the other audio tests.
+_zcd_fgain=${_0103_src%/*}/zcd-fgain.sh
+[ -f "$_zcd_fgain" ] || _zcd_fgain=/usr/diag/zcd-fgain.sh
+[ -f "$_zcd_fgain" ] || _zcd_fgain=${0%/*}/zcd-fgain.sh
+if [ -f "$_zcd_fgain" ]; then
+	# shellcheck disable=SC1090
+	. "$_zcd_fgain"
+fi

@@ -226,7 +226,7 @@ if [ -f /mock/gainstop ] && [ "$g" != 0x8002B000 ]; then
 	rm /mock/gainstop
 	echo "900 30 430" > /tmp/zcd0103/tap.c; mv /tmp/zcd0103/tap.c /tmp/zcd0103/tap
 fi
-if [ "$ZCD_AUDIO_ROUTE" = mixer ]; then
+if [ "$ZCD_AUDIO_ROUTE" = mixer ] || [ "$ZCD_AUDIO_ROUTE" = fm-dac ]; then
     # Power the DACs and mixers at start. Do not synthesize input selection.
     r=/mock/reg0x01C23C20
     om=$(cat "$r")
@@ -234,7 +234,7 @@ if [ "$ZCD_AUDIO_ROUTE" = mixer ]; then
 fi
 off() {
 	printf '0x%08X\n' $(($(cat /mock/reg0x01C23C00) & 0x7FFFFFFF)) > /mock/reg0x01C23C00
-	[ "$ZCD_AUDIO_ROUTE" = mixer ] && printf '0x%08X\n' $(($(cat /mock/reg0x01C23C20) & 0x0FFF7FFF)) > /mock/reg0x01C23C20
+	[ "$ZCD_AUDIO_ROUTE" = mixer ] || [ "$ZCD_AUDIO_ROUTE" = fm-dac ] && printf '0x%08X\n' $(($(cat /mock/reg0x01C23C20) & 0x0FFF7FFF)) > /mock/reg0x01C23C20
 	return 0
 }
 trap 'echo closed > $st; off; echo "ZCD_PLAY result=FAIL"; exit 7' TERM
@@ -1326,6 +1326,21 @@ def main():
     run("isoback", menu=["fm"], rules={**only("f_daconfm"), ("f_daconfm", "yesno", 3): "no"})
     run("isonofm", menu=["fm"], rules={**only("f_daconfm"), ("f_daconfm", "yesno", 0): "no"})
     run("nodrain", menu=["audio"], setup=lambda r: (r / "mock/nodrain").touch(), rules=only("a_media"))
+    fgain_silent = {**only("a_fgain"), ("a_fgain", "heard"): "notheard",
+                    ("a_fgain", "consent"): "run"}
+    run("fgainheard", menu=["audio"], rules=only("a_fgain"))
+    run("fgaindigital", menu=["audio"], rules={**fgain_silent, ("a_fgain", "heard", 2): "heard"})
+    run("fgainanalog", menu=["audio"], rules={**fgain_silent, ("a_fgain", "consent", 0): "skip",
+                                             ("a_fgain", "heard", 2): "heard"})
+    run("fgainstop", menu=["audio"], rules={**fgain_silent, ("a_fgain", "busy", 2): "stop"})
+    run("fgainskip", menu=["audio"], rules={**only("a_fgain"), ("a_fgain", "heard", 1): "skip"})
+    run("fgainbad", menu=["audio"], setup=lambda r: (r / "mock/dpc").write_text("0x80028000\n"),
+        rules=only("a_fgain"))
+    run("fgainfail", menu=["audio"], setup=lambda r: (r / "mock/noplay").touch(), rules=only("a_fgain"))
+    run("fgainroute", menu=["audio"], rules={**fgain_silent, ("a_fgain", "consent", 0): "skip",
+                                            ("a_fgain", "consent", 1): "skip"})
+    run("fgainback", menu=["audio"], rules={**only("a_fgain"), ("a_fgain", "heard", 1): "back"})
+    run("fgainmcu", menu=["audio"], setup=lambda r: (r / "mock/nosvc").touch(), rules=only("a_fgain"))
     run("panelstop", menu=["panel"], rules={**only("c_idle"), ("c_idle", "busy", 0): "stop"})
     run("noobs", menu=["panel"], setup=lambda r: (r / "usr/diag/zcd-input-watch").write_text("#!/bin/sh\nexit 1\n"),
         rules=only("c_idle"))
@@ -1439,6 +1454,50 @@ def main():
     check("wrong running gain stops playback", s.results().get("a_media") == "FAILED" and
           "MIXER UNVERIFIED test=a_media" in s.read("audio-commands.log") and
           "CLEANUP done rc=0" in s.cmds("a_media"), s.cmds("a_media"))
+    s = get("fgainheard")
+    check("factory gain comparison keeps reference when heard",
+          s.results().get("a_fgain") in ("HEARD", "BLIP_ONLY", "NOT_HEARD")
+          and "gain-fgain" not in " ".join(s.cmds("a_fgain"))
+          and not (s.logs / "audio.gain").exists(), (s.results().get("a_fgain"), s.cmds("a_fgain")))
+    check("factory gain comparison restores headphone",
+          (s.mock / "reg0x01C23C20").read_text().strip().endswith("14")
+          or "hpvol=20" in s.read("audio-fgain.log"), s.read("audio-fgain.log")[-400:])
+    s = get("fgaindigital")
+    check("digital comparison applies a consented step",
+          any("gain-fgain 40 20" in c for c in s.cmds("a_fgain"))
+          and "GAIN restored dvol=43" in s.read("audio-commands.log")
+          and not (s.logs / "audio.gain").exists(), s.cmds("a_fgain"))
+    s = get("fgainanalog")
+    check("analog comparison keeps digital at 43",
+          any("gain-fgain 43 22" in c for c in s.cmds("a_fgain"))
+          and not any("gain-fgain 0 " in c for c in s.cmds("a_fgain"))
+          and not (s.logs / "audio.gain").exists(), s.cmds("a_fgain"))
+    s = get("fgainstop")
+    check("stop during factory gain comparison restores",
+          s.results().get("a_fgain") == "STOPPED" and not (s.logs / "audio.gain").exists()
+          and "CLEANUP done rc=0" in s.cmds("a_fgain"), s.cmds("a_fgain"))
+    s = get("fgainskip")
+    check("skip during factory gain comparison restores",
+          s.results().get("a_fgain") == "SKIPPED" and not (s.logs / "audio.gain").exists(), s.results())
+    s = get("fgainbad")
+    check("factory gain rejects incorrect registers",
+          s.results().get("a_fgain") == "FAILED" and "MIXER UNVERIFIED test=a_fgain" in s.read("audio-commands.log"),
+          s.cmds("a_fgain"))
+    s = get("fgainfail")
+    check("factory gain player failure restores",
+          s.results().get("a_fgain") == "FAILED" and not (s.logs / "audio.gain").exists(), s.cmds("a_fgain"))
+    s = get("fgainroute")
+    check("routing comparison stays at reference gain",
+          "gain-fgain" not in " ".join(s.cmds("a_fgain"))
+          and any("prepare-fm-dac" in c or "route=mixer" in c or "ROUTE" in c for c in s.cmds("a_fgain")),
+          s.cmds("a_fgain"))
+    s = get("fgainback")
+    check("back during factory gain comparison restores",
+          s.results().get("a_fgain") == "STOPPED" and not (s.logs / "audio.gain").exists()
+          and "CLEANUP done rc=0" in s.cmds("a_fgain"), s.cmds("a_fgain"))
+    s = get("fgainmcu")
+    check("factory gain MCU failure restores",
+          s.results().get("a_fgain") == "FAILED" and not (s.logs / "audio.gain").exists(), s.cmds("a_fgain"))
     s = get("pe11busy")
     check("claimed pe11 left alone", s.results().get("r_pe11") == "NOT_AVAILABLE" and
           not ((s.mock / "hw").exists() and "PE11" in (s.mock / "hw").read_text()), s.results())

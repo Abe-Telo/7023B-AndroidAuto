@@ -80,7 +80,7 @@ text() {
 	chmod "$3" "$2"
 }
 text "$ROOT/tools/ui/zcd-ui.sh" "$STAGE/usr/diag/zcd-ui.sh" 755
-for s in zcd-camera-preview.sh zcd-0103.sh zcd-0103-collect.sh zcd-audio-func.sh; do
+for s in zcd-camera-preview.sh zcd-0103.sh zcd-0103-collect.sh zcd-audio-func.sh zcd-fgain.sh; do
 	text "$ROOT/tools/diag/$s" "$STAGE/usr/diag/$s" 755
 done
 text "$ROOT/tools/diag/zcd-0103-coverage.csv" "$STAGE/usr/diag/zcd-0103-coverage.csv" 644
@@ -120,7 +120,7 @@ if [ -x "$BUILD/target/usr/bin/tinymix" ]; then
 	cp "$BUILD/target/usr/bin/tinymix" "$STAGE/usr/bin/tinymix"
 fi
 test -x "$STAGE/usr/bin/tinymix"
-for tone in zcd-tone-2s.wav zcd-tone-left-2s.wav zcd-tone-right-2s.wav; do
+for tone in zcd-tone-2s.wav zcd-tone-left-2s.wav zcd-tone-right-2s.wav zcd-tone-fgain-2s.wav; do
 	if [ -f "$ROOT/rootfs-overlay/usr/share/sounds/$tone" ]; then
 		cp "$ROOT/rootfs-overlay/usr/share/sounds/$tone" "$STAGE/usr/share/sounds/$tone"
 	elif [ -f "$ROOT/overlay/usr/share/sounds/$tone" ]; then
@@ -130,6 +130,7 @@ done
 test -f "$STAGE/usr/share/sounds/zcd-tone-2s.wav"
 test -f "$STAGE/usr/share/sounds/zcd-tone-left-2s.wav"
 test -f "$STAGE/usr/share/sounds/zcd-tone-right-2s.wav"
+test -f "$STAGE/usr/share/sounds/zcd-tone-fgain-2s.wav"
 MODSRC=$BUILD/target/lib/modules/6.18.42
 mkdir -p "$STAGE/lib/modules/6.18.42/kernel/drivers/media/v4l2-core" \
 	"$STAGE/lib/modules/6.18.42/kernel/drivers/media/platform/sunxi/sun4i-tvd" \

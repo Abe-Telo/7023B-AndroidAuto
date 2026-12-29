@@ -22,5 +22,9 @@ This matrix separates recovered factory software mappings, implemented productio
 | High beam | No separate signal recovered | Not displayed | No |
 | PE2 | Observe-only | Undriven | No electrical mapping |
 | PE11 | Reverse input | Input-only | 0105R2 reverse labels remain |
+| Factory PLAY cache | ARM replay seeds PLAY 30 / HPVOL 59 after init | Diagnostic comparison only | No live factory register capture |
+| Linux production gain | Mixer 20, DVOL 43, HPVOL 20 | Held at 20 / 20 | Cabin sound FAIL from 0106 |
+| Factory Gain Comparison | N/A | Stages A-F, restore after every step | Needs a later approved car test |
+| HPCOM routing | Linux DTB Headphone to HPCOM; factory method 1 clears HPCOM | Production DTB unchanged | Electrical mapping unconfirmed |
 
-Offline 0107 hashes after the panel rebuild: initramfs `DD9BBD2A43FB012512F90B171A369116019E6D22D4592C6428C1EDDCC6CEB716` (5555150 bytes), boot script `A90D1FDB5E8E619244C4C7061E8F92D055C5EE5BFCCCEE51FEE14FD9D24831F9` (19295 bytes). The SD card was not written.
+Offline 0107 hashes after the Factory Gain Comparison rebuild: initramfs `74A223D4549655409CAB337B58632BC7DCB44DA180695ADBD77AA78AA5A053A4` (5576868 bytes), boot script `9FCD03D315918E82F1E9058FECDFF28DF7CF4E88537E80F78E9E3B9867BB37CC` (19295 bytes). The SD card was not written. Factory replay, Linux readback and speaker confirmation stay separate.

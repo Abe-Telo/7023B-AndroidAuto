@@ -1837,8 +1837,8 @@ static void render(void)
 	case PG_DIAG:
 		header("Diagnostics");
 		draw_list_item(72, "Complete diagnostic", "0105R2 fallback application", "startdiag");
-		draw_list_item(128, "Hardware ownership", "Transferred on entry", NULL);
-		draw_list_item(184, "Return", "RETURN TO HOME after diagnostics", NULL);
+		draw_list_item(128, "Linux Audio", "Factory Gain Comparison", "startdiag");
+		draw_list_item(184, "Hardware ownership", "Transferred on entry", NULL);
 		draw_list_item(220, "Front Panel and Headlights", "Learn, calibrate, live status", "paneldiag");
 		button(24, 276, 776, 328, "startdiag", "Open diagnostics", NULL, 1);
 		button(24, 340, 776, 392, "home", "RETURN TO HOME", NULL, 0);

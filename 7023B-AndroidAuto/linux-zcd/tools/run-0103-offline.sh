@@ -15,7 +15,7 @@ strip_cr() {
 }
 
 strip_cr \
-	"$ROOT/tools/diag/zcd-menu.sh" "$ROOT/tools/diag/zcd-0103.sh" \
+	"$ROOT/tools/diag/zcd-menu.sh" "$ROOT/tools/diag/zcd-0103.sh" "$ROOT/tools/diag/zcd-fgain.sh" \
 	"$ROOT/tools/diag/zcd-0103-collect.sh" "$ROOT/tools/diag/zcd-audio-func.sh" \
 	"$ROOT/tools/build-0103-initramfs.sh" "$ROOT/tools/host-0103-ram.sh" \
 	"$ROOT/tools/run-0103-offline.sh" "$ROOT/tools/diag/zcd-camera-preview.sh" \
@@ -27,6 +27,28 @@ echo "=== SPI hashes ==="
 sha256sum "$SPI" "$BACKUP"
 test "$(sha256sum "$SPI" | awk '{print $1}')" = "0d7c0ed946a45433d37e6fbcc2268e76f07bda5f5859cd3f7415b1dc61121498"
 test "$(sha256sum "$BACKUP" | awk '{print $1}')" = "0d7c0ed946a45433d37e6fbcc2268e76f07bda5f5859cd3f7415b1dc61121498"
+
+echo "=== factory PLAY cache and HPCOM ==="
+if ! command -v qemu-arm-static >/dev/null; then
+	export DEBIAN_FRONTEND=noninteractive
+	apt-get update -qq
+	apt-get install -y -qq qemu-user-static
+fi
+python3 -B "$ROOT/tools/audio/verify_play_cache_independent.py" \
+	--spi "$SPI" \
+	--audio /fw/extracted/drv/audio.drv.sec0.dec \
+	--log /work/f1c200s-linux-zcd/output/card-read/extract-0105r2-return/ZCD7106-20261228-0105R2/audio-commands.log \
+	--kernel /work/f1c200s-linux-zcd/output/build/linux-headers-custom/sound/soc/sunxi/sun4i-codec.c \
+	--dtb /work/f1c200s-linux-zcd/output/dtb-check/suniv-f1c200s-lctech-pi-12mhz.dtb
+python3 -B "$ROOT/tools/audio/replay_gain_cache.py" \
+	"$SPI" /fw/extracted \
+	/work/f1c200s-linux-zcd/output/card-read/extract-0105r2-return/ZCD7106-20261228-0105R2/audio-commands.log \
+	--cc "$BUILD/host/bin/arm-buildroot-linux-gnueabi-gcc" \
+	--runner qemu-arm-static
+python3 -B "$ROOT/tools/audio/check_hpcom_route.py" \
+	/work/f1c200s-linux-zcd/output/dtb-check/suniv-f1c200s-lctech-pi-12mhz.dtb \
+	/work/f1c200s-linux-zcd/output/build/linux-headers-custom/sound/soc/sunxi/sun4i-codec.c \
+	/usr/bin
 
 echo "=== compile and tests ==="
 make -C "$ROOT/tools/ram" all
@@ -64,6 +86,7 @@ python3 -B "$ROOT/tools/ui/test_0107_ui.py"
 python3 -B "$ROOT/tools/ui/test_0107_panel.py"
 python3 -B "$ROOT/tools/audio/audit_panel_edges.py" "$SPI" </dev/null
 python3 -B "$ROOT/tools/audio/audit_sel_mute.py" "$SPI"
+python3 -B "$ROOT/tools/audio/make_fgain_tone.py"
 python3 -B "$ROOT/tools/audio/verify_0107_panel.py" "$SPI"
 (cd "$ROOT/tools/ui" && sh test_return.sh)
 if [ -n "${ZCD_TOYOTA_KIT:-}" ]; then

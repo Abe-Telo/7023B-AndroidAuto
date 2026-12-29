@@ -8,8 +8,9 @@
 # MCU 0x83/0x84 stay unsent. A5 stays undriven. PE2 is observe-only.
 # Playback snapshots wait for bounded ALSA PCM readiness.
 # Does not write SPI or MCU. Does not configure or drive PE2.
-# The only gain change is the consented 0105 DAC comparison, which is
-# restored to the held value after every step. Headphone gain stays held.
+# Consented diagnostic gain changes stay inside f_daconfm and a_fgain.
+# Every step is restored to DAC mixer 20 and headphone volume 20.
+# Production playback never raises those holds.
 
 REV=${ZCD_AUDIO_REV:-ZCD7106-20261227-0100}
 ROUTE=${ZCD_AUDIO_ROUTE:-dac}
@@ -53,6 +54,8 @@ if [ -f /etc/zcd-0103 ]; then
 	DAC_HOLD=20
 	# Codec gain is fixed. UI volume changes only the AuxDevice master.
 	HP_HOLD=20
+	# Diagnostic analog steps stay off the production hold.
+	HP_DIAG=20
 	# Factory AuxDevice range is 0..39. Playback starts at 20 and only a
 	# deliberate user change moves it higher.
 	VOL_CEILING=39
@@ -78,6 +81,17 @@ if [ "$P0103" = 1 ] && [ -e "$GAINFILE" ]; then
 	f_daconfm:40|f_daconfm:32|f_daconfm:24|f_daconfm:16|f_daconfm:8|f_daconfm:0)
 		DAC_HOLD=$(( 63 - _step )) ;;
 	esac
+	if [ "${ZCD_AUDIO_TESTID:-none}" = a_fgain ]; then
+		_fd=$(sed -n 's/^dvol=\([0-9][0-9]*\).*/\1/p' "$GAINFILE" 2>/dev/null)
+		_fh=$(sed -n 's/.*hpvol=\([0-9][0-9]*\).*/\1/p' "$GAINFILE" 2>/dev/null)
+		case "$_fd:$_fh" in
+		40:20|36:20|32:20|28:20|24:20|20:20|16:20|12:20|8:20|4:20|0:20|\
+		43:22|43:24|43:28|43:32|43:36|43:39|43:43|43:47|43:51|43:55|43:59)
+			DAC_HOLD=$(( 63 - _fd ))
+			HP_DIAG=$_fh
+			;;
+		esac
+	fi
 fi
 
 log() {
@@ -92,15 +106,31 @@ check_dvol() {
 	[ $(( _rd >> 12 & 63 )) = "$1" ]
 }
 
-# Return DVOL to the held 43 and prove it by readback. The caller has
-# already applied the protective mute.
+check_hpvol() {
+	_rh=$(reg_read 0x01C23C20) || return 1
+	case "$_rh" in 0x????????) ;; *) return 1 ;; esac
+	[ $(( _rh & 63 )) = "$1" ]
+}
+
+hp_now() {
+	_hpnow=$HP_HOLD
+	if [ "${ZCD_AUDIO_TESTID:-none}" = a_fgain ]; then
+		_hpnow=${HP_DIAG:-20}
+	fi
+}
+
+# Return DVOL to 43 and HPVOL to 20, then prove both by readback.
+# The caller has already applied the protective mute.
 restore_gain_0105() {
 	[ -e "$GAINFILE" ] || return 0
 	DAC_HOLD=20
+	HP_DIAG=20
 	codec_set "DAC Playback Volume" 20 || return 1
+	codec_set "Headphone Playback Volume" 20 || return 1
 	check_dvol 43 || { log "GAIN restore FAILED DAC_DPC=${_rd:-unread}"; return 1; }
+	check_hpvol 20 || { log "GAIN restore FAILED OM_DACA=${_rh:-unread}"; return 1; }
 	rm -f "$GAINFILE" || return 1
-	log "GAIN restored dvol=43 dac_ctl=20 hpvol=$HP_HOLD"
+	log "GAIN restored dvol=43 dac_ctl=20 hpvol=20"
 }
 
 stamp() {
@@ -120,6 +150,14 @@ find_bin() {
 }
 
 tone_name() {
+	if [ "${ZCD_AUDIO_TESTID:-}" = a_fgain ] || [ "${ZCD_FGAIN_TONE:-0}" = 1 ]; then
+		case "$ROUTE" in
+		left) echo zcd-tone-left-2s.wav ;;
+		right) echo zcd-tone-right-2s.wav ;;
+		*) echo zcd-tone-fgain-2s.wav ;;
+		esac
+		return 0
+	fi
 	case "$ROUTE" in
 	left) echo zcd-tone-left-2s.wav ;;
 	right) echo zcd-tone-right-2s.wav ;;
@@ -394,10 +432,13 @@ protective_mute() {
 }
 
 hold_dac() {
-	if [ "$P0103" = 1 ] && [ "$DAC_HOLD" != 20 ]; then
-		log "GAIN comparison dvol=$((63 - DAC_HOLD)) dac_ctl=$DAC_HOLD hpvol=$HP_HOLD aux=$VOL_START"
+	hp_now
+	if [ "$P0103" = 1 ] && { [ "$DAC_HOLD" != 20 ] || [ "$_hpnow" != 20 ]; }; then
+		log "GAIN comparison dvol=$((63 - DAC_HOLD)) dac_ctl=$DAC_HOLD hpvol=$_hpnow aux=$VOL_START"
 		codec_set "DAC Playback Volume" "$DAC_HOLD" || return 1
+		codec_set "Headphone Playback Volume" "$_hpnow" || return 1
 		check_dvol $((63 - DAC_HOLD)) || { log "GAIN readback FAILED DAC_DPC=${_rd:-unread}"; return 1; }
+		check_hpvol "$_hpnow" || { log "GAIN readback FAILED OM_DACA=${_rh:-unread}"; return 1; }
 		return 0
 	fi
 	log "GAIN DAC hold $DAC_HOLD; UI volume does not drive DAC Playback Volume"
@@ -522,6 +563,13 @@ check_mixer_sample() {
 	case "$1" in
 	f_daconfm) _want_mix=0xFF068600 ;;
 	a_mixer) _want_mix=0xFF028200 ;;
+	a_fgain)
+		case "$ROUTE" in
+		mixer) _want_mix=0xFF028200 ;;
+		fm-dac) _want_mix=0xFF068600 ;;
+		*) return 0 ;;
+		esac
+		;;
 	*) return 0 ;;
 	esac
 	for _sample in "$2" "$3"; do
@@ -540,6 +588,19 @@ check_mixer_sample() {
 check_running_sample() {
 	case "$1" in
 	f_daconfm|a_mixer) check_mixer_sample "$@" || return 1 ;;
+	a_fgain)
+		case "$ROUTE" in
+		mixer|fm-dac) check_mixer_sample "$@" || return 1 ;;
+		*)
+			for _sample in "$2" "$3"; do
+				case "$_sample" in 0x????????|0X????????) ;; *) return 1 ;; esac
+				case "${_sample#??}" in *[!a-fA-F0-9]*) return 1 ;; esac
+			done
+			[ $(( $2 >> 31 & 1 )) = 1 ] &&
+				[ $(( ($3 ^ 0xCC008000) & 0xCF008000 )) = 0 ] || return 1
+			;;
+		esac
+		;;
 	*)
 		for _sample in "$2" "$3"; do
 			case "$_sample" in 0x????????|0X????????) ;; *) return 1 ;; esac
@@ -551,7 +612,9 @@ check_running_sample() {
 	esac
 	_dvol=$(( $2 >> 12 & 63 ))
 	_hpvol=$(( $3 & 63 ))
-	[ "$_dvol" = $(( 63 - DAC_HOLD )) ] && [ "$_hpvol" = "$HP_HOLD" ]
+	_hpwant=$HP_HOLD
+	[ "${ZCD_AUDIO_TESTID:-none}" = a_fgain ] && _hpwant=${HP_DIAG:-20}
+	[ "$_dvol" = $(( 63 - DAC_HOLD )) ] && [ "$_hpvol" = "$_hpwant" ]
 }
 
 apply_fm_analog() {
@@ -794,7 +857,8 @@ prepare_codec_0103() {
 	apply_codec_analog || return 1
 	apply_route || return 1
 	hold_dac || return 1
-	codec_set "Headphone Playback Volume" "$HP_HOLD" || return 1
+	hp_now
+	codec_set "Headphone Playback Volume" "$_hpnow" || return 1
 	codec_set "Headphone Playback Switch" 1 1 || return 1
 	log "CODEC PREPARED aux=muted"
 }
@@ -823,7 +887,8 @@ restore_media_0103() {
 	aux_run plan-speakers --bal "$BAL" --fad "$FAD" || return 1
 	log "AUX PLAN plan-vol-only vol=$_v"
 	aux_run plan-vol-only --vol "$_v" || return 1
-	codec_set "Headphone Playback Volume" "$HP_HOLD" || return 1
+	hp_now
+	codec_set "Headphone Playback Volume" "$_hpnow" || return 1
 	codec_set "Headphone Playback Switch" 1 1 || return 1
 	echo 0 > "$MUTEFILE" || return 1
 	echo 1 > "$INITFILE" || return 1
@@ -854,7 +919,8 @@ prepare_fm_dac_0104() {
 	codec_set "FM In Playback Volume" 4 || return 1
 	apply_fm_analog || return 1
 	hold_dac || return 1
-	codec_set "Headphone Playback Volume" "$HP_HOLD" || return 1
+	hp_now
+	codec_set "Headphone Playback Volume" "$_hpnow" || return 1
 	codec_set "Headphone Playback Switch" 1 1 || return 1
 	apply_fm_analog || return 1
 	log "CODEC PREPARED fm-dac aux=muted"
@@ -870,7 +936,8 @@ restore_fm_dac_0104() {
 	aux_run plan-speakers --bal "$BAL" --fad "$FAD" || return 1
 	log "AUX PLAN plan-vol-only vol=$_v"
 	aux_run plan-vol-only --vol "$_v" || return 1
-	codec_set "Headphone Playback Volume" "$HP_HOLD" || return 1
+	hp_now
+	codec_set "Headphone Playback Volume" "$_hpnow" || return 1
 	codec_set "Headphone Playback Switch" 1 1 || return 1
 	apply_fm_analog || return 1
 	echo 0 > "$MUTEFILE" || return 1
@@ -914,6 +981,31 @@ if [ "${P0103:-0}" = 1 ]; then
 	gain-fm-dac)
 		case "${2:-}" in 40|32|24|16|8|0) ;; *) exit 2 ;; esac
 		if ! prepare_fm_dac_0104 "$2" || ! restore_fm_dac_0104; then
+			protective_mute failure && restore_gain_0105
+			exit 1
+		fi
+		exit 0
+		;;
+	gain-fgain)
+		[ "${ZCD_GAIN_CONSENT:-0}" = 1 ] && [ "${ZCD_AUDIO_TESTID:-none}" = a_fgain ] || exit 2
+		case "${2:-}:${3:-}" in
+		40:20|36:20|32:20|28:20|24:20|20:20|16:20|12:20|8:20|4:20|0:20|\
+		43:22|43:24|43:28|43:32|43:36|43:39|43:43|43:47|43:51|43:55|43:59) ;;
+		*) exit 2 ;;
+		esac
+		# Never combine a raised digital step with a raised analog step.
+		if [ "$2" != 43 ] && [ "$3" != 20 ]; then
+			exit 2
+		fi
+		restore_gain_0105 || exit 1
+		if ! prepare_codec_0103; then
+			protective_mute failure && restore_gain_0105
+			exit 1
+		fi
+		printf 'dvol=%s hpvol=%s\n' "$2" "$3" > "$GAINFILE" || exit 1
+		DAC_HOLD=$(( 63 - $2 ))
+		HP_DIAG=$3
+		if ! hold_dac || ! restore_media_0103; then
 			protective_mute failure && restore_gain_0105
 			exit 1
 		fi

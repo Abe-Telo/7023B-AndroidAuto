@@ -39,6 +39,7 @@ def main():
     check("plan-eq applied", "plan-eq --preset" in SRC)
     check("plan-mod applied", "plan-mod --src" in SRC)
     check("hardware failure shown", "Hardware apply failed" in SRC)
+    check("linux audio factory gain comparison", "Factory Gain Comparison" in SRC and "Linux Audio" in SRC)
     check("mcu wait result", "mcu-tx.result" in SRC and "mcu_wait" in SRC)
     check("clock validity", "clock_valid" in SRC and "clk_year" in SRC)
     check("source restore startup", "restore_source();" in SRC)
@@ -57,7 +58,7 @@ def main():
         env = os.environ.copy()
         env["ZCD_UI_PREFS"] = str(prefs)
         env.pop("ZCD_LIVE_PACKAGE", None)
-        for page in ("home", "settings", "bt", "fm", "sound", "clock", "display", "touchcal", "panel", "system"):
+        for page in ("home", "settings", "bt", "fm", "sound", "clock", "display", "touchcal", "panel", "system", "diag"):
             ppm = Path(tmp) / f"{page}.ppm"
             r = run(["--host", "--ppm", str(ppm), "--page", page, "--fixture", page], env)
             check(f"render {page}", r.returncode == 0 and ppm.exists() and ppm.stat().st_size > 1000, r.stderr)
