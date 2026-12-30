@@ -3521,11 +3521,15 @@ int main(int argc, char **argv)
 						dirty = 1;
 					}
 				} else if (!strcmp(phase, "up")) {
-					g_pressing = 0;
-					dirty = 1;
+					if (g_pressing) {
+						g_pressing = 0;
+						dirty = 1;
+					}
 				}
 			}
 			fclose(live);
+			/* Each live snapshot is handled once; touch-choice leaves "up" until replaced. */
+			unlink("/tmp/zcd-ui-touch.live");
 		}
 		if (g_reverse) {
 			consume_knob();
@@ -3568,7 +3572,10 @@ int main(int argc, char **argv)
 					id = "";
 				g_pressing = 0;
 				g_dragged = 0;
-				if (g_press_ms && now - g_press_ms >= 800 && !g_dragged)
+				if (g_press_ms && now - g_press_ms >= 800 && !g_dragged &&
+				    g_page != PG_PHONE && g_page != PG_ACTIVE &&
+				    g_page != PG_INCOMING && g_page != PG_CONTACTS &&
+				    g_page != PG_RECENTS)
 					fprintf(stderr, "UI at=%lld page=%s longpress=%s\n",
 						now, page_name(g_page), *id ? id : "miss");
 				if (*id) {

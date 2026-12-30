@@ -78,6 +78,20 @@ def main():
     check("reverse p3 log", "/var/log/zcd-ui/reverse.log" in SRC)
     check("boot id", "boot_id" in SRC)
     check("live touch", "zcd-ui-touch.live" in SRC and "zcd-ui-touch.live" in TOUCH)
+    check("live touch consumed once",
+          'unlink("/tmp/zcd-ui-touch.live")' in SRC
+          and "touch-choice leaves" in SRC)
+    live_up = SRC.split("zcd-ui-touch.live", 1)[1].split("consume_knob", 1)[0]
+    check("release dirty only when pressing",
+          'else if (!strcmp(phase, "up"))' in live_up and "if (g_pressing)" in live_up)
+    check("phone longpress redacted",
+          "longpress=%s" in SRC and SRC.count("g_page != PG_PHONE") >= 2)
+    check("phone tap redacted",
+          "Never record dialed digits" in SRC and "tap=%d,%d" in SRC)
+    r = subprocess.run(["python3", "-B", str(HERE / "test_touch_live_replay.py")],
+                       capture_output=True, text=True)
+    check("touch live replay", r.returncode == 0 and "TOUCH_LIVE_REPLAY_OK" in r.stdout,
+          r.stdout + r.stderr)
     check("splash skip logged", "SPLASH skip path=" in RAM and "wait_fb0" in RAM)
     check("splash kept until ui", "Keep the Toyota logo until the production UI" in RAM)
     check("no loglevel=4", "loglevel=4" not in BOOT)
