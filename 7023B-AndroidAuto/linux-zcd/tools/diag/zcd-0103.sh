@@ -198,7 +198,9 @@ start_mcu_service() {
 		_spill=$SDROOT/spill
 	fi
 	if [ -n "$Z_TOUCH" ] && [ -z "${Z_TOUCH_PID:-}" ]; then
-		"$Z_TOUCH" --stream "$Z_TMP/tap" 2>>"$ERRDST" &
+		rm -f "$Z_TMP/tap" "$Z_TMP/tap.q"
+		Z_TAP=0
+		"$Z_TOUCH" --latest --stream "$Z_TMP/tap" 2>>"$ERRDST" &
 		Z_TOUCH_PID=$!
 	fi
 	if ! z_live; then

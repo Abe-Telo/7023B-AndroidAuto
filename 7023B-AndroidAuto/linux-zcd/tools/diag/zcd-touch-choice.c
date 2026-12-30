@@ -173,6 +173,7 @@ int main(int argc, char **argv)
 	int coords = 0;
 	const char *host_replay = NULL;
 	const char *stream = NULL;
+	int latest = 0;
 	struct axis ax = { 0, FALLBACK_ABS_MAX };
 	struct axis ay = { 0, FALLBACK_ABS_MAX };
 	struct cal cal;
@@ -197,6 +198,8 @@ int main(int argc, char **argv)
 			xy_only = 1;
 		else if (strcmp(argv[i], "--host-replay") == 0 && i + 1 < argc)
 			host_replay = argv[++i];
+		else if (strcmp(argv[i], "--latest") == 0)
+			latest = 1;
 		else if (strcmp(argv[i], "--stream") == 0 && i + 1 < argc)
 			stream = argv[++i];
 		else if (strcmp(argv[i], "--wait-ms") == 0 && i + 1 < argc)
@@ -349,6 +352,15 @@ int main(int argc, char **argv)
 					char line[64];
 
 					apply_cal(rawx, y, &ax, &ay, &cal, &sx, &sy);
+					/* Diagnostics read a three-field latest event by sequence. */
+					if (latest) {
+						fp = fopen(qpath, "w");
+						if (!fp) return 1;
+						int ok = fprintf(fp, "%d %d %d\n", ++seq, sx, sy) > 0;
+						if (fclose(fp) || !ok || rename(qpath, stream)) return 1;
+						down = idle = 0;
+						continue;
+					}
 					if (flock(lock, LOCK_EX)) return 1;
 					fp = fopen(qpath, "r");
 					if (fp) {
