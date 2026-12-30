@@ -41,7 +41,7 @@ static void select_build(void)
 		FILE *fp = fopen("/etc/zcd-0103", "r");
 
 		g_0103 = 1;
-		g_rev = "ZCD7106-20261228-0105R2";
+		g_rev = "ZCD7106-20261230-0107R2";
 		if (fp && fgets(rev, sizeof rev, fp)) {
 			char *nl = strchr(rev, '\n');
 			if (nl)
@@ -53,7 +53,7 @@ static void select_build(void)
 		if (fp)
 			fclose(fp);
 		if (g_rev == NULL || strncmp(g_rev, "ZCD7106-", 8))
-			g_rev = "ZCD7106-20261228-0105R2";
+			g_rev = "ZCD7106-20261230-0107R2";
 		{
 			static char ramdir[64];
 			static char sddir[72];
@@ -336,6 +336,26 @@ static int splash_draw(const char *helper, const char *asset, const char *out, i
 	return g_splash;
 }
 
+static int logo_enabled(void)
+{
+	FILE *fp = fopen("/var/log/zcd-ui/prefs.conf", "r");
+	char line[80];
+	int enabled = 1;
+
+	if (!fp)
+		return 1;
+	while (fgets(line, sizeof line, fp)) {
+		char *p = line;
+
+		while (*p == ' ' || *p == '\t')
+			p++;
+		if (!strncmp(p, "logo=", 5))
+			enabled = atoi(p + 5) != 0;
+	}
+	fclose(fp);
+	return enabled;
+}
+
 static int splash_stage(const char *asset)
 {
 	if (!g_0103 || g_fail_op[0] || g_splash)
@@ -410,6 +430,9 @@ static int run_menu(void)
 		return -1;
 	}
 	if (pid == 0) {
+		if (access("/usr/diag/zcd-ui.sh", X_OK) == 0 &&
+		    access("/etc/zcd-ui-diag", F_OK) != 0)
+			execl("/bin/busybox", "sh", "/usr/diag/zcd-ui.sh", (char *)NULL);
 		execl("/bin/busybox", "sh", "/usr/bin/zcd-menu.sh", (char *)NULL);
 		_exit(127);
 	}
@@ -572,11 +595,6 @@ int main(int argc, char **argv)
 		if (cmd)
 			fclose(cmd);
 	}
-	if (!splash_stage(SPLASH_IMAGE))
-		screen_text(g_0103 ?
-			    "ZCD7106 0103\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY" :
-			    "ZCD7106 0102\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
-
 	if (mount("/dev/mmcblk0p3", "/var/log", "ext4", 0, NULL) != 0) {
 		logmsg("FAIL mount p3 errno=%d", errno);
 		set_fail("mount /dev/mmcblk0p3", errno);
@@ -591,15 +609,45 @@ int main(int argc, char **argv)
 		}
 		logmsg("STAGE p3 mounted for diagnostic results");
 		logmsg("STAGE results stay in RAM until SD save");
-		if (g_sdlog && g_splash_line[0]) {
-			fprintf(g_sdlog, "%s\n", g_splash_line);
-			fflush(g_sdlog);
+		if (access("/usr/diag/zcd-gain-recover.sh", R_OK) == 0) {
+			pid_t rec = fork();
+			int rec_status = 0;
+
+			if (rec == 0) {
+				execl("/bin/busybox", "sh", "/usr/diag/zcd-gain-recover.sh", (char *)NULL);
+				_exit(127);
+			}
+			if (rec > 0)
+				waitpid(rec, &rec_status, 0);
+			if (rec < 0 || !WIFEXITED(rec_status) || WEXITSTATUS(rec_status) != 0) {
+				logmsg("STAGE leftover gain recovery failed");
+				screen_text("0107R2 FAIL\nGAIN RESTORE FAILED\nPOWER OFF THE RADIO");
+				for (;;)
+					sleep(30);
+			} else
+				logmsg("STAGE leftover gain recovery checked");
 		}
+	}
+	/* Preference is read after p3 when that mount works. A failed p3 mount
+	 * still shows the default splash. logo=0 is accepted with or without CR. */
+	if (logo_enabled())
+		splash_stage(SPLASH_IMAGE);
+	else {
+		snprintf(g_splash_line, sizeof g_splash_line, "SPLASH disabled by preference");
+		logmsg("%s", g_splash_line);
+	}
+	if (g_sdlog && g_splash_line[0]) {
+		fprintf(g_sdlog, "%s\n", g_splash_line);
+		fflush(g_sdlog);
 	}
 	if (mount("/dev/mmcblk0p1", "/mnt/zcd-boot", "vfat", MS_RDONLY, NULL) != 0)
 		logmsg("FAT data mount skipped errno=%d", errno);
-	else
+	else if (logo_enabled() && !g_splash)
 		splash_stage(SPLASH_FAT);
+	if (!g_splash)
+		screen_text(g_0103 ?
+			    "ZCD7106 0103\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY" :
+			    "ZCD7106 0102\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
 
 	setenv("ZCD_RAM_ROOT", "1", 1);
 	setenv("ZCD_BOOTMNT", "/usr/diag", 1);

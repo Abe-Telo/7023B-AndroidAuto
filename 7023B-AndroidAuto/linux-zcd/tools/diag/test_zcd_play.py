@@ -105,6 +105,26 @@ class PlayTest(unittest.TestCase):
         self.assertIn("restarts=0", run.stdout)
         self.assertNotIn("accepted=288000", run.stdout)
 
+    def test_large_track_under_memory_limit(self):
+        import resource
+        import struct
+        def limit():
+            resource.setrlimit(resource.RLIMIT_AS, (16 << 20, 16 << 20))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"track.wav"
+            size = 48 << 20
+            with path.open("wb") as fp:
+                fp.write(struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", size+36, b"WAVE",
+                                     b"fmt ", 16, 1, 2, 48000, 192000, 4, 16, b"data", size))
+                fp.truncate(size+44)
+            r = subprocess.run([PLAYER, path, "--mock", "ok"], preexec_fn=limit,
+                               capture_output=True, text=True, timeout=10)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn(f"accepted={size//4}", r.stdout)
+            with path.open("r+b") as fp:
+                fp.truncate(80)
+            self.assertEqual(subprocess.run([PLAYER, path], capture_output=True).returncode, 2)
+
     def test_rejects_wrong_wav(self):
         run = self.run_play("ok", rate=44100)
         self.assertEqual(run.returncode, 2)

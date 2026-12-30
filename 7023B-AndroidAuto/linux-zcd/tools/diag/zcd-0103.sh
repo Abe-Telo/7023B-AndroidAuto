@@ -4,7 +4,7 @@
 # RUN, SKIP, BACK, STOP and REPEAT. Hardware writes need the exact live
 # marker and an armed stage. PE2 and A5 stay undriven.
 
-Z_BUILD=ZCD7106-20261228-0105R2
+Z_BUILD=ZCD7106-20261230-0107R2
 Z_TMP=/tmp/zcd0103
 Z_ATT=$LOGROOT/attempts.tsv
 Z_CMD=$LOGROOT/commands.log
@@ -21,6 +21,7 @@ Z_PLAYER=
 Z_AUDIO=0
 Z_FM=0
 Z_AUXON=0
+Z_HWACT=0
 Z_SAFE=1
 Z_MUTED=1
 Z_TAP=0
@@ -62,7 +63,7 @@ Z_PANEL0=
 Z_PRESS_S=${ZCD_0105_PRESS_S:-4}
 # The 0105 objectives first. Earlier audio checks stay in ALL TESTS and
 # the audio menu.
-Z_NEW_TESTS=" f_daconfm f_station f_scan c_idle c_knob_push c_home c_mode c_next c_prev c_power a_media a_mixer r_preview r_pe11 v_lights "
+Z_NEW_TESTS=" f_daconfm f_station f_scan c_idle c_knob_push c_home c_mode c_next c_prev c_power a_media a_mixer a_fgain r_preview r_pe11 v_lights "
 
 z_in_scope() {
 	[ "$Z_NEWONLY" = 1 ] || return 0
@@ -197,7 +198,9 @@ start_mcu_service() {
 		_spill=$SDROOT/spill
 	fi
 	if [ -n "$Z_TOUCH" ] && [ -z "${Z_TOUCH_PID:-}" ]; then
-		"$Z_TOUCH" --stream "$Z_TMP/tap" 2>>"$ERRDST" &
+		rm -f "$Z_TMP/tap" "$Z_TMP/tap.q"
+		Z_TAP=0
+		"$Z_TOUCH" --latest --stream "$Z_TMP/tap" 2>>"$ERRDST" &
 		Z_TOUCH_PID=$!
 	fi
 	if ! z_live; then
@@ -205,6 +208,11 @@ start_mcu_service() {
 		return 0
 	fi
 	_svc=$(helper_path zcd-mcu-svc)
+	if z_svc_ok; then
+		z_kill "$(cat "$LOGROOT/mcu-svc.pid")"
+		rm -f "$LOGROOT/mcu-svc.pid"
+		log "0103 MCU SERVICE previous owner stopped"
+	fi
 	rm -f "$LOGROOT/mcu-stage" "$LOGROOT/mcu-tx.cmd" "$LOGROOT/mcu-consent" \
 		"$LOGROOT/mcu-btconfirm" "$LOGROOT/mcu-sensitive"
 	if [ -n "$_svc" ]; then
@@ -261,6 +269,20 @@ z_tap_read() {
 	Z_X=$_tx
 	Z_Y=$_ty
 	return 0
+}
+
+# Menu and question screens share the diagnostic --latest stream.
+z_wait_xy() {
+	while :; do
+		if z_tap_read; then
+			echo "$Z_X $Z_Y"
+			return 0
+		fi
+		if [ -n "${Z_TOUCH_PID:-}" ] && ! kill -0 "$Z_TOUCH_PID" 2>/dev/null; then
+			return 1
+		fi
+		z_pause 40000
+	done
 }
 
 # Honor a STOP that arrived on the layout being replaced.
@@ -321,6 +343,8 @@ z_ask() {
 	_ac=0
 	while :; do
 		if z_hit; then
+			# STOP on a question must disarm before any later restore write.
+			[ "$Z_HIT" = stop ] && z_nav stop
 			return 0
 		fi
 		if [ "$Z_AUTOCALL" = 1 ] && [ "$Z_INACT" = 0 ] && [ "$Z_INCALL" = 0 ]; then
@@ -343,6 +367,7 @@ z_ask() {
 		if [ $(( $(z_ms) - _t0 )) -gt $(( ${ZCD_0103_IDLE_S:-600} * 1000 )) ]; then
 			log "0103 idle timeout id=$Z_ID"
 			Z_HIT=stop
+			z_nav stop
 			return 0
 		fi
 		z_pause 50000
@@ -628,6 +653,7 @@ z_cmd() {
 
 z_arm() {
 	z_going || return 1
+	Z_HWACT=1
 	Z_STAGE=$1
 	Z_NONCE=$$-$(z_ms)-$Z_SEQ
 	if z_live; then
@@ -654,18 +680,18 @@ z_can_write() {
 # Wait for a background helper while watching for STOP.
 # z_wait_helper pid cancel|finish
 z_wait_helper() {
-	_hp=$1
-	while kill -0 "$_hp" 2>/dev/null; do
+	_whp=$1
+	while kill -0 "$_whp" 2>/dev/null; do
 		if [ "$Z_STAGE" != cleanup ]; then
 			z_pending_stop
 			if [ "$Z_STOP" = 1 ] && [ "$2" = cancel ]; then
-				z_kill "$_hp"
+				z_kill "$_whp"
 				return 143
 			fi
 		fi
 		z_pause 20000
 	done
-	wait "$_hp"
+	wait "$_whp"
 	_hrc=$?
 	if [ "$Z_STAGE" != cleanup ]; then
 		z_pending_stop
@@ -832,7 +858,7 @@ z_cleanup() {
 	Z_KEPT=0
 	Z_TUNER=0
 	Z_GAIN=0
-	if z_live && [ -e "$LOGROOT/audio.gain" ]; then
+	if [ -e "$LOGROOT/audio.gain" ]; then
 		Z_AUDIO=1
 	fi
 	if [ -n "$Z_PE11" ] && ! z_pe11_restore; then
@@ -841,6 +867,7 @@ z_cleanup() {
 	fi
 	_need=0
 	[ -n "$Z_PLAYER" ] && _need=1
+	[ "${Z_HWACT:-0}" = 1 ] && _need=1
 	[ "$Z_AUDIO" = 1 ] || [ "$Z_FM" = 1 ] || [ "$Z_AUXON" = 1 ] || [ "$Z_MUTED" = 0 ] && _need=1
 	z_disarm
 	if [ -n "$Z_PLAYER" ]; then
@@ -870,13 +897,22 @@ z_cleanup() {
 	elif [ "$Z_AUXON" = 1 ]; then
 		z_aux plan-mute || _ok=1
 	fi
-	if z_live && [ -e "$LOGROOT/audio.gain" ]; then
+	if [ -e "$LOGROOT/audio.gain" ]; then
+		_rf=$(helper_path zcd-gain-recover.sh)
+		if [ -n "$_rf" ]; then
+			/bin/sh "$_rf" || _ok=1
+		else
+			_ok=1
+		fi
+	fi
+	if [ -e "$LOGROOT/audio.gain" ]; then
 		z_cmd "GAIN restore FAIL"
 		_ok=1
 	fi
 	Z_FM=0
 	Z_AUDIO=0
 	Z_AUXON=0
+	Z_HWACT=0
 	z_cmd "MUTE reason=$Z_MUTEWHY user_mute=$Z_USERMUTE"
 	z_cmd "CLEANUP done rc=$_ok"
 	z_disarm
@@ -1089,6 +1125,7 @@ z_play_start() {
 	_f=$(helper_path zcd-audio-func.sh)
 	[ -n "$_f" ] || return 1
 	ZCD_PLAY_CAPTURE=1 ZCD_PLAY_REPEAT="$_rep" ZCD_PLAY_END="$Z_TMP/play.end" ZCD_AUDIO_ROUTE="$Z_ROUTE" \
+		ZCD_AUDIO_TESTID="$Z_ID" ZCD_FGAIN_TONE=$([ "$Z_ID" = a_fgain ] && echo 1 || echo 0) \
 		/bin/sh "$_f" play > "$Z_PLOG" 2>&1 &
 	Z_PLAYER=$!
 	Z_PSTART=$(z_ms)
@@ -1135,8 +1172,16 @@ z_play_end() {
 	_whole=${1:-}
 	[ "$_whole" = all ] || : > "$Z_TMP/play.end"
 	_t0=$(z_ms)
+	_fw=0
 	while kill -0 "$Z_PLAYER" 2>/dev/null; do
 		z_poll_stop && return 1
+		if [ "${Z_FG_WATCH:-0}" = 1 ]; then
+			_fw=$((_fw + 1))
+			if [ $((_fw % 4)) = 0 ] && z_call_is "2 3 4 6"; then
+				z_cmd "PLAY interrupted call"
+				return 1
+			fi
+		fi
 		if [ $(( $(z_ms) - _t0 )) -gt 8000 ]; then
 			z_cmd "PLAY timeout"
 			return 1
@@ -1440,6 +1485,10 @@ a_loud() {
 $Z_NOTE"
 }
 
+run_0103_gain() {
+	z_step a_fgain "LINUX SPEAKER TONE" "!Listen for a steady two-second beep. A click or pop alone is BLIP ONLY. If unsure, tap SKIP." a_fgain
+}
+
 run_0103_audio() {
 	z_step a_btbase "AUDIO: BLUETOOTH BASELINE" "Play music on the connected phone. This reapplies the Bluetooth route heard on 0102." a_btbase
 	z_step a_media "AUDIO: LINUX MEDIA" "A two second tone plays on the factory media route 0x49 then 0x4D." a_media
@@ -1450,6 +1499,7 @@ run_0103_audio() {
 	z_step a_knob "AUDIO: VOLUME KNOB" "Turn the volume knob while a continuous tone plays. The factory range goes up to 39. Volume returns to 20 afterward." a_knob
 	z_step a_loud "AUDIO: MEDIA LOUDNESS" "A continuous tone plays while loudness is turned on and off from the media base source 0x49." a_loud
 	z_step a_long "AUDIO: SUSTAINED" "A continuous tone plays for several seconds." a_long
+	z_step a_fgain "AUDIO: FACTORY GAIN COMPARISON" "Linux Audio Factory Gain Comparison. Bluetooth baseline, then a Linux tone. Gain rises only after a separate confirmation and always returns to the reference." a_fgain
 }
 
 # ---------- speakers and EQ over Bluetooth music ----------
@@ -3165,8 +3215,8 @@ panel_timeline() {
 			mcu*) awk -v n="$Z_M0" '$1=="EV" && $2>n && $6 !~ /^cmd=0x(14|16|17|19|30|31|32|33)$/ { print substr($3, 3), "MCU", $0 }' "$LOGROOT/$_lg" ;;
 			*) awk -v n="$Z_I0" -v a="$1" -v b="$2" '
 			$1 == "EV" && $2 > n { print substr($3, 3), "IN", $0 }
-			$1 == "OBS" && $2 == "adc_window" { t = substr($4, 3); if (t >= a && substr($3, 7) <= b) print t, "IN", $0 }
-			$1 == "OBS" && $2 == "touch" { t = substr($3, 3); if (t >= a && t <= b) print t, "IN", $0 }' "$LOGROOT/$_lg" ;;
+			$1 == "OBS" && $2 == "adc_window" { s = substr($3, 7)+0; t = substr($4, 3)+0; if (s >= a+0 && t >= s && t <= b+0) print t, "IN", $0; else if (t >= a+0 && s <= b+0) print t, "PARTIAL", $0 }
+			$1 == "OBS" && $2 == "touch" { t = substr($3, 3)+0; if (t >= a+0 && t <= b+0) print t, "IN", $0 }' "$LOGROOT/$_lg" ;;
 			esac
 		done
 		cat "$Z_TMP/ptouch"
@@ -3239,6 +3289,7 @@ panel_signals() {
 		return n }
 	function adc(v) { if (v < lo - 2) print "adc_low"; if (v > hi + 2) print "adc_high" }
 	{
+		if ($2 == "PARTIAL") next
 		if ($2 == "MCU") {
 			c = val($8)
 			if (c == "0x10" || c == "0x11")
@@ -3273,6 +3324,7 @@ panel_range() {
 	function val(s) { sub(/^[^=]*=/, "", s); return s + 0 }
 	function see(v) { if (!n || v < lo) lo = v; if (!n || v > hi) hi = v; n++ }
 	BEGIN { if (cur != "") see(cur) }
+	$2 == "PARTIAL" { next }
 	$3 == "OBS" && $4 == "adc_window" { see(val($9)); see(val($10)) }
 	$7 == "ADC" { see(val($8)); see(val($9)) }
 	END { if (n) print lo, hi; else print -100, 200 }' "$Z_TMP/pline"
@@ -4910,13 +4962,15 @@ zcd_0103_menu_choice() {
 	Z_SECTION=menu
 	echo menu > "$LOGROOT/collect.testid"
 	while [ -z "$Z_CHOICE" ]; do
-		"$Z_TOUCH" --xy > "$Z_TMP/menuxy" 2>>"$ERRDST" &
-		_mp=$!
 		_mc=0
-		while kill -0 "$_mp" 2>/dev/null; do
+		set --
+		while [ -z "${2:-}" ]; do
+			if z_tap_read; then
+				set -- "$Z_X" "$Z_Y"
+				break
+			fi
 			_mc=$((_mc + 1))
 			if [ $((_mc % 6)) = 0 ] && z_autocall_due; then
-				z_kill "$_mp"
 				z_autocall menu
 				z_save || log "0104 autocall save failed"
 				Z_STOP=0
@@ -4926,15 +4980,18 @@ zcd_0103_menu_choice() {
 				echo menu > "$LOGROOT/collect.testid"
 				show_menu_0103
 				[ "$Z_AUTOCALL" = 1 ] || return 0
-				"$Z_TOUCH" --xy > "$Z_TMP/menuxy" 2>>"$ERRDST" &
-				_mp=$!
+			fi
+			if [ -n "${Z_TOUCH_PID:-}" ] && ! kill -0 "$Z_TOUCH_PID" 2>/dev/null; then
+				return 0
 			fi
 			z_pause 50000
 		done
-		wait "$_mp" 2>/dev/null
-		set -- $(cat "$Z_TMP/menuxy")
 		[ -n "${2:-}" ] || continue
-		Z_CHOICE=$("$Z_FB" --hit-menu-0103 "$1" "$2" 2>>"$ERRDST")
+		if [ "${ZCD_UI_RETURN:-0}" = 1 ] && [ "$2" -ge 0 ] && [ "$2" -lt 40 ]; then
+			Z_CHOICE=uihome
+		else
+			Z_CHOICE=$("$Z_FB" --hit-menu-0103 "$1" "$2" 2>>"$ERRDST")
+		fi
 		if [ -n "$Z_CHOICE" ]; then
 			log "tap menu x=$1 y=$2 hit=$Z_CHOICE"
 		else
@@ -5065,6 +5122,9 @@ Every test remains available from the main menu."
 show_menu_0103() {
 	_t="ZCD7106 0105R2 HARDWARE TEST"
 	z_live || _t="ZCD7106 0105R2 SIMULATION"
+	if [ "${ZCD_UI_RETURN:-0}" = 1 ]; then
+		_t="TAP TITLE FOR HOME  0107R2 CHECKS"
+	fi
 	if [ -n "$Z_FB" ] && [ -e /dev/fb0 ]; then
 		"$Z_FB" --menu-0103 "$_t" 2>>"$ERRDST" && return 0
 	fi
@@ -5087,6 +5147,7 @@ run_choice_0103() {
 		esac
 	fi
 	case "$1" in
+	gain) Z_RESUME=0; Z_NEWONLY=0; z_section gain ;;
 	full) run_0103_full ;;
 	audio|speakers|bt|phone|fm|panel|angle|steer|camera|vehicle|usb|mcu)
 		z_resume_offer "$1" && z_section "$1"
@@ -5126,3 +5187,12 @@ zcd_0103_finish() {
 	fi
 	sync
 }
+
+# Factory Gain Comparison lives beside the other audio tests.
+_zcd_fgain=${_0103_src%/*}/zcd-fgain.sh
+[ -f "$_zcd_fgain" ] || _zcd_fgain=/usr/diag/zcd-fgain.sh
+[ -f "$_zcd_fgain" ] || _zcd_fgain=${0%/*}/zcd-fgain.sh
+if [ -f "$_zcd_fgain" ]; then
+	# shellcheck disable=SC1090
+	. "$_zcd_fgain"
+fi

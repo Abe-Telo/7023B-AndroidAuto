@@ -7,6 +7,7 @@
  */
 #define _DEFAULT_SOURCE
 #include <fcntl.h>
+#include <sys/file.h>
 #include <linux/input.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -84,9 +85,15 @@ static void load_cal(struct cal *cal)
 	cal->invert_y = 0;
 	cal->width = PANEL_W;
 	cal->height = PANEL_H;
-	fp = fopen("/etc/zcd-touch.cal", "r");
+	fp = fopen("/tmp/zcd-touch.cal", "r");
 	if (!fp)
+		fp = fopen("/var/log/zcd-ui/zcd-touch.cal", "r");
+	if (!fp)
+		fp = fopen("/etc/zcd-touch.cal", "r");
+	if (!fp) {
+		cal->invert_x = 1;
 		return;
+	}
 	while (fgets(line, sizeof(line), fp)) {
 		if (sscanf(line, "%31s %d", key, &value) != 2)
 			continue;
@@ -102,6 +109,16 @@ static void load_cal(struct cal *cal)
 			cal->height = value;
 	}
 	fclose(fp);
+	if (cal->width != PANEL_W || cal->height != PANEL_H ||
+	    (cal->invert_x != 0 && cal->invert_x != 1) ||
+	    (cal->invert_y != 0 && cal->invert_y != 1) ||
+	    (cal->swap != 0 && cal->swap != 1)) {
+		cal->swap = 0;
+		cal->invert_x = 1;
+		cal->invert_y = 0;
+		cal->width = PANEL_W;
+		cal->height = PANEL_H;
+	}
 }
 
 static void apply_cal(int raw_x, int raw_y, struct axis *ax, struct axis *ay,
@@ -156,6 +173,7 @@ int main(int argc, char **argv)
 	int coords = 0;
 	const char *host_replay = NULL;
 	const char *stream = NULL;
+	int latest = 0;
 	struct axis ax = { 0, FALLBACK_ABS_MAX };
 	struct axis ay = { 0, FALLBACK_ABS_MAX };
 	struct cal cal;
@@ -180,6 +198,8 @@ int main(int argc, char **argv)
 			xy_only = 1;
 		else if (strcmp(argv[i], "--host-replay") == 0 && i + 1 < argc)
 			host_replay = argv[++i];
+		else if (strcmp(argv[i], "--latest") == 0)
+			latest = 1;
 		else if (strcmp(argv[i], "--stream") == 0 && i + 1 < argc)
 			stream = argv[++i];
 		else if (strcmp(argv[i], "--wait-ms") == 0 && i + 1 < argc)
@@ -303,12 +323,16 @@ int main(int argc, char **argv)
 	load_abs(fd, ABS_X, &ax);
 	load_abs(fd, ABS_Y, &ay);
 	if (stream) {
-		/* 0103 keeps one reader so taps during live feedback are not lost. */
-		char tmp[300];
+		/* Bounded queue. Idle requirement is 40 ms so chatter is discarded
+		 * without the old 200 ms delay. */
+		char qpath[300];
 		int idle = 0, seq = 0, held = 0;
 
-		snprintf(tmp, sizeof(tmp), "%s.tmp", stream);
+		snprintf(qpath, sizeof(qpath), "%s.q", stream);
+		int lock = open("/tmp/zcd-ui-tap.lock", O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+		if (lock < 0) return 1;
 		for (;;) {
+			load_cal(&cal);
 			while (read(fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
 				if (ev.type == EV_ABS && ev.code == ABS_X)
 					x = ev.value;
@@ -318,18 +342,47 @@ int main(int argc, char **argv)
 					continue;
 				held = ev.value != 0;
 				if (ev.value) {
-					down = idle >= 10;
+					down = idle >= 2;
 				} else if (down && y >= 0) {
 					int sx = 0, sy = 0;
+					int rawx = x < 0 ? ax.min : x;
 					FILE *fp;
+					char lines[8][64];
+					int n = 0, i;
+					char line[64];
 
-					apply_cal(x < 0 ? ax.min : x, y, &ax, &ay, &cal, &sx, &sy);
-					fp = fopen(tmp, "w");
-					if (fp) {
-						fprintf(fp, "%d %d %d\n", ++seq, sx, sy);
-						if (fclose(fp) == 0)
-							rename(tmp, stream);
+					apply_cal(rawx, y, &ax, &ay, &cal, &sx, &sy);
+					/* Diagnostics read a three-field latest event by sequence. */
+					if (latest) {
+						fp = fopen(qpath, "w");
+						if (!fp) return 1;
+						int ok = fprintf(fp, "%d %d %d\n", ++seq, sx, sy) > 0;
+						if (fclose(fp) || !ok || rename(qpath, stream)) return 1;
+						down = idle = 0;
+						continue;
 					}
+					if (flock(lock, LOCK_EX)) return 1;
+					fp = fopen(qpath, "r");
+					if (fp) {
+						while (n < 8 && fgets(line, sizeof line, fp)) {
+							snprintf(lines[n], sizeof lines[n], "%s", line);
+							n++;
+						}
+						fclose(fp);
+					}
+					if (n == 8) {
+						for (i = 1; i < 8; i++)
+							snprintf(lines[i - 1], sizeof lines[i - 1], "%s", lines[i]);
+						n = 7;
+					}
+					fp = fopen(qpath, "w");
+					if (fp) {
+						for (i = 0; i < n; i++)
+							fputs(lines[i], fp);
+						fprintf(fp, "%d %d %d %d %d\n", ++seq, sx, sy, rawx, y);
+						fclose(fp);
+					}
+					if (flock(lock, LOCK_UN)) return 1;
 					down = 0;
 					idle = 0;
 				} else {
@@ -337,7 +390,7 @@ int main(int argc, char **argv)
 					idle = 0;
 				}
 			}
-			if (!held && idle < 10)
+			if (!held && idle < 2)
 				idle++;
 			usleep(20000);
 		}

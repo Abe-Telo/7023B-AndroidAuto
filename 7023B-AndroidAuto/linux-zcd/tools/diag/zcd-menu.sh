@@ -2850,6 +2850,10 @@ read_touch_xy() {
 		next_dispatch_xy
 		return 0
 	fi
+	if zcd_0103_active 2>/dev/null && [ -n "${Z_TOUCH_PID:-}" ]; then
+		z_wait_xy
+		return 0
+	fi
 	_touch=$(helper_path zcd-touch-choice)
 	if [ -n "$_touch" ]; then
 		"$_touch" --xy 2>>"$ERRDST" || true
@@ -2898,6 +2902,9 @@ read_menu_choice() {
 			result) _hit=$("$_fb" --hit-result "$1" "$2" 2>>"$ERRDST" || true) ;;
 			*) _hit= ;;
 			esac
+			if [ -z "$_hit" ] && [ "$_kind" = menu ] && [ "${ZCD_UI_RETURN:-0}" = 1 ] && [ "$2" -lt 40 ]; then
+				_hit=uihome
+			fi
 			if [ -n "$_hit" ]; then
 				log "tap $_kind x=$1 y=$2 hit=$_hit"
 				echo "$_hit"
@@ -2914,7 +2921,7 @@ read_menu_choice() {
 }
 
 case "$REV" in
-*0103*|*0104*|*0105*)
+*0103*|*0104*|*0105*|*0106*|*0107*)
 	_0103_src=$BOOTMNT/zcd-0103.sh
 	[ -f "$_0103_src" ] || _0103_src=${0%/*}/zcd-0103.sh
 	if [ ! -f "$_0103_src" ]; then
@@ -2945,6 +2952,9 @@ fi
 
 calibrate_touch
 start_mcu_service || true
+if [ "${ZCD_UI_RETURN:-0}:${ZCD_UI_ENTRY:-}" = 1:4 ] && zcd_0103_active; then
+	run_choice_0103 gain
+fi
 while true; do
 	show_menu
 	if [ "${Z_AUTOCALL:-0}" = 1 ]; then
@@ -2958,6 +2968,20 @@ while true; do
 			break
 		fi
 		continue
+	fi
+	if [ "$_choice" = uihome ]; then
+		log "RETURN TO HOME"
+		if zcd_0103_active 2>/dev/null; then
+			zcd_0103_finish
+			[ "$Z_SAFE" = 1 ] || exit 1
+			exit 20
+		fi
+		stop_mcu_service
+		if [ -n "${Z_TOUCH_PID:-}" ]; then
+			kill "$Z_TOUCH_PID" 2>/dev/null || true
+			Z_TOUCH_PID=
+		fi
+		exit 20
 	fi
 	run_choice "$_choice" || break
 done

@@ -253,7 +253,11 @@ static int legacy(const char *path)
 	unsigned int i;
 	int rc;
 
-	assert(read_wav(path, &wav, &bytes) == 0);
+	FILE *fp = NULL;
+	assert(read_wav(path, &wav, &fp) == 0);
+	bytes = malloc(wav.data_bytes);
+	assert(bytes && fread(bytes, 1, wav.data_bytes, fp) == wav.data_bytes);
+	fclose(fp);
 	pcm = pcm_open(0, 0, PCM_OUT | PCM_NORESTART, &cfg);
 	assert(pcm_is_ready(pcm));
 	for (i = 0; i < wav.frames; i += PERIOD) {

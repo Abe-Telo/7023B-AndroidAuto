@@ -10,6 +10,7 @@
  */
 #define _DEFAULT_SOURCE
 #include "zcd_mcu_frame.h"
+#include "../ui/zcd_panel_table.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -62,6 +63,7 @@ static int g_key = -1, g_flags = -1, g_map = -1;
 static int g_word33 = -1, g_word34 = -1;
 static int g_rec16, g_rec17;
 static long long g_clock_ms = -1;
+static int g_clk_year, g_clk_mon, g_clk_day, g_clk_hour, g_clk_min, g_clk_sec;
 static long long g_repeat_ms[256];
 static unsigned g_counts[256];
 static char g_display[5][64];
@@ -392,6 +394,9 @@ static void write_state(void)
 		g_bt_gen, g_hb_ok, g_hb_bad, g_sens_on, g_scrubbed);
 	fprintf(fp, "bt_first_ms=%lld\nbt_first=%d\ncall_trail=%d\ncall_num_len=%d\n",
 		g_bt_first_ms, g_bt_first, g_call_trail, (int)strlen(g_display[4]));
+	if (g_clk_year)
+		fprintf(fp, "clk_year=%d\nclk_mon=%d\nclk_day=%d\nclk_hour=%d\nclk_min=%d\nclk_sec=%d\n",
+			g_clk_year, g_clk_mon, g_clk_day, g_clk_hour, g_clk_min, g_clk_sec);
 	for (i = 0; i < 256; i++)
 		if (g_counts[i])
 			fprintf(fp, "n%02x=%u\n", i, g_counts[i]);
@@ -584,8 +589,36 @@ static void dispatch_0103(const struct zcd_mcu_frame *frame)
 			n += snprintf(hex + n, sizeof(hex) - (size_t)n, "%s%02X", i ? " " : "", p[i]);
 	}
 	switch (cmd) {
+	case 0x10:
+	case 0x11: {
+		/* Factory lookup candidates only. No key injection or TX.
+		 * Payload byte 0 is table type, not a press flag.
+		 * 0x10 is press and 0x11 is release. Duration is press-to-release,
+		 * tracked separately for each payload type and index. */
+		static long long press_ms[ZCD_PANEL_TYPE_N][ZCD_PANEL_INDEX_N];
+		if (frame->length == 6 && p[0] < ZCD_PANEL_TYPE_N && p[5] < ZCD_PANEL_INDEX_N) {
+			long long *down = &press_ms[p[0]][p[5]];
+			long long held = -1;
+
+			if (cmd == 0x10) {
+				*down = now;
+			} else if (*down) {
+				held = now - *down;
+				*down = 0;
+			}
+			/* Keep the 0103 parser fields: data= type byte and payload byte 5. */
+			event_0103("cmd=0x%02x len=%u data=%s candidate=0x%04x hold_ms=%lld",
+				   cmd, frame->length, hex, zcd_factory_host(p[0], p[5]), held);
+		} else {
+			event_0103("cmd=0x%02x len=%u data=%s", cmd, frame->length, hex);
+		}
+		break;
+	}
 	case 0x12:
 		g_clock++;
+		if (zcd_mcu_decode_clock(frame, &g_clk_year, &g_clk_mon, &g_clk_day,
+					 &g_clk_hour, &g_clk_min, &g_clk_sec))
+			g_state_dirty = 1;
 		if (g_clock_ms >= 0 && now - g_clock_ms < 10000)
 			quiet = 1;
 		else
@@ -820,6 +853,13 @@ static void dispatch_frame(const struct zcd_mcu_frame *frame)
 	if (zcd_mcu_decode_clock(frame, &year, &month, &day, &hour, &minute,
 				 &second)) {
 		g_clock++;
+		g_clk_year = year;
+		g_clk_mon = month;
+		g_clk_day = day;
+		g_clk_hour = hour;
+		g_clk_min = minute;
+		g_clk_sec = second;
+		g_state_dirty = 1;
 		logmsg("MCU CLOCK %04d-%02d-%02d %02d:%02d:%02d reserved=%u",
 		       year, month, day, hour, minute, second,
 		       frame->payload[4]);

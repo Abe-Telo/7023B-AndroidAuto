@@ -1,0 +1,67 @@
+#!/bin/sh
+# Run from tools/ui in a disposable host build directory.
+set -eu
+make
+python3 test_0106_ui.py
+python3 test_0107_ui.py
+cc -std=c99 -O2 -Wall -Wextra -Werror test_zcd_panel.c -o test-zcd-panel
+./test-zcd-panel
+../diag/zcd-panel-svc --host-test
+python3 test_0107_panel.py
+cc -std=c99 -O2 -Wall -Wextra -Werror test_return.c zcd_draw.c -lm -o test-return
+./test-return
+for f in zcd-ui.sh ../diag/zcd-0103.sh ../diag/zcd-fgain.sh ../diag/zcd-gain-recover.sh ../diag/zcd-menu.sh ../diag/zcd-audio-func.sh; do sh -n "$f"; done
+tr -d '\r' <highlander-touch.cal | grep -qx 'invert_x 1'
+grep -q 'tools/ui/highlander-touch.cal' ../build-0103-initramfs.sh
+# Exercise the actual launch loop, replacing hardware programs with counters.
+python3 - <<'PY'
+from pathlib import Path
+import subprocess
+launch = Path('zcd-ui.sh').read_text()
+loop = launch[launch.index('\nstart_prod_helpers || {'):]
+loop = loop.replace('/usr/diag/zcd-highlander >>"$LOGROOT/ui.log" 2>&1', 'exit_ui')
+assert '/usr/' not in loop and '/dev/' not in loop
+for status,count,entry in [(0,1,2),(20,2,2),(1,1,2),(0,1,4),(20,2,4),(1,1,4)]:
+    setup = f"""
+start_prod_helpers() {{ echo START; }}
+exit_ui() {{ return {entry}; }}
+run_diag() {{ echo DIAG; last=$code; code=0; return "$last"; }}
+"""
+    r = subprocess.run(['sh'], input=f'code={status}\n'+setup+loop, text=True,
+                       capture_output=True, timeout=3)
+    assert r.stdout.split() == ['START','DIAG']*count and r.returncode == int(status==1), r
+print('RETURN_LAUNCH_OK')
+PY
+cc -std=c99 -O2 -Wall -Wextra -Werror test_features.c zcd_draw.c -lm -o test-features
+dir=$(mktemp -d)
+bin="$PWD/test-features"
+(cd "$dir" && "$bin")
+
+cc -std=c99 -O2 -Wall -Wextra -Werror test_return_r1.c zcd_draw.c -lm -o test-r1-return
+cc -std=c99 -O2 -Wall -Wextra -Werror test_r1_screens.c zcd_draw.c -lm -o test-r1-screens
+bin="$PWD/test-r1-return"
+screens="$PWD/test-r1-screens"
+(cd "$dir" && "$bin" && "$screens")
+art=""
+for cand in "${ZCD_HIGHLANDER_ART:-}" highlander.zrgb /usr/share/zcd/highlander.zrgb \
+	/work/f1c200s-linux-zcd/output/0107r2/highlander.zrgb \
+	/work/f1c200s-linux-zcd/output/0107r1/highlander.zrgb; do
+	[ -n "$cand" ] && [ -f "$cand" ] && art=$cand && break
+done
+if [ -n "$art" ]; then
+	prefs="$dir/returned-prefs.conf"
+	cat > "$prefs" <<'EOF'
+volume=32
+call_vol=27
+mute=0
+source=AUX
+freq=10670
+brightness=100
+daynight=0
+lights_cal=0
+lights_auto=0
+EOF
+	ZCD_UI_PREFS="$prefs" ./zcd-highlander --host --ppm "$dir/home-art.ppm" --page home --art "$art"
+	test -s "$dir/home-art.ppm"
+	echo HIGHLANDER_HOME_ART_OK
+fi

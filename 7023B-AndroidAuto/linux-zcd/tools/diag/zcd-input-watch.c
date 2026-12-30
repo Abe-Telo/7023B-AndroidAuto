@@ -316,6 +316,7 @@ int main(int argc, char **argv)
 	int host = 0;
 	int invert = 0;
 	int muted = 0;
+	int persist = 0;
 
 	for (argi = 1; argi < argc; argi++) {
 		if (strcmp(argv[argi], "--host-test") == 0) {
@@ -330,6 +331,8 @@ int main(int argc, char **argv)
 		} else if (strcmp(argv[argi], "--vol-file") == 0 && argi + 1 < argc) {
 			volfile = argv[++argi];
 			track = 1;
+		} else if (strcmp(argv[argi], "--persist") == 0) {
+			persist = 1;
 		} else if (strcmp(argv[argi], "--invert-knob") == 0) {
 			invert = 1;
 		} else if (strcmp(argv[argi], "--muted") == 0) {
@@ -365,10 +368,14 @@ int main(int argc, char **argv)
 		}
 		return 0;
 	}
-	if (seconds < 1)
-		seconds = 1;
-	if (seconds > 40)
-		seconds = 40;
+	if (!persist) {
+		if (seconds < 1)
+			seconds = 1;
+		if (seconds > 40)
+			seconds = 40;
+	}
+	signal(SIGTERM, on_quit);
+	signal(SIGINT, on_quit);
 	if (vmax < 1)
 		vmax = 30;
 	if (track) {
@@ -383,14 +390,26 @@ int main(int argc, char **argv)
 	}
 
 	n = open_events(fds, names, 16);
-	printf("input-watch devices=%d seconds=%d\n", n, seconds);
+	printf("input-watch devices=%d seconds=%d persist=%d\n", n, seconds, persist);
 	fflush(stdout);
-	if (n == 0) {
+	if (n == 0 && !persist) {
 		printf("input-watch no /dev/input/event nodes\n");
 		printf("CONTROLS SUMMARY knob_cw=0 knob_ccw=0 touch=0 panel=0\n");
 		return 0;
 	}
-	for (loops = 0; loops < seconds * 20; loops++) {
+	for (loops = 0; persist ? !g_quit : loops < seconds * 20; loops++) {
+		if (persist && track && volfile) {
+			FILE *state = fopen(volfile, "r");
+			int filevol;
+
+			if (state) {
+				if (fscanf(state, "%d", &filevol) == 1)
+					vol = clamp_vol(filevol, vmax);
+				fclose(state);
+			}
+		}
+		if (persist && n == 0 && (loops % 20) == 0)
+			n = open_events(fds, names, 16);
 		for (i = 0; i < n; i++) {
 			struct input_event ev;
 
