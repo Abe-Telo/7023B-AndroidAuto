@@ -343,6 +343,17 @@ int main(int argc, char **argv)
 				held = ev.value != 0;
 				if (ev.value) {
 					down = idle >= 2;
+					if (down && y >= 0 && !latest) {
+						int sx = 0, sy = 0;
+						int rawx = x < 0 ? ax.min : x;
+						FILE *lf = fopen("/tmp/zcd-ui-touch.live", "w");
+
+						apply_cal(rawx, y, &ax, &ay, &cal, &sx, &sy);
+						if (lf) {
+							fprintf(lf, "down %d %d\n", sx, sy);
+							fclose(lf);
+						}
+					}
 				} else if (down && y >= 0) {
 					int sx = 0, sy = 0;
 					int rawx = x < 0 ? ax.min : x;
@@ -383,11 +394,30 @@ int main(int argc, char **argv)
 						fclose(fp);
 					}
 					if (flock(lock, LOCK_UN)) return 1;
+					{
+						FILE *lf = fopen("/tmp/zcd-ui-touch.live", "w");
+						if (lf) {
+							fprintf(lf, "up %d %d\n", sx, sy);
+							fclose(lf);
+						}
+					}
 					down = 0;
 					idle = 0;
 				} else {
 					down = 0;
 					idle = 0;
+				}
+			}
+			if (held && down && y >= 0 && !latest) {
+				int sx = 0, sy = 0;
+				int rawx = x < 0 ? ax.min : x;
+				FILE *lf;
+
+				apply_cal(rawx, y, &ax, &ay, &cal, &sx, &sy);
+				lf = fopen("/tmp/zcd-ui-touch.live", "w");
+				if (lf) {
+					fprintf(lf, "move %d %d\n", sx, sy);
+					fclose(lf);
 				}
 			}
 			if (!held && idle < 2)

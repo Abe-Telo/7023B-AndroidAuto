@@ -172,5 +172,40 @@ int main(void)
 		consume_panel();
 		assert(!g_mcu_seen && g_learn_adc==39 && !g_learn_repeats);
 	}
+	assert(!clock_valid(2020, 1, 8, 18, 17, 18));
+	assert(clock_valid(2026, 1, 30, 14, 2, 0));
+	g_pref.clock_manual = 1;
+	g_pref.man_year = 2026;
+	g_pref.man_month = 1;
+	g_pref.man_day = 30;
+	g_pref.man_hour = 14;
+	g_pref.man_minute = 2;
+	g_pref.man_second = 0;
+	g_man_origin = mono_ms() - 3500;
+	{
+		int year, month, day, hour, minute, second;
+
+		man_now(&year, &month, &day, &hour, &minute, &second);
+		assert(year == 2026 && month == 1 && day == 30 && hour == 14 && minute == 2);
+		assert(second >= 3 && second <= 5);
+	}
+	g_logdir = ".";
+	{
+		FILE *fp = fopen("mcu-state", "w");
+
+		assert(fp);
+		fprintf(fp, "clk_year=2026\nclk_mon=6\nclk_day=1\nclk_hour=8\n"
+			"clk_min=0\nclk_sec=0\nbt=-1\ncall=-1\nw33=210\nw34=42\n");
+		fclose(fp);
+	}
+	g_hw.fixture = 0;
+	hw_refresh();
+	assert(g_hw.clock_kind == 3 && g_hw.year == 2026 && g_hw.month == 1);
+	assert(g_hw.bt_dur == 210 && g_hw.bt_pos == 42);
+	phone_stamp = 100;
+	phone_wall = 1735689600LL - 300 * 60;
+	display_time(&g_hw, 1100);
+	assert(g_hw.clock_kind == 3);
+	g_pref.clock_manual = 0;
 	puts("FEATURES_OK");
 }

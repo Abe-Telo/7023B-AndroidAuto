@@ -57,6 +57,9 @@ make -C "$ROOT/tools/ram" all
 make -C "$ROOT/tools/mcu" all
 make -C "$ROOT/tools/diag" all
 make -C "$ROOT/tools/audio" all
+if [ -f "$BUILD/0107r2/highlander.zrgb" ]; then
+	export ZCD_HIGHLANDER_ART="$BUILD/0107r2/highlander.zrgb"
+fi
 make -C "$ROOT/tools/ui" all
 python3 "$ROOT/tools/mcu/test_0102_mcu_tx.py"
 python3 "$ROOT/tools/diag/test_0103_offline.py"
@@ -91,9 +94,13 @@ python3 -B "$ROOT/tools/diag/test_0104_angle.py"
 python3 -B "$ROOT/tools/audio/audit_factory_config.py" "$SPI"
 python3 -B "$ROOT/tools/diag/test_0105r1_splash.py" "$SPI"
 python3 -B "$ROOT/tools/diag/test_0105r2_camsteer.py" "$SPI"
+if [ -f "$BUILD/0107r2/highlander.zrgb" ]; then
+	export ZCD_HIGHLANDER_ART="$BUILD/0107r2/highlander.zrgb"
+fi
 make -C "$ROOT/tools/ui" all
 python3 -B "$ROOT/tools/ui/test_0106_ui.py"
 python3 -B "$ROOT/tools/ui/test_0107_ui.py"
+python3 -B "$ROOT/tools/ui/test_0107r3.py"
 python3 -B "$ROOT/tools/ui/test_0107_panel.py"
 python3 -B "$ROOT/tools/audio/audit_panel_edges.py" "$SPI" </dev/null
 python3 -B "$ROOT/tools/audio/audit_sel_mute.py" "$SPI"
@@ -107,8 +114,8 @@ if [ -n "${ZCD_TOYOTA_KIT:-}" ]; then
 		--kit "$ZCD_TOYOTA_KIT" --spi "$SPI"
 fi
 
-echo "=== build 0107R2 ==="
-OUT=${ZCD_0103_OUT:-$BUILD/0107r2}
+echo "=== build 0107R3 ==="
+OUT=${ZCD_0103_OUT:-$BUILD/0107r3}
 mkdir -p "$OUT"
 # Side-by-side asset for the FAT root. Embedding is opt-in for local builds.
 # Factory splash stays outside the Git checkout. Copy the verified file into OUT.

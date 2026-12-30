@@ -38,6 +38,7 @@ void zcd_text_center(struct zcd_canvas *cv, int x0, int x1, int y, const char *s
 		     int scale, unsigned color);
 void zcd_icon(struct zcd_canvas *cv, int x, int y, int size, const char *name, unsigned color);
 int zcd_load_rgb(struct zcd_canvas *cv, const char *path, int dx, int dy, int dw, int dh);
+const char *zcd_load_rgb_why(void);
 int zcd_hit(int x, int y, int x0, int y0, int x1, int y1);
 
 #endif

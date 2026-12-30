@@ -53,3 +53,4 @@ boot0-slice/
 **/linux-zcd/tools/ui/zcd-highlander.arm
 **/linux-zcd/tools/ui/zcd_font.h
 **/linux-zcd/tools/ui/screens/
+**/linux-zcd/tools/ui/home_art.inc

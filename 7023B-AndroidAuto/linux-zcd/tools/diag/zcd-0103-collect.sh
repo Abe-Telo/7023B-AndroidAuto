@@ -3,7 +3,7 @@
 # Observe-only. Does not transmit UART, I2C, GPIO, PE2 or A5.
 # Logs stay bounded. The MCU service rotates its own files.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261230-0107R2}
+REV=${ZCD_MENU_REV:-ZCD7106-20261230-0107R3}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
 INTERVAL=${ZCD_COLLECT_SECONDS:-5}
 MAX_BYTES=${ZCD_COLLECT_MAX:-393216}

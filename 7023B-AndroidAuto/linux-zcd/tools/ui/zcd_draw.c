@@ -2,10 +2,12 @@
 #include "zcd_draw.h"
 #include "zcd_font.h"
 
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #ifdef __linux__
@@ -439,6 +441,19 @@ void zcd_icon(struct zcd_canvas *cv, int x, int y, int size, const char *name, u
 	}
 }
 
+static char g_load_why[192];
+
+const char *zcd_load_rgb_why(void)
+{
+	return g_load_why[0] ? g_load_why : "ok";
+}
+
+static void load_fail(const char *path, const char *why)
+{
+	snprintf(g_load_why, sizeof g_load_why, "%s path=%s errno=%d",
+		 why, path ? path : "", errno);
+}
+
 int zcd_load_rgb(struct zcd_canvas *cv, const char *path, int dx, int dy, int dw, int dh)
 {
 	static char cache_path[256];
@@ -449,7 +464,13 @@ int zcd_load_rgb(struct zcd_canvas *cv, const char *path, int dx, int dy, int dw
 	unsigned char *src;
 	int w, h, x, y;
 	size_t nbytes;
+	struct stat st;
 
+	g_load_why[0] = 0;
+	if (!path || !*path) {
+		load_fail(path, "empty-path");
+		return -1;
+	}
 	if (cache_rgb && cache_dw == dw && cache_dh == dh && !strcmp(cache_path, path)) {
 		for (y = 0; y < dh; y++) {
 			for (x = 0; x < dw; x++) {
@@ -460,24 +481,36 @@ int zcd_load_rgb(struct zcd_canvas *cv, const char *path, int dx, int dy, int dw
 		}
 		return 0;
 	}
-	fp = fopen(path, "rb");
-	if (!fp)
+	if (stat(path, &st) != 0) {
+		load_fail(path, "stat");
 		return -1;
+	}
+	fp = fopen(path, "rb");
+	if (!fp) {
+		load_fail(path, "fopen");
+		return -1;
+	}
 	if (fread(hdr, 1, 16, fp) != 16 || memcmp(hdr, "ZRGB", 4)) {
 		fclose(fp);
+		load_fail(path, "header");
 		return -1;
 	}
 	w = hdr[4] | (hdr[5] << 8);
 	h = hdr[6] | (hdr[7] << 8);
 	if (w <= 0 || h <= 0 || w > 2048 || h > 2048) {
 		fclose(fp);
+		load_fail(path, "size");
 		return -1;
 	}
 	/* Stream the source rows instead of allocating a full RGB image
 	 * alongside the framebuffer and the scaled cache. */
 	nbytes = (size_t)w * 3;
 	src = malloc(nbytes);
-	if (!src) { fclose(fp); return -1; }
+	if (!src) {
+		fclose(fp);
+		load_fail(path, "malloc-row");
+		return -1;
+	}
 	free(cache_rgb);
 	cache_rgb = malloc((size_t)dw * dh * 3);
 	int row = -1;
@@ -489,6 +522,7 @@ int zcd_load_rgb(struct zcd_canvas *cv, const char *path, int dx, int dy, int dw
 				cache_rgb = NULL;
 				free(src);
 				fclose(fp);
+				load_fail(path, "short-read");
 				return -1;
 			}
 			row++;
