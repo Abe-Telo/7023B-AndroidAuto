@@ -82,6 +82,7 @@ static char g_dtmf;
 static time_t g_call_started;
 static const char *g_ppm;
 static const char *g_art;
+static int g_art_ok;
 static const char *g_logdir = "/ram/" BUILD_ID;
 static const char *g_prefpath = "/var/log/zcd-ui/prefs.conf";
 static const char *g_volfile = "/tmp/zcd-ui-vol";
@@ -126,7 +127,7 @@ static int g_learn_type, g_learn_linux, g_learn_gpio, g_learn_adc, g_learn_idle;
 static int g_learn_dur, g_learn_repeats;
 static unsigned g_learn_host;
 static long g_panel_off;
-static int g_sel, g_panel_seq, g_head_on, g_mcu_seen;
+static int g_sel = 6, g_panel_seq, g_head_on, g_mcu_seen;
 static const char *g_mappath = "/var/log/zcd-ui/panel.map";
 static char g_learn_note[160];
 
@@ -167,7 +168,7 @@ static int weekday(int y, int m, int d)
 static int effective_night(void)
 {
 	if (g_pref.daynight) return g_pref.daynight == 2;
-	if (g_pref.lights_auto && g_pref.lights_cal && g_lights.available &&
+	if (g_lights.available &&
 	    g_lights.stable != ZCD_LIGHT_INVALID)
 		return g_lights.stable == ZCD_LIGHT_ON;
 	return g_pref.night;
@@ -282,7 +283,8 @@ static void pref_defaults(void)
 	g_pref.brightness = 90;
 	g_pref.day_bri = 90;
 	g_pref.night_bri = 50;
-	g_pref.daynight = 1;
+	g_pref.daynight = 0;
+	g_pref.lights_auto = 1;
 	g_pref.hour24 = 0;
 	g_pref.show_date = 1;
 	g_pref.toyota_logo = 1;
@@ -402,6 +404,8 @@ static void pref_load(void)
 		g_pref.night_bri = 100;
 	if (g_pref.daynight < 0 || g_pref.daynight > 2)
 		g_pref.daynight = 1;
+	/* Automatic mode on older builds could be blocked by an unset calibration flag. */
+	g_pref.lights_auto = g_pref.daynight == 0;
 }
 
 static int pref_flush(void)
@@ -706,6 +710,7 @@ static void cam_start_reverse(void)
 	if (pid == 0) {
 		setenv("ZCD_CAMERA_SESSION", "/tmp/zcd-ui-rev", 1);
 		setenv("ZCD_CAMERA_SECONDS", "600", 1);
+		setenv("ZCD_CAMERA_FULLSCREEN", "1", 1);
 		setenv("ZCD_CAMERA_CANCEL", "1", 1);
 		execl("/bin/sh", "sh", "/usr/diag/zcd-camera-preview.sh", (char *)NULL);
 		_exit(127);
@@ -867,7 +872,7 @@ static int apply_speakers(void)
 static int apply_volume(void)
 {
 	char args[64];
-	int on_call = g_page == PG_INCOMING || g_page == PG_ACTIVE;
+	int on_call = g_in_call || g_page == PG_INCOMING || g_page == PG_ACTIVE;
 	int vol = g_pref.mute ? 0 : (on_call ? g_pref.call_vol : g_pref.volume);
 
 	snprintf(args, sizeof args, "plan-vol-only --vol %d", vol);
@@ -1166,12 +1171,12 @@ static int checkpoint_state(const char *path, long long now)
 	if (!fp) return -1;
 	int rc = fprintf(fp, "at=%lld page=%s reverse=%d pe11=%d claimed=%d vol=%d mute=%d "
 			 "selected=%s error=%d bt=%d call=%d adc=%d stable=%d sensor=%d "
-			 "cal=%d auto=%d night=%d brightness=%d provider=%d maps=%d\n",
+			 "cal=%d auto=%d night=%d brightness=%d provider=%d maps=%d art=%d\n",
 			 now, page_name(g_page), g_reverse, g_pe11_level, g_pe11_claimed,
 			 g_pref.volume, g_pref.mute, g_pref.source, g_hw_err, g_hw.bt,
 			 !!g_hw.call, g_lights.adc, g_lights.stable, g_lights.available,
 			 g_pref.lights_cal, g_pref.lights_auto, effective_night(),
-			 active_brightness(), backlight_ok, g_nmap);
+			 active_brightness(), backlight_ok, g_nmap, g_art_ok);
 	int bad = rc < 0 || fflush(fp) || fsync(fileno(fp));
 	return fclose(fp) || bad ? -1 : 0;
 }
@@ -1188,6 +1193,7 @@ static void sync_call_page(void)
 			g_pre_mute = g_pref.mute;
 			g_pre_media = mounted_media;
 			g_in_call = 1;
+			write_knob_file(g_pref.call_vol);
 		}
 		if (g_hw.call_mode == 2) {
 			g_page = PG_INCOMING;
@@ -1222,8 +1228,9 @@ static void consume_knob(void)
 			int delta = knob - g_knob_seen;
 
 			g_knob_seen = knob;
-			if (g_pref.knob_mode && g_sel != 6 &&
+			if (!g_reverse && !g_in_call && g_pref.knob_mode && g_sel != 6 &&
 			    g_page != PG_INCOMING && g_page != PG_ACTIVE) {
+				struct prefs old_sel = g_pref;
 				if (g_sel == 0 && !g_pref.eq)
 					g_pref.bass += delta > 0 ? 1 : -1;
 				else if (g_sel == 1 && !g_pref.eq)
@@ -1232,8 +1239,11 @@ static void consume_knob(void)
 					g_pref.balance += delta > 0 ? 1 : -1;
 				else if (g_sel == 3)
 					g_pref.fade += delta > 0 ? 1 : -1;
-				else if (g_sel == 4)
-					action(delta > 0 ? "eq:1" : "eq:0", 0);
+				else if (g_sel == 4) {
+					char eq[8];
+					snprintf(eq, sizeof eq, "eq:%u", ((unsigned)g_pref.eq + (delta > 0 ? 1 : 3)) % 4);
+					action(eq, 0);
+				}
 				else if (g_sel == 5)
 					action("loud", 0);
 				else if (g_sel == 7)
@@ -1254,20 +1264,27 @@ static void consume_knob(void)
 					g_pref.fade = 0;
 				if (g_pref.fade > 30)
 					g_pref.fade = 30;
-				pref_save();
+				if (g_sel < 4 && sound_delta(&old_sel)) {
+					g_pref = old_sel;
+					g_hw_err = 1;
+				} else {
+					pref_save();
+				}
+				write_knob_file(g_pref.volume);
 				fclose(vf);
 				return;
 			}
-			int *slot = (g_page == PG_INCOMING || g_page == PG_ACTIVE) ?
+			int *slot = (g_in_call || g_page == PG_INCOMING || g_page == PG_ACTIVE) ?
 				    &g_pref.call_vol : &g_pref.volume;
 			int old = *slot;
 			int old_mute = g_pref.mute;
 
 			*slot = knob;
 			g_pref.mute = 0;
-			if (apply_speakers() || apply_volume()) {
+			if (old_mute ? route(g_in_call ? "Bluetooth" : g_pref.source, knob) : apply_volume()) {
 				*slot = old;
 				g_pref.mute = old_mute;
+				write_knob_file(old);
 				(void)apply_volume();
 				g_hw_err = 1;
 			} else {
@@ -1436,7 +1453,7 @@ static void header(const char *title)
 
 static void footer(void)
 {
-	int vol = (g_page == PG_INCOMING || g_page == PG_ACTIVE) ? g_pref.call_vol : g_pref.volume;
+	int vol = (g_in_call || g_page == PG_INCOMING || g_page == PG_ACTIVE) ? g_pref.call_vol : g_pref.volume;
 	int shown = g_pref.mute ? 0 : vol;
 	int fill;
 	char num[8];
@@ -1473,14 +1490,18 @@ static void draw_home(void)
 	static const char *ids[] = { "Phone", "Android Auto", "Media", "Settings" };
 
 	zcd_fill(&g_cv, 0, 0, 336, FOOT_Y, COL_PANEL);
-	if (!g_art || zcd_load_rgb(&g_cv, g_art, 20, 8, 296, 360) != 0) {
+	g_art_ok = g_art && !zcd_load_rgb(&g_cv, g_art, 20, 8, 296, 360);
+	if (!g_art_ok) {
 		zcd_text_center(&g_cv, 0, 336, 180, "2007 HIGHLANDER", 2, COL_MUTED);
 	}
 	zcd_text_center(&g_cv, 0, 336, 384, "2007 HIGHLANDER", 2, COL_TEXT);
 	if (g_head_on) {
-		zcd_circle(&g_cv, 28, 28, 10, COL_ACCENT, 1);
-		zcd_circle(&g_cv, 52, 28, 10, COL_ACCENT, 1);
-		zcd_text(&g_cv, 68, 20, g_pref.lights_cal ? "HEADLIGHTS" : "LIGHT INPUT", 1, COL_ACCENT);
+		for (int i=0;i<2;i++) {
+			int x = i ? 240 : 96;
+			zcd_circle(&g_cv, x, 28, 9, COL_ACCENT, 1);
+			zcd_circle(&g_cv, x, 28, 5, COL_TEXT, 1);
+		}
+		zcd_text(&g_cv, 128, 20, "HEADLIGHTS", 1, COL_ACCENT);
 	}
 	if (g_hw.fixture)
 		zcd_text(&g_cv, 8, 4, "OFFLINE FIXTURE", 1, COL_ACCENT);
@@ -1847,7 +1868,7 @@ static void render(void)
 		draw_list_item(56, backlight_ok ? "Brightness" : "UI shade",
 			       backlight_ok ? "40-100" : "40-100; backlight provider absent", "bri");
 		draw_list_item(104, "Automatic Day/Night",
-			       g_pref.daynight == 0 ? (g_pref.lights_cal && g_pref.lights_auto ? "Automatic" : "Automatic inactive") :
+			       g_pref.daynight == 0 ? "Automatic" :
 			       g_pref.daynight == 2 ? "Always Night" : "Always Day", "daynight");
 		draw_list_item(152, "Accent", g_pref.accent == 1 ? "Amber" : g_pref.accent == 2 ? "Mint" : "Cyan", "accent");
 		draw_list_item(200, "Toyota startup logo", g_pref.toyota_logo ? "On" : "Off", "logo");
@@ -1880,8 +1901,8 @@ static void render(void)
 		header("Vehicle");
 		draw_list_item(72, "Profile", "2007 Toyota Highlander", NULL);
 		draw_list_item(128, "Headlights",
-			       g_pref.lights_cal ? (g_head_on ? "Calibrated ON" : "Calibrated OFF") :
-			       "LRADC candidate; unverified", NULL);
+			       !g_lights.available || g_lights.stable < 0 ? "Waiting for sensor" :
+			       g_head_on ? "ON" : "OFF", NULL);
 		draw_list_item(184, "Reverse", "PE11 low in Reverse", NULL);
 		draw_list_item(240, "Steering", "No angle source", NULL);
 		draw_list_item(296, "Illustration", "Neutral; no decorative live arrows", NULL);
@@ -1975,17 +1996,17 @@ static void render(void)
 	case PG_DAYNIGHT:
 		header("Automatic Day/Night");
 		draw_list_item(52, "Mode",
-			       g_pref.daynight == 0 ? (g_pref.lights_cal && g_pref.lights_auto ? "Automatic" : "Automatic inactive") :
+			       g_pref.daynight == 0 ? "Automatic" :
 			       g_pref.daynight == 2 ? "Always Night" : "Always Day", "dnmode");
 		draw_list_item(96, "Day brightness", "Independent day preference", "daybri");
 		draw_list_item(140, "Night brightness", "Independent night preference", "nightbri");
 		draw_list_item(184, "Headlight signal calibration",
-			       g_pref.lights_cal ? "Accepted" : "Required before automatic", "headcal");
+			       g_pref.lights_cal ? "Accepted" : "Optional signal check", "headcal");
 		draw_list_item(228, "Live sensor status",
 			       !g_lights.available ? "Unavailable" :
 			       g_lights.stable == ZCD_LIGHT_ON ? "Headlights ON" :
 			       g_lights.stable == ZCD_LIGHT_OFF ? "Headlights OFF" : "Settling", NULL);
-		draw_list_item(272, "Automatic follow", g_pref.lights_auto ? "Enabled" : g_pref.lights_cal ? "Off" : "Tap to calibrate", "lauto");
+		draw_list_item(272, "Automatic follow", g_pref.daynight == 0 ? "Enabled" : "Off", "lauto");
 		zcd_text(&g_cv, 24, 328, "High-beam is not shown. No separate signal is verified.", 1, COL_MUTED);
 		break;
 	case PG_HEADCAL:
@@ -2134,26 +2155,12 @@ static void cycle_source(void)
 	(void)select_source(src[(cur + 1) % 5]);
 }
 
+/* Press selects a setting. Only rotation changes its value. */
 static void apply_sel(void)
 {
-	if (g_sel == 0 && !g_pref.eq)
-		action("bass", 0);
-	else if (g_sel == 1 && !g_pref.eq)
-		action("treble", 0);
-	else if (g_sel == 2)
-		action("bal+", 0);
-	else if (g_sel == 3)
-		action("fade+", 0);
-	else if (g_sel == 4)
-		action(g_pref.eq >= 3 ? "eq:0" : "eq:1", 0);
-	else if (g_sel == 5)
-		action("loud", 0);
-	else if (g_sel == 6)
-		action("volup", 0);
-	else if (g_sel == 7)
-		action("bri", 0);
-	else if (g_sel >= 8)
-		go(PG_DISPLAY);
+	enum page target = g_sel >= 7 ? PG_DISPLAY :
+		g_sel == 4 ? PG_EQ : (g_sel == 2 || g_sel == 3) ? PG_BAL : PG_SOUND;
+	if (g_page != target) go(target);
 }
 
 static void apply_panel_role(int role, int hold)
@@ -2188,6 +2195,7 @@ static void apply_panel_role(int role, int hold)
 	} else if (role == ZCD_ROLE_KNOB_PUSH && !hold) {
 		if (g_pref.knob_mode) {
 			g_sel = zcd_sel_next(g_sel, g_pref.eq);
+			if (g_sel > 7) g_sel = g_pref.eq ? 2 : 0;
 			apply_sel();
 		} else {
 			action("mute", 0);
@@ -2207,11 +2215,20 @@ static void apply_panel_role(int role, int hold)
 
 static int panel_role(unsigned type,unsigned index,unsigned host,int hold)
 {
+	int mapped = 0;
 	for (int i=0;i<g_nmap;i++) {
 		struct zcd_panel_map *m=&g_maps[i];
 		if (m->type!=type || m->index!=index || !m->stable || m->host!=host) continue;
+		mapped = 1;
 		if (zcd_role_pair(m->role)!=ZCD_ROLE_NONE && zcd_role_is_hold(m->role)!=!!hold) continue;
 		return m->role;
+	}
+	if (mapped || hold) return ZCD_ROLE_NONE;
+	/* Only short, matched profile-zero track keys. Never guess a physical
+	 * knob or power action from a raw ADC value or a mute code. */
+	if (type < 2 && index < 32 && zcd_factory_host(type,index)==host) {
+		if (host == 0x215) return ZCD_ROLE_PREV;
+		if (host == 0x216) return ZCD_ROLE_NEXT;
 	}
 	return zcd_map_role(NULL,0,type,index,host);
 }
@@ -2472,7 +2489,7 @@ static int action(const char *id, int x)
 	else if (!strcmp(id, "mute"))
 		apply_mute(!g_pref.mute);
 	else if (!strcmp(id, "volbar") || !strcmp(id, "volup")) {
-		int *slot = (g_page == PG_INCOMING || g_page == PG_ACTIVE) ?
+		int *slot = (g_in_call || g_page == PG_INCOMING || g_page == PG_ACTIVE) ?
 			    &g_pref.call_vol : &g_pref.volume;
 		int old = *slot;
 		int old_mute = g_pref.mute;
@@ -2488,10 +2505,8 @@ static int action(const char *id, int x)
 			vol = (old + 1) % 40;
 		}
 		*slot = vol;
-		if (old_mute)
-			apply_speakers();
 		g_pref.mute = 0;
-		if (apply_volume()) {
+		if (old_mute ? route(g_in_call ? "Bluetooth" : g_pref.source, vol) : apply_volume()) {
 			*slot = old;
 			g_pref.mute = old_mute;
 			(void)apply_volume();
@@ -2647,22 +2662,19 @@ static int action(const char *id, int x)
 		go(PG_HEADCAL);
 	} else if (!strcmp(id, "knobmode")) {
 		g_pref.knob_mode = !g_pref.knob_mode;
+		g_sel = 6;
 	} else if (!strcmp(id, "modeshort")) {
 		g_pref.mode_short = !g_pref.mode_short;
 	} else if (!strcmp(id, "dnmode")) {
 		g_pref.daynight = (g_pref.daynight + 1) % 3;
+		g_pref.lights_auto = g_pref.daynight == 0;
 	} else if (!strcmp(id, "daybri")) {
 		g_pref.day_bri = g_pref.day_bri >= 100 ? 40 : g_pref.day_bri + 10;
 	} else if (!strcmp(id, "nightbri")) {
 		g_pref.night_bri = g_pref.night_bri >= 100 ? 40 : g_pref.night_bri + 10;
 	} else if (!strcmp(id, "lauto")) {
-		if (g_pref.lights_cal) {
-			g_pref.lights_auto = !g_pref.lights_auto;
-			if (g_pref.lights_auto) g_pref.daynight = 0;
-		} else {
-			zcd_cal_init(&g_cal);
-			go(PG_HEADCAL);
-		}
+		g_pref.daynight = g_pref.daynight == 0 ? 1 : 0;
+		g_pref.lights_auto = g_pref.daynight == 0;
 	} else if (!strncmp(id, "learn:", 6)) {
 		g_learn_role = atoi(id + 6);
 		g_learn_start=mono_ms();
@@ -2907,6 +2919,7 @@ int main(int argc, char **argv)
 
 	pref_defaults();
 	g_art = getenv("ZCD_HIGHLANDER_ART");
+	if (!g_art || !*g_art) g_art = "/usr/share/zcd/highlander.zrgb";
 	if (getenv("ZCD_LOGROOT"))
 		g_logdir = getenv("ZCD_LOGROOT");
 	if (getenv("ZCD_UI_PREFS"))
@@ -3086,6 +3099,7 @@ int main(int argc, char **argv)
 		}
 		if (was_reverse != g_reverse)
 			fprintf(stderr, "UI reverse=%d at=%lld\n", g_reverse, now);
+		if (g_reverse) consume_knob();
 		if (g_reverse || was_reverse || previous != g_page) {
 			tap_queue(NULL,NULL);
 			g_bt_ask[0] = 0;

@@ -36,3 +36,9 @@ cc -std=c99 -O2 -Wall -Wextra -Werror test_features.c zcd_draw.c -lm -o test-fea
 dir=$(mktemp -d)
 bin="$PWD/test-features"
 (cd "$dir" && "$bin")
+
+cc -std=c99 -O2 -Wall -Wextra -Werror test_return_r1.c zcd_draw.c -lm -o test-r1-return
+cc -std=c99 -O2 -Wall -Wextra -Werror test_r1_screens.c zcd_draw.c -lm -o test-r1-screens
+bin="$PWD/test-r1-return"
+screens="$PWD/test-r1-screens"
+(cd "$dir" && "$bin" && "$screens")

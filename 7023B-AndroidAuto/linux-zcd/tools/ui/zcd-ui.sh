@@ -16,6 +16,10 @@ export ZCD_UI_MAP=${ZCD_UI_MAP:-/var/log/zcd-ui/panel.map}
 export ZCD_HIGHLANDER_ART=${ZCD_HIGHLANDER_ART:-/usr/share/zcd/highlander.zrgb}
 if [ "${ZCD_LIVE_PACKAGE:-0}" = 1 ]; then
 	export ZCD_PE11_EXECUTE=1
+	# Keep the Linux text cursor out of framebuffer screens.
+	if [ -c /dev/tty0 ]; then
+		printf "\033[?25l" >/dev/tty0 2>/dev/null || true
+	fi
 fi
 
 restore_pe11() {

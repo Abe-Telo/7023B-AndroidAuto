@@ -187,6 +187,7 @@ fi
 set -- --device "$DEV" --input 1 --seconds 8
 if [ -n "${ZCD_CAMERA_SESSION:-}" ]; then
 	set -- --device "$DEV" --input 1 --seconds "${ZCD_CAMERA_SECONDS:-600}" --session "$ZCD_CAMERA_SESSION"
+	[ "${ZCD_CAMERA_FULLSCREEN:-0}" = 1 ] && set -- "$@" --fullscreen
 	if [ -n "${ZCD_CAMERA_SNAPDIR:-}" ] && [ "${ZCD_CAMERA_SNAP_ALLOW:-0}" = 1 ]; then
 		set -- "$@" --snap-dir "$ZCD_CAMERA_SNAPDIR" --allow-snap
 	fi

@@ -473,37 +473,38 @@ int zcd_load_rgb(struct zcd_canvas *cv, const char *path, int dx, int dy, int dw
 		fclose(fp);
 		return -1;
 	}
-	nbytes = (size_t)w * (size_t)h * 3;
+	/* Stream the source rows instead of allocating a full RGB image
+	 * alongside the framebuffer and the scaled cache. */
+	nbytes = (size_t)w * 3;
 	src = malloc(nbytes);
-	if (!src || fread(src, 1, nbytes, fp) != nbytes) {
-		free(src);
-		fclose(fp);
-		return -1;
-	}
-	fclose(fp);
+	if (!src) { fclose(fp); return -1; }
 	free(cache_rgb);
-	cache_rgb = malloc((size_t)dw * (size_t)dh * 3);
-	if (!cache_rgb) {
-		free(src);
-		return -1;
-	}
-	snprintf(cache_path, sizeof cache_path, "%s", path);
-	cache_dw = dw;
-	cache_dh = dh;
+	cache_rgb = malloc((size_t)dw * dh * 3);
+	int row = -1;
 	for (y = 0; y < dh; y++) {
 		int sy = y * h / dh;
+		while (row < sy) {
+			if (fread(src, 1, nbytes, fp) != nbytes) {
+				free(cache_rgb);
+				cache_rgb = NULL;
+				free(src);
+				fclose(fp);
+				return -1;
+			}
+			row++;
+		}
 		for (x = 0; x < dw; x++) {
-			int sx = x * w / dw;
-			unsigned char *pix = src + ((sy * w + sx) * 3);
-			unsigned char *dst = cache_rgb + ((y * dw + x) * 3);
-
-			dst[0] = pix[0];
-			dst[1] = pix[1];
-			dst[2] = pix[2];
+			unsigned char *pix = src + (x * w / dw) * 3;
+			if (cache_rgb)
+				memcpy(cache_rgb + (y * dw + x) * 3, pix, 3);
 			zcd_put(cv, dx + x, dy + y, zcd_rgb(pix[0], pix[1], pix[2], cv->bpp));
 		}
 	}
+	fclose(fp);
 	free(src);
+	snprintf(cache_path, sizeof cache_path, "%s", path);
+	cache_dw = dw;
+	cache_dh = dh;
 	return 0;
 }
 

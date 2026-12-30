@@ -717,6 +717,7 @@ int main(int argc, char **argv)
 {
 	const char *dev = "/dev/video1";
 	const char *session = NULL;
+	int fullscreen = 0;
 	const char *snapdir = NULL;
 	int allow_snap = 0;
 	int gray = 0;
@@ -763,6 +764,8 @@ int main(int argc, char **argv)
 			seconds = atoi(argv[++i]);
 		else if (strcmp(argv[i], "--gray") == 0)
 			gray = 1;
+		else if (strcmp(argv[i], "--fullscreen") == 0)
+			fullscreen = 1;
 		else if (strcmp(argv[i], "--session") == 0 && i + 1 < argc)
 			session = argv[++i];
 		else if (strcmp(argv[i], "--snap-dir") == 0 && i + 1 < argc)
@@ -914,7 +917,7 @@ int main(int argc, char **argv)
 		fb = NULL;
 		goto fail;
 	}
-	if (session) {
+	if (session && !fullscreen) {
 		/* Same proportions as the full-screen preview, above the control strip. */
 		int vw = PANEL_W * SESSION_H / PANEL_H;
 
@@ -996,7 +999,7 @@ int main(int argc, char **argv)
 			if (show && !c.display) {
 				int y;
 
-				for (y = 0; y < SESSION_H; y++)
+				for (y = 0; y < (fullscreen ? PANEL_H : SESSION_H); y++)
 					memset(fb + (size_t)y * finfo.line_length, 0, finfo.line_length);
 			}
 			c.display = show;
