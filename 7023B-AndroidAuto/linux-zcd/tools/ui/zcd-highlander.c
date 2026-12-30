@@ -10,6 +10,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <sys/file.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -2801,7 +2802,7 @@ static int action(const char *id, int x)
 	return 0;
 }
 
-static int read_tap(int *x, int *y)
+static int read_tap_locked(int *x, int *y)
 {
 	FILE *fp, *out;
 	char line[80], rest[512];
@@ -2863,6 +2864,25 @@ static int read_tap(int *x, int *y)
 	fclose(fp);
 	return *x >= 0 && *x < 800 && *y >= 0 && *y < 480;
 }
+
+/* A separate inode stays locked across queue truncation and unlink. */
+static int tap_queue(int *x, int *y)
+{
+	static int lock = -1;
+	int result = 0;
+	if (lock < 0)
+		lock = open("/tmp/zcd-ui-tap.lock", O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+	if (lock < 0 || flock(lock, LOCK_EX)) return 0;
+	if (x && y)
+		result = read_tap_locked(x,y);
+	else {
+		unlink("/tmp/zcd-ui-tap");
+		unlink("/tmp/zcd-ui-tap.q");
+	}
+	(void)flock(lock, LOCK_UN);
+	return result;
+}
+
 
 /* UART freshness and seconds change even when the screen is identical. */
 static int visual_change(struct hw old, struct hw now)
@@ -3067,8 +3087,7 @@ int main(int argc, char **argv)
 		if (was_reverse != g_reverse)
 			fprintf(stderr, "UI reverse=%d at=%lld\n", g_reverse, now);
 		if (g_reverse || was_reverse || previous != g_page) {
-			unlink("/tmp/zcd-ui-tap");
-			unlink("/tmp/zcd-ui-tap.q");
+			tap_queue(NULL,NULL);
 			g_bt_ask[0] = 0;
 			dirty = 1;
 		} else {
@@ -3086,7 +3105,7 @@ int main(int argc, char **argv)
 			if (g_bt_ask[0] && g_hw.bt != 3 && g_hw.bt != 5) {
 				g_bt_ask[0] = 0;
 				dirty = 1;
-			} else if (read_tap(&x, &y)) {
+			} else if (tap_queue(&x, &y)) {
 				const char *id = hit_at(x, y);
 				resume = 0;
 				if (g_page == PG_TOUCHCAL && strcmp(id, "back") &&

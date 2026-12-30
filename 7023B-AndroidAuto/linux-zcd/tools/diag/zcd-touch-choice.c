@@ -7,6 +7,7 @@
  */
 #define _DEFAULT_SOURCE
 #include <fcntl.h>
+#include <sys/file.h>
 #include <linux/input.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -325,6 +326,8 @@ int main(int argc, char **argv)
 		int idle = 0, seq = 0, held = 0;
 
 		snprintf(qpath, sizeof(qpath), "%s.q", stream);
+		int lock = open("/tmp/zcd-ui-tap.lock", O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+		if (lock < 0) return 1;
 		for (;;) {
 			load_cal(&cal);
 			while (read(fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
@@ -346,6 +349,7 @@ int main(int argc, char **argv)
 					char line[64];
 
 					apply_cal(rawx, y, &ax, &ay, &cal, &sx, &sy);
+					if (flock(lock, LOCK_EX)) return 1;
 					fp = fopen(qpath, "r");
 					if (fp) {
 						while (n < 8 && fgets(line, sizeof line, fp)) {
@@ -366,6 +370,7 @@ int main(int argc, char **argv)
 						fprintf(fp, "%d %d %d %d %d\n", ++seq, sx, sy, rawx, y);
 						fclose(fp);
 					}
+					if (flock(lock, LOCK_UN)) return 1;
 					down = 0;
 					idle = 0;
 				} else {

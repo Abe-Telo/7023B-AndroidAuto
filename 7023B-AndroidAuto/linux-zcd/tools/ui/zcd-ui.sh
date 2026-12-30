@@ -63,7 +63,7 @@ start_touch() {
 		return 0
 	fi
 	if [ -x /usr/diag/zcd-touch-choice ]; then
-		rm -f /tmp/zcd-ui-tap /tmp/zcd-ui-claimed
+		rm -f /tmp/zcd-ui-tap /tmp/zcd-ui-tap.q /tmp/zcd-ui-claimed
 		/usr/diag/zcd-touch-choice --stream /tmp/zcd-ui-tap >>"$LOGROOT/ui-touch.log" 2>&1 &
 		echo $! > /tmp/zcd-ui-touch.pid
 	fi
