@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = "ZCD7106-20261229-0107R1"
+BUILD = "ZCD7106-20261230-0107R2"
 IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
@@ -104,6 +104,7 @@ case "$1" in
 	n=$(cat /mock/pagen 2>/dev/null || echo 0); n=$((n+1)); echo $n > /mock/pagen
 	cp "$2" /mock/page.tmp; echo "$n" > /mock/pageid.tmp
 	mv /mock/page.tmp /mock/page; mv /mock/pageid.tmp /mock/pageid
+	echo page > /mock/screen
 	i=0; while [ "$(cat /mock/ack 2>/dev/null)" != "$n" ] && [ $i -lt 400 ]; do usleep 5000; i=$((i+1)); done
 	;;
 --menu-0103) echo menu > /mock/screen; echo "$2" > /mock/menutitle ;;
@@ -114,8 +115,40 @@ esac
 exit 0
 ''',
     "usr/diag/zcd-touch-choice": r'''#!/bin/sh
+next_seq() {
+	seq=$(cat /mock/tapseq 2>/dev/null || echo 0)
+	seq=$((seq + 1))
+	echo "$seq" > /mock/tapseq
+}
+feed_latest() {
+	mkdir -p /tmp/zcd0103
+	while :; do
+		scr=$(cat /mock/screen 2>/dev/null)
+		if [ "$scr" = menu ]; then
+			if [ -f /mock/menuwait ]; then
+				rm /mock/menuwait
+				echo 1 > /mock/menuheld
+				i=0; while [ ! -f /mock/menugo ] && [ $i -lt 2400 ]; do usleep 50000; i=$((i+1)); done
+			fi
+			[ "$(cat /mock/screen 2>/dev/null)" = menu ] || { usleep 20000; continue; }
+			l=$(head -n 1 /mock/menuq 2>/dev/null)
+			[ -n "$l" ] || { usleep 20000; continue; }
+			sed -i 1d /mock/menuq
+			next_seq
+			echo "$seq $l" > /tmp/zcd0103/tap.c
+			mv /tmp/zcd0103/tap.c /tmp/zcd0103/tap
+			echo menudone > /mock/screen
+		elif [ "$scr" = confirm ]; then
+			next_seq
+			echo "$seq 100 200" > /tmp/zcd0103/tap.c
+			mv /tmp/zcd0103/tap.c /tmp/zcd0103/tap
+			echo confirmdone > /mock/screen
+		fi
+		usleep 20000
+	done
+}
 case "$1" in
---stream) exec /bin/busybox sleep 1000 ;;
+--latest|--stream) feed_latest ;;
 --raw) echo "raw_x=100 raw_y=100" ;;
 --calibrate) echo "swap=0" ;;
 --coords) echo "raw_x=1 raw_y=1 x=400 y=240" ;;
@@ -563,8 +596,15 @@ class Session:
         return out
 
     def tap(self, x, y):
+        seqp = self.mock / "tapseq"
+        try:
+            self.tapn = int(seqp.read_text().strip() or "0")
+        except (OSError, ValueError):
+            pass
         self.tapn += 1
+        seqp.write_text(f"{self.tapn}\n")
         d = self.root / "tmp/zcd0103"
+        d.mkdir(parents=True, exist_ok=True)
         (d / "tap.t").write_text(f"{self.tapn} {x} {y}\n")
         os.replace(d / "tap.t", d / "tap")
 

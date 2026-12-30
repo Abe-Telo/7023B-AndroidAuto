@@ -454,13 +454,14 @@ static int zcd_map_role(const struct zcd_panel_map *maps, int n, unsigned char t
 		if (index < 16 && maps[i].index < 16 && host && maps[i].host == host && maps[i].type == type)
 			return maps[i].role;
 	}
-	/* Factory candidates only for payload type 0. Upper indices and type 1 stay
-	 * unassigned until learned. Knob push is never defaulted to 0x0B. */
-	if (type != 0)
+	/* Factory profile-zero track keys for payload types 0 and 1.
+	 * PREVIOUS 0x03/0x13 = 0x215. NEXT 0x04/0x14 = 0x216.
+	 * Knob push is never defaulted to 0x0B. */
+	if (type > 1)
 		return ZCD_ROLE_NONE;
-	if (index == 0x03 && host == 0x215)
+	if ((index == 0x03 || index == 0x13) && host == 0x215)
 		return ZCD_ROLE_PREV;
-	if (index == 0x04 && host == 0x216)
+	if ((index == 0x04 || index == 0x14) && host == 0x216)
 		return ZCD_ROLE_NEXT;
 	if (index == 0x07 && host == 0x20c)
 		return ZCD_ROLE_VOL_UP;

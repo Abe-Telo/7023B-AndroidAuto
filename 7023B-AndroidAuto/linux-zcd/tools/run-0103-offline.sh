@@ -107,8 +107,8 @@ if [ -n "${ZCD_TOYOTA_KIT:-}" ]; then
 		--kit "$ZCD_TOYOTA_KIT" --spi "$SPI"
 fi
 
-echo "=== build 0107R1 ==="
-OUT=${ZCD_0103_OUT:-$BUILD/0107r1}
+echo "=== build 0107R2 ==="
+OUT=${ZCD_0103_OUT:-$BUILD/0107r2}
 mkdir -p "$OUT"
 # Side-by-side asset for the FAT root. Embedding is opt-in for local builds.
 # Factory splash stays outside the Git checkout. Copy the verified file into OUT.

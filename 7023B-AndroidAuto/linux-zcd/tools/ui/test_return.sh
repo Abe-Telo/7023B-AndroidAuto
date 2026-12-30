@@ -42,3 +42,26 @@ cc -std=c99 -O2 -Wall -Wextra -Werror test_r1_screens.c zcd_draw.c -lm -o test-r
 bin="$PWD/test-r1-return"
 screens="$PWD/test-r1-screens"
 (cd "$dir" && "$bin" && "$screens")
+art=""
+for cand in "${ZCD_HIGHLANDER_ART:-}" highlander.zrgb /usr/share/zcd/highlander.zrgb \
+	/work/f1c200s-linux-zcd/output/0107r2/highlander.zrgb \
+	/work/f1c200s-linux-zcd/output/0107r1/highlander.zrgb; do
+	[ -n "$cand" ] && [ -f "$cand" ] && art=$cand && break
+done
+if [ -n "$art" ]; then
+	prefs="$dir/returned-prefs.conf"
+	cat > "$prefs" <<'EOF'
+volume=32
+call_vol=27
+mute=0
+source=AUX
+freq=10670
+brightness=100
+daynight=0
+lights_cal=0
+lights_auto=0
+EOF
+	ZCD_UI_PREFS="$prefs" ./zcd-highlander --host --ppm "$dir/home-art.ppm" --page home --art "$art"
+	test -s "$dir/home-art.ppm"
+	echo HIGHLANDER_HOME_ART_OK
+fi

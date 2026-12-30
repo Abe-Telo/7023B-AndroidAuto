@@ -43,8 +43,9 @@ def main():
     check("hold not flag duration", "ZCD_PANEL_HOLD_MS" in hdr)
     check("eight cal stages", "ZCD_CAL_STAGES 8" in hdr)
     check("button mapping page", "Button Mapping" in src)
-    check("upper factory indices unconfirmed",
-          "Upper factory indices 0x13 and 0x14 stay unconfirmed." in src)
+    check("upper factory track indices mapped",
+          "PREVIOUS 0x03/0x13 = 0x215. NEXT 0x04/0x14 = 0x216." in src
+          and "Upper factory indices 0x13 and 0x14 stay unconfirmed." not in src)
     check("day night page", "Automatic Day/Night" in src)
     check("no high beam", "High-beam is not shown" in src)
 

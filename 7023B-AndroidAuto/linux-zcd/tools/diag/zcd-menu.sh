@@ -2850,6 +2850,10 @@ read_touch_xy() {
 		next_dispatch_xy
 		return 0
 	fi
+	if zcd_0103_active 2>/dev/null && [ -n "${Z_TOUCH_PID:-}" ]; then
+		z_wait_xy
+		return 0
+	fi
 	_touch=$(helper_path zcd-touch-choice)
 	if [ -n "$_touch" ]; then
 		"$_touch" --xy 2>>"$ERRDST" || true

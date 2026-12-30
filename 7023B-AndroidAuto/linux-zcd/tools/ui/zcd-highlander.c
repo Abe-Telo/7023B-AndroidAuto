@@ -21,7 +21,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#define BUILD_ID "ZCD7106-20261229-0107R1"
+#define BUILD_ID "ZCD7106-20261230-0107R2"
 #define FOOT_Y 416
 #define HEAD_H 48
 #define MAX_HIT 48
@@ -1975,8 +1975,8 @@ static void render(void)
 		button(24, 324, 250, 372, "mapreset", "Restore defaults", NULL, 0);
 		button(266, 324, 500, 372, "mapclear", "Clear learned", NULL, 0);
 		button(516, 324, 776, 372, "maptest", "Test last mapping", NULL, 0);
-		zcd_text(&g_cv, 24, 388, "Factory candidates NEXT 0x216 and PREVIOUS 0x215 are unconfirmed.", 1, COL_MUTED);
-		zcd_text(&g_cv, 24, 408, "Upper factory indices 0x13 and 0x14 stay unconfirmed.", 1, COL_MUTED);
+		zcd_text(&g_cv, 24, 388, "PREVIOUS 0x03/0x13 = 0x215. NEXT 0x04/0x14 = 0x216.", 1, COL_MUTED);
+		zcd_text(&g_cv, 24, 408, "Learn knob push, MODE/HOME/POWER, and unresolved holds.", 1, COL_MUTED);
 		break;
 	case PG_LEARN:
 		header("Button learning");
@@ -3099,7 +3099,10 @@ int main(int argc, char **argv)
 		}
 		if (was_reverse != g_reverse)
 			fprintf(stderr, "UI reverse=%d at=%lld\n", g_reverse, now);
-		if (g_reverse) consume_knob();
+		if (g_reverse) {
+			consume_knob();
+			(void)consume_lights();
+		}
 		if (g_reverse || was_reverse || previous != g_page) {
 			tap_queue(NULL,NULL);
 			g_bt_ask[0] = 0;

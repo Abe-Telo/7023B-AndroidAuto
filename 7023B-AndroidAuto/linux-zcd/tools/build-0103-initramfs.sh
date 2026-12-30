@@ -5,8 +5,8 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD=${ZCD_BUILD_OUTPUT:-$ROOT/output}
 # The reviewed 0103 candidate stays in $BUILD/0103. 0103R2 stays in $BUILD/0103R2.
-OUT=${ZCD_0103_OUT:-$BUILD/0107r1}
-BUILD_ID=ZCD7106-20261229-0107R1
+OUT=${ZCD_0103_OUT:-$BUILD/0107r2}
+BUILD_ID=ZCD7106-20261230-0107R2
 ARM_CC=${ARM_CC:-$BUILD/host/bin/arm-buildroot-linux-gnueabi-gcc}
 BOOTCMD=${ZCD_BOOTCMD:-$ROOT/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd}
 if [ ! -f "$BOOTCMD" ] && [ -f /work/f1c200s-linux-zcd/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd ]; then
@@ -173,6 +173,9 @@ chmod -R a+rX "$STAGE"
 	if [ -n "$SPLASH" ]; then
 		echo "splash $(sha256sum "$STAGE/usr/share/zcd/splash.zsp" | awk '{print $1}')"
 	fi
+	if [ -f "$STAGE/usr/share/zcd/highlander.zrgb" ]; then
+		echo "highlander $(sha256sum "$STAGE/usr/share/zcd/highlander.zrgb" | awk '{print $1}')"
+	fi
 } > "$STAGE/etc/zcd-0103-hashes"
 cp "$STAGE/etc/zcd-0103-hashes" "$OUT/zcd-0103-hashes"
 
@@ -241,7 +244,7 @@ if test -e mmc 0:2 /boot/zcd-0103.flag; then
 fi
 EOF
 
-"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0107R1" \
+"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0107R2" \
 	-d "$OUT/f1c-boot-0103.cmd" "$OUT/f1c-boot-0103.scr"
 
 echo "init_sha $(sha256sum "$STAGE/init" | awk '{print $1}')"

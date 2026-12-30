@@ -4,7 +4,7 @@
 # RUN, SKIP, BACK, STOP and REPEAT. Hardware writes need the exact live
 # marker and an armed stage. PE2 and A5 stay undriven.
 
-Z_BUILD=ZCD7106-20261229-0107R1
+Z_BUILD=ZCD7106-20261230-0107R2
 Z_TMP=/tmp/zcd0103
 Z_ATT=$LOGROOT/attempts.tsv
 Z_CMD=$LOGROOT/commands.log
@@ -269,6 +269,20 @@ z_tap_read() {
 	Z_X=$_tx
 	Z_Y=$_ty
 	return 0
+}
+
+# Menu and question screens share the diagnostic --latest stream.
+z_wait_xy() {
+	while :; do
+		if z_tap_read; then
+			echo "$Z_X $Z_Y"
+			return 0
+		fi
+		if [ -n "${Z_TOUCH_PID:-}" ] && ! kill -0 "$Z_TOUCH_PID" 2>/dev/null; then
+			return 1
+		fi
+		z_pause 40000
+	done
 }
 
 # Honor a STOP that arrived on the layout being replaced.
@@ -4948,13 +4962,15 @@ zcd_0103_menu_choice() {
 	Z_SECTION=menu
 	echo menu > "$LOGROOT/collect.testid"
 	while [ -z "$Z_CHOICE" ]; do
-		"$Z_TOUCH" --xy > "$Z_TMP/menuxy" 2>>"$ERRDST" &
-		_mp=$!
 		_mc=0
-		while kill -0 "$_mp" 2>/dev/null; do
+		set --
+		while [ -z "${2:-}" ]; do
+			if z_tap_read; then
+				set -- "$Z_X" "$Z_Y"
+				break
+			fi
 			_mc=$((_mc + 1))
 			if [ $((_mc % 6)) = 0 ] && z_autocall_due; then
-				z_kill "$_mp"
 				z_autocall menu
 				z_save || log "0104 autocall save failed"
 				Z_STOP=0
@@ -4964,13 +4980,12 @@ zcd_0103_menu_choice() {
 				echo menu > "$LOGROOT/collect.testid"
 				show_menu_0103
 				[ "$Z_AUTOCALL" = 1 ] || return 0
-				"$Z_TOUCH" --xy > "$Z_TMP/menuxy" 2>>"$ERRDST" &
-				_mp=$!
+			fi
+			if [ -n "${Z_TOUCH_PID:-}" ] && ! kill -0 "$Z_TOUCH_PID" 2>/dev/null; then
+				return 0
 			fi
 			z_pause 50000
 		done
-		wait "$_mp" 2>/dev/null
-		set -- $(cat "$Z_TMP/menuxy")
 		[ -n "${2:-}" ] || continue
 		if [ "${ZCD_UI_RETURN:-0}" = 1 ] && [ "$2" -ge 0 ] && [ "$2" -lt 40 ]; then
 			Z_CHOICE=uihome
@@ -5108,7 +5123,7 @@ show_menu_0103() {
 	_t="ZCD7106 0105R2 HARDWARE TEST"
 	z_live || _t="ZCD7106 0105R2 SIMULATION"
 	if [ "${ZCD_UI_RETURN:-0}" = 1 ]; then
-		_t="TAP TITLE FOR HOME  0107R1 CHECKS"
+		_t="TAP TITLE FOR HOME  0107R2 CHECKS"
 	fi
 	if [ -n "$Z_FB" ] && [ -e /dev/fb0 ]; then
 		"$Z_FB" --menu-0103 "$_t" 2>>"$ERRDST" && return 0

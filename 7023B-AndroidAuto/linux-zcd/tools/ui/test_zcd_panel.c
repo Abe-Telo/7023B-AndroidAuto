@@ -19,10 +19,12 @@ int main(void)
 	assert(zcd_decode_panel(0x10,p,6,100,&ev) && ev.host==0x215);
 	p[5] = 0x14;
 	assert(zcd_decode_panel(0x11,p,6,200,&ev) && ev.host==0x216);
-	assert(zcd_map_role(maps,0,0,0x14,0x216)==ZCD_ROLE_NONE);
+	assert(zcd_map_role(maps,0,0,0x14,0x216)==ZCD_ROLE_NEXT);
+	assert(zcd_map_role(maps,0,0,0x13,0x215)==ZCD_ROLE_PREV);
 	p[0]=1;
 	assert(zcd_decode_panel(0x11,p,6,200,&ev) && ev.host==0x216 && ev.type==1);
-	assert(zcd_map_role(maps,0,1,0x14,0x216)==ZCD_ROLE_NONE);
+	assert(zcd_map_role(maps,0,1,0x14,0x216)==ZCD_ROLE_NEXT);
+	assert(zcd_map_role(maps,0,1,0x13,0x215)==ZCD_ROLE_PREV);
 	p[5]=32;
 	assert(!zcd_decode_panel(0x10,p,6,200,&ev));
 	p[0]=0; p[5]=4;
@@ -32,7 +34,7 @@ int main(void)
 	assert(zcd_factory_map[5] == 0 && zcd_factory_map[14] == 0);
 	for (i = 0; i < ZCD_PANEL_INDEX_N; i++) {
 		assert(zcd_factory_host(1, (unsigned char)i) == zcd_factory_map[i]);
-		if (i >= 16)
+		if (i >= 16 && i != 0x13 && i != 0x14)
 			assert(zcd_map_role(maps, 0, 0, (unsigned char)i, zcd_factory_map[i]) == ZCD_ROLE_NONE);
 	}
 	assert(zcd_factory_map[0x1f] == 0x22a && zcd_factory_host(2, 4) == 0);
@@ -163,7 +165,8 @@ int main(void)
 	assert(maps[0].gpio == 0x1000 && maps[0].duration_ms == 120);
 	assert(zcd_map_role(maps, n, 0, 4, 0x216) == ZCD_ROLE_NEXT);
 	assert(zcd_map_role(maps, 0, 0, 11, 0x224) == ZCD_ROLE_NONE);
-	assert(zcd_map_role(maps, 0, 1, 3, 0x215) == ZCD_ROLE_NONE);
+	assert(zcd_map_role(maps, 0, 1, 3, 0x215) == ZCD_ROLE_PREV);
+	assert(zcd_map_role(maps, 0, 2, 4, 0x216) == ZCD_ROLE_NONE);
 	assert(zcd_sel_next(0, 1) == 2);
 	assert(zcd_sel_next(10, 0) == 0);
 	puts("PANEL_TESTS_OK");
