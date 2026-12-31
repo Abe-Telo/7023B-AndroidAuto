@@ -23,7 +23,8 @@ strip_cr \
 	"$ROOT/overlay/usr/bin/zcd-fm-test.sh" "$ROOT/diag-fat/zcd-fm-test.sh" \
 	"$ROOT/tools/ui/highlander-touch.cal" "$ROOT/tools/ui/test_return.sh" \
 	"$ROOT/tools/diag/zcd-gain-recover.sh" "$ROOT/tools/diag/test_focused_gain.sh" \
-	"$ROOT/tools/diag/test_gain_recover.sh" "$ROOT/tools/diag/test_panel_timing_r1.sh"
+	"$ROOT/tools/diag/test_gain_recover.sh" "$ROOT/tools/diag/test_panel_timing_r1.sh" \
+	"$ROOT/tools/projection/zcd-aa-launch.sh"
 
 echo "=== SPI hashes ==="
 sha256sum "$SPI" "$BACKUP"

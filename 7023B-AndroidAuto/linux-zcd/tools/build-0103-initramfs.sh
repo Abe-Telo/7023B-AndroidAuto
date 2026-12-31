@@ -87,6 +87,7 @@ text "$ROOT/tools/ui/zcd-ui.sh" "$STAGE/usr/diag/zcd-ui.sh" 755
 for s in zcd-camera-preview.sh zcd-0103.sh zcd-0103-collect.sh zcd-audio-func.sh zcd-fgain.sh zcd-gain-recover.sh; do
 	text "$ROOT/tools/diag/$s" "$STAGE/usr/diag/$s" 755
 done
+text "$ROOT/tools/projection/zcd-aa-launch.sh" "$STAGE/usr/diag/zcd-aa-launch.sh" 755
 text "$ROOT/tools/diag/zcd-0103-coverage.csv" "$STAGE/usr/diag/zcd-0103-coverage.csv" 644
 text "$ROOT/tools/diag/zcd-menu.sh" "$STAGE/usr/bin/zcd-menu.sh" 755
 text "$ROOT/overlay/etc/zcd-0103" "$STAGE/etc/zcd-0103" 644

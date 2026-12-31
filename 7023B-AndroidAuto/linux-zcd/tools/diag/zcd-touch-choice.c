@@ -14,6 +14,10 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
+#ifndef ZCD_TOUCHQ_PUBLISH
+#define ZCD_TOUCHQ_PUBLISH
+#endif
+#include "../ui/zcd_touchq.h"
 
 #define FALLBACK_ABS_MAX 4095
 #define PANEL_W 800
@@ -346,13 +350,8 @@ int main(int argc, char **argv)
 					if (down && y >= 0 && !latest) {
 						int sx = 0, sy = 0;
 						int rawx = x < 0 ? ax.min : x;
-						FILE *lf = fopen("/tmp/zcd-ui-touch.live", "w");
-
 						apply_cal(rawx, y, &ax, &ay, &cal, &sx, &sy);
-						if (lf) {
-							fprintf(lf, "down %d %d\n", sx, sy);
-							fclose(lf);
-						}
+						(void)zcd_touch_publish("down", sx, sy);
 					}
 				} else if (down && y >= 0) {
 					int sx = 0, sy = 0;
@@ -394,13 +393,7 @@ int main(int argc, char **argv)
 						fclose(fp);
 					}
 					if (flock(lock, LOCK_UN)) return 1;
-					{
-						FILE *lf = fopen("/tmp/zcd-ui-touch.live", "w");
-						if (lf) {
-							fprintf(lf, "up %d %d\n", sx, sy);
-							fclose(lf);
-						}
-					}
+					(void)zcd_touch_publish("up", sx, sy);
 					down = 0;
 					idle = 0;
 				} else {
@@ -411,14 +404,8 @@ int main(int argc, char **argv)
 			if (held && down && y >= 0 && !latest) {
 				int sx = 0, sy = 0;
 				int rawx = x < 0 ? ax.min : x;
-				FILE *lf;
-
 				apply_cal(rawx, y, &ax, &ay, &cal, &sx, &sy);
-				lf = fopen("/tmp/zcd-ui-touch.live", "w");
-				if (lf) {
-					fprintf(lf, "move %d %d\n", sx, sy);
-					fclose(lf);
-				}
+				(void)zcd_touch_publish("move", sx, sy);
 			}
 			if (!held && idle < 2)
 				idle++;

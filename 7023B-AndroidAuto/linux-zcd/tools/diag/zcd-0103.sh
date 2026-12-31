@@ -75,14 +75,50 @@ zcd_0103_active() { [ -n "$Z_MODE" ]; }
 
 z_now() {
 	# BusyBox tr treats '\r' as the letter r, so strip CR without tr.
+	# The production UI writes the last sample, then exits. Advance that
+	# sample with the monotonic clock so diagnostic stamps keep moving.
 	_clk=
+	_mono=
 	if [ -s /tmp/zcd-ui/clock ]; then
 		IFS= read -r _clk < /tmp/zcd-ui/clock || _clk=
 		_cr=$(printf '\r')
 		_clk=${_clk%"$_cr"}
 		case $_clk in
 		[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9])
-			echo "$_clk"
+			if [ -s /tmp/zcd-ui/clock.mono ]; then
+				IFS= read -r _mono < /tmp/zcd-ui/clock.mono || _mono=
+				_mono=${_mono%"$_cr"}
+			fi
+			case $_mono in
+			''|*[!0-9]*)
+				echo "$_clk"
+				return 0
+				;;
+			esac
+			read -r _up _rest < /proc/uptime
+			_cs=${_up#*.}
+			_cs=${_cs#0}
+			_now=$(( ${_up%.*} * 1000 + ${_cs:-0} * 10 ))
+			_elapsed=$(( (_now - _mono) / 1000 ))
+			[ "$_elapsed" -lt 0 ] && _elapsed=0
+			awk -v clk="$_clk" -v add="$_elapsed" 'BEGIN {
+				split(clk, a, /[-T:]/)
+				s = a[6] + add
+				m = a[5] + int(s / 60); s %= 60
+				h = a[4] + int(m / 60); m %= 60
+				d = a[3] + int(h / 24); h %= 24
+				mdays[1]=31; mdays[2]=28; mdays[3]=31; mdays[4]=30
+				mdays[5]=31; mdays[6]=30; mdays[7]=31; mdays[8]=31
+				mdays[9]=30; mdays[10]=31; mdays[11]=30; mdays[12]=31
+				if ((a[1] % 4) == 0) mdays[2] = 29
+				while (d > mdays[a[2] + 0]) {
+					d -= mdays[a[2] + 0]
+					a[2]++
+					if (a[2] > 12) { a[2] = 1; a[1]++ }
+					if ((a[1] % 4) == 0) mdays[2] = 29; else mdays[2] = 28
+				}
+				printf "%04d-%02d-%02dT%02d:%02d:%02d\n", a[1], a[2], d, h, m, s
+			}'
 			return 0
 			;;
 		esac

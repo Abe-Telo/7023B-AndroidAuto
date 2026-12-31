@@ -15,7 +15,7 @@ int main(int argc, char **argv)
 	pref_defaults();
 	zcd_light_init(&g_lights);
 	zcd_cal_init(&g_cal);
-	for (int page=PG_HOME;page<=PG_POWER;++page) {
+	for (int page=PG_HOME;page<=PG_FATEST;++page) {
 		g_page=(enum page)page;
 		render();
 		if (page==PG_HOME && g_art) assert(g_art_ok);
@@ -29,7 +29,7 @@ int main(int argc, char **argv)
 			hits++;
 		}
 	}
-	printf("PAGES=%d CENTERS=%d MISSES=%d\n",PG_POWER+1,hits,bad);
+	printf("PAGES=%d CENTERS=%d MISSES=%d\n",PG_FATEST+1,hits,bad);
 	zcd_close(&g_cv);
 	return bad!=0;
 }

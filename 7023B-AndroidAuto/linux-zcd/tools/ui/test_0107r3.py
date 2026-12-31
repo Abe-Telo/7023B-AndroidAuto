@@ -77,13 +77,23 @@ def main():
     check("persist ui log", "persist_ui_logs" in SRC and "ui.prev-boot" in SRC)
     check("reverse p3 log", "/var/log/zcd-ui/reverse.log" in SRC)
     check("boot id", "boot_id" in SRC)
-    check("live touch", "zcd-ui-touch.live" in SRC and "zcd-ui-touch.live" in TOUCH)
-    check("live touch consumed once",
-          'unlink("/tmp/zcd-ui-touch.live")' in SRC
-          and "touch-choice leaves" in SRC)
-    live_up = SRC.split("zcd-ui-touch.live", 1)[1].split("consume_knob", 1)[0]
+    check("touch queue", "zcd_touch_claim" in SRC and "zcd_touch_publish" in TOUCH)
+    check("legacy live discarded", "zcd_touch_drop_legacy" in SRC)
+    check("reverse suppresses touch", "g_touch_holdout" in SRC and "g_reverse || g_touch_holdout" in SRC)
+    check("holdout drops completed tap", "Drop the completed tap from this held gesture" in SRC)
     check("release dirty only when pressing",
-          'else if (!strcmp(phase, "up"))' in live_up and "if (g_pressing)" in live_up)
+          'else if (!strcmp(phase, "up"))' in SRC and "if (g_pressing)" in SRC)
+    check("log cap", "LOG_CAP" in SRC and "clock.mono" in SRC)
+    check("boot id kept across UI restart", "boot.id" in SRC)
+    check("clock full date", "%s, %s %d, %d" in SRC)
+    check("lamps on vehicle", "cx = i ? 282 : 132" in SRC)
+    check("factory audio test", "Factory Audio Test" in SRC and "I HEARD THE SOUND" in SRC)
+    check("click is failed hearing", "click-fail" in SRC and "unmarked-no-tone" in SRC)
+    check("timestamp advances", "clock.mono" in DIAG and "_elapsed" in DIAG)
+    check("aa launch packaged source",
+          (HERE.parent / "projection" / "zcd-aa-launch.sh").is_file())
+    check("aa refuses usb command",
+          "VBUS unmeasured" in (HERE.parent / "projection" / "zcd-aa-launch.sh").read_text(encoding="utf-8"))
     check("phone longpress redacted",
           "longpress=%s" in SRC and SRC.count("g_page != PG_PHONE") >= 2)
     check("phone tap redacted",
@@ -92,6 +102,16 @@ def main():
                        capture_output=True, text=True)
     check("touch live replay", r.returncode == 0 and "TOUCH_LIVE_REPLAY_OK" in r.stdout,
           r.stdout + r.stderr)
+    q = subprocess.run(["gcc", "-O2", "-pthread", str(HERE / "test_touch_queue.c"), "-o",
+                        str(Path(tempfile.mkdtemp()) / "test-touch-queue")],
+                       capture_output=True, text=True)
+    # Compile beside the source so the header include resolves.
+    qbin = HERE / "test-touch-queue"
+    q = subprocess.run(["gcc", "-O2", "-pthread", "-o", str(qbin), str(HERE / "test_touch_queue.c")],
+                       capture_output=True, text=True)
+    qr = subprocess.run([str(qbin)], capture_output=True, text=True) if q.returncode == 0 else q
+    check("touch queue producer consumer", q.returncode == 0 and "TOUCH_QUEUE_OK" in qr.stdout,
+          (q.stdout + q.stderr + qr.stdout + qr.stderr))
     check("splash skip logged", "SPLASH skip path=" in RAM and "wait_fb0" in RAM)
     check("splash kept until ui", "Keep the Toyota logo until the production UI" in RAM)
     check("no loglevel=4", "loglevel=4" not in BOOT)
@@ -139,8 +159,10 @@ def main():
         r = run(["--host", "--ppm", str(day), "--page", "home", "--fixture", "home"], env)
         check("home headlights off", r.returncode == 0 and day.exists(), r.stderr)
         if day.exists() and night.exists():
-            check("lamps change pixels", ppm_pixel(day, 108, 34) != ppm_pixel(night, 108, 34),
-                  f"{ppm_pixel(day, 108, 34)} {ppm_pixel(night, 108, 34)}")
+            check("lamps change pixels", ppm_pixel(day, 132, 63) != ppm_pixel(night, 132, 63),
+                  f"{ppm_pixel(day, 132, 63)} {ppm_pixel(night, 132, 63)}")
+            check("old empty lamp stays dark", ppm_pixel(night, 108, 34)[0] < 80,
+                  str(ppm_pixel(night, 108, 34)))
 
         if art:
             file_ppm = Path(tmp) / "home-file.ppm"
@@ -181,10 +203,27 @@ def main():
               hit("home", 761, 36, None, env))
         check("home phone", hit("home", 500, 130, None, env) == "Phone")
         check("volbar", hit("home", 120, 430, None, env) == "volbar")
-        check("clock hour+", hit("clock", 80, 280, None, env) == "hour+",
-              hit("clock", 80, 280, None, env))
-        check("clock manclock", hit("clock", 200, 230, None, env) == "manclock",
-              hit("clock", 200, 230, None, env))
+        check("clock hour+", hit("clock", 80, 300, None, env) == "hour+",
+              hit("clock", 80, 300, None, env))
+        check("clock manclock", hit("clock", 200, 244, None, env) == "manclock",
+              hit("clock", 200, 244, None, env))
+        check("sound factory test", hit("sound", 80, 360, None, env) == "fatest",
+              hit("sound", 80, 360, None, env))
+        fat = Path(tmp) / "fatest.ppm"
+        r = run(["--host", "--ppm", str(fat), "--page", "fatest"], env)
+        check("render fatest", r.returncode == 0 and fat.exists(), r.stderr)
+        check("fatest play normal", hit("fatest", 80, 170, None, env) == "fatplayn",
+              hit("fatest", 80, 170, None, env))
+        clockppm = Path(tmp) / "clock-date.ppm"
+        r = run(["--host", "--ppm", str(clockppm), "--page", "clock", "--fixture", "home"], env)
+        check("clock date render", r.returncode == 0 and clockppm.exists(), r.stderr)
+        rev = run(["--host", "--replay-reverse-touch"], env)
+        check("reverse drag keeps volume mute",
+              rev.returncode == 0 and "volume=10 mute=1" in rev.stdout, rev.stdout + rev.stderr)
+        hold = run(["--host", "--replay-holdout-touch"], env)
+        check("held finger across reverse and call keeps volume mute",
+              hold.returncode == 0 and "holdout-reverse volume=10 mute=1" in hold.stdout
+              and "holdout-call volume=10 mute=1" in hold.stdout, hold.stdout + hold.stderr)
 
         bt = Path(tmp) / "bt.ppm"
         r = run(["--host", "--ppm", str(bt), "--page", "bt", "--fixture", "bt"], env)
@@ -220,6 +259,62 @@ z_panel_keys
     check("same window 0x10 kept", "cmd=0x10" in out and "candidate=0x216" in out, out)
     check("id restart kept", "t=950100" in out, out)
     check("panel type byte 0", "type=00" in out and "index=04" in out, out)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        probe = Path(tmp) / "persist-probe.c"
+        binary = Path(tmp) / "persist-probe"
+        probe.write_text(
+            "#define main radio_main\n"
+            "#include \"zcd-highlander.c\"\n"
+            "#undef main\n"
+            "int main(void) {\n"
+            "  FILE *f = fopen(\"source\", \"w\");\n"
+            "  for (int i = 0; i < 300000; i++) fputc(65, f);\n"
+            "  fclose(f);\n"
+            "  persist_copy(\"source\", \"dest\");\n"
+            "  persist_copy(\"source\", \"dest\");\n"
+            "  return 0;\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        built = subprocess.run(
+            ["gcc", "-O2", "-I", str(HERE), "-o", str(binary), str(probe),
+             str(HERE / "zcd_draw.c"), "-lm"],
+            capture_output=True, text=True, cwd=tmp,
+        )
+        ran = subprocess.run([str(binary)], capture_output=True, text=True, cwd=tmp) if built.returncode == 0 else built
+        dest = Path(tmp) / "dest"
+        prev = Path(tmp) / "dest.prev"
+        dest_n = dest.stat().st_size if dest.exists() else -1
+        prev_n = prev.stat().st_size if prev.exists() else 0
+        check("persist copy capped",
+              built.returncode == 0 and ran.returncode == 0 and 0 < dest_n <= 196608 and prev_n <= 196608,
+              f"dest={dest_n} prev={prev_n} {built.stderr} {ran.stderr}")
+
+        clock = Path(tmp) / "clock"
+        mono = Path(tmp) / "clock.mono"
+        clock.write_text("2026-12-30T09:27:36\n", encoding="utf-8")
+        # Use a monotonic sample two seconds behind current uptime milliseconds.
+        up = Path("/proc/uptime").read_text(encoding="utf-8").split()[0]
+        now_ms = int(float(up) * 1000) - 2000
+        mono.write_text(f"{now_ms}\n", encoding="utf-8")
+        script = (
+            f"sed -n '/^z_now() {{/,/^}}/p' '{HERE.parent / 'diag' / 'zcd-0103.sh'}' "
+            f"| sed 's@/tmp/zcd-ui/clock.mono@{mono}@g; s@/tmp/zcd-ui/clock@{clock}@g' > '{tmp}/now.sh'\n"
+            f". '{tmp}/now.sh'\n"
+            "z_now\n"
+        )
+        stamped = subprocess.run(["sh", "-c", script], capture_output=True, text=True)
+        check("diagnostic timestamp advances",
+              stamped.returncode == 0 and stamped.stdout.strip() != "2026-12-30T09:27:36",
+              stamped.stdout + stamped.stderr)
+
+        aa = subprocess.run(["sh", str(HERE.parent / "projection" / "zcd-aa-launch.sh")],
+                            capture_output=True, text=True)
+        aa_out = aa.stdout + aa.stderr
+        check("aa launch fails closed",
+              aa.returncode == 2 and ("not stored" in aa_out or "VBUS unmeasured" in aa_out),
+              aa_out)
 
     print(f"UI_0107R3_TESTS passed={passed} failed={failed}")
     return 1 if failed else 0

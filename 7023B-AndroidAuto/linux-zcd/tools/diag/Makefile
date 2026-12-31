@@ -18,8 +18,8 @@ TINYALSA_LIB ?= ../../output/target/lib
 
 all: zcd-touch-choice zcd-uart-map zcd-fb-menu zcd-reg zcd-input-watch zcd-cam-preview zcd-pcm-snap zcd-play zcd-panel-svc
 
-zcd-touch-choice: zcd-touch-choice.c
-	$(CC) $(CFLAGS) -o $@ zcd-touch-choice.c
+zcd-touch-choice: zcd-touch-choice.c ../ui/zcd_touchq.h
+	$(CC) $(CFLAGS) -DZCD_TOUCHQ_PUBLISH -o $@ zcd-touch-choice.c
 
 zcd-uart-map: zcd-uart-map.c
 	$(CC) $(CFLAGS) -o $@ zcd-uart-map.c
@@ -50,7 +50,7 @@ test-drain: test_real_drain.c zcd-play.c
 	./test-drain
 
 arm: zcd-touch-choice.c zcd-uart-map.c zcd-fb-menu.c zcd-reg.c zcd-input-watch.c zcd-cam-preview.c zcd-pcm-snap.c zcd-play.c zcd-panel-svc.c
-	$(ARM_CC) $(CFLAGS) -static -o zcd-touch-choice.arm zcd-touch-choice.c
+	$(ARM_CC) $(CFLAGS) -DZCD_TOUCHQ_PUBLISH -static -o zcd-touch-choice.arm zcd-touch-choice.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-uart-map.arm zcd-uart-map.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-fb-menu.arm zcd-fb-menu.c
 	$(ARM_CC) $(CFLAGS) -static -o zcd-reg.arm zcd-reg.c
