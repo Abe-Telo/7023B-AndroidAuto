@@ -78,6 +78,8 @@ def main():
     check("reverse p3 log", "/var/log/zcd-ui/reverse.log" in SRC)
     check("boot id", "boot_id" in SRC)
     check("touch queue", "zcd_touch_claim" in SRC and "zcd_touch_publish" in TOUCH)
+    check("publisher survives prior UI include",
+          "ZCD_TOUCHQ_PUBLISH_FN" in (HERE / "zcd_touchq.h").read_text(encoding="utf-8"))
     check("legacy live discarded", "zcd_touch_drop_legacy" in SRC)
     check("reverse suppresses touch", "g_touch_holdout" in SRC and "g_reverse || g_touch_holdout" in SRC)
     check("holdout drops completed tap", "Drop the completed tap from this held gesture" in SRC)

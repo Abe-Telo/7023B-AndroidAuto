@@ -106,13 +106,6 @@ static int zcd_touch_publish_at(const char *dir, const char *phase, int x, int y
 	return 0;
 }
 
-#if defined(ZCD_TOUCHQ_PUBLISH) || defined(ZCD_TOUCHQ_TEST)
-static int zcd_touch_publish(const char *phase, int x, int y)
-{
-	return zcd_touch_publish_at(ZCD_TOUCHQ_DIR, phase, x, y);
-}
-#endif
-
 #if !defined(ZCD_TOUCHQ_PUBLISH) || defined(ZCD_TOUCHQ_TEST)
 static int zcd_touch_claim_at(const char *dir, char *phase, size_t n, int *x, int *y)
 {
@@ -179,4 +172,13 @@ static void zcd_touch_drop_legacy(void)
 }
 #endif
 
+#endif
+
+/* A later publisher include must still see this after the UI included the header. */
+#if (defined(ZCD_TOUCHQ_PUBLISH) || defined(ZCD_TOUCHQ_TEST)) && !defined(ZCD_TOUCHQ_PUBLISH_FN)
+#define ZCD_TOUCHQ_PUBLISH_FN
+static int zcd_touch_publish(const char *phase, int x, int y)
+{
+	return zcd_touch_publish_at(ZCD_TOUCHQ_DIR, phase, x, y);
+}
 #endif
