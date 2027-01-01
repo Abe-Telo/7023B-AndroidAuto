@@ -1,6 +1,10 @@
+## 2027-01-01 0108 return
+
+0108 booted into the production UI. Read-only return. p2 unchanged `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. p3 `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138`. Wi-Fi package missing or invalid on screen while the returned archive still hashes. T3U present, no driver. LEHU check passed. Factory Audio Test ran; Linux cabin tone stays unconfirmed. Do not send `0xB9`. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-return.md`.
+
 ## 2027-01-01 authorized 0108 install
 
-The card now holds `ZCD7106-20261231-0108`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5`. Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52` at p2 `/boot/zcd-wifi-0108.tar.gz`. Live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. p3 stayed `91746B885A3B5A13BBD06793A10F7C4C7F4E3D40D8D0FA01289D89E6E8946654`. Boot magic `eGON.BT0`. 0107R3 is kept as recovery. `/etc/zcd-aa/allow-wired` stayed absent. No private SSH key or Wi-Fi password was placed on the card. SPI hashes unchanged. Card safely ejected at 12:34 PM ET. The radio has not booted 0108. Do not send `0xB9`. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-live.md`.
+The card now holds `ZCD7106-20261231-0108`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5`. Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52` at p2 `/boot/zcd-wifi-0108.tar.gz`. Live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. p3 stayed `91746B885A3B5A13BBD06793A10F7C4C7F4E3D40D8D0FA01289D89E6E8946654`. Boot magic `eGON.BT0`. 0107R3 is kept as recovery. `/etc/zcd-aa/allow-wired` stayed absent. No private SSH key or Wi-Fi password was placed on the card. SPI hashes unchanged. Card safely ejected at 12:34 PM ET. This install note is historical. The later radio boot is recorded in the 0108 return note above. Do not send `0xB9`. See `linux-zcd/docs/zcd7106-0108-live.md`.
 
 ## 2027-01-01 0108 finish offline package
 

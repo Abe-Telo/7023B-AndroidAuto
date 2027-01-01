@@ -12,7 +12,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 
 ## Installed baseline
 
-0108 is on the card. Build `ZCD7106-20261231-0108`. Live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5`. Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52` at p2 `/boot/zcd-wifi-0108.tar.gz`. p3 `91746B885A3B5A13BBD06793A10F7C4C7F4E3D40D8D0FA01289D89E6E8946654`. 0107R3 remains as recovery initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5`. The radio has not booted 0108. See [zcd7106-0108-live.md](../linux-zcd/docs/zcd7106-0108-live.md).
+0108 is on the card and has booted. Build `ZCD7106-20261231-0108`. Live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5`. Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52` at p2 `/boot/zcd-wifi-0108.tar.gz`. Return p3 `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138`. 0107R3 remains as recovery initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5`. See [zcd7106-0108-return.md](../linux-zcd/docs/zcd7106-0108-return.md).
 
 | Evidence | SHA-256 |
 |---|---|
@@ -38,16 +38,16 @@ Do not infer an MCU command from a similar radio or make every recovered command
 | Clock | RX `0x12` calendar. TX `0x80` factory date/time builder | 0107R2 MCU year 2020 was rejected. Manual clock was selected and frozen at 14:02. 0107R3 rejects years outside 2024–2030, advances a selected manual clock, and does not transmit `0x80`. Phone sync remains a reader of a real phone-time file. |
 | Panel | KEY_IC profile 0 at `0xE0A03BC0`, 32 entries. RX `0x10`/`0x11`, types 0/1. PREV `0x03`/`0x13` → `0x215`, NEXT `0x04`/`0x14` → `0x216`. Payload byte 0 is type. Payload byte 5 is index | 0107R2 still recorded no `0x10`/`0x11`. Knob rotation passed. Knob push is not defaulted to `0x0B`. MODE/HOME/POWER stay unbound until learned. Steering remote stays separate. |
 | Headlights | `app_root` `0xBAB8`. LRADC 0–35 and 46–57 ON, 36–45 and 58–63 OFF | 0107R2 owner confirmed detection and automatic day/night. High beam unknown. |
-| Reverse | PE11 active low, TVD input 1 | 0107R2 video showed automatic fullscreen and return. Saved checkpoints never recorded `reverse=1`. PE11 stays input-only. |
-| Local audio | Factory PLAY cache and gain. Linux production DVOL 43, mixer 20, HPVOL 20 | No sustained Linux cabin tone confirmed. Factory Audio Test selects Code A–H separately from PLAY NORMAL or PLAY STRONG. Incoming and active calls finish speaker cleanup before the telephone route. A failed production-gain restore keeps a hardware mute lock until recovery succeeds. Original volume, source and mute stay saved separately. Elevated codes refuse the strong signal. Production gain stays unchanged. |
-| Android Auto | Saved 0107R2 p2 OSTree deployment holds LEHU 0.3.0 and the 92-entry runtime manifest | Read-only discovery and integrity checks are packaged. Projection stays disabled until USB host, DRM, Cedrus, memory, touch ownership, permissions and camera handoff are satisfied. |
-| Splash and Home art | Toyota ZSP1 splash. Packaged `highlander.zrgb` | 0107R2 splash missing and `art=0`. 0107R3 host renders show the silver Highlander and builtin fallback. Live 0107R3 radio boot is pending. |
+| Reverse | PE11 active low, TVD input 1 | 0107R2 video showed automatic fullscreen and return. 0108 `reverse.log` recorded `reverse=1`, camera preview, then cancel. Checkpoints stayed `reverse=0`. Owner did not report the camera this trip. PE11 stays input-only. |
+| Local audio | Factory PLAY cache and gain. Linux production DVOL 43, mixer 20, HPVOL 20 | 0108 Factory Audio Test A–H ran with no `heard` result. Owner reported faint sound, pops and H radio buzz. Linux cabin tone stays unconfirmed. Production gain stayed DVOL 43, mixer 20, HPVOL 20 after recovery. |
+| Android Auto | Saved 0107R2 p2 OSTree deployment holds LEHU 0.3.0 and the 92-entry runtime manifest | 0108 LEHU runtime check passed in 36632 ms and 46098 ms. No AOA device. Not projection. |
+| Splash and Home art | Toyota ZSP1 splash. Packaged `highlander.zrgb` | 0108 runtime still logged splash and art `errno=2` and used builtin art, `art=2`. |
 | System | Preferences, bounded checkpoints, FM presets, factory recovery | Original firmware and SD recovery remain separate. Do not write SPI or MCU firmware. |
 
 ## Next work
 
 - Preserve earlier physical passes. Do not repeat a completed test.
-- 0108 remains offline until Codex review and Abe approves a named write. The card still holds 0107R3.
-- Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open until a radio boot.
+- 0108 has booted. Codex should review the return before another car trip. Do not rewrite the card.
+- Open on 0108: Wi-Fi package staging, T3U no driver, Linux cabin tone, live splash/art `errno=2`, physical `0x10`/`0x11`.
 - Do not send MCU `0x80`. Do not default knob push to `0x0B`. Do not assign unverified panel inputs.
 - Preserve historical reports and recovery artifacts. Record build id, SHA-256, size, boot magic and whether a test should be repeated.

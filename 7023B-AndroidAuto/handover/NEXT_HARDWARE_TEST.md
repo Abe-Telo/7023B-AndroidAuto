@@ -1,6 +1,6 @@
-## 2027-01-01 0108 installed, radio not booted
+## 2027-01-01 0108 return, no new car trip
 
-`ZCD7106-20261231-0108` is on the card. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5`. Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52`. Live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. p3 `91746B885A3B5A13BBD06793A10F7C4C7F4E3D40D8D0FA01289D89E6E8946654`. Card ejected at 12:34 PM ET. The radio has not booted 0108. Do not send Abe to the car until a later instruction. Do not rewrite the card. See `linux-zcd/docs/zcd7106-0108-live.md`.
+0108 has booted and the card was read only. Codex should review the return before any new trip. Do not repeat 0108. Do not rewrite the card. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-return.md`.
 
 ## 2026-12-29 0107R1 focused diagnostics and leftover-gain recovery
 

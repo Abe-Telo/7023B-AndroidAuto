@@ -6,9 +6,13 @@ Use this radio's hash-verified original SPI backup first for missing functions a
 
 Keep factory software evidence, implementation in the installed package, offline verification and owner-confirmed physical behavior separate. Do not infer an MCU command from a similar radio or make every recovered command executable. Keep updates, resets, deletion and identity changes out of ordinary controls. Preserve backups and private data. No hardware writes or transmissions during offline review. Older notes must not override newer verified findings.
 
+## 2027-01-01 0108 return
+
+The radio booted `ZCD7106-20261231-0108`. Read-only return: p2 stayed `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`, FAT script stayed `B2D849493C6B917A16129CA91B9CAD0D13288C6239681E2083531395F02E13F1`, p3 is now `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138`. Boot magic unread. Wi-Fi page reported package missing or invalid while the returned archive still matches. T3U enumerated with no driver. Android Auto LEHU check passed in 36632 ms and 46098 ms. Factory Audio Test A-H ran with no heard result. Owner reported faint sound, pops and H radio buzz. Linux cabin tone stays unconfirmed. Art lookup still `errno=2`. Do not repeat 0108 until Codex reviews this return. Do not rewrite the card. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-return.md`.
+
 ## 2027-01-01 authorized 0108 install
 
-The card now holds `ZCD7106-20261231-0108`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` (5807974 bytes). Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52`. Boot script `B2D849493C6B917A16129CA91B9CAD0D13288C6239681E2083531395F02E13F1`. Live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. p3 `91746B885A3B5A13BBD06793A10F7C4C7F4E3D40D8D0FA01289D89E6E8946654`. Boot magic `eGON.BT0`. 0107R3 remains as recovery. `/etc/zcd-aa/allow-wired` stayed absent. SPI hashes unchanged. Card safely ejected at 12:34 PM ET. The radio has not booted 0108. Do not rewrite the card until a later write is approved. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-live.md`.
+The card now holds `ZCD7106-20261231-0108`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` (5807974 bytes). Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52`. Boot script `B2D849493C6B917A16129CA91B9CAD0D13288C6239681E2083531395F02E13F1`. Live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. p3 `91746B885A3B5A13BBD06793A10F7C4C7F4E3D40D8D0FA01289D89E6E8946654`. Boot magic `eGON.BT0`. 0107R3 remains as recovery. `/etc/zcd-aa/allow-wired` stayed absent. SPI hashes unchanged. Card safely ejected at 12:34 PM ET. This install note is historical. The later radio boot is recorded in the 0108 return note above. See `linux-zcd/docs/zcd7106-0108-live.md`.
 
 ## 2027-01-01 0108 finish offline package
 
