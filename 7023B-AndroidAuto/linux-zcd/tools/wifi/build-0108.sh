@@ -33,8 +33,10 @@ echo "$(sha256sum "$out/zcd-wifi-0108.tar.gz"|cut -d' ' -f1)  kit.gz" >"$root/et
 printf 'root:x:0:0:root:/root:/bin/sh\ndiag:x:1001:1001:Diagnostics:/home/diag:/bin/sh\n' >"$root/etc/passwd"
 printf 'root:x:0:\ndiag:x:1001:\n' >"$root/etc/group"
 echo /bin/sh >"$root/etc/shells"
-cp "$root/usr/share/zcd/splash.zsp" "$root/etc/toyota-fallback.zsp"
-cp "$root/usr/share/zcd/highlander.zrgb" "$root/etc/highlander-fallback.zrgb"
+# Hard links keep a second path without packing the 1.1 MB art twice.
+# /etc sorts before /usr/share, so the fallback names unpack first.
+ln "$root/usr/share/zcd/splash.zsp" "$root/etc/toyota-fallback.zsp"
+ln "$root/usr/share/zcd/highlander.zrgb" "$root/etc/highlander-fallback.zrgb"
 echo ZCD7106-20261231-0108 >"$root/etc/zcd-0103"
 cp "$root/etc/zcd-0103" "$out/zcd-0103.flag"
 cp -r "$tools" "$tmp/tools"

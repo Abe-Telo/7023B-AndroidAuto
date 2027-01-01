@@ -109,7 +109,16 @@ start_panel() {
 	fi
 }
 
+persist_panel_logs() {
+	mkdir -p /var/log/zcd-ui 2>/dev/null || true
+	[ -f "$LOGROOT/ui.log" ] && cp "$LOGROOT/ui.log" /var/log/zcd-ui/ui.log 2>/dev/null || true
+	[ -f "$LOGROOT/panel-rx.log" ] && cp "$LOGROOT/panel-rx.log" /var/log/zcd-ui/panel-rx.log 2>/dev/null || true
+	[ -f "$LOGROOT/panel-samples.log" ] && cp "$LOGROOT/panel-samples.log" /var/log/zcd-ui/panel-samples.log 2>/dev/null || true
+	[ -f /tmp/zcd-ui-panel ] && cp /tmp/zcd-ui-panel /var/log/zcd-ui/panel-actions.log 2>/dev/null || true
+}
+
 stop_ui_helpers() {
+	persist_panel_logs
 	stop_pidfile /tmp/zcd-ui-touch.pid
 	stop_pidfile /tmp/zcd-ui-knob.pid
 	stop_pidfile /tmp/zcd-ui-panel.pid
@@ -199,6 +208,7 @@ while true; do
 	fi
 	if [ "$rc" = 3 ]; then
 		echo "UI save and shutdown" >>"$LOGROOT/ui.log"
+		persist_panel_logs
 		restore_pe11
 		exit 0
 	fi
@@ -207,5 +217,6 @@ while true; do
 		run_diag
 	fi
 	restore_pe11
+	persist_panel_logs
 	break
 done

@@ -86,6 +86,39 @@ static int parse_mcu_line(const char *line, unsigned char *cmd, unsigned char *p
 	return *len > 0;
 }
 
+/* Separate evidence channel. Linux media keys already use type IDs 2..4.
+ * Never feed these additional factory candidates into the action queue. */
+static unsigned extra_candidate(unsigned cmd, unsigned kind, unsigned raw)
+{
+	static const unsigned table[16] = {
+		0x215, 0x224, 0x216, 0x20d, 0x26d, 0x20c, 0x218, 0x217,
+		0x223, 0, 0x20d, 0x20c, 0x224, 0x237, 0x228, 0x202
+	};
+
+	if (kind == 2 && (cmd == 16 || cmd == 17))
+		return table[raw & 15];
+	return kind == 5 && cmd == 16 ? 0x22a : 0;
+}
+
+static const char *extra_name(unsigned kind, unsigned candidate)
+{
+	if (kind == 4)
+		return "IR_UNASSIGNED";
+	if (candidate == 0x215)
+		return "PREVIOUS";
+	if (candidate == 0x216)
+		return "NEXT";
+	if (candidate == 0x224)
+		return "MUTE";
+	if (candidate == 0x22a)
+		return "POWER_CANDIDATE";
+	if (candidate == 0x20c)
+		return "VOL_UP";
+	if (candidate == 0x20d)
+		return "VOL_DOWN";
+	return candidate ? "UNASSIGNED" : "NONE";
+}
+
 static void write_text(const char *path, const char *text)
 {
 	char tmp[160];
@@ -147,6 +180,12 @@ static int run_host_test(void)
 		on = zcd_light_feed(&lights, 39);
 	if (on != 1)
 		return 1;
+	if (extra_candidate(16, 2, 0xf0) != 0x215 || extra_candidate(16, 2, 0xf2) != 0x216 ||
+	    extra_candidate(17, 2, 0xc0) != 0x215 || extra_candidate(16, 5, 0) != 0x22a ||
+	    extra_candidate(17, 5, 0) || extra_candidate(16, 2, 9) || extra_candidate(16, 4, 0))
+		return 1;
+	if (strcmp(extra_name(2, 0x215), "PREVIOUS") || strcmp(extra_name(2, 0x216), "NEXT"))
+		return 1;
 	puts("panel-svc host-test ok");
 	return 0;
 }
@@ -169,7 +208,8 @@ int main(int argc, char **argv)
 	unsigned seq = 0;
 	long long pressed[8][KEY_MAX+1]={{0}};
 	int old_adc=-1,old_gpio=-1,observed=0;
-	char evidence[220];
+	char evidence[220], trace[220];
+	int previous_role = -2;
 
 	for (i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "--persist"))
@@ -188,7 +228,8 @@ int main(int argc, char **argv)
 	memset(&hold, 0, sizeof hold);
 	zcd_light_init(&lights);
 	snprintf(mcu_path, sizeof mcu_path, "%s/mcu-events.log", logdir);
-	snprintf(evidence,sizeof evidence,"%s/panel-samples.log",logdir);
+	snprintf(trace, sizeof trace, "%s/panel-rx.log", logdir);
+	snprintf(evidence, sizeof evidence, "%s/panel-samples.log", logdir);
 	if (access("/sys/bus/platform/devices/1c23400.lradc/driver", F_OK) == 0)
 		lradc = map_ro(0x01C23000);
 	pio = map_ro(0x01C20000);
@@ -266,6 +307,27 @@ int main(int argc, char **argv)
 			}
 			old_adc=adc;old_gpio=last_gpio;
 		}
+		{
+			int role = 0;
+			FILE *flag = access("/tmp/zcd-ui-learning", F_OK) ? NULL :
+				fopen("/tmp/zcd-ui-learning", "r");
+
+			if (flag) {
+				if (fscanf(flag, "%d", &role) != 1)
+					role = -1;
+				fclose(flag);
+			}
+			if (previous_role != role) {
+				FILE *f = fopen(trace, "a");
+				if (f) {
+					if (!fseek(f, 0, SEEK_END) && ftell(f) < 32768)
+						fprintf(f, "at=%lld learn=%d mcu_log=%d\n",
+							now, role, !access(mcu_path, R_OK));
+					fclose(f);
+				}
+				previous_role = role;
+			}
+		}
 		struct stat current,opened;
 		if (mcu && !stat(mcu_path,&current) && !fstat(fileno(mcu),&opened) &&
 		    (current.st_ino!=opened.st_ino || current.st_size<mcu_off)) {
@@ -285,6 +347,31 @@ int main(int argc, char **argv)
 					    received>now+20 || now-received>500) continue;
 					if (!parse_mcu_line(line, &cmd, payload, &len))
 						continue;
+					if ((cmd == 16 || cmd == 17) && len == 6) {
+						FILE *f = fopen(trace, "a");
+						if (f) {
+							unsigned kind = payload[0], raw = payload[5];
+							unsigned candidate = kind < 2 ?
+								zcd_factory_host(kind, raw) :
+								extra_candidate(cmd, kind, raw);
+							int role = previous_role < 0 ? 0 : previous_role;
+
+							if (!fseek(f, 0, SEEK_END) && ftell(f) < 32768) {
+								if (kind == 4)
+									fprintf(f,
+										"at=%lld learn=%d rx=%02X type=%u raw=%02X addr=%02X%02X candidate=%03X name=%s\n",
+										received, role, cmd, kind, raw,
+										payload[1], payload[2], candidate,
+										extra_name(kind, candidate));
+								else
+									fprintf(f,
+										"at=%lld learn=%d rx=%02X type=%u raw=%02X candidate=%03X name=%s\n",
+										received, role, cmd, kind, raw, candidate,
+										extra_name(kind, candidate));
+							}
+							fclose(f);
+						}
+					}
 					if (cmd == 0x1c) {
 						/* Unclassified factory numeric fields. Keep the raw payload. */
 						unsigned char raw[16];

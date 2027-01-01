@@ -2,6 +2,7 @@
 """Offline panel, mapping, headlight and day/night tests. No hardware I/O."""
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -103,6 +104,51 @@ def main():
         check("adc gpio observe only", "Need a Linux media key or MCU event." in src)
         check("learn log unsuccessful", "learn fail role=" in src)
         check("p3 map path", "/var/log/zcd-ui/panel.map" in src)
+        check("panel evidence persist",
+              "panel-rx.log" in src and "panel-samples.log" in src and "panel-actions.log" in src)
+        check("maptest requires learned mapping",
+              "role_has_saved_mapping" in src and "UI maptest refused no learned mapping" in src)
+        check("extra types stay evidence only",
+              "extra_candidate" in svc and "Never feed these additional factory candidates" in svc
+              and "type < 2" in src)
+
+        env = os.environ.copy()
+        work = Path(tempfile.mkdtemp())
+        env["ZCD_UI_MAP"] = str(work / "panel.map")
+        env["ZCD_UI_PREFS"] = str(work / "prefs.conf")
+        env["ZCD_LOGROOT"] = str(work)
+        r = run(["--host", "--page", "map", "--action", "learn:1", "--action", "back",
+                 "--action", "maptest"], env)
+        check("maptest without mapping refused",
+              r.returncode == 0 and "UI maptest refused no learned mapping" in r.stderr
+              and "UI maptest role=" not in r.stderr, r.stderr)
+        Path(env["ZCD_UI_MAP"]).write_text(
+            "role=1 cmd=16 type=0 index=4 host=534 linux=0 gpio=-1 adc=39 idle=39 dur=120 repeats=0\n")
+        r = run(["--host", "--page", "map", "--action", "learn:1", "--action", "back",
+                 "--action", "maptest"], env)
+        check("maptest with learned mapping allowed",
+              r.returncode == 0 and "UI maptest role=1 mapped=1" in r.stderr, r.stderr)
+
+        persist_root = Path(tempfile.mkdtemp())
+        (persist_root / "ui.log").write_text("ui persist\n")
+        (persist_root / "panel-rx.log").write_text("type=2 name=PREVIOUS\n")
+        (persist_root / "panel-samples.log").write_text("adc=39\n")
+        Path("/tmp/zcd-ui-panel").write_text("1 10 act 0 4 216 short held=20\n")
+        env["ZCD_LOGROOT"] = str(persist_root)
+        env["ZCD_UI_PERSIST_TEST"] = "1"
+        r = run(["--host", "--page", "home"], env)
+        persisted = Path("/var/log/zcd-ui/panel-rx.log")
+        check("panel logs persist to p3 path",
+              r.returncode == 0 and persisted.exists()
+              and "PREVIOUS" in persisted.read_text()
+              and Path("/var/log/zcd-ui/panel-actions.log").exists(),
+              r.stderr)
+
+        replay = HERE.parent / "diag" / "replay_panel_extra.py"
+        r = subprocess.run([sys.executable, str(replay), str(SVC)], capture_output=True, text=True)
+        check("type 2 previous next evidence",
+              r.returncode == 0 and "PANEL_EXTRA_REPLAY_OK" in r.stdout
+              and "name=PREVIOUS" in r.stdout and "name=NEXT" in r.stdout, r.stdout + r.stderr)
 
     print(f"PANEL_UI_TESTS passed={passed} failed={failed}")
     return 1 if failed else 0

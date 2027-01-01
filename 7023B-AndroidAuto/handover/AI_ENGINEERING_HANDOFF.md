@@ -1,3 +1,7 @@
+## 2027-01-01 0108 panel evidence and Test Mapping repair
+
+`ZCD7106-20261231-0108` is prepared offline. Initramfs `23571B606C1A5C88A2D2990C39279BC899B260296CD7927881676D919B649E84` (5805645 bytes). Extra KEY_IC types are logged and unbound. Test Mapping refuses an action without a learned mapping. Card not written. Do not merge. Do not send `0xB9`. See `linux-zcd/docs/zcd7106-0108-offline.md`.
+
 ## 2026-12-31 0107R3 gain-recovery fault lock
 
 `ZCD7106-20261230-0107R3` was rebuilt offline after Codex reviewed PR 41 at `c5645c7`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes). Card not written. A failed gain restore keeps a hardware mute lock until production gain restoration succeeds.

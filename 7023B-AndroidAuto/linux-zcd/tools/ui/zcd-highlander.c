@@ -1575,6 +1575,11 @@ static void persist_ui_logs(void)
 	mkdir("/var/log/zcd-ui", 0755);
 	snprintf(src, sizeof src, "%s/ui.log", g_logdir);
 	persist_copy(src, "/var/log/zcd-ui/ui.log");
+	snprintf(src, sizeof src, "%s/panel-rx.log", g_logdir);
+	persist_copy(src, "/var/log/zcd-ui/panel-rx.log");
+	snprintf(src, sizeof src, "%s/panel-samples.log", g_logdir);
+	persist_copy(src, "/var/log/zcd-ui/panel-samples.log");
+	persist_copy("/tmp/zcd-ui-panel", "/var/log/zcd-ui/panel-actions.log");
 }
 
 static void begin_boot_logs(void)
@@ -1613,6 +1618,15 @@ static void begin_boot_logs(void)
 			if (!access("/var/log/zcd-ui/checkpoint.log", F_OK))
 				rename("/var/log/zcd-ui/checkpoint.log",
 				       "/var/log/zcd-ui/checkpoint.prev-boot");
+			if (!access("/var/log/zcd-ui/panel-rx.log", F_OK))
+				rename("/var/log/zcd-ui/panel-rx.log",
+				       "/var/log/zcd-ui/panel-rx.prev-boot");
+			if (!access("/var/log/zcd-ui/panel-samples.log", F_OK))
+				rename("/var/log/zcd-ui/panel-samples.log",
+				       "/var/log/zcd-ui/panel-samples.prev-boot");
+			if (!access("/var/log/zcd-ui/panel-actions.log", F_OK))
+				rename("/var/log/zcd-ui/panel-actions.log",
+				       "/var/log/zcd-ui/panel-actions.prev-boot");
 			mark = fopen("/var/log/zcd-ui/boot.id", "w");
 			if (mark) {
 				fprintf(mark, "%s\n", boot);
@@ -3457,6 +3471,23 @@ static int panel_role(unsigned type,unsigned index,unsigned host,int hold)
 	return zcd_map_role(NULL,0,type,index,host);
 }
 
+static int role_has_saved_mapping(int role)
+{
+	int i;
+
+	if (!role)
+		return 0;
+	for (i = 0; i < g_nmap; i++) {
+		struct zcd_panel_map *m = &g_maps[i];
+
+		if (!m->stable)
+			continue;
+		if (m->role == role || zcd_role_pair(m->role) == role)
+			return 1;
+	}
+	return 0;
+}
+
 static void learn_log(const char *why)
 {
 	FILE *fp;
@@ -4008,8 +4039,16 @@ static int action(const char *id, int x)
 		memset(g_maps, 0, sizeof g_maps);
 		g_nmap = 0;
 		unlink(g_mappath);
-	} else if (!strcmp(id, "maptest") && g_learn_role) {
-		apply_panel_role(g_learn_role, zcd_role_is_hold(g_learn_role));
+	} else if (!strcmp(id, "maptest")) {
+		if (!role_has_saved_mapping(g_learn_role)) {
+			fprintf(stderr, "UI maptest refused no learned mapping role=%d\n",
+				g_learn_role);
+			snprintf(g_learn_note, sizeof g_learn_note,
+				 "Save a mapping before testing.");
+		} else {
+			fprintf(stderr, "UI maptest role=%d mapped=1\n", g_learn_role);
+			apply_panel_role(g_learn_role, zcd_role_is_hold(g_learn_role));
+		}
 	} else if (!strcmp(id, "calobs")) {
 		zcd_cal_init(&g_cal);
 	} else if (!strcmp(id, "calnext")) {
@@ -4121,11 +4160,13 @@ static int action(const char *id, int x)
 		g_pref.man_second = 0;
 		g_man_origin = mono_ms();
 	} else if (!strcmp(id, "savelogs")) {
+		persist_ui_logs();
 		run_helper("mkdir -p /var/log/zcd-ui; cp /ram/" BUILD_ID "/ui.log /var/log/zcd-ui/manual-ui.log 2>/dev/null");
 	} else if (!strcmp(id, "safeshut")) {
 		fat_restore();
 		if (save_due)
 			(void)pref_flush();
+		persist_ui_logs();
 		(void)stop_files();
 		pe11_restore();
 		return 3;
@@ -4300,6 +4341,8 @@ int main(int argc, char **argv)
 	const char *page = "home";
 	const char *fixture = NULL;
 	const char *hit = NULL;
+	const char *hits[8];
+	int nhit = 0;
 	int hx = -1, hy = -1;
 	int i, rc;
 	int tick = 0;
@@ -4336,8 +4379,11 @@ int main(int argc, char **argv)
 			hy = atoi(argv[++i]);
 		} else if (!strcmp(argv[i], "--art") && i + 1 < argc)
 			g_art = argv[++i];
-		else if (!strcmp(argv[i], "--action") && i + 1 < argc)
+		else if (!strcmp(argv[i], "--action") && i + 1 < argc) {
 			hit = argv[++i];
+			if (nhit < 8)
+				hits[nhit++] = hit;
+		}
 		else if (!strcmp(argv[i], "--tick"))
 			tick = 1;
 		else if (!strcmp(argv[i], "--replay-call") && i + 1 < argc)
@@ -4884,8 +4930,12 @@ int main(int argc, char **argv)
 		zcd_close(&g_cv);
 		return 0;
 	}
-	if (hit)
-		action(hit, 0);
+	if (nhit) {
+		for (i = 0; i < nhit; i++)
+			action(hits[i], 0);
+	}
+	if (getenv("ZCD_UI_PERSIST_TEST"))
+		persist_ui_logs();
 	render();
 	if (hx >= 0) {
 		printf("%s\n", hit_at(hx, hy));
@@ -5030,7 +5080,10 @@ int main(int argc, char **argv)
 				learning=g_page==PG_LEARN;
 				if (learning) {
 					FILE *flag=fopen("/tmp/zcd-ui-learning","w");
-					if (flag) fclose(flag);
+					if (flag) {
+						fprintf(flag, "%d\n", g_learn_role);
+						fclose(flag);
+					}
 				} else unlink("/tmp/zcd-ui-learning");
 			}
 			dirty |= consume_panel();
@@ -5077,6 +5130,7 @@ int main(int argc, char **argv)
 					}
 					if (act == 3) {
 						fat_restore();
+						persist_ui_logs();
 						zcd_close(&g_cv);
 						return 3;
 					}

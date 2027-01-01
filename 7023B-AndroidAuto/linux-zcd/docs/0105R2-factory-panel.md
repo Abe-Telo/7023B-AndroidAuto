@@ -41,3 +41,9 @@ Use the existing receive service and save monotonic milliseconds, command and al
     3100 11 00 00 00 00 00 04
 
 Record idle first. For NEXT, PREV and knob push separately record three quick taps, then holds of 1 and 3 seconds with a clear release and two seconds idle between attempts. Record the shared MODE/HOME/POWER button once as a single group of three short taps. Defer long power hold until results are saved because it could shut down. Do not transmit key frames. Compare durations, repeated down edges, changed indices and separate event types. No RX means unresolved transport. Do not assign any physical action automatically.
+
+### 0108 additional KEY_IC paths
+
+Independent SPI read of `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498` confirmed Codex `d9f86ac`. RX `0x10` jump table K1358 branches type 2 at K1360 to K1520. The low nibble of payload byte 5 indexes `0xE0A04340` through literal K1A04 and K1424. RX `0x11` K12B0–K12C0 uses the same nibble and table through K16C4. Index 0 is PREVIOUS `0x215`. Index 2 is NEXT `0x216`. Indices 1 and C are `0x224`. Type 5 RX `0x10` branches at K136C to K1608 and emits `0x22A`. RX `0x11` K12C4 accepts type 4 only, so type 5 has no release. Type 4 press K1530 and release K12C4 form an address from payload bytes 1 and 2, mask payload byte 5 with `0x7F`, and select IR tables. Do not conflate these with Linux type IDs 2–4. Factory dispatch does not establish physical origin.
+
+0108 records bounded `panel-rx.log` evidence and keeps extra types off the action queue. Test Mapping now requires a saved mapping. Physical assignment stays open.

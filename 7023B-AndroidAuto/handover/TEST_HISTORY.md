@@ -1,3 +1,7 @@
+## 2027-01-01 0108 panel evidence offline
+
+`ZCD7106-20261231-0108` was rebuilt offline. Initramfs `23571B606C1A5C88A2D2990C39279BC899B260296CD7927881676D919B649E84` (5805645 bytes). Card not written. Offline: `UI_TESTS passed=84 failed=0`, `UI_0107_TESTS passed=76 failed=0`, `UI_0107R3_TESTS passed=181 failed=0`, `PANEL_UI_TESTS passed=42 failed=0`, `PANEL_EXTRA_REPLAY_OK`, `PACKAGE_TESTS passed=444 failed=0`, `RUN_0108_OFFLINE_OK`. Not vehicle results. Do not send Abe to the car. Do not merge.
+
 ## 2026-12-31 0107R3 gain-recovery fault lock
 
 `ZCD7106-20261230-0107R3` was rebuilt offline after Codex reviewed PR 41 at `c5645c7`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes). Card not written. Offline: `UI_0107R3_TESTS passed=163 failed=0`, `PACKAGE_TESTS passed=441 failed=0`, `RUN_0107R3_OFFLINE_OK`. Not vehicle results. Do not send Abe to the car.

@@ -1,3 +1,9 @@
+## 2027-01-01 0108 panel evidence and Test Mapping repair
+
+`ZCD7106-20261231-0108` continues the existing 0108 integration offline. Initramfs `23571B606C1A5C88A2D2990C39279BC899B260296CD7927881676D919B649E84` (5805645 bytes). Packaged UI `ED48FB7FBA1B44DB79C63B4BAC46979E1B7CDA0060C570EC8A02C3304724C8E5` (1172044 bytes). Packaged panel service `C3A1242D851DC91373996C91445089DEB6C2E3880C80A059F7B4040F1ABD17FE` (678284 bytes). Wi-Fi kit unchanged `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52`. Pre-panel 0108 `B2C8CA40EE3364B7E6162DFD58F912AD1E41DE413AF5B2182A14C9082C9067CD` is preserved. SPI hashes unchanged. Card not written. GitHub main stays `1b029aa`. Do not merge. Do not send Abe to the car.
+
+Codex `d9f86ac` extra KEY_IC paths were independently confirmed against the SPI backup. Type 2 index 0/2 are factory PREVIOUS/NEXT and stay evidence only. Test Mapping now requires a saved mapping. Panel logs persist to p3. See `linux-zcd/docs/zcd7106-0108-offline.md`.
+
 ## 2026-12-31 0107R3 gain-recovery fault lock
 
 `ZCD7106-20261230-0107R3` was rebuilt offline after Codex reviewed PR 41 at `c5645c7`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes). Packaged UI `A38DA99F89CD9DACC28C1874DBBE55F780962BD71EF2725F9DDE1F81F5B4312D` (1176792 bytes). Card still holds 0107R2. Do not write the card. Do not send Abe to the car.

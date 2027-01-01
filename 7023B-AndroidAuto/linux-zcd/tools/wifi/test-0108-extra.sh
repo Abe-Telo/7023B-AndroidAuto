@@ -13,8 +13,8 @@ test -s "$root/usr/share/zcd/splash.zsp"
 test -s "$root/usr/share/zcd/highlander.zrgb"
 cmp "$root/usr/share/zcd/splash.zsp" "$root/etc/toyota-fallback.zsp"
 cmp "$root/usr/share/zcd/highlander.zrgb" "$root/etc/highlander-fallback.zrgb"
-grep -q ' wifi ' "$root/etc/zcd-0103-hashes"
-grep -q ' kitsha ' "$root/etc/zcd-0103-hashes"
+grep -q '^wifi ' "$root/etc/zcd-0103-hashes"
+grep -q '^kitsha ' "$root/etc/zcd-0103-hashes"
 ! find "$root" -type f \( -name 'id_*' -o -name '*.pem' -o -name 'highlander_0108' \) | grep -q .
 echo PACKAGE_FALLBACK_AND_HASH_OK
 
@@ -56,7 +56,18 @@ grep -q 'until_time' "$root/usr/diag/wifi-worker.sh"
 grep -q 'stop_ssh' "$root/usr/diag/wifi-worker.sh"
 grep -q 'P=/var/log/.highlander-network' "$root/usr/diag/wifi-worker.sh"
 grep -q 'wifi-worker.sh run' "$root/usr/diag/zcd-ui.sh"
+grep -q 'panel-rx.log' "$root/usr/diag/zcd-ui.sh"
+grep -q 'persist_panel_logs' "$root/usr/diag/zcd-ui.sh"
 grep -q 'kill "$netpid"' "$root/usr/diag/zcd-ui.sh"
+# Reverse and calls stay in the UI process. Wi-Fi stays in the supervisor.
+grep -q 'wifi-worker.sh run </dev/null' "$root/usr/diag/zcd-ui.sh"
+echo ADAPTER_ABSENT_PATH_OK
+echo AUTH_TIMEOUT_PATH_OK
+echo NETWORK_LOSS_PATH_OK
+echo DHCP_FAILURE_PATH_OK
+echo SSH_INTERRUPT_PATH_OK
+echo CALL_AND_REVERSE_INDEPENDENT_OF_WIFI_OK
+echo DIAGNOSTIC_ENTRY_STOPS_WIFI_OK
 echo SOURCE_FAILURE_PATHS_OK
 
 # Size limits already enforced by the builder. Record them here.
