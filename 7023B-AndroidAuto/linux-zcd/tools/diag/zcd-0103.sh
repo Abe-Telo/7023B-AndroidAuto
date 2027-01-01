@@ -4,7 +4,7 @@
 # RUN, SKIP, BACK, STOP and REPEAT. Hardware writes need the exact live
 # marker and an armed stage. PE2 and A5 stay undriven.
 
-Z_BUILD=ZCD7106-20261231-0108
+Z_BUILD=ZCD7106-20270101-0109
 Z_TMP=/tmp/zcd0103
 Z_ATT=$LOGROOT/attempts.tsv
 Z_CMD=$LOGROOT/commands.log

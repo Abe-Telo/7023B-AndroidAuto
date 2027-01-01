@@ -5,6 +5,8 @@ export PATH=/bin:/sbin:/usr/bin:/usr/sbin
 B=/bin/busybox
 R=/tmp/zcd-net
 P=/var/log/.highlander-network
+L=/ram/wifi-stage.log
+KITREL=boot/zcd-wifi-0108.tar.gz
 mkdir -p "$R" || exit 1
 state() { [ "$1" = "$laststate" ] && return 0; laststate=$1; echo "$1" >"$R/status.new" && mv "$R/status.new" "$R/status"; }
 persist() { grep -q ' /var/log ext4 ' /proc/mounts && mkdir -p "$P" && chmod 700 "$P"; }
@@ -19,23 +21,149 @@ matched() {
  d=$(readlink -f /sys/class/net/wlan0/device) || return 1
  [ -n "$d" ] && [ "$(cat "$d/../idVendor")" = 2357 ] && [ "$(cat "$d/../idProduct")" = 012d ]
 }
-stage() {
- [ -f "$R/ready" ] && return 0
+# Fixed labels only. Never copy stderr, command arguments or network data.
+notes=0
+mounted=0
+stage_error="Wi-Fi package missing or invalid"
+mem_kb() { awk '/MemAvailable:/{print $2; exit}' /proc/meminfo 2>/dev/null; }
+tmp_kb() { df -k /tmp 2>/dev/null | awk 'NR==2{print $4; exit}'; }
+stage_note() {
+ [ "$notes" -lt 96 ] || return 0
+ notes=$((notes+1))
+ up=unknown
+ [ -r /proc/uptime ] && read -r up rest </proc/uptime
+ mem=$(mem_kb); tmp=$(tmp_kb)
+ line="up=$up step=$1 mem_kb=${mem:-unknown} tmp_kb=${tmp:-unknown}"
+ echo "$line" >>"$R/stage.log"
+ [ -d /ram ] && echo "$line" >>"$L"
+ if persist; then
+  mkdir -p /var/log/zcd-ui && echo "$line" >>/var/log/zcd-ui/wifi-stage.log
+ fi
+}
+stage_fail() { stage_error="Wi-Fi: $1"; stage_note "$1"; return 1; }
+drop_kit_copy() { rm -f "$R/kit.gz"; }
+release_p2() {
+ [ "$mounted" = 1 ] || return 0
+ umount "$m" && { mounted=0; return 0; }
+ umount "$m" && { mounted=0; return 0; }
+ stage_note unmount
+ return 1
+}
+mount_p2() {
  m=/mnt/zcd-wifi
+ # AA may release its mount between checksum and extraction. Own both reads.
  mkdir -p "$m" || return 1
- mount -t ext4 -o ro,noload,nosuid,nodev,noexec /dev/mmcblk0p2 "$m" || return 1
- [ "$(stat -c %s "$m/boot/zcd-wifi-0108.tar.gz")" -lt 2000000 ] && cp "$m/boot/zcd-wifi-0108.tar.gz" "$R/kit.gz" || { umount "$m"; return 1; }
- umount "$m" || return 1
- (cd "$R" && "$B" sha256sum -c /etc/wifi-kit.sha256) || return 1
- "$B" gzip -dc "$R/kit.gz" | "$B" tar -xf - -C / || return 1
- rm -f "$R/kit.gz"
- touch "$R/ready"
+ if awk -v mp="$m" '$2==mp{found=1} END{exit !found}' /proc/mounts 2>/dev/null; then
+  stage_note occupied
+  return 1
+ fi
+ # Never drop noload, even on retry.
+ # Convert BusyBox errors to fixed labels only. Do not retain stderr.
+ if ! reason=$(mount -t ext4 -o ro,noload,nosuid,nodev,noexec /dev/mmcblk0p2 "$m" 2>&1); then
+  case "$reason" in
+   *"Device or resource busy"*) stage_note mount-busy;;
+   *"No such file"*|*"No such device"*) stage_note mount-device;;
+   *"Invalid argument"*) stage_note mount-invalid;;
+   *"Input/output error"*) stage_note mount-io;;
+   *"Cannot allocate memory"*) stage_note mount-memory;;
+   *"Operation not permitted"*|*"Permission denied"*) stage_note mount-denied;;
+   *) stage_note mount-other;;
+  esac
+  unset reason
+  return 1
+ fi
+ unset reason
+ mounted=1
+ kitroot=$m
+ stage_note mounted
+ return 0
+}
+# Busy is live only while Android Auto still owns its session directory.
+# A leftover /tmp/zcd-aa-busy file after a crash is not a lock.
+aa_busy() {
+ [ -e /tmp/zcd-aa-busy ] || return 1
+ if [ -d /tmp/zcd-aa-session ]; then
+  return 0
+ fi
+ rm -f /tmp/zcd-aa-busy
+ stage_note aa-stale
+ return 1
+}
+stage() {
+ release_p2 || { stage_fail unmount; return 1; }
+ [ -f "$R/ready" ] && return 0
+ touch "$R/staging" || { stage_fail marker; return 1; }
+ rc=0
+ if aa_busy; then
+  stage_fail aa-busy || rc=1
+ else
+  stage_load || rc=$?
+ fi
+ rm -f "$R/staging"
+ return "$rc"
+}
+stage_load() {
+ drop_kit_copy
+ stage_note start
+ avail=$(mem_kb)
+ if [ -n "$avail" ] && [ "$avail" -lt 6000 ]; then
+  stage_fail memory
+  return 1
+ fi
+ kitroot=
+ if ! mount_p2; then
+  stage_fail mount
+  return 1
+ fi
+ kit="$kitroot/$KITREL"
+ copy_error=
+ if [ ! -f "$kit" ] || [ -L "$kit" ]; then
+  copy_error=archive
+ else
+  sz=$(stat -c %s "$kit" 2>/dev/null) || sz=
+  case "$sz" in
+   ''|*[!0-9]*) ;;
+   *) [ "$sz" -lt 2000000 ] || copy_error=archive ;;
+  esac
+ fi
+ if [ -n "$copy_error" ]; then
+  release_p2
+  stage_fail "$copy_error"
+  return 1
+ fi
+ [ -s /etc/wifi-kit.sha256 ] || { release_p2; stage_fail manifest; return 1; }
+ want=$(awk '{print $1; exit}' /etc/wifi-kit.sha256 | tr -d '\r')
+ got=$("$B" sha256sum "$kit") || { release_p2; stage_fail read; return 1; }
+ got=${got%% *}
+ if [ -z "$want" ] || [ "$want" != "$got" ]; then
+  release_p2
+  stage_fail checksum
+  return 1
+ fi
+ stage_note verified
+ if ! (set -o pipefail; "$B" gzip -dc "$kit" | "$B" tar -xf - -C /); then
+  release_p2
+  stage_fail unpack
+  return 1
+ fi
+ release_p2 || { stage_fail unmount; return 1; }
+ [ -s /lib/zcd-net/order ] && [ -s /lib/firmware/rtw88/rtw8822b_fw.bin ] &&
+  [ -x /usr/sbin/wpa_supplicant ] || { stage_fail contents; return 1; }
+ fw=$("$B" sha256sum /lib/firmware/rtw88/rtw8822b_fw.bin | awk '{print $1}')
+ [ "$fw" = a72da690597bfa99d8eb6fc2ab090d18d8ad92ac2befd35db1c9e3662d8d8418 ] ||
+  { stage_fail firmware; return 1; }
+ touch "$R/ready" || { stage_fail ready; return 1; }
+ stage_note staged
+ return 0
 }
 modules() {
+ [ -s /lib/firmware/rtw88/rtw8822b_fw.bin ] || { stage_note firmware-missing; return 1; }
  while read -r m; do
   [ -n "$m" ] || continue
   n=$(echo "${m%.ko}" | tr - _)
-  [ -d "/sys/module/$n" ] || insmod "/lib/zcd-net/$m" || return 1
+  if [ ! -d "/sys/module/$n" ]; then
+   insmod "/lib/zcd-net/$m" || { stage_note "module-$n"; return 1; }
+  fi
  done </lib/zcd-net/order
 }
 cli() { wpa_cli -p "$R/ctrl" -i wlan0 "$@"; }
@@ -59,6 +187,8 @@ stop_link() {
 }
 cleanup() {
  trap - EXIT TERM INT
+ rm -f "$R/staging"
+ release_p2
  stop_link
  rm -f "$R/request" "$R/queue" "$R/new" "$R/pid"
  state "Wi-Fi off"
@@ -110,10 +240,12 @@ exec >/dev/null 2>&1
 trap cleanup EXIT
 trap 'exit 0' TERM INT
 echo $$ >"$R/pid"
-rm -f "$R/ssh" "$R/list" "$R/queue" "$R/request"
+rm -f "$R/ssh" "$R/list" "$R/queue" "$R/request" "$R/staging"
+drop_kit_copy
 on=0; tick=0; retry=0; scan=0; connected=0
 if persist && [ -f "$P/auto" ]; then on=1; fi
 state "Wi-Fi off"
+stage_note boot
 while :; do
  tick=$((tick+1))
  if mv "$R/request" "$R/queue" 2>/dev/null; then
@@ -142,9 +274,18 @@ while :; do
   if [ -z "$wp" ]; then
    retry=$((tick+8))
    state "Loading wireless driver"
-   if ! stage; then state "Wi-Fi package missing or invalid"; sleep 1; continue; fi
-   if ! modules; then state "Driver load failed"; sleep 1; continue; fi
-   if ! matched; then state "Waiting for wlan0"; sleep 1; continue; fi
+   if ! stage; then
+    if [ "$stage_error" = "Wi-Fi: aa-busy" ]; then
+     state "Waiting for Android Auto check"
+     retry=$((tick+2))
+    else
+     state "$stage_error"
+    fi
+    sleep 1; continue
+   fi
+   if ! modules; then stage_note module-failed; state "Driver load failed"; sleep 1; continue; fi
+   if ! matched; then stage_note waiting-bind; state "Waiting for wlan0"; sleep 1; continue; fi
+   stage_note bound
    mkdir -p "$R/ctrl"
    config >"$R/config"
    "$B" ip link set wlan0 up

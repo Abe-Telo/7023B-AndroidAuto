@@ -25,11 +25,16 @@
 #include <unistd.h>
 #include <math.h>
 
-#define BUILD_ID "ZCD7106-20261231-0108"
+#define BUILD_ID "ZCD7106-20270101-0109"
 #define FOOT_Y 416
 #define HEAD_H 48
 #define MAX_HIT 48
 #define PREF_MAX 2048
+#define FAT_NCODES 10
+#define FAT_RATE 48000
+#define FAT_FRAMES 384000
+#define FAT_LISTEN_MS 8000
+#define FAT_SETTLE_US 300000
 
 enum page {
 	PG_HOME, PG_PHONE, PG_AA, PG_MEDIA, PG_SETTINGS,
@@ -103,7 +108,7 @@ static struct aa_session g_aa;
 static long long g_aa_timeout;
 static const char *g_aa_note = "Not checked";
 static long long g_aa_verified, g_aa_started;
-static int g_aa_expired, aa_auto, aa_attempted, aa_queued;
+static int g_aa_expired, aa_auto, aa_attempted, aa_queued, aa_wifi_wait;
 static long long aa_request;
 static unsigned aa_available(void)
 {
@@ -121,6 +126,42 @@ static int aa_can_warm(long long elapsed,unsigned kb,int busy)
 {
     return elapsed>=5000 && !busy && kb>=24000;
 }
+/* Markers are scheduling hints. A leftover file after a crash is not a lock. */
+static int marker_pid_alive(const char *path)
+{
+	FILE *f=fopen(path,"r");
+	int pid=0;
+	if (!f) return 0;
+	if (fscanf(f,"%d",&pid)!=1) { fclose(f); return 0; }
+	fclose(f);
+	return pid>1 && kill((pid_t)pid,0)==0;
+}
+static int wifi_staging_busy(void)
+{
+	if (access("/tmp/zcd-net/staging",F_OK)) return 0;
+	if (marker_pid_alive("/tmp/zcd-net/pid")) return 1;
+	unlink("/tmp/zcd-net/staging");
+	return 0;
+}
+static int aa_busy_live(void)
+{
+	if (access("/tmp/zcd-aa-busy",F_OK)) return 0;
+	if (!access("/tmp/zcd-aa-session",F_OK)) return 1;
+	unlink("/tmp/zcd-aa-busy");
+	return 0;
+}
+static int aa_wifi_staging(void)
+{
+	return wifi_staging_busy();
+}
+static void aa_clear_wifi_wait(void)
+{
+	if (!aa_wifi_wait)
+		return;
+	aa_wifi_wait = 0;
+	if (!g_aa.pid)
+		g_aa_note = "Cancelled";
+}
 static void aa_mark(long long now,const char *stage,long long start)
 {
     struct stat st;
@@ -132,7 +173,30 @@ static void aa_mark(long long now,const char *stage,long long start)
     fclose(f);
 }
 static char g_aa_health[88]="Not sampled";
-static char g_aa_devices[72]="Not sampled", g_aa_progress[48];
+static char g_aa_devices[72]="Not sampled", g_aa_progress[64];
+
+static void aa_set_progress(long long now, long long started)
+{
+    FILE *f=fopen("/tmp/zcd-aa-times","r");
+    char line[160], last[48]="mounted";
+    const char *label="Checking runtime";
+    if (f) {
+        while (fgets(line,sizeof line,f)) {
+            char *p=strstr(line,"stage=");
+            if (!p) continue;
+            p+=6;
+            snprintf(last,sizeof last,"%s",p);
+            last[strcspn(last,"\r\n")]=0;
+        }
+        fclose(f);
+    }
+    if (!strcmp(last,"mounted")) label="Mounting runtime";
+    else if (!strcmp(last,"cached")) label="Using saved verification";
+    else if (!strcmp(last,"verified")) label="Linking libraries";
+    else if (!strcmp(last,"linked")) label="Checking LEHU config";
+    else if (!strcmp(last,"configured")) label="Finishing check";
+    snprintf(g_aa_progress,sizeof g_aa_progress,"%s %lld s",label,(now-started)/1000);
+}
 
 static void aa_devices(void)
 {
@@ -169,8 +233,13 @@ static void aa_devices(void)
 }
 static int g_fat_code;
 static int g_fat_owned;
+static int g_fat_prepared;
+static int g_fat_listen;
 static int g_fat_vol, g_fat_mute, g_fat_eq, g_fat_bass, g_fat_treble, g_fat_loud;
 static char g_fat_source[16];
+static char g_fat_note[96];
+static char g_fat_pending[24];
+static long long g_fat_start_ms;
 static int g_gain_fault;
 static int g_gain_vol, g_gain_mute;
 static char g_gain_source[16];
@@ -183,7 +252,7 @@ static struct fat_attempt {
 	int code, strong, dvol, hpvol, mixer, aux_vol;
 	char route[16];
 	int started, playing, completed, interrupted, failed, skipped, classified;
-	int accepted, drain_ok, exit_status;
+	int accepted, drain_ok, exit_status, xruns, elapsed_ms;
 } g_fat_att;
 static char g_prev_source[16];
 #ifdef ZCD_BUILTIN_ART
@@ -332,11 +401,13 @@ static void go(enum page p)
 
 static void back(void)
 {
+	aa_clear_wifi_wait();
 	g_page = g_nhist ? g_hist[--g_nhist] : PG_HOME;
 }
 
 static void home(void)
 {
+	aa_clear_wifi_wait();
 	g_page = PG_HOME;
 	g_nhist = 0;
 }
@@ -1645,7 +1716,10 @@ static void persist_ui_logs(void)
 	snprintf(src, sizeof src, "%s/panel-samples.log", g_logdir);
 	persist_copy(src, "/var/log/zcd-ui/panel-samples.log");
 	persist_copy("/tmp/zcd-ui-panel", "/var/log/zcd-ui/panel-actions.log");
+	persist_copy("/tmp/zcd-net/stage.log","/var/log/zcd-ui/wifi-stage.log");
 	persist_copy("/tmp/zcd-aa-times","/var/log/zcd-ui/aa-times.log");
+	persist_copy("/ram/wifi-stage.log","/var/log/zcd-ui/wifi-stage.log");
+	persist_copy("/tmp/zcd-net/stage.log","/var/log/zcd-ui/wifi-stage.log");
 }
 
 static void begin_boot_logs(void)
@@ -2081,27 +2155,32 @@ static void draw_home(void)
 	zcd_fill(&g_cv, 0, 0, 336, FOOT_Y, COL_PANEL);
 	g_art_ok = 0;
 	g_art_src[0] = 0;
-	if (g_art && !zcd_load_rgb(&g_cv, g_art, 20, 8, 296, 360)) {
-		g_art_ok = 1;
-		snprintf(g_art_src, sizeof g_art_src, "file");
-		if (!g_art_logged) {
-			g_art_logged = 1;
-			fprintf(stderr, "UI art ok src=file path=%s\n", g_art);
+	{
+		const char *cands[4];
+		int n = 0, i, loaded = 0;
+		if (g_art && *g_art)
+			cands[n++] = g_art;
+		cands[n++] = "/etc/highlander-fallback.zrgb";
+		cands[n++] = "/usr/share/zcd/highlander.zrgb";
+		for (i = 0; i < n && !loaded; i++) {
+			if (!zcd_load_rgb(&g_cv, cands[i], 20, 8, 296, 360)) {
+				g_art_ok = 1;
+				snprintf(g_art_src, sizeof g_art_src, "file");
+				if (!g_art_logged) {
+					g_art_logged = 1;
+					fprintf(stderr, "UI art ok src=file path=%s\n", cands[i]);
+				}
+				loaded = 1;
+			}
 		}
-	} else if (!zcd_load_rgb(&g_cv, "/etc/highlander-fallback.zrgb", 20, 8, 296, 360)) {
-		g_art_ok = 1;
-		snprintf(g_art_src, sizeof g_art_src, "file-fallback");
-		if (!g_art_logged) {
-			g_art_logged = 1;
-			fprintf(stderr, "UI art ok src=file-fallback path=/etc/highlander-fallback.zrgb\n");
-		}
-	} else {
-		art_fail_log(g_art ? zcd_load_rgb_why() : "no-path");
-		blit_builtin();
-		if (g_art_ok == 2 && g_art_logged < 2) {
-			g_art_logged = 2;
-			fprintf(stderr, "UI art ok src=builtin after %s\n",
-				g_art ? zcd_load_rgb_why() : "no-path");
+		if (!loaded) {
+			art_fail_log(g_art ? zcd_load_rgb_why() : "no-path");
+			blit_builtin();
+			if (g_art_ok == 2 && g_art_logged < 2) {
+				g_art_logged = 2;
+				fprintf(stderr, "UI art ok src=builtin after %s\n",
+					g_art ? zcd_load_rgb_why() : "no-path");
+			}
 		}
 	}
 	draw_lamps();
@@ -2517,9 +2596,9 @@ static int write_pcm_wav(const char *path, int peak, int click)
 
 static const char *fat_code_name(int code)
 {
-	static const char *names[] = { "A", "B", "C", "D", "E", "F", "G", "H" };
+	static const char *names[] = { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J" };
 
-	if (code < 0 || code > 7)
+	if (code < 0 || code >= FAT_NCODES)
 		return "A";
 	return names[code];
 }
@@ -2530,14 +2609,16 @@ static const char *fat_code_label(int code)
 		"A factory media",
 		"B stereo mixer",
 		"C digital DVOL 40",
-		"D digital DVOL 24",
+		"D priority DVOL 24",
 		"E analog HPVOL 22",
 		"F analog HPVOL 32",
 		"G factory AUX",
-		"H FM plus DAC"
+		"H FM alone",
+		"I FM + digital silence",
+		"J FM + Linux tone"
 	};
 
-	if (code < 0 || code > 7)
+	if (code < 0 || code >= FAT_NCODES)
 		return labels[0];
 	return labels[code];
 }
@@ -2560,6 +2641,10 @@ static void fat_profile_gain(int code, int *dvol, int *hpvol, const char **route
 	else if (code == 6)
 		*route = "aux";
 	else if (code == 7)
+		*route = "fm";
+	else if (code == 8)
+		*route = "fm-silence";
+	else if (code == 9)
 		*route = "fm-dac";
 }
 
@@ -2567,6 +2652,152 @@ static int fat_elevated(int code)
 {
 	return code >= 2 && code <= 5;
 }
+
+static int fat_pcm_mode(int code)
+{
+	if (code == 7)
+		return 0;
+	if (code == 8)
+		return 1;
+	return 2;
+}
+
+static int fat_expected_frames(int code)
+{
+	return fat_pcm_mode(code) ? FAT_FRAMES : 0;
+}
+
+static int fat_strong_allowed(int code)
+{
+	return !fat_elevated(code) && fat_pcm_mode(code) == 2;
+}
+
+static const char *fat_strong_reason(int code)
+{
+	if (fat_elevated(code))
+		return "PLAY STRONG unavailable: this profile already raises gain.";
+	if (fat_pcm_mode(code) != 2)
+		return "PLAY STRONG unavailable: this profile has no Linux tone.";
+	return "PLAY STRONG uses a louder waveform at this profile gain.";
+}
+
+static const char *fat_phase_name(void)
+{
+	long long elapsed;
+	int mode;
+
+	if (!g_fat_att.started)
+		return "READY";
+	if (g_fat_att.interrupted)
+		return "INTERRUPTED";
+	if (g_fat_att.failed)
+		return "FAILED";
+	if (!g_fat_att.playing && g_fat_att.completed)
+		return "COMPLETE";
+	if (!g_fat_att.playing)
+		return "READY";
+	elapsed = g_fat_start_ms ? mono_ms() - g_fat_start_ms : 0;
+	mode = fat_pcm_mode(g_fat_att.code);
+	if (mode == 0)
+		return elapsed < FAT_LISTEN_MS ? "LISTEN FM" : "COMPLETE";
+	if (elapsed < 1000)
+		return "SILENCE";
+	if (elapsed < 4000)
+		return mode == 1 ? "DIGITAL SILENCE" : "TONE 1";
+	if (elapsed < 5000)
+		return "SILENCE";
+	if (elapsed < 7000)
+		return mode == 1 ? "DIGITAL SILENCE" : "TONE 2";
+	if (elapsed < 8000)
+		return "FINAL SILENCE";
+	return "COMPLETE";
+}
+
+static int write_fat_wav(const char *path, int peak, int silence_only)
+{
+	FILE *fp;
+	unsigned char hdr[44];
+	int rate = FAT_RATE, frames = FAT_FRAMES, i;
+	unsigned data = (unsigned)frames * 4;
+
+	fp = fopen(path, "wb");
+	if (!fp)
+		return -1;
+	memset(hdr, 0, sizeof hdr);
+	memcpy(hdr, "RIFF", 4);
+	hdr[4] = (unsigned char)(36 + data);
+	hdr[5] = (unsigned char)((36 + data) >> 8);
+	hdr[6] = (unsigned char)((36 + data) >> 16);
+	hdr[7] = (unsigned char)((36 + data) >> 24);
+	memcpy(hdr + 8, "WAVEfmt ", 8);
+	hdr[16] = 16;
+	hdr[20] = 1;
+	hdr[22] = 2;
+	hdr[24] = (unsigned char)rate;
+	hdr[25] = (unsigned char)(rate >> 8);
+	hdr[26] = (unsigned char)(rate >> 16);
+	hdr[27] = (unsigned char)(rate >> 24);
+	hdr[28] = (unsigned char)(rate * 4);
+	hdr[29] = (unsigned char)((rate * 4) >> 8);
+	hdr[30] = (unsigned char)((rate * 4) >> 16);
+	hdr[31] = (unsigned char)((rate * 4) >> 24);
+	hdr[32] = 4;
+	hdr[34] = 16;
+	memcpy(hdr + 36, "data", 4);
+	hdr[40] = (unsigned char)data;
+	hdr[41] = (unsigned char)(data >> 8);
+	hdr[42] = (unsigned char)(data >> 16);
+	hdr[43] = (unsigned char)(data >> 24);
+	if (fwrite(hdr, 1, 44, fp) != 44) {
+		fclose(fp);
+		return -1;
+	}
+	for (i = 0; i < frames; i++) {
+		short sample = 0;
+		unsigned char out[4];
+		int ms = i / 48;
+
+		if (!silence_only) {
+			double freq = 0;
+			int start = 0, size = 0;
+
+			if (ms >= 1000 && ms < 4000) {
+				freq = 440.0;
+				start = 1000 * 48;
+				size = 3000 * 48;
+			} else if (ms >= 5000 && ms < 7000) {
+				freq = 880.0;
+				start = 5000 * 48;
+				size = 2000 * 48;
+			}
+			if (freq > 0) {
+				int k = i - start;
+				double t = k / (double)rate;
+				double ramp = k / 960.0;
+				double tail = (size - 1 - k) / 960.0;
+				double fade;
+
+				if (tail < ramp)
+					ramp = tail;
+				if (ramp > 1)
+					ramp = 1;
+				fade = 0.5 - 0.5 * cos(3.141592653589793 * ramp);
+				sample = (short)(peak * fade * sin(6.283185307179586 * freq * t));
+			}
+		}
+		out[0] = (unsigned char)sample;
+		out[1] = (unsigned char)((unsigned short)sample >> 8);
+		out[2] = out[0];
+		out[3] = out[1];
+		if (fwrite(out, 1, 4, fp) != 4) {
+			fclose(fp);
+			return -1;
+		}
+	}
+	return fclose(fp) ? -1 : 0;
+}
+
+static void fat_snap(const char *tag);
 
 static void fat_read_playlog(void)
 {
@@ -2580,6 +2811,12 @@ static void fat_read_playlog(void)
 
 		if (sscanf(line, "ZCD_PLAY requested=%u accepted=%u", &req, &acc) == 2)
 			g_fat_att.accepted = (int)acc;
+		if (strstr(line, "xruns=")) {
+			const char *xr = strstr(line, "xruns=");
+
+			if (xr)
+				g_fat_att.xruns = atoi(xr + 6);
+		}
 		if (strstr(line, "drain=OK"))
 			g_fat_att.drain_ok = 1;
 		if (strstr(line, "drain=FAIL") || strstr(line, "drain=fail"))
@@ -2593,9 +2830,20 @@ static void fat_finish_attempt(int status, int interrupted)
 	g_fat_att.playing = 0;
 	g_fat_att.exit_status = status;
 	fat_read_playlog();
+	if (g_fat_start_ms)
+		g_fat_att.elapsed_ms = (int)(mono_ms() - g_fat_start_ms);
 	if (interrupted) {
 		g_fat_att.interrupted = 1;
 		g_fat_att.completed = 0;
+		g_fat_listen = 0;
+		return;
+	}
+	if (g_fat_listen) {
+		g_fat_att.completed = 1;
+		g_fat_att.failed = 0;
+		g_fat_att.drain_ok = 1;
+		g_fat_listen = 0;
+		fat_snap("after-listen");
 		return;
 	}
 	if (status == 0 && g_fat_att.drain_ok && g_fat_att.accepted > 0) {
@@ -2605,12 +2853,26 @@ static void fat_finish_attempt(int status, int interrupted)
 		g_fat_att.failed = 1;
 		g_fat_att.completed = 0;
 	}
+	fat_snap("after-pcm");
 }
+
+static void fat_apply_pending(void);
 
 static void fat_reap_player(int interrupt)
 {
 	int st = 0;
 
+	if (g_fat_listen && g_fat_att.playing) {
+		if (interrupt) {
+			fat_finish_attempt(1, 1);
+			return;
+		}
+		if (!live_ok() || (g_fat_start_ms && mono_ms() - g_fat_start_ms >= FAT_LISTEN_MS)) {
+			fat_finish_attempt(0, 0);
+			fat_apply_pending();
+		}
+		return;
+	}
 	if (g_fat_pid <= 0) {
 		if (interrupt && g_fat_att.playing)
 			fat_finish_attempt(1, 1);
@@ -2626,6 +2888,7 @@ static void fat_reap_player(int interrupt)
 	if (waitpid(g_fat_pid, &st, WNOHANG) > 0) {
 		g_fat_pid = 0;
 		fat_finish_attempt(WIFEXITED(st) ? WEXITSTATUS(st) : 1, 0);
+		fat_apply_pending();
 	}
 }
 
@@ -2742,6 +3005,20 @@ static int fat_try_gain_recover(void)
 	return 0;
 }
 
+static void fat_record(const char *result);
+
+static void fat_preserve_open_attempt(void)
+{
+	if (!g_fat_att.started || g_fat_att.classified || g_fat_att.playing)
+		return;
+	if (g_fat_att.interrupted)
+		fat_record("interrupted");
+	else if (g_fat_att.failed)
+		fat_record("failed");
+	else if (g_fat_att.completed)
+		fat_record("unanswered");
+}
+
 static void fat_restore(void)
 {
 	int rc = 0;
@@ -2751,6 +3028,7 @@ static void fat_restore(void)
 		fat_stop_player();
 	else
 		fat_reap_player(0);
+	fat_preserve_open_attempt();
 	if (!g_fat_owned)
 		return;
 	gain_ok = !fat_restore_gain();
@@ -2784,6 +3062,9 @@ static void fat_restore(void)
 		rc = 1;
 	}
 	g_fat_owned = 0;
+	g_fat_prepared = 0;
+	g_fat_listen = 0;
+	g_fat_pending[0] = 0;
 	if (rc)
 		g_hw_err = 1;
 	fprintf(stderr, "UI factory audio restore source=%s vol=%d mute=%d failed=%d\n",
@@ -2803,11 +3084,13 @@ static void fat_record(const char *result)
 	if (fp) {
 		fprintf(fp,
 			"attempt=%u code=%s strength=%s route=%s dvol=%d mixer=%d hpvol=%d aux_vol=%d "
-			"accepted=%d drain=%s exit=%d interrupted=%d failed=%d skipped=%d result=%s cabin=unconfirmed\n",
+			"accepted=%d drain=%s xruns=%d elapsed_ms=%d exit=%d interrupted=%d failed=%d skipped=%d "
+			"result=%s cabin=unconfirmed\n",
 			g_fat_att.id, fat_code_name(g_fat_att.code),
 			g_fat_att.strong ? "strong" : "normal", g_fat_att.route,
 			g_fat_att.dvol, g_fat_att.mixer, g_fat_att.hpvol, g_fat_att.aux_vol,
 			g_fat_att.accepted, g_fat_att.drain_ok ? "OK" : "FAIL",
+			g_fat_att.xruns, g_fat_att.elapsed_ms,
 			g_fat_att.exit_status, g_fat_att.interrupted, g_fat_att.failed,
 			g_fat_att.skipped, result);
 		fclose(fp);
@@ -2832,22 +3115,75 @@ static int fat_can_classify(void)
 	       !g_fat_att.playing;
 }
 
+static void fat_snap(const char *tag)
+{
+	char cmd[240];
+
+	if (!live_ok())
+		return;
+	snprintf(cmd, sizeof cmd,
+		 "ZCD_FAT_SPEAKER=1 ZCD_AUDIO_TESTID=fat_speaker ZCD_LOGROOT=%s "
+		 "/bin/sh /usr/diag/zcd-audio-func.sh fat-snap %s >/dev/null",
+		 g_logdir, tag);
+	(void)run_helper(cmd);
+}
+
+static void fat_apply_pending(void)
+{
+	if (!g_fat_pending[0] || !fat_can_classify())
+		return;
+	fat_record(g_fat_pending);
+	g_fat_pending[0] = 0;
+}
+
+static int fat_prepare_route(int code)
+{
+	if (g_fat_prepared && g_fat_att.code == code)
+		return 0;
+	if (live_ok()) {
+		if (!access("/usr/diag/zcd-gain-recover.sh", X_OK))
+			(void)run_helper("/bin/sh /usr/diag/zcd-gain-recover.sh >/dev/null");
+		g_pref.mute = 0;
+		if (code >= 7)
+			fm_ensure_open();
+		if (fat_apply_profile(code))
+			return -1;
+		if (g_gain_fault) {
+			gain_fault_hold();
+			return -1;
+		}
+		fat_snap("after-prepare");
+		if (mcu_send("audio", "84", "none"))
+			return -1;
+		usleep(FAT_SETTLE_US);
+		fat_snap("after-unmute");
+	}
+	g_fat_prepared = 1;
+	fprintf(stderr, "UI factory audio prepared code=%s route once unmute=0x84\n",
+		fat_code_name(code));
+	return 0;
+}
+
 static int fat_play(int strong)
 {
 	const char *path = strong ? "/tmp/zcd-ui/speaker-strong.wav" : "/tmp/zcd-ui/speaker-normal.wav";
 	const char *route = "dac";
 	pid_t pid;
 	int dvol = 43, hpvol = 20;
+	int reuse = g_fat_prepared && g_fat_owned && g_fat_att.code == g_fat_code;
+	int mode;
 
 	if (g_reverse || g_in_call)
 		return -1;
 	if (g_gain_fault && fat_try_gain_recover())
 		return -1;
-	if (strong && fat_elevated(g_fat_code)) {
-		fprintf(stderr, "UI factory audio refused strong signal with elevated gain code=%s\n",
-			fat_code_name(g_fat_code));
-		return -1;
+	if (strong && !fat_strong_allowed(g_fat_code)) {
+		snprintf(g_fat_note, sizeof g_fat_note, "%s", fat_strong_reason(g_fat_code));
+		fprintf(stderr, "UI factory audio refused strong signal code=%s reason=%s\n",
+			fat_code_name(g_fat_code), g_fat_note);
+		return -2;
 	}
+	g_fat_note[0] = 0;
 	if (g_fat_att.playing)
 		fat_stop_player();
 	if (g_fat_att.started && !g_fat_att.classified) {
@@ -2856,7 +3192,7 @@ static int fat_play(int strong)
 		else if (g_fat_att.failed)
 			fat_record("failed");
 		else if (g_fat_att.completed)
-			fat_record("unmarked-no-tone");
+			fat_record("unanswered");
 	}
 	if (!g_fat_owned) {
 		g_fat_vol = g_pref.volume;
@@ -2870,7 +3206,8 @@ static int fat_play(int strong)
 	}
 	(void)stop_playback();
 	mkdir("/tmp/zcd-ui", 0755);
-	if (write_pcm_wav(path, strong ? 16384 : 4000, 0)) {
+	mode = fat_pcm_mode(g_fat_code);
+	if (mode && write_fat_wav(path, strong ? 16384 : 4000, mode == 1)) {
 		fat_fail_restore();
 		return -1;
 	}
@@ -2885,42 +3222,41 @@ static int fat_play(int strong)
 	g_fat_att.aux_vol = 20;
 	snprintf(g_fat_att.route, sizeof g_fat_att.route, "%s", route);
 	g_fat_att.started = 1;
-	if (live_ok()) {
-		if (!access("/usr/diag/zcd-gain-recover.sh", X_OK))
-			(void)run_helper("/bin/sh /usr/diag/zcd-gain-recover.sh >/dev/null");
-		g_pref.mute = 0;
-		if (g_fat_code == 7)
-			fm_ensure_open();
-		if (fat_apply_profile(g_fat_code)) {
-			fat_fail_restore();
-			return -1;
-		}
-		if (g_gain_fault) {
-			gain_fault_hold();
-			fat_fail_restore();
-			return -1;
-		}
-		if (mcu_send("audio", "84", "none")) {
-			fat_fail_restore();
-			return -1;
-		}
+	g_fat_pending[0] = 0;
+	if (!reuse && fat_prepare_route(g_fat_code)) {
+		fat_fail_restore();
+		return -1;
 	}
+	if (reuse)
+		fprintf(stderr, "UI factory audio replay keeps route code=%s\n",
+			fat_code_name(g_fat_code));
+	g_fat_start_ms = live_ok() ? mono_ms() : 0;
 	if (!live_ok()) {
 		if (fat_inject("fork") || fat_inject("exec") || fat_inject("abnormal")) {
 			g_fat_att.exit_status = fat_inject("exec") ? 127 : 1;
 			fat_fail_restore();
 			return -1;
 		}
-		g_fat_att.accepted = 96000;
+		g_fat_att.accepted = fat_expected_frames(g_fat_code);
 		g_fat_att.drain_ok = 1;
 		g_fat_att.exit_status = 0;
 		g_fat_att.completed = 1;
-		fprintf(stderr, "UI factory audio host play attempt=%u code=%s strength=%s dvol=%d hpvol=%d route=%s\n",
+		g_fat_att.elapsed_ms = mode ? 8000 : FAT_LISTEN_MS;
+		fprintf(stderr, "UI factory audio host play attempt=%u code=%s strength=%s dvol=%d hpvol=%d route=%s frames=%d\n",
 			g_fat_att.id, fat_code_name(g_fat_code), strong ? "strong" : "normal",
-			dvol, hpvol, route);
+			dvol, hpvol, route, g_fat_att.accepted);
+		return 0;
+	}
+	if (!mode) {
+		g_fat_listen = 1;
+		g_fat_att.playing = 1;
+		fat_snap("fm-listen");
+		fprintf(stderr, "UI factory audio play attempt=%u code=%s strength=normal dvol=%d hpvol=%d route=%s listen=1\n",
+			g_fat_att.id, fat_code_name(g_fat_code), dvol, hpvol, route);
 		return 0;
 	}
 	unlink("/tmp/zcd-ui/fat-play.log");
+	fat_snap("before-pcm");
 	pid = fork();
 	if (pid < 0) {
 		fat_fail_restore();
@@ -2981,33 +3317,45 @@ static void touch_feedback(void)
 
 static void draw_fatest(void)
 {
-	char line[80];
+	char line[96];
 	int dvol = 43, hpvol = 20;
 	const char *route = "dac";
+	const char *status;
 
 	fat_profile_gain(g_fat_code, &dvol, &hpvol, &route);
 	header("Factory Audio Test");
-	button(24, 56, 200, 108, "fatprev", "Previous", NULL, 0);
-	button(216, 56, 392, 108, "fatnextp", "Next", NULL, 0);
-	zcd_text(&g_cv, 412, 64, fat_code_label(g_fat_code), 2, COL_TEXT);
-	snprintf(line, sizeof line, "DVOL %d  mixer %d  HPVOL %d  vol 20",
-		 dvol, 63 - dvol, hpvol);
-	zcd_text(&g_cv, 412, 90, line, 1, COL_MUTED);
-	button(24, 140, 392, 200, "fatplayn", "PLAY NORMAL", NULL, 0);
-	button(408, 140, 776, 200, "fatplays", "PLAY STRONG", NULL, 0);
-	button(24, 216, 776, 272, "fatheard", "I HEARD THE SOUND", NULL, 0);
-	button(24, 284, 392, 336, "fatclick", "CLICK OR POP", NULL, 0);
-	button(408, 284, 776, 336, "fatadv", "NEXT", NULL, 0);
-	button(24, 348, 392, 396, "fatstop", "STOP", NULL, 0);
-	if (g_fat_att.playing)
-		zcd_text(&g_cv, 416, 356, "Playing. Wait for the two-second signal.", 1, COL_MUTED);
+	button(16, 52, 150, 108, "fatprev", "PREVIOUS", NULL, 0);
+	button(158, 52, 292, 108, "fatnextp", "NEXT", NULL, 0);
+	zcd_text(&g_cv, 304, 58, fat_code_label(g_fat_code), 2, COL_TEXT);
+	snprintf(line, sizeof line, "DVOL %d mixer %d HPVOL %d  %s",
+		 dvol, 63 - dvol, hpvol, fat_phase_name());
+	zcd_text(&g_cv, 304, 84, line, 1, COL_MUTED);
+	button(16, 114, 268, 170, "fatplayn", "PLAY", NULL, 0);
+	button(276, 114, 528, 170, "fatreplay", "REPLAY", NULL, 0);
+	button(536, 114, 784, 170, "fatstop", "STOP", NULL, 0);
+	button(16, 176, 784, 216, "fatplays",
+	       fat_strong_allowed(g_fat_code) ? "PLAY STRONG" : "PLAY STRONG UNAVAILABLE",
+	       NULL, 0);
+	button(16, 222, 392, 266, "fatclear", "HEARD CLEARLY", NULL, 0);
+	button(408, 222, 784, 266, "fatfaint", "FAINT SOUND", NULL, 0);
+	button(16, 272, 392, 316, "fatclick", "CLICK OR POP ONLY", NULL, 0);
+	button(408, 272, 784, 316, "fatbuzz", "BUZZ OR INTERFERENCE", NULL, 0);
+	button(16, 322, 392, 366, "fatsilent", "SILENT", NULL, 0);
+	button(408, 322, 784, 366, "fatuncert", "UNCERTAIN", NULL, 0);
+	if (g_fat_note[0])
+		status = g_fat_note;
+	else if (g_fat_att.playing)
+		status = "Same route, gain and unmute stay on. Answer after playback.";
 	else if (g_fat_att.interrupted)
-		zcd_text(&g_cv, 416, 356, "Interrupted. This is not silence.", 1, COL_MUTED);
+		status = "Interrupted. This is not silence.";
 	else if (g_fat_att.failed)
-		zcd_text(&g_cv, 416, 356, "Playback failed. This is not silence.", 1, COL_MUTED);
+		status = "Playback failed. This is not silence.";
+	else if (g_fat_att.started && !g_fat_att.classified)
+		status = "Unanswered is not confirmed silence.";
 	else
-		zcd_text(&g_cv, 416, 356, "A pop or click is a failed hearing result.", 1, COL_MUTED);
-	zcd_text(&g_cv, 416, 380, "Linux cabin audio remains unconfirmed.", 1, COL_MUTED);
+		status = fat_strong_reason(g_fat_code);
+	zcd_text(&g_cv, 16, 372, status, 1, COL_MUTED);
+	zcd_text(&g_cv, 16, 392, "Linux cabin audio remains unconfirmed.", 1, COL_MUTED);
 }
 
 #include "network.h"
@@ -3042,14 +3390,14 @@ static void render(void)
 	case PG_AA:
 		header("Android Auto");
 		draw_list_item(64, "Android Auto", "Wired 800x480 / H.264", NULL);
-		draw_list_item(112, "Runtime", g_aa.checking && g_aa.pid ? g_aa_progress : g_aa_note, NULL);
+		draw_list_item(112, "Runtime", (g_aa.checking && g_aa.pid) || aa_wifi_wait ? g_aa_progress : g_aa_note, NULL);
 		draw_list_item(160, "USB", g_aa_devices, NULL);
 		draw_list_item(208, "Projection", access("/etc/zcd-aa/allow-wired",F_OK) ?
 		               "Off - checks only" : "Wired mode", NULL);
 		draw_list_item(256, "Devices", g_aa_health, NULL);
-		button(24,320,400,376,"aalaunch",g_aa.ready ? "Start wired" : g_aa.pid ? "Checking..." :
+		button(24,320,400,376,"aalaunch",g_aa.ready ? "Start wired" : (g_aa.pid || aa_wifi_wait) ? "Checking..." :
 		       access("/etc/zcd-aa/allow-wired",F_OK) ? "Check runtime" : "Start wired",NULL,0);
-		button(416,320,776,376,"aastop",g_aa.pid ? "Cancel" : "Back to Home",NULL,0);
+		button(416,320,776,376,"aastop",(g_aa.pid || aa_wifi_wait) ? "Cancel" : "Back to Home",NULL,0);
 		zcd_text(&g_cv,24,388,"Front port power unverified. Device count includes adapters. AOA is not projection.",1,COL_MUTED);
 		break;
 	case PG_MEDIA:
@@ -3914,25 +4262,7 @@ static int action(const char *id, int x)
 		go(PG_FATEST);
 	} else if (!strcmp(id, "touchsnd")) {
 		g_pref.touch_sound = (g_pref.touch_sound + 1) % 4;
-	} else if (!strcmp(id, "fatprev")) {
-		g_fat_code = g_fat_code <= 0 ? 7 : g_fat_code - 1;
-	} else if (!strcmp(id, "fatnextp")) {
-		g_fat_code = (g_fat_code + 1) % 8;
-	} else if (!strcmp(id, "fatplayn")) {
-		if (fat_play(0))
-			g_hw_err = 1;
-	} else if (!strcmp(id, "fatplays")) {
-		if (fat_play(1))
-			g_hw_err = 1;
-	} else if (!strcmp(id, "fatheard")) {
-		fat_reap_player(0);
-		if (fat_can_classify())
-			fat_record("heard");
-	} else if (!strcmp(id, "fatclick")) {
-		fat_reap_player(0);
-		if (fat_can_classify())
-			fat_record("click-fail");
-	} else if (!strcmp(id, "fatadv")) {
+	} else if (!strcmp(id, "fatprev") || !strcmp(id, "fatnextp")) {
 		fat_reap_player(0);
 		if (g_fat_att.playing)
 			fat_stop_player();
@@ -3941,12 +4271,46 @@ static int action(const char *id, int x)
 				fat_record("interrupted");
 			else if (g_fat_att.failed)
 				fat_record("failed");
-			else if (g_fat_att.skipped)
-				fat_record("skipped");
 			else if (g_fat_att.completed)
-				fat_record("unmarked-no-tone");
+				fat_record("unanswered");
 		}
-		g_fat_code = (g_fat_att.started ? g_fat_att.code + 1 : g_fat_code + 1) % 8;
+		if (g_fat_owned)
+			fat_restore();
+		if (!strcmp(id, "fatprev"))
+			g_fat_code = g_fat_code <= 0 ? FAT_NCODES - 1 : g_fat_code - 1;
+		else
+			g_fat_code = (g_fat_code + 1) % FAT_NCODES;
+		g_fat_note[0] = 0;
+	} else if (!strcmp(id, "fatplayn") || !strcmp(id, "fatreplay")) {
+		if (fat_play(0) == -1)
+			g_hw_err = 1;
+	} else if (!strcmp(id, "fatplays")) {
+		if (fat_play(1) == -1)
+			g_hw_err = 1;
+	} else if (!strcmp(id, "fatclear") || !strcmp(id, "fatfaint") ||
+		   !strcmp(id, "fatclick") || !strcmp(id, "fatbuzz") ||
+		   !strcmp(id, "fatsilent") || !strcmp(id, "fatuncert") ||
+		   !strcmp(id, "fatheard")) {
+		const char *result = "uncertain";
+
+		if (!strcmp(id, "fatclear") || !strcmp(id, "fatheard"))
+			result = "heard-clearly";
+		else if (!strcmp(id, "fatfaint"))
+			result = "faint";
+		else if (!strcmp(id, "fatclick"))
+			result = "click-only";
+		else if (!strcmp(id, "fatbuzz"))
+			result = "buzz";
+		else if (!strcmp(id, "fatsilent"))
+			result = "silent";
+		fat_reap_player(0);
+		if (g_fat_att.playing) {
+			snprintf(g_fat_pending, sizeof g_fat_pending, "%s", result);
+			fprintf(stderr, "UI factory audio result pending until play completes result=%s\n",
+				result);
+		} else if (fat_can_classify()) {
+			fat_record(result);
+		}
 	} else if (!strcmp(id, "fatstop")) {
 		if (g_fat_att.playing) {
 			fat_stop_player();
@@ -3960,7 +4324,7 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "aalaunch")) {
 		if (g_reverse || g_in_call || g_hw.call || g_fat_owned || g_cam_pid>0)
 			return 0;
-		if (g_aa.pid) {
+		if (g_aa.pid || aa_wifi_wait) {
 			if (g_aa.checking==2 && !g_aa.cancelling && !aa_queued) {
 				aa_queued=1;
 				aa_request=mono_ms();
@@ -3974,17 +4338,34 @@ static int action(const char *id, int x)
 			g_aa_note = "Offline preview";
 		} else if (access("/etc/zcd-aa/allow-wired", F_OK)) {
 			long long at=mono_ms();
-			if (g_aa_verified && at-g_aa_verified<60000)
-				g_aa_note="Passed (recent)";
-			else if (aa_start(&g_aa,g_reverse,g_in_call,1))
+			/* Check-only UI reports history. Wired launch still validates independently. */
+			if (g_aa_verified)
+				g_aa_note="Passed this session";
+			else if (aa_wifi_staging()) {
+				aa_wifi_wait=1;
+				g_aa_started=at;
+				g_aa_timeout=at+90000;
+				g_aa_expired=0;
+				g_aa_note="Waiting for Wi-Fi staging";
+				strcpy(g_aa_progress,"Waiting for Wi-Fi staging");
+				aa_mark(at,"wait_wifi",0);
+			} else if (aa_start(&g_aa,g_reverse,g_in_call,1))
 				g_aa_note="Check unavailable";
 			else {
 				g_aa_started=at;
 				aa_mark(at,"manual_check",0);
 				g_aa_timeout=at+90000;
 				g_aa_expired=0;
-				strcpy(g_aa_progress,"Checking...");
+				strcpy(g_aa_progress,"Mounting runtime");
 			}
+		} else if (aa_wifi_staging()) {
+			aa_wifi_wait=1;
+			g_aa_started=mono_ms();
+			g_aa_timeout=g_aa_started+90000;
+			g_aa_expired=0;
+			g_aa_note="Waiting for Wi-Fi staging";
+			strcpy(g_aa_progress,"Waiting for Wi-Fi staging");
+			aa_mark(g_aa_started,"wait_wifi",0);
 		} else if (g_fat_owned || g_cam_pid > 0 || g_hw.call ||
 			   aa_begin(&g_aa, g_reverse, g_in_call)) {
 			g_aa_note = "Unavailable - check devices";
@@ -4001,6 +4382,7 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "aastop")) {
 		if (g_aa.pid)
 			(void)aa_tick(&g_aa, mono_ms(), 0, 0, 1);
+		aa_wifi_wait = 0;
 		home();
 		fprintf(stderr, "UI android auto stop requested\n");
 	} else if (!strcmp(id, "neutral")) {
@@ -4442,7 +4824,7 @@ int main(int argc, char **argv)
 
 	pref_defaults();
 	g_art = getenv("ZCD_HIGHLANDER_ART");
-	if (!g_art || !*g_art) g_art = "/usr/share/zcd/highlander.zrgb";
+	if (!g_art || !*g_art) g_art = "/etc/highlander-fallback.zrgb";
 	if (getenv("ZCD_LOGROOT"))
 		g_logdir = getenv("ZCD_LOGROOT");
 	if (getenv("ZCD_UI_PREFS"))
@@ -4488,6 +4870,15 @@ int main(int argc, char **argv)
 			replay_speaker_fail = 1;
 		else if (!strcmp(argv[i], "--replay-gain-fault"))
 			replay_gain_fault = 1;
+		else if (!strcmp(argv[i], "--dump-fat-wav") && i + 1 < argc) {
+			g_host = 1;
+			mkdir("/tmp/zcd-ui", 0755);
+			return write_fat_wav(argv[++i], 4000, 0) ? 1 : 0;
+		} else if (!strcmp(argv[i], "--dump-fat-silence") && i + 1 < argc) {
+			g_host = 1;
+			mkdir("/tmp/zcd-ui", 0755);
+			return write_fat_wav(argv[++i], 4000, 1) ? 1 : 0;
+		}
 	}
 	if (getenv("ZCD_UI_VOLFILE"))
 		g_volfile = getenv("ZCD_UI_VOLFILE");
@@ -4702,7 +5093,7 @@ int main(int argc, char **argv)
 	}
 	if (replay_speaker) {
 		FILE *fp;
-		char log[4096];
+		char log[8192];
 		size_t n;
 
 		g_host = 1;
@@ -4720,20 +5111,31 @@ int main(int argc, char **argv)
 		       page_name(g_page), g_fat_owned, g_pref.source, g_pref.volume);
 		action("fatest", 0);
 		action("fatplayn", 0);
+		action("fatclear", 0);
+		action("fatreplay", 0);
+		printf("replay keeps prepared=%d owned=%d code=%s\n",
+		       g_fat_prepared, g_fat_owned, fat_code_name(g_fat_code));
 		action("fatnextp", 0);
-		action("fatheard", 0);
 		g_fat_code = 0;
 		action("fatplays", 0);
 		g_fat_att.playing = 1;
 		g_fat_att.completed = 0;
+		action("fatclick", 0);
+		g_fat_att.playing = 0;
+		g_fat_att.completed = 1;
+		fat_apply_pending();
 		action("fatstop", 0);
-		action("fatadv", 0);
+		action("fatplayn", 0);
+		g_fat_att.playing = 1;
+		g_fat_att.completed = 0;
+		action("fatstop", 0);
 		action("fatest", 0);
 		g_fat_code = 2;
 		if (fat_play(1) == 0)
 			printf("strong elevated accepted\n");
 		else
 			printf("strong elevated refused\n");
+		printf("strong note=%s\n", g_fat_note);
 		g_page = PG_FATEST;
 		action("fatplayn", 0);
 		g_in_call = 1;
@@ -4741,6 +5143,14 @@ int main(int argc, char **argv)
 		printf("after call restore owned=%d source=%s in_call=%d\n",
 		       g_fat_owned, g_pref.source, g_in_call);
 		g_in_call = 0;
+		action("fatest", 0);
+		action("fatplayn", 0);
+		g_reverse = 1;
+		if (g_reverse && g_fat_owned)
+			fat_restore();
+		printf("after reverse restore owned=%d source=%s reverse=%d\n",
+		       g_fat_owned, g_pref.source, g_reverse);
+		g_reverse = 0;
 		fp = fopen("/var/log/zcd-ui/factory-audio.log", "r");
 		n = fp ? fread(log, 1, sizeof log - 1, fp) : 0;
 		if (fp)
@@ -4791,7 +5201,7 @@ int main(int argc, char **argv)
 		snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
 		g_pref.volume = 28;
 		g_pref.mute = 1;
-		for (code = 0; code < 8; code++) {
+		for (code = 0; code < FAT_NCODES; code++) {
 			for (mode = 2; mode >= 1; mode--) {
 				g_in_call = 0;
 				g_call_route = 0;
@@ -5101,7 +5511,8 @@ int main(int argc, char **argv)
 			aa_next=now+2000;
 			unsigned kb=aa_available();
 			int busy=g_reverse || g_in_call || g_hw.call || g_cam_pid>0 || g_fat_owned ||
-			         g_finger_down || g_pressing || g_page!=PG_HOME;
+			         g_finger_down || g_pressing || g_page!=PG_HOME ||
+			         wifi_staging_busy() || aa_busy_live();
 			if (aa_can_warm(now-aa_boot,kb,busy)) {
 				aa_attempted=1;
 				int mode=access("/etc/zcd-aa/allow-wired",F_OK) ? 1 : 2;
@@ -5110,7 +5521,7 @@ int main(int argc, char **argv)
 					g_aa_started=now;
 					g_aa_timeout=now+90000;
 					g_aa_expired=0;
-					strcpy(g_aa_progress,"Preparing...");
+					strcpy(g_aa_progress,"Mounting runtime");
 					aa_mark(now,"background_start",aa_boot);
 				} else aa_mark(now,"background_unavailable",aa_boot);
 			} else if (now-aa_boot>90000) {
@@ -5119,6 +5530,40 @@ int main(int argc, char **argv)
 			}
 		}
 		static long long aa_poll;
+		if (aa_wifi_wait && !g_aa.pid) {
+			if (g_page!=PG_AA || g_reverse || g_in_call || g_hw.call) {
+				aa_wifi_wait=0;
+				g_aa_note="Cancelled";
+				dirty=1;
+			} else if (g_aa_timeout && now>=g_aa_timeout) {
+				aa_wifi_wait=0;
+				g_aa_note="Timed out";
+				dirty=1;
+			} else if (!aa_wifi_staging()) {
+				aa_wifi_wait=0;
+				if (access("/etc/zcd-aa/allow-wired", F_OK)) {
+					if (aa_start(&g_aa,g_reverse,g_in_call,1))
+						g_aa_note="Check unavailable";
+					else {
+						g_aa_started=now;
+						aa_mark(now,"manual_check",0);
+						g_aa_timeout=now+90000;
+						g_aa_expired=0;
+						strcpy(g_aa_progress,"Mounting runtime");
+						g_aa_note="Checking runtime";
+					}
+				} else if (g_fat_owned || g_cam_pid > 0 || g_hw.call ||
+					   aa_begin(&g_aa, g_reverse, g_in_call)) {
+					g_aa_note="Unavailable - check devices";
+				} else {
+					aa_request=now;
+					aa_mark(aa_request,"cold_start",0);
+					g_aa_timeout=now+60000;
+					g_aa_note="Starting";
+				}
+				dirty=1;
+			}
+		}
 		if (g_page==PG_AA && now>=aa_poll && !g_reverse && !g_in_call) {
 			aa_poll=now+1000;
 			char previous_devices[sizeof g_aa_devices];
@@ -5128,7 +5573,7 @@ int main(int argc, char **argv)
 				aa_mark(now,g_aa_devices,0);
 			if (g_aa.ready) strcpy(g_aa_progress,"Prepared");
 			else if (g_aa.pid && g_aa.checking)
-				snprintf(g_aa_progress,sizeof g_aa_progress,"Checking... %lld s",(now-g_aa_started)/1000);
+				aa_set_progress(now,g_aa_started);
 			dirty=1;
 		}
 		if (g_aa.pid && g_aa.checking) {
@@ -5159,9 +5604,18 @@ int main(int argc, char **argv)
 				}
 			}
 			if (ar!=AA_BUSY) {
+				int was_auto=aa_auto;
 				if (ar==AA_EXITED) g_aa_verified=now;
 				aa_auto=aa_queued=0;
 				aa_mark(now,ar==AA_EXITED?"check_passed":ar==AA_CANCELLED?"cancelled":"failed",g_aa_started);
+				if (ar==AA_EXITED) {
+					aa_mark(now,was_auto?"background_verify":"manual_verify",g_aa_started);
+					if (access("/etc/zcd-aa/allow-wired",F_OK)) {
+						aa_mark(now,"phone_negotiation_skipped",0);
+						aa_mark(now,"video_init_skipped",0);
+						aa_mark(now,"first_frame_skipped",0);
+					}
+				}
 				g_aa_note=ar==AA_EXITED?"LEHU check passed":
 					ar==AA_CANCELLED?(g_aa_expired?"Timed out":"Cancelled"):
 					g_aa.status==-1?"Cleanup failed":
@@ -5211,6 +5665,14 @@ int main(int argc, char **argv)
 		}
 		fat_reap_player(0);
 		touch_reap();
+		if (g_page == PG_FATEST && g_fat_att.playing) {
+			static long long fat_draw_due;
+
+			if (now >= fat_draw_due) {
+				fat_draw_due = now + 200;
+				dirty = 1;
+			}
+		}
 		if (g_gain_fault) {
 			long long now_gain = mono_ms();
 
@@ -5322,6 +5784,8 @@ int main(int argc, char **argv)
 			tick_time = time(NULL);
 			dirty = 1;
 		}
+		if (g_page == PG_FATEST && g_fat_att.playing)
+			dirty = 1;
 		/* Camera preview owns /dev/fb0 while PE11 stays low. */
 		if (!g_reverse && (dirty || memcmp(&before, &g_pref, sizeof before)))
 			render();

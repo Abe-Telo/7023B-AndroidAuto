@@ -1,3 +1,7 @@
+## 2027-01-01 0109 final offline package
+
+No pin, chip or measurement changed. 0109 stages Wi-Fi from p2 on a private `/mnt/zcd-wifi` read-only `noload` mount. `/tmp` remains 4 MB. PE11 stays input-only. PE2 stays undriven. Front USB-A VBUS stays unmeasured. Linux cabin tone stays unconfirmed. The card still holds 0108. Do not write the card. Do not send Abe to the car.
+
 ## 2026-12-29 0107R1 final integration
 
 `ZCD7106-20261229-0107R1` was rebuilt offline after independent verification of Codex `dfe6d37`. Initramfs `9818EAB7753EC617551CA7E147AFF2B93191D54A407FCA83ABA2E446A73D72EE` (5583490 bytes). Boot script `1C42C414A3BD0303DED94CCCDAAF6444E0DC4CBF08E7ED8D963E4BEAF2820E4F` (19295 bytes). Boot command `43F4E31E19B17F5E80C7B77BB9491EE6B6A61BD8E6D323D515F59FFE6E78A4D6` (19223 bytes). Packaged UI `240D25AF8978CB810A56BA4471AD2CD4F40ED9A314EFAB9F87E2548415154252` (802336 bytes). Packaged panel service `52DB24E7B0A3777E1E126DE7650B3905CE86A175010BA4315C3299D2576450AF` (674052 bytes). Streamed player unchanged `590ECF0DA9A42845E3308C67F48E7A179E60318622305D5550BE0759E368AC03`. Previous f30cd4e 0107R1 initramfs `C684204EEFC408665FE633D6CDF889F1405A7766DB9A3EBAB513E1C338184EC1` is preserved. Intermediate rebuild `4518D037FADE03536CA2A920403CDF61711E5FB01501260A34DE5E07EEFC460F` is preserved. 0107 initramfs `74A223D4549655409CAB337B58632BC7DCB44DA180695ADBD77AA78AA5A053A4` and 0106 package `0432ED033F0129A83DFBB9628A84ACF08DD98EA9F174218D697A52872751A95F` are preserved. SPI hashes unchanged. The SD card was not written for this rebuild. Last recorded boot magic remains `eGON.BT0`.
@@ -311,7 +315,7 @@ The 0086 DTB aliases are `serial0=/soc/serial@1c25400` UART1 disabled, `serial1=
 | FM tuner | TWI0 slave `0x10`. QN8035 CID2 match, chip mark unread | `fm.drv` opens `b:\BUS\TWI0` and uses random 8-bit registers at `0x10`. 0086 identify matched CID2 `0x84` and CID1 `0x42`. Pre-init crystal registers read `0x15=0x01`, `0x16=0x08`, `0x17=0x5C`. Phase 1 wrote factory clock `0xDC` `0x02` `0x54`, then `0x54=0x47`, `0x2D=0xD6`, `0x43=0x10`. Tune and receive ACKed. RSSI 104. SNR 35. STATUS1 FSM RECEIVING. Stereo locked. Reception was established. Phase 2 did not run. |
 | `key_ic` PE0 | Firmware string `set PE0 as input` | PE0 is UART0 RX in `sys_config`. Board use is unconfirmed. |
 | Camera | CVBS / TVD channel 1 | 0080 showed a picture. hsync lock was still reported missing. |
-| Front USB VBUS | Radio sources 5 V | Socket is USB-A host. Voltage not measured. |
+| Front USB VBUS | Host role confirmed, voltage and current capacity unmeasured | [0108 audit](../linux-zcd/docs/0108-usb-power.md). Saved phone enumeration does not establish adapter power margin. |
 | Wi-Fi | Probably absent | No chip identified. |
 | PE4 | Factory `led_b`, GPIO mux 0 | Inherited Lctech boot treats PE4 as ESP32 EN. 0093 boot pulses it. 0095 diagnostic boot skips that pulse. |
 | PE5 | Factory touch `int`, GPIO mux 0 | Inherited Lctech comment treats PE5 as Wi-Fi C3 reset. Diagnostic boot does not drive PE5. |

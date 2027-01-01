@@ -100,8 +100,16 @@ def main():
     check("boot id kept across UI restart", "boot.id" in SRC)
     check("clock full date", "%s, %s %d, %d" in SRC)
     check("lamps on vehicle", "cx = i ? 282 : 132" in SRC)
-    check("factory audio test", "Factory Audio Test" in SRC and "I HEARD THE SOUND" in SRC)
-    check("click is failed hearing", "click-fail" in SRC and "unmarked-no-tone" in SRC)
+    check("factory audio test", "Factory Audio Test" in SRC and "HEARD CLEARLY" in SRC)
+    check("hearing classes stay distinct",
+          "heard-clearly" in SRC and "click-only" in SRC and "unanswered" in SRC
+          and "FAINT SOUND" in SRC and "BUZZ OR INTERFERENCE" in SRC)
+    check("unanswered is not silence", "Unanswered is not confirmed silence" in SRC)
+    check("play strong explained", "PLAY STRONG UNAVAILABLE" in SRC and "fat_strong_reason" in SRC)
+    check("continuous fat waveform", "FAT_FRAMES 384000" in SRC and "write_fat_wav" in SRC)
+    AUDIO = (HERE.parent / "diag" / "zcd-audio-func.sh").read_text(encoding="utf-8")
+    check("fm comparisons split", "prepare_fm_only_0109" in AUDIO and "fat-snap" in AUDIO
+          and "I)" in AUDIO and "J)" in AUDIO)
     check("timestamp advances", "clock.mono" in DIAG and "_elapsed" in DIAG)
     check("aa launch packaged source",
           (HERE.parent / "projection" / "zcd-aa-launch.sh").is_file())
@@ -114,6 +122,9 @@ def main():
           in (HERE.parent / "projection" / "zcd-aa-launch.sh").read_text(encoding="utf-8"))
     check("aa page no longer claims absent",
           "Not stored on this card" not in SRC and "LEHU check passed" in SRC and "aa_start(&g_aa,g_reverse,g_in_call,1)" in SRC and "zcd-aa-launch.sh" not in SRC)
+    check("aa waits for wifi staging",
+          "Waiting for Wi-Fi staging" in SRC and "aa_wifi_staging" in SRC
+          and "/tmp/zcd-net/staging" in SRC)
     check("phone longpress redacted",
           "longpress=%s" in SRC and SRC.count("g_page != PG_PHONE") >= 2)
     check("phone tap redacted",
@@ -232,12 +243,56 @@ def main():
         fat = Path(tmp) / "fatest.ppm"
         r = run(["--host", "--ppm", str(fat), "--page", "fatest"], env)
         check("render fatest", r.returncode == 0 and fat.exists(), r.stderr)
-        check("fatest play normal", hit("fatest", 80, 170, None, env) == "fatplayn",
-              hit("fatest", 80, 170, None, env))
-        check("fatest play strong", hit("fatest", 500, 170, None, env) == "fatplays",
-              hit("fatest", 500, 170, None, env))
-        check("fatest next code", hit("fatest", 250, 80, None, env) == "fatnextp",
-              hit("fatest", 250, 80, None, env))
+        check("fatest play normal", hit("fatest", 80, 140, None, env) == "fatplayn",
+              hit("fatest", 80, 140, None, env))
+        check("fatest replay", hit("fatest", 400, 140, None, env) == "fatreplay",
+              hit("fatest", 400, 140, None, env))
+        check("fatest stop", hit("fatest", 650, 140, None, env) == "fatstop",
+              hit("fatest", 650, 140, None, env))
+        check("fatest play strong", hit("fatest", 400, 196, None, env) == "fatplays",
+              hit("fatest", 400, 196, None, env))
+        check("fatest next code", hit("fatest", 220, 80, None, env) == "fatnextp",
+              hit("fatest", 220, 80, None, env))
+        check("fatest previous", hit("fatest", 80, 80, None, env) == "fatprev",
+              hit("fatest", 80, 80, None, env))
+        check("fatest heard clearly", hit("fatest", 80, 244, None, env) == "fatclear",
+              hit("fatest", 80, 244, None, env))
+        check("fatest click only", hit("fatest", 80, 294, None, env) == "fatclick",
+              hit("fatest", 80, 294, None, env))
+        check("fatest silent", hit("fatest", 80, 344, None, env) == "fatsilent",
+              hit("fatest", 80, 344, None, env))
+        tone = Path(tmp) / "fat-tone.wav"
+        silence = Path(tmp) / "fat-silence.wav"
+        dumped = run(["--host", "--dump-fat-wav", str(tone)], env)
+        silent = run(["--host", "--dump-fat-silence", str(silence)], env)
+        check("waveform dump", dumped.returncode == 0 and tone.exists(), dumped.stderr)
+        check("silence dump", silent.returncode == 0 and silence.exists(), silent.stderr)
+        if tone.exists() and silence.exists():
+            import struct
+            import wave
+
+            def windows(path):
+                with wave.open(str(path), "rb") as wav:
+                    frames = wav.getnframes()
+                    rate = wav.getframerate()
+                    raw = wav.readframes(frames)
+                samples = struct.unpack("<" + "h" * (len(raw) // 2), raw)
+                left = samples[0::2]
+                def rms(ms0, ms1):
+                    a = left[ms0 * rate // 1000:ms1 * rate // 1000]
+                    return (sum(v * v for v in a) / max(len(a), 1)) ** 0.5
+                return frames, rate, rms
+
+            frames, rate, rms = windows(tone)
+            check("continuous pcm length", frames == 384000 and rate == 48000, f"{frames} {rate}")
+            check("leading silence", rms(50, 900) < 20, str(rms(50, 900)))
+            check("first sustained tone", rms(1200, 3800) > 500, str(rms(1200, 3800)))
+            check("gap silence", rms(4100, 4900) < 20, str(rms(4100, 4900)))
+            check("second distinguishable tone", rms(5200, 6800) > 500, str(rms(5200, 6800)))
+            check("final silence", rms(7200, 7900) < 20, str(rms(7200, 7900)))
+            sframes, srate, srms = windows(silence)
+            check("digital silence length", sframes == 384000 and srate == 48000, f"{sframes}")
+            check("digital silence stays zero", srms(100, 7900) < 1, str(srms(100, 7900)))
         leftover = Path("/tmp/zcd-ui")
         leftover.mkdir(exist_ok=True)
         (leftover / "leftover.bin").write_bytes(b"x")
@@ -248,22 +303,31 @@ def main():
         check("speaker restores previous source",
               "source=Bluetooth vol=28" in slog, slog)
         check("hearing uses played attempt",
-              "attempt=2 code=A strength=normal" in slog and "result=heard" in slog, slog)
+              "attempt=2 code=A strength=normal" in slog and "result=heard-clearly" in slog, slog)
+        check("replay keeps prepared route",
+              "replay keeps prepared=1 owned=1 code=A" in slog, slog)
+        check("pending click applies after play",
+              "result=click-only" in slog, slog)
         check("stop is not silence",
               "result=interrupted" in slog
-              and "result=unmarked-no-tone" not in slog[slog.find("result=interrupted"):],
+              and "result=silent" not in slog[slog.find("result=interrupted"):],
               slog)
         check("strong refused with elevated gain",
-              "strong elevated refused" in slog, slog)
+              "strong elevated refused" in slog
+              and "PLAY STRONG unavailable: this profile already raises gain." in slog, slog)
         check("call restore keeps call ownership",
               "after call restore owned=0" in slog and "in_call=1" in slog, slog)
+        check("reverse restore releases ownership",
+              "after reverse restore owned=0" in slog, slog)
+        check("unanswered preserved",
+              "result=unanswered" in slog, slog)
         check("profile and strength independent",
               "code=A strength=normal" in slog and "code=A strength=strong" in slog
               and "dvol=40" in slog, slog)
         check("wav write fail restores ownership",
               "after wavfail page=fatest test_owned=0" in slog, slog)
         fat_play = SRC.split("static int fat_play", 1)[1].split("static void touch_feedback", 1)[0]
-        wav_fail = fat_play.split("write_pcm_wav(path, strong ? 16384 : 4000, 0)", 1)[1][:180]
+        wav_fail = fat_play.split("write_fat_wav(path, strong ? 16384 : 4000, mode == 1)", 1)[1][:180]
         fork_fail = fat_play.split("pid < 0", 1)[1][:220]
         check("wav write fail calls restore",
               "fat_fail_restore();" in wav_fail or "fat_restore();" in wav_fail, wav_fail)
@@ -274,7 +338,7 @@ def main():
         check("call cleanup before telephone route",
               call.returncode == 0 and clog.find("CMD fat-restore before-call") < clog.find("CMD call-route Bluetooth")
               and "CMD fat-restore before-call" in clog and "CMD call-route Bluetooth" in clog, clog)
-        for code in "ABCDEFGH":
+        for code in "ABCDEFGHIJ":
             check(f"incoming call code {code} keeps mute",
                   f"call-order code={code} mode=incoming" in clog
                   and f"after-call code={code} mode=incoming mute=1 source=Bluetooth vol=28" in clog, clog)

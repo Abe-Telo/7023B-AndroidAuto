@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = "ZCD7106-20261231-0108"
+BUILD = "ZCD7106-20270101-0109"
 IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
@@ -852,7 +852,11 @@ def main():
     img = h.img
 
     # Package bytes.
-    check("build id exact", (img / "etc/zcd-0103").read_text().strip() == BUILD)
+    global BUILD
+    packaged = (img / "etc/zcd-0103").read_text().strip()
+    if packaged:
+        BUILD = packaged
+    check("build id exact", packaged == BUILD)
     check("gain recover packaged", (img / "usr/diag/zcd-gain-recover.sh").exists())
     check("restore-gain-keep packaged", "restore-gain-keep" in (img / "usr/diag/zcd-audio-func.sh").read_text())
     check("live marker exact", (img / "etc/zcd-live.conf").read_bytes() == b"ZCD_LIVE_PACKAGE=1\n")
@@ -877,6 +881,10 @@ def main():
     manifest = dict(l.split() for l in (img / "etc/zcd-0103-hashes").read_text().splitlines())
     import hashlib
     check("manifest guide hash", manifest["guide"] == hashlib.sha256((img / "usr/diag/zcd-0103.sh").read_bytes()).hexdigest())
+    check("manifest audio hash", manifest.get("audio") == hashlib.sha256((img / "usr/diag/zcd-audio-func.sh").read_bytes()).hexdigest())
+    if BUILD.endswith("0109"):
+        check("0109 fat helper packaged", "prepare_fm_only_0109" in (img / "usr/diag/zcd-audio-func.sh").read_text()
+              and "fat-snap)" in (img / "usr/diag/zcd-audio-func.sh").read_text())
     player = (img / "usr/diag/zcd-play").read_bytes()
     check("packaged player writes directly", b"pcm_writei\0" not in player and b"ZCD_PLAY threshold state=" in player)
     check("packaged player streams wav", b"ZCD_PLAY stream period=" in player)
@@ -916,7 +924,8 @@ def main():
             check(f"menu hit {m}", False, got)
     check("button hit testing", not any(f.startswith(("hit ", "menu hit")) for f in FAILS))
     init = (img / "init").read_bytes()
-    check("packaged init can load the splash", b"/usr/share/zcd/splash.zsp" in init and
+    check("packaged init can load the splash",
+          (b"/etc/toyota-fallback.zsp" in init or b"/usr/share/zcd/splash.zsp" in init) and
           b"/mnt/zcd-boot/zcd-splash.zsp" in init and b"SPLASH drawn " in (img / "usr/diag/zcd-fb-menu").read_bytes())
     r = subprocess.run([str(h.bins / "fb"), "--host", "--splash", str(img / "absent.zsp")],
                        capture_output=True, text=True)

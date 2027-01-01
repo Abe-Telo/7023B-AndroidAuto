@@ -647,6 +647,32 @@ apply_fm_analog() {
 	[ "$_rb" = "$_hex" ]
 }
 
+# FM-only analog: FMIN in each mixer, DAC switches left off.
+apply_fm_only_analog() {
+	log "factory FM analog restore without Linux DAC"
+	if [ "$HOST" = 1 ]; then
+		log "REGISTER host-test FM-only selectors 0x00040400"
+		return 0
+	fi
+	_cur=$(reg_read 0x01C23C20) || return 1
+	case "$_cur" in
+	0x*|0X*) ;;
+	*) return 1 ;;
+	esac
+	_val=$(printf '%d' "$_cur") || return 1
+	_val=$((_val & ~0x1f00))
+	_val=$((_val & ~0x1f0000))
+	_val=$((_val | (4 << 8) | (4 << 16)))
+	_val=$((_val | 0x01000000 | 0x02000000 | 0x04000000 | 0x08000000))
+	_val=$((_val | 0x10000000 | 0x20000000 | 0x00008000))
+	_hex=$(printf '0x%08X' "$_val")
+	log "factory FM-only analog target OM_DACA=$_hex"
+	_reg=$(find_bin reg /usr/diag/zcd-reg) || return 1
+	_rb=$("$_reg" write 0x01C23C20 "$_hex" 2>> "$CMDLOG") || return 1
+	log "REGISTER readback OM_DACA=$_rb"
+	[ "$_rb" = "$_hex" ]
+}
+
 apply_codec_analog() {
 	log "factory analog method=1 OM_DACA=0xCC068614"
 	if [ "$HOST" = 1 ]; then
@@ -965,6 +991,57 @@ restore_fm_dac_0104() {
 	log "FM DAC MIX RESTORED final_src=0x46 bal=$BAL fad=$FAD vol=$_v base_src=0x42"
 }
 
+prepare_fm_only_0109() {
+	refuse_gain_experiment || return 1
+	log "EVIDENCE test=${ZCD_AUDIO_TESTID:-0109} route=fm bal=$BAL fad=$FAD pcm=none"
+	echo "$VOL_START" > "$VOLFILE" || return 1
+	snapshot_audio before-prepare
+	protective_mute init || return 1
+	restore_gain_0105 || return 1
+	codec_set "Headphone Source Playback Route" 1 1 || return 1
+	codec_set "Left Mixer FM In Playback Switch" 1 || return 1
+	codec_set "Right Mixer FM In Playback Switch" 1 || return 1
+	codec_set "Left Mixer Left DAC Playback Switch" 0 || return 1
+	codec_set "Right Mixer Right DAC Playback Switch" 0 || return 1
+	codec_set "FM In Playback Volume" 4 || return 1
+	apply_fm_only_analog || return 1
+	hold_dac || return 1
+	hp_now
+	codec_set "Headphone Playback Volume" "$_hpnow" || return 1
+	codec_set "Headphone Playback Switch" 1 1 || return 1
+	apply_fm_only_analog || return 1
+	log "CODEC PREPARED fm-only aux=muted"
+}
+
+restore_fm_only_0109() {
+	aux_volume_0104 || return 1
+	[ "$_v" -gt 0 ] || return 1
+	invalidate_aux_init || return 1
+	log "AUX PLAN plan-fm-factory src=0x42 then 0x46"
+	aux_run plan-fm-factory --vol "$_v" || return 1
+	log "AUX PLAN plan-speakers bal=$BAL fad=$FAD"
+	aux_run plan-speakers --bal "$BAL" --fad "$FAD" || return 1
+	log "AUX PLAN plan-vol-only vol=$_v"
+	aux_run plan-vol-only --vol "$_v" || return 1
+	hp_now
+	codec_set "Headphone Playback Volume" "$_hpnow" || return 1
+	codec_set "Headphone Playback Switch" 1 1 || return 1
+	apply_fm_only_analog || return 1
+	echo 0 > "$MUTEFILE" || return 1
+	echo 1 > "$INITFILE" || return 1
+	log "FM ONLY RESTORED final_src=0x46 bal=$BAL fad=$FAD vol=$_v base_src=0x42 pcm=none"
+}
+
+fat_snapshot() {
+	_tag=${1:-manual}
+	snapshot_audio "fat-$_tag"
+	log "MIXER fat-$_tag Left Mixer FM In Playback Switch=$(codec_get 'Left Mixer FM In Playback Switch')"
+	log "MIXER fat-$_tag Right Mixer FM In Playback Switch=$(codec_get 'Right Mixer FM In Playback Switch')"
+	log "MIXER fat-$_tag Left Mixer Left DAC Playback Switch=$(codec_get 'Left Mixer Left DAC Playback Switch')"
+	log "MIXER fat-$_tag Right Mixer Right DAC Playback Switch=$(codec_get 'Right Mixer Right DAC Playback Switch')"
+	log "MIXER fat-$_tag FM In Playback Volume=$(codec_get 'FM In Playback Volume')"
+}
+
 apply_0103() {
 	aux_volume_0104 || return 1
 	if [ "$(cat "$MUTEFILE")" != 0 ] || [ "$_v" = 0 ]; then
@@ -1065,6 +1142,18 @@ if [ "${P0103:-0}" = 1 ]; then
 			restore_aux_0103 || { protective_mute failure; exit 1; }
 			;;
 		H)
+			ROUTE=fm
+			restore_gain_0105 || exit 1
+			prepare_fm_only_0109 || { protective_mute failure; exit 1; }
+			restore_fm_only_0109 || { protective_mute failure; exit 1; }
+			;;
+		I)
+			ROUTE=fm-silence
+			restore_gain_0105 || exit 1
+			prepare_fm_dac_0104 || { protective_mute failure; exit 1; }
+			restore_fm_dac_0104 || { protective_mute failure; exit 1; }
+			;;
+		J)
 			ROUTE=fm-dac
 			restore_gain_0105 || exit 1
 			prepare_fm_dac_0104 || { protective_mute failure; exit 1; }
@@ -1087,6 +1176,16 @@ if [ "${P0103:-0}" = 1 ]; then
 		codec_set "Left Mixer Left DAC Playback Switch" 0 || true
 		codec_set "Right Mixer Right DAC Playback Switch" 0 || true
 		log "FAT PROFILE restored dvol=43 hpvol=20"
+		exit 0
+		;;
+	fat-snap)
+		[ "${ZCD_FAT_SPEAKER:-0}" = 1 ] || exit 2
+		ZCD_AUDIO_TESTID=fat_speaker
+		case "${2:-}" in
+		after-prepare|after-unmute|before-pcm|after-pcm|fm-listen|after-listen|route-transition) ;;
+		*) exit 2 ;;
+		esac
+		fat_snapshot "${2:-manual}"
 		exit 0
 		;;
 	gain-fgain)

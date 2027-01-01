@@ -3,7 +3,7 @@
 # The MCU service remains the exclusive UART owner.
 # Diagnostic recovery runs if the UI cannot start or the user opens Diagnostics.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261231-0108}
+REV=${ZCD_MENU_REV:-ZCD7106-20270101-0109}
 if grep -q 'ZCD_LIVE_PACKAGE=1' /etc/zcd-live.conf 2>/dev/null; then
 	export ZCD_LIVE_PACKAGE=1
 fi
@@ -13,15 +13,18 @@ mkdir -p "$LOGROOT" /tmp/zcd-ui /var/log/zcd-ui 2>/dev/null || true
 export ZCD_LOGROOT="$LOGROOT"
 export ZCD_UI_PREFS=${ZCD_UI_PREFS:-/var/log/zcd-ui/prefs.conf}
 export ZCD_UI_MAP=${ZCD_UI_MAP:-/var/log/zcd-ui/panel.map}
-export ZCD_HIGHLANDER_ART=${ZCD_HIGHLANDER_ART:-/usr/share/zcd/highlander.zrgb}
+export ZCD_HIGHLANDER_ART=${ZCD_HIGHLANDER_ART:-/etc/highlander-fallback.zrgb}
+if [ ! -r "$ZCD_HIGHLANDER_ART" ] && [ -r /usr/share/zcd/highlander.zrgb ]; then
+	export ZCD_HIGHLANDER_ART=/usr/share/zcd/highlander.zrgb
+fi
 if [ ! -r "$ZCD_HIGHLANDER_ART" ] && [ -r /etc/highlander-fallback.zrgb ]; then
 	export ZCD_HIGHLANDER_ART=/etc/highlander-fallback.zrgb
 fi
 {
-	for p in /usr/share/zcd/highlander.zrgb /etc/highlander-fallback.zrgb \
-		/usr/share/zcd/splash.zsp /etc/toyota-fallback.zsp; do
+	for p in /etc/highlander-fallback.zrgb /usr/share/zcd/highlander.zrgb \
+		/etc/toyota-fallback.zsp /usr/share/zcd/splash.zsp; do
 		if [ -r "$p" ]; then
-			echo "UI asset present path=$p"
+			echo "UI asset present path=$p bytes=$(wc -c <"$p" 2>/dev/null || echo 0)"
 		else
 			echo "UI asset missing path=$p"
 		fi
@@ -126,6 +129,8 @@ persist_panel_logs() {
 	[ -f "$LOGROOT/panel-rx.log" ] && cp "$LOGROOT/panel-rx.log" /var/log/zcd-ui/panel-rx.log 2>/dev/null || true
 	[ -f "$LOGROOT/panel-samples.log" ] && cp "$LOGROOT/panel-samples.log" /var/log/zcd-ui/panel-samples.log 2>/dev/null || true
 	[ -f /tmp/zcd-ui-panel ] && cp /tmp/zcd-ui-panel /var/log/zcd-ui/panel-actions.log 2>/dev/null || true
+	[ -f /ram/wifi-stage.log ] && cp /ram/wifi-stage.log /var/log/zcd-ui/wifi-stage.log 2>/dev/null || true
+	[ -f /tmp/zcd-net/stage.log ] && cp /tmp/zcd-net/stage.log /var/log/zcd-ui/wifi-stage.log 2>/dev/null || true
 }
 
 stop_ui_helpers() {
