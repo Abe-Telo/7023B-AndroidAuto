@@ -12,7 +12,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 
 ## Installed baseline
 
-0107R3 remains on the card. Build `ZCD7106-20261230-0107R3`. Live p2 `A84EB697A2F0B2F57A76E2B9723A961765BA3764AA9081B8968C53C177C6B5E4`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5`. 0108 is prepared offline and is not installed. GitHub main at this finish is `1b029aa` until PR 46 is merged.
+ZCD7106-20261231-0108 booted and FINISH saved the session. See [0108 return review](0108-return-review.md). T3U enumeration passed. Staging failed before driver loading. Android Auto runtime verification passed twice. Projection and Linux cabin tone remain unconfirmed. Follow-up changes are offline only.
 
 | Evidence | SHA-256 |
 |---|---|
@@ -40,7 +40,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 | Panel | KEY_IC profile 0 at `0xE0A03BC0`, 32 entries. RX `0x10`/`0x11`, types 0/1. PREV `0x03`/`0x13` → `0x215`, NEXT `0x04`/`0x14` → `0x216`. Payload byte 0 is type. Payload byte 5 is index. Type 2 table `0xE0A04340` uses the low nibble of payload byte 5. Type 4 is address-dependent IR. Type 5 press is `0x22A` with no release | 0107R2 still recorded no `0x10`/`0x11`. Knob rotation passed. Knob push is not defaulted to `0x0B`. MODE/HOME/POWER stay unbound until learned. Steering remote stays separate. 0108 records extra types as evidence only. |
 | Headlights | `app_root` `0xBAB8`. LRADC 0–35 and 46–57 ON, 36–45 and 58–63 OFF | 0107R2 owner confirmed detection and automatic day/night. High beam unknown. |
 | Reverse | PE11 active low, TVD input 1 | 0107R2 video showed automatic fullscreen and return. Saved checkpoints never recorded `reverse=1`. PE11 stays input-only. |
-| Local audio | Factory PLAY cache and gain. Linux production DVOL 43, mixer 20, HPVOL 20 | No sustained Linux cabin tone confirmed. Factory Audio Test selects Code A–H separately from PLAY NORMAL or PLAY STRONG. Incoming and active calls finish speaker cleanup before the telephone route. A failed production-gain restore keeps a hardware mute lock until recovery succeeds. Original volume, source and mute stay saved separately. Elevated codes refuse the strong signal. Production gain stays unchanged. |
+| Local audio | Factory PLAY cache and gain. Linux production DVOL 43, mixer 20, HPVOL 20 | 0108 Factory Audio Test A–H ran with no `heard` result. Owner reported faint sound, pops and H radio buzz. Linux cabin tone stays unconfirmed. 0109 offline redesign keeps the test at Settings → Sound, uses continuous PCM, and splits FM alone / FM plus digital silence / FM plus Linux tone. PLAY STRONG unavailability is shown on screen. Production gain stays DVOL 43, mixer 20, HPVOL 20. |
 | Android Auto | Saved 0107R2 p2 OSTree deployment holds LEHU 0.3.0 and the 92-entry runtime manifest | Read-only discovery and integrity checks are packaged. Projection stays disabled until USB host, DRM, Cedrus, memory, touch ownership, permissions and camera handoff are satisfied. |
 | Splash and Home art | Toyota ZSP1 splash. Packaged `highlander.zrgb` | 0107R2 splash missing and `art=0`. 0107R3 host renders show the silver Highlander and builtin fallback. Live 0107R3 radio boot is pending. |
 | System | Preferences, bounded checkpoints, FM presets, factory recovery | Original firmware and SD recovery remain separate. Do not write SPI or MCU firmware. |
@@ -48,8 +48,8 @@ Do not infer an MCU command from a similar radio or make every recovered command
 ## Next work
 
 - Preserve earlier physical passes. Do not repeat a completed test.
-- 0107R3 remains offline until Codex review and Abe approves a named write.
-- Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open until a radio boot.
+- 0108 remains on the card. 0109 Factory Audio Test redesign is offline only until review and a named write.
+- Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open. Do not classify owner pops, faint sound or H buzz as working Linux cabin audio.
 - Do not send MCU `0x80`. Do not default knob push to `0x0B`. Do not assign unverified panel inputs.
 - Preserve historical reports and recovery artifacts. Record build id, SHA-256, size, boot magic and whether a test should be repeated.
 
@@ -85,6 +85,10 @@ Intermediate 0108 package `ZCD7106-20261231-0108` initramfs `585A06560818F50247E
 ## 0108 finish offline package
 
 Finished offline `ZCD7106-20261231-0108`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` (5807974 bytes). Wi-Fi kit unchanged `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52`. Packaged panel service `537353B6434387FDEFD019E5F37F8FF61B668DADFE19E1FC31A97EC7C3BB3D39`. Intermediate 06108ba `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` is preserved. Type 5 `0x22A` is logged as `TYPE5_22A`. SHA256SUMS includes `wpa_supplicant`. Card still holds 0107R3. Do not install until Codex review and Abe approve that write.
+
+### 0108 front USB evidence
+
+[Independent host and power audit](0108-usb-power.md). Saved Linux host and OnePlus high-speed enumeration confirmed. Factory host driver queries VBUS GPIO settings absent from usbc0. T3U 2357:012d static driver match. Direct adapter power, voltage and load margin remain unverified. No new MCU command or GPIO assignment.
 
 ## 0108 return timings and 0109 splash/art repair (offline)
 
