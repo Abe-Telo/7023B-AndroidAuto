@@ -1,6 +1,6 @@
 ## 2027-01-01 0109 final offline package
 
-`ZCD7106-20270101-0109` is prepared offline. Initramfs `855744713B0E4D6A80D8492D076AE6BEC88BC4102BD6375C7B3732B3126B690B` (5815705 bytes). Wi-Fi stages from a private read-only `noload` mount and does not copy the kit onto `/tmp`. Android Auto waits while a live Wi-Fi worker still holds staging. Factory Audio Test stays at Settings → Sound. `/etc/zcd-aa/allow-wired` stays absent. Card still holds 0108. Do not install. Do not send `0xB9`. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0109-offline.md`.
+`ZCD7106-20270101-0109` is prepared offline. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Wi-Fi stages from a private read-only `noload` mount and does not copy the kit onto `/tmp`. Android Auto waits while a live Wi-Fi worker still holds staging. Factory Audio Test stays at Settings → Sound. `/etc/zcd-aa/allow-wired` stays absent. Card still holds 0108. Do not install. Do not send `0xB9`. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0109-offline.md`.
 
 ## 2027-01-01 0108 finish offline package
 

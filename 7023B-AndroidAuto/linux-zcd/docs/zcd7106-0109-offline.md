@@ -2,16 +2,16 @@
 
 Offline only. The SD card was not written. SPI and MCU firmware were not written. No UART, I2C, amplifier, codec, AuxDevice, PE2 or A5 command was sent from this computer. Linux cabin tone stays unconfirmed. Simulated tests are not radio results.
 
-Build `ZCD7106-20270101-0109` lives in `f1c200s-linux-zcd/output/0109`. Source commit `91e1ce2`. 0108 remains installed. Combined 0109 `58711CF5` is preserved in `output/0109-combined-58711cf5`. AA-only 0109 `193C4A82` is preserved in `output/0109-aa-only`.
+Build `ZCD7106-20270101-0109` lives in `f1c200s-linux-zcd/output/0109`. Source commit `9fb6e16`. 0108 remains installed. Combined 0109 `58711CF5` is preserved in `output/0109-combined-58711cf5`. AA-only 0109 `193C4A82` is preserved in `output/0109-aa-only`. The earlier 0109 initramfs `85574471` is preserved in `output/0109-pre-etc-85574471` and is not the final package.
 
 ## Final artifacts
 
 | Item | SHA-256 | Size |
 |---|---|---|
-| Initramfs `zcd-0103.cpio.gz` | `855744713B0E4D6A80D8492D076AE6BEC88BC4102BD6375C7B3732B3126B690B` | 5815705 |
+| Initramfs `zcd-0103.cpio.gz` | `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` | 5815714 |
 | Flag | `748BFCD98F38F06F85DA23A43B1122F301B03F4F6B9550970929FAB19B026EFB` | 22 |
 | Hashes file | `FCAD04EE81569DA0FDBBABB1B5138B6AE8D78717B9EC3BBC06EF1CE5CB4A2B57` | 2355 |
-| SHA256SUMS | `E6783E776C3EFDDD11E00979169CBA6AAAACDAA9646A7CE49D49F2554F25FACA` | 968 |
+| SHA256SUMS | `851779FDB5C5A592BEDDC906BB39EED63590EB24A8B008D31B174D5C964E6907` | 968 |
 | Wi-Fi kit | `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52` | 1303843 |
 | Boot script | `B2D849493C6B917A16129CA91B9CAD0D13288C6239681E2083531395F02E13F1` | 19309 |
 | Boot command | `24B45C85CAFC473F4E1999CE50249FCCAB0AE030426BAE0398630290A34121EB` | 19237 |
@@ -25,7 +25,7 @@ Build `ZCD7106-20270101-0109` lives in `f1c200s-linux-zcd/output/0109`. Source c
 | Early splash `/etc/toyota-fallback.zsp` | `875323B000BBDB39FA925A8A191C5D752EDE989632BCC3EDB1AEF375F8788C90` | 99457, nlink 1 |
 | Firmware pin | `A72DA690597BFA99D8EB6FC2AB090D18D8AD92AC2BEFD35DB1C9E3662D8D8418` | |
 
-Unpacked 13260708 bytes, under the 20971520 budget. Gzip 5815705 bytes, under the 6291456 budget. `/etc/zcd-aa/allow-wired` is absent. SPI SHA-256 stayed `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. Preserved 0108 initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5`. Last recorded boot magic remains `eGON.BT0`. The card was not accessed.
+Unpacked 13260708 bytes, under the 20971520 budget. Gzip 5815714 bytes, under the 6291456 budget. `/etc/zcd-aa/allow-wired` is absent. SPI SHA-256 stayed `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. Preserved 0108 initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5`. Last recorded boot magic remains `eGON.BT0`. The card was not accessed. The archive emits `.` and `etc` before `/etc/highlander-fallback.zrgb` and `/etc/toyota-fallback.zsp`. A kernel-style fresh unpack created both files.
 
 ## What the final tree keeps
 
@@ -47,6 +47,8 @@ These checks are not vehicle results.
 - `PANEL_TESTS_OK`, `PANEL_UI_TESTS passed=43 failed=0`
 - `PAGES=36 CENTERS=338 MISSES=0`
 - `FAT_HELPER_PACKAGED_OK`, `FAT_HELPER_HASH_OK`, `AA_WIFI_WAIT_PACKAGED_OK`
+- `ART_PACK_EARLY_OK`, `ART_PACK_ORDER_OK ['.', 'etc', 'etc/highlander-fallback.zrgb', 'etc/toyota-fallback.zsp', 'bin', 'bin/awk']`
+- `KERNEL_EARLY_ASSETS_OK 1121911 99457`
 - `WIFI_STAGE_OWNERSHIP_OK` from the worker extracted from this initramfs
 - `AA_WIFI_COORD_OK`
 - `WIFI_WORKER_P2_STAGE_OK`, `ARM_HASH_EXTRACT_OK`, `ORIGINAL_STAGE_RETURNED_P2_OK`, `ORIGINAL_TMP_COPY_ENOSPC_OK`

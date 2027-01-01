@@ -2,7 +2,7 @@
 
 Offline only. The SD card was not written. No UART, I2C, SPI device, MCU, amplifier, codec, AuxDevice, PE2 or A5 command was sent from this computer. Production gain stays DVOL 43, mixer 20, HPVOL 20. Linux cabin audio stays unconfirmed. Owner pops, faint sound and H buzz stay unconfirmed.
 
-The Factory Audio Test redesign is packaged in final `ZCD7106-20270101-0109`. Initramfs `855744713B0E4D6A80D8492D076AE6BEC88BC4102BD6375C7B3732B3126B690B`. Packaged helper `1DA76F177D13CCD66985086D46B93D4EE7EB389BD05C5D5EA42273BE15971D43`. Production gain stays DVOL 43, mixer 20, HPVOL 20. Linux cabin tone stays unconfirmed.
+The Factory Audio Test redesign is packaged in final `ZCD7106-20270101-0109`. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. Packaged helper `1DA76F177D13CCD66985086D46B93D4EE7EB389BD05C5D5EA42273BE15971D43`. Production gain stays DVOL 43, mixer 20, HPVOL 20. Linux cabin tone stays unconfirmed.
 
 ## 0108 return correlation
 

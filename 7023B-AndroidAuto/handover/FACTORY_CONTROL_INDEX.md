@@ -12,7 +12,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 
 ## 0109 final offline package
 
-`ZCD7106-20270101-0109` is rebuilt from one integrated source that includes Codex `caa2aba` and `dce4786`. Initramfs `855744713B0E4D6A80D8492D076AE6BEC88BC4102BD6375C7B3732B3126B690B` (5815705 bytes). Packaged worker `8C317878209532D2A7BD77B5B6201D7F07EE70D38E72CCA4DE232EDA9779B769`. Intermediate `193C4A82`, `0183FF24` and `58711CF5` are not the final package. 0108 remains on the card. See `linux-zcd/docs/FACTORY_CONTROL_INDEX.md` and `linux-zcd/docs/zcd7106-0109-offline.md`. Do not write the card until Codex reviews this package and Abe approves that write.
+`ZCD7106-20270101-0109` is rebuilt from one integrated source that includes Codex `caa2aba` and `dce4786`. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Packaged worker `8C317878209532D2A7BD77B5B6201D7F07EE70D38E72CCA4DE232EDA9779B769`. Intermediate `193C4A82`, `0183FF24` and `58711CF5` are not the final package. 0108 remains on the card. See `linux-zcd/docs/FACTORY_CONTROL_INDEX.md` and `linux-zcd/docs/zcd7106-0109-offline.md`. Do not write the card until Codex reviews this package and Abe approves that write.
 
 ## Installed baseline
 

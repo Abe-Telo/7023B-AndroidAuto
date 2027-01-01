@@ -1,6 +1,6 @@
 ## 2027-01-01 0109 final offline
 
-`ZCD7106-20270101-0109` was rebuilt offline. Initramfs `855744713B0E4D6A80D8492D076AE6BEC88BC4102BD6375C7B3732B3126B690B` (5815705 bytes). Card not written. Offline: `UI_TESTS passed=84 failed=0`, `UI_0107_TESTS passed=76 failed=0`, `UI_0107R3_TESTS passed=211 failed=0`, `PANEL_UI_TESTS passed=43 failed=0`, `WIFI_STAGE_OWNERSHIP_OK`, `AA_WIFI_COORD_OK`, `TEST_STAGE_0109_OK`, `PACKAGE_TESTS passed=446 failed=0`, `RUN_0109_OFFLINE_OK`. Extracted-worker proof printed `WIFI_STAGE_OWNERSHIP_OK`. Original 0108 copy failed at 2824 KiB with `No space left on device`; direct install succeeded. Not vehicle results. Do not send Abe to the car.
+`ZCD7106-20270101-0109` was rebuilt offline. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Card not written. Offline: `UI_TESTS passed=84 failed=0`, `UI_0107_TESTS passed=76 failed=0`, `UI_0107R3_TESTS passed=211 failed=0`, `PANEL_UI_TESTS passed=43 failed=0`, `ART_PACK_EARLY_OK`, `KERNEL_EARLY_ASSETS_OK`, `WIFI_STAGE_OWNERSHIP_OK`, `AA_WIFI_COORD_OK`, `TEST_STAGE_0109_OK`, `PACKAGE_TESTS passed=446 failed=0`, `RUN_0109_OFFLINE_OK`. Extracted-worker proof printed `WIFI_STAGE_OWNERSHIP_OK`. Original 0108 copy failed at 2824 KiB with `No space left on device`; direct install succeeded. Kernel-style fresh unpack created `etc/highlander-fallback.zrgb` and `etc/toyota-fallback.zsp`. Not vehicle results. Do not send Abe to the car.
 
 ## 2027-01-01 0108 finish offline
 
