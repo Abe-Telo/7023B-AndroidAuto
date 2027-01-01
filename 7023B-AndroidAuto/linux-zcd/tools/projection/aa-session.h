@@ -67,7 +67,10 @@ static int aa_start(struct aa_session *s, int reverse, int call, int checking)
         if (fd < 0 || dup2(fd,0)<0 || dup2(fd,1)<0 || dup2(fd,2)<0) _exit(125);
         if (fd>2) close(fd);
         /* The saved kernel has CONFIG_NAMESPACES disabled. */
-        if (checking==1) (void)nice(10);
+        if (checking) {
+            /* warn_unused_result: (void)nice() still fails -Werror on this gcc. */
+            if (nice(10) == -1 && errno != 0) { /* keep going; priority is best-effort */ }
+        }
         if (mount("tmpfs","/tmp/zcd-aa-session","tmpfs",MS_NODEV|MS_NOSUID,"size=1M,mode=0700") ||
             mount("/dev/mmcblk0p2", "/mnt/zcd-p2", "ext4",
                   MS_NOSUID|MS_NODEV|MS_RDONLY, "noload")) _exit(126);
