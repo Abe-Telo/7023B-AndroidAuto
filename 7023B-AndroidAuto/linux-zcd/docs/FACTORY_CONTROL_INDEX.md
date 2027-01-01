@@ -24,7 +24,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 
 0107R2 return is recorded in [zcd7106-0107r2-return.md](zcd7106-0107r2-return.md). Owner-confirmed on that return: Bluetooth cabin music, volume encoder, headlight detection, automatic day/night, reverse camera automatic/fullscreen/immediate/return. Highlander art, splash, Back touch, physical `0x10`/`0x11`, second-boot `ui.log` persistence and Linux cabin tone remained failed or untested as recorded there. The 0107R3 install is recorded in [zcd7106-0107r3-live.md](zcd7106-0107r3-live.md).
 
-0107R3 follow-up package lives in `f1c200s-linux-zcd/output/0107r3-gainmute`. Initramfs `204DFDED4DD3A23E5CCF8B12E66ABFABEF3433A19F8F2EFFF1A62BFE8C1789F9` (5831009 bytes) after the gain-fail mute lock and leftover wavfail fixture repair. Installed 0107R3 initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` stays on the card. See [zcd7106-0107r3-offline.md](zcd7106-0107r3-offline.md). Do not write the card until Abe approves that write.
+0107R3 follow-up package lives in `f1c200s-linux-zcd/output/0107r3-gainmute-volbar`. Initramfs `80945A72044C4565B415824BF3A9DBC5E3E82CC89AEF98CF4C0A0975FC23BD90` (5829544 bytes) after gain-fault volume bar and knob mute-lock repair and locked ordinary `route()` short-circuit. Preserved `output/0107r3-gainmute` initramfs `204DFDED4DD3A23E5CCF8B12E66ABFABEF3433A19F8F2EFFF1A62BFE8C1789F9` (5831009 bytes) stays on disk. Installed 0107R3 initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` stays on the card. See [zcd7106-0107r3-offline.md](zcd7106-0107r3-offline.md). Do not write the card until Abe approves that write.
 
 ## Controls and integration
 

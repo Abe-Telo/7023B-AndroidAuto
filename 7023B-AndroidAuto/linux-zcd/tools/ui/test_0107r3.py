@@ -292,6 +292,16 @@ def main():
               and "fault=1" in glog[glog.find("codex-repro"):]
               and "CMD call-route Bluetooth" in glog[glog.rfind("CMD fat-restore plan-mute"):]
               and "route=1" in glog[glog.find("codex-repro"):], glog)
+        check("gain-fault volbar keeps software mute",
+              "gain-fault-volbar fault=1 pref_mute=1" in glog
+              and "saved_mute=1" in glog[glog.find("gain-fault-volbar"):glog.find("gain-fault-knob")], glog)
+        check("gain-fault knob keeps software mute",
+              "gain-fault-knob fault=1 pref_mute=1" in glog
+              and "saved_mute=1" in glog[glog.find("gain-fault-knob"):], glog)
+        check("gain-fault locked source skips route-unmute",
+              "gain-fault mute0=1 case=source fault=1" in glog
+              and "CMD route-unmute" not in glog[glog.find("gain-fault mute0=1 case=source"):
+                                                glog.find("gain-recover mute0=1 case=source")], glog)
         for mute0 in (0, 1):
             for case in ("incoming", "active", "reverse", "stop", "back", "source", "unmute"):
                 start = glog.find(f"gain-fault mute0={mute0} case={case} ")

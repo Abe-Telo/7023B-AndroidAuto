@@ -3,12 +3,12 @@
 | Item | Value |
 |---|---|
 | Build | `ZCD7106-20261230-0107R3` |
-| Location | `f1c200s-linux-zcd/output/0107r3-gainmute` |
-| Initramfs `zcd-0103.cpio.gz` | `204DFDED4DD3A23E5CCF8B12E66ABFABEF3433A19F8F2EFFF1A62BFE8C1789F9` (5831009 bytes) |
-| Boot script `f1c-boot-0103.scr` | `8C71EC2420BF81BF289FDF7EDE476018EB2F72AE011D0E42CD539CC4FA7A9481` (19309 bytes) |
+| Location | `f1c200s-linux-zcd/output/0107r3-gainmute-volbar` |
+| Initramfs `zcd-0103.cpio.gz` | `80945A72044C4565B415824BF3A9DBC5E3E82CC89AEF98CF4C0A0975FC23BD90` (5829544 bytes) |
+| Boot script `f1c-boot-0103.scr` | `FF3361396F605CB62AA724C30035DB2B634434B6B8CBE91FBFCDE573EEAE38CF` (19309 bytes) |
 | Boot command `f1c-boot-0103.cmd` | `24B45C85CAFC473F4E1999CE50249FCCAB0AE030426BAE0398630290A34121EB` (19237 bytes) |
 | Packaged player `zcd-play` | `590ECF0DA9A42845E3308C67F48E7A179E60318622305D5550BE0759E368AC03` (18832 bytes) |
-| Packaged UI `zcd-highlander` | `7C5A1FF1FE412CF2AC243B728C4ECBACF7CBD541B770FD111BB1369AFAD92F7A` (1176852 bytes) |
+| Packaged UI `zcd-highlander` | `26B955E7E9185845336F46A8E2E5FACD7890BDA742FE15B0D9898376BAE5EBB9` (1181020 bytes) |
 | Packaged panel service `zcd-panel-svc` | `68D99E391EC47AC676CB1B7807B2D5C01EEB61E052456244378666D491E498BA` (674052 bytes) |
 | Packaged audio helper `zcd-audio-func.sh` | `37FBBF6BB9D866746F5593AB9EA60AFD4FF43AA374B5BA23E1DF0465CBEAA2B9` (39442 bytes) |
 | Packaged AA launcher `zcd-aa-launch.sh` | `529DC41218408DA21424FAD4A0D618CBB5DB9B1B30400B56A223376AE808BAD3` (2660 bytes) |
@@ -33,9 +33,11 @@ PR 41 then advanced to `1c88f85`. That revision kept a hardware mute lock, and `
 
 This rebuild keeps the `c5645c7` telephone, player-failure and saved-p2 Android Auto repairs. After a failed gain restore it saves the restored source, volume and mute, forces the preference mute, holds MCU `0x83` and AuxDevice mute, and blocks ordinary unmute, source unmute and Factory Audio Test play until production gain restore succeeds. An active telephone call may still open the call route. Incoming `call_mode==2` stays muted. After the call the lock remutes. The main loop retries gain restore every 1 second and, on success, recovers the saved preferences. The wavfail fixture now removes leftover `/tmp/zcd-ui` files before writing the blocking file.
 
+The `0107r3-gainmute-volbar` follow-up repairs volume bar, volume up, and knob rotation under the gain-fault lock so they may change the stored volume but cannot clear `pref.mute` or persist `mute=0`. Locked ordinary `route()` calls now finish muted without running factory aux plans, tone, loudness or route-unmute. Preserved prior follow-up `output/0107r3-gainmute` initramfs `204DFDED4DD3A23E5CCF8B12E66ABFABEF3433A19F8F2EFFF1A62BFE8C1789F9` (5831009 bytes) is unchanged on disk.
+
 Factory Audio Test still finishes speaker cleanup before the telephone route. Incoming and active calls during every Code A–H profile restore the original user mute and source after the call when gain restore succeeds. Player fork failure, executable failure and abnormal exit restore production gain, source and mute.
 
-The saved 0107R2 p2 image contains LEHU 0.3.0 and all 92 runtime manifest entries under the OSTree Buildroot deployment `08efc416b4682689f0130b1aa0018bb49dca3b14c5c92bcfb6370cfc3b0eeb60.0`. The launcher discovers that read-only runtime. Actual projection stays disabled. The offline image ships no `/etc/zcd-aa/allow-wired`. Combined gzip size is 5831009 bytes, below the 6291456-byte boot limit.
+The saved 0107R2 p2 image contains LEHU 0.3.0 and all 92 runtime manifest entries under the OSTree Buildroot deployment `08efc416b4682689f0130b1aa0018bb49dca3b14c5c92bcfb6370cfc3b0eeb60.0`. The launcher discovers that read-only runtime. Actual projection stays disabled. The offline image ships no `/etc/zcd-aa/allow-wired`. Combined gzip size is 5829544 bytes, below the 6291456-byte boot limit.
 
 Remaining Android Auto blockers: front USB-A host and unmeasured VBUS, DRM master, Cedrus after `v4l2-jpeg`, memory including CMA, touchscreen ownership of `event1`, application permissions, and camera/framebuffer handoff. Those blockers do not delay the normal radio release.
 
@@ -56,7 +58,7 @@ Raised digital and analog gain are never combined. Every elevated step reuses `z
 
 ## Offline results
 
-`UI_TESTS passed=84 failed=0`. `UI_0107_TESTS passed=76 failed=0`. `UI_0107R3_TESTS passed=174 failed=0`. `PANEL_UI_TESTS passed=35 failed=0`. `PACKAGE_TESTS passed=441 failed=0`. `PREDEPLOY_0103_OK`. `TOUCH_PIPELINE_OK 172`. `PROD_QUEUE_OK 3`. `DIAG_LIVE_OK`. `AA_LIFECYCLE_OK`. `AA_ARM_GUARD_OK`. `LEHU_P2_OFFLINE_OK`. `RUN_0107R3_OFFLINE_OK`. Unpacked 13396403 bytes, cpio 13414912 bytes, gzip 5831009 bytes, available RAM 26696 kB.
+`UI_TESTS passed=84 failed=0`. `UI_0107_TESTS passed=76 failed=0`. `UI_0107R3_TESTS passed=177 failed=0`. `PANEL_UI_TESTS passed=35 failed=0`. `PACKAGE_TESTS passed=441 failed=0`. `PREDEPLOY_0103_OK`. `TOUCH_PIPELINE_OK 172`. `PROD_QUEUE_OK 3`. `DIAG_LIVE_OK`. `AA_LIFECYCLE_OK`. `AA_ARM_GUARD_OK`. `LEHU_P2_OFFLINE_OK`. `RUN_0107R3_OFFLINE_OK`. Unpacked 13400571 bytes, cpio 13419008 bytes, gzip 5829544 bytes, available RAM 26696 kB.
 
 These results are offline, host and package tests. They are not a vehicle verification. Linux cabin tone remains unconfirmed.
 

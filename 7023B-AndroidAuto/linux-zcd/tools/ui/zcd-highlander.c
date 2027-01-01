@@ -185,6 +185,7 @@ static int remount_media(int which);
 static int gain_fault_blocks_unmute(void);
 static void gain_fault_hold(void);
 static void gain_fault_begin(void);
+static int change_playback_volume(int *slot, int vol);
 static int fat_try_gain_recover(void);
 static const int eq_levels[4][2] = { {0, 0}, {3, 1}, {4, 6}, {0, 4} };
 
@@ -1175,6 +1176,32 @@ static int route(const char *src, int vol)
 
 	if (!bt && !fm && !media && strcmp(src, "AUX"))
 		return -1;
+	if (gain_fault_blocks_unmute()) {
+		char hold_args[64];
+
+		g_pref.mute = 1;
+		fprintf(stderr, "CMD gain-fault hold mute source=%s pref_mute=%d\n",
+			src, g_pref.mute);
+		if (live_ok() && g_logdir) {
+			char gain[256];
+
+			snprintf(gain, sizeof gain, "%s/audio.gain", g_logdir);
+			if (!access(gain, F_OK) &&
+			    run_helper("/bin/sh /usr/diag/zcd-gain-recover.sh >/dev/null"))
+				goto fail;
+		}
+		gain_fault_hold();
+		snprintf(hold_args, sizeof hold_args, "plan-vol-only --vol %d", 0);
+		if (aux_cmd(hold_args))
+			goto fail;
+		g_hw_err = 0;
+		if (strcmp(g_prev_source, src)) {
+			fprintf(stderr, "UI source %s -> %s\n",
+				g_prev_source[0] ? g_prev_source : "none", src);
+			snprintf(g_prev_source, sizeof g_prev_source, "%s", src);
+		}
+		return 0;
+	}
 	if (!media && mounted_media && stop_files())
 		goto fail;
 	fprintf(stderr, "CMD route-mute source=%s\n", src);
@@ -1199,10 +1226,7 @@ static int route(const char *src, int vol)
 	snprintf(args, sizeof args, "plan-vol-only --vol %d", vol);
 	if (aux_cmd(args))
 		goto fail;
-	if (gain_fault_blocks_unmute()) {
-		fprintf(stderr, "CMD gain-fault hold mute source=%s pref_mute=%d\n",
-			src, g_pref.mute);
-	} else if (!g_pref.mute) {
+	if (!g_pref.mute) {
 		fprintf(stderr, "CMD route-unmute source=%s\n", src);
 		if (mcu_send(stage, "84", "none"))
 			goto fail;
@@ -1226,6 +1250,38 @@ static int select_source(const char *src)
 		return -1;
 	if (strcmp(src, g_pref.source))
 		snprintf(g_pref.source, sizeof g_pref.source, "%s", src);
+	return 0;
+}
+
+/* Ordinary volume changes while gain-fault locked keep software mute set. */
+static int change_playback_volume(int *slot, int vol)
+{
+	int old = *slot;
+	int on_tel = g_in_call || g_page == PG_INCOMING || g_page == PG_ACTIVE;
+	const char *src = on_tel ? "Bluetooth" : g_pref.source;
+	int old_mute = g_pref.mute;
+
+	*slot = vol;
+	if (gain_fault_blocks_unmute()) {
+		g_pref.mute = 1;
+		if (apply_volume()) {
+			*slot = old;
+			return -1;
+		}
+		g_hw_err = 0;
+		write_knob_file(on_tel ? g_pref.volume : vol);
+		return 0;
+	}
+	g_pref.mute = 0;
+	if (old_mute ? route(src, vol) : apply_volume()) {
+		*slot = old;
+		g_pref.mute = old_mute;
+		(void)apply_volume();
+		g_hw_err = 1;
+		return -1;
+	}
+	g_hw_err = 0;
+	write_knob_file(vol);
 	return 0;
 }
 
@@ -1646,20 +1702,12 @@ static void consume_knob(void)
 			}
 			int *slot = (g_in_call || g_page == PG_INCOMING || g_page == PG_ACTIVE) ?
 				    &g_pref.call_vol : &g_pref.volume;
-			int old = *slot;
-			int old_mute = g_pref.mute;
 
-			*slot = knob;
-			g_pref.mute = 0;
-			if (old_mute ? route(g_in_call ? "Bluetooth" : g_pref.source, knob) : apply_volume()) {
-				*slot = old;
-				g_pref.mute = old_mute;
-				write_knob_file(old);
+			if (change_playback_volume(slot, knob)) {
+				write_knob_file(*slot);
 				(void)apply_volume();
-				g_hw_err = 1;
-			} else {
+			} else
 				pref_save();
-			}
 		}
 	}
 	fclose(vf);
@@ -3631,7 +3679,6 @@ static int action(const char *id, int x)
 		int *slot = (g_in_call || g_page == PG_INCOMING || g_page == PG_ACTIVE) ?
 			    &g_pref.call_vol : &g_pref.volume;
 		int old = *slot;
-		int old_mute = g_pref.mute;
 		int vol = old;
 
 		if (!strcmp(id, "volbar")) {
@@ -3643,17 +3690,7 @@ static int action(const char *id, int x)
 		} else {
 			vol = (old + 1) % 40;
 		}
-		*slot = vol;
-		g_pref.mute = 0;
-		if (old_mute ? route(g_in_call ? "Bluetooth" : g_pref.source, vol) : apply_volume()) {
-			*slot = old;
-			g_pref.mute = old_mute;
-			(void)apply_volume();
-			g_hw_err = 1;
-		} else {
-			g_hw_err = 0;
-			write_knob_file(vol);
-		}
+		(void)change_playback_volume(slot, vol);
 	} else if (!strncmp(id, "key:", 4) && strlen(g_digits) < 15) {
 		size_t n = strlen(g_digits);
 		g_digits[n] = id[4];
@@ -4704,6 +4741,76 @@ int main(int argc, char **argv)
 				       g_pref.source, g_hw_err);
 				g_reverse = 0;
 			}
+		}
+		{
+			FILE *pf;
+			char prefs[4096];
+			size_t pn;
+
+			pref_defaults();
+			g_prefpath = "./pref-gain-fault-volbar";
+			unlink(g_prefpath);
+			snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
+			g_pref.volume = 16;
+			g_pref.mute = 1;
+			g_fat_owned = 0;
+			g_gain_fault = 0;
+			g_in_call = 0;
+			g_call_route = 0;
+			g_hw.call = 0;
+			g_hw.call_mode = 0;
+			g_reverse = 0;
+			g_page = PG_HOME;
+			g_fat_code = 3;
+			g_knob_have = 0;
+			action("fatest", 0);
+			action("fatplayn", 0);
+			setenv("ZCD_FAT_INJECT", "gain", 1);
+			fat_restore();
+			action("volbar", 200);
+			(void)pref_flush();
+			pf = fopen(g_prefpath, "r");
+			pn = pf ? fread(prefs, 1, sizeof prefs - 1, pf) : 0;
+			if (pf)
+				fclose(pf);
+			prefs[pn] = 0;
+			printf("gain-fault-volbar fault=%d pref_mute=%d pref_vol=%d saved_mute=%d\n",
+			       g_gain_fault, g_pref.mute, g_pref.volume,
+			       strstr(prefs, "mute=1\n") ? 1 : 0);
+			pref_defaults();
+			snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
+			g_pref.volume = 16;
+			g_pref.mute = 1;
+			g_fat_owned = 0;
+			g_gain_fault = 0;
+			g_knob_have = 0;
+			g_page = PG_HOME;
+			action("fatest", 0);
+			action("fatplayn", 0);
+			setenv("ZCD_FAT_INJECT", "gain", 1);
+			fat_restore();
+			{
+				FILE *vf = fopen(g_volfile, "w");
+
+				if (vf) {
+					fprintf(vf, "22\n");
+					fclose(vf);
+				}
+				g_knob_seen = 16;
+				g_knob_have = 1;
+				consume_knob();
+			}
+			(void)pref_flush();
+			pf = fopen(g_prefpath, "r");
+			pn = pf ? fread(prefs, 1, sizeof prefs - 1, pf) : 0;
+			if (pf)
+				fclose(pf);
+			prefs[pn] = 0;
+			printf("gain-fault-knob fault=%d pref_mute=%d pref_vol=%d saved_mute=%d\n",
+			       g_gain_fault, g_pref.mute, g_pref.volume,
+			       strstr(prefs, "mute=1\n") ? 1 : 0);
+			unsetenv("ZCD_FAT_INJECT");
+			unlink(g_prefpath);
 		}
 		pref_defaults();
 		snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
