@@ -122,6 +122,9 @@ def main():
           in (HERE.parent / "projection" / "zcd-aa-launch.sh").read_text(encoding="utf-8"))
     check("aa page no longer claims absent",
           "Not stored on this card" not in SRC and "LEHU check passed" in SRC and "aa_start(&g_aa,g_reverse,g_in_call,1)" in SRC and "zcd-aa-launch.sh" not in SRC)
+    check("aa waits for wifi staging",
+          "Waiting for Wi-Fi staging" in SRC and "aa_wifi_staging" in SRC
+          and "/tmp/zcd-net/staging" in SRC)
     check("phone longpress redacted",
           "longpress=%s" in SRC and SRC.count("g_page != PG_PHONE") >= 2)
     check("phone tap redacted",

@@ -64,13 +64,15 @@ tr -d '\r' < projection/lehu-p2.sha256 > "$tmp/lehu-p2.sha256"
 cmp "$tmp/lehu-p2.sha256" "$root/etc/zcd-aa/lehu-p2.sha256"
 test ! -e "$root/etc/zcd-aa/allow-wired"
 cp wifi/worker.sh "$dest/wifi-worker.sh"
-cp wifi/{wifi-lease,net-status}.sh ui/zcd-ui.sh diag/{zcd-0103,zcd-0103-collect,zcd-gain-recover}.sh "$dest/"
+cp wifi/{wifi-lease,net-status}.sh ui/zcd-ui.sh diag/{zcd-0103,zcd-0103-collect,zcd-gain-recover,zcd-audio-func}.sh "$dest/"
 for f in "$dest"/*.sh; do sed -i 's/\r$//' "$f";chmod 755 "$f";sh -n "$f";done
+grep -q 'prepare_fm_only_0109' "$dest/zcd-audio-func.sh"
+grep -q 'fat-snap)' "$dest/zcd-audio-func.sh"
 cd "$root"
 python3 - <<'PY'
 import hashlib,pathlib
 p=pathlib.Path('etc/zcd-0103-hashes')
-paths=dict(init='init',menu='usr/bin/zcd-menu.sh',guide='usr/diag/zcd-0103.sh',collect='usr/diag/zcd-0103-collect.sh',panel='usr/diag/zcd-panel-svc',ui='usr/diag/zcd-highlander',uish='usr/diag/zcd-ui.sh',recover='usr/diag/zcd-gain-recover.sh',wifi='usr/diag/wifi-worker.sh',lease='usr/diag/wifi-lease.sh',netstat='usr/diag/net-status.sh',kitsha='etc/wifi-kit.sha256',splashfb='etc/toyota-fallback.zsp',artfb='etc/highlander-fallback.zrgb',splash='usr/share/zcd/splash.zsp',highlander='usr/share/zcd/highlander.zrgb')
+paths=dict(init='init',menu='usr/bin/zcd-menu.sh',guide='usr/diag/zcd-0103.sh',collect='usr/diag/zcd-0103-collect.sh',panel='usr/diag/zcd-panel-svc',ui='usr/diag/zcd-highlander',uish='usr/diag/zcd-ui.sh',recover='usr/diag/zcd-gain-recover.sh',audio='usr/diag/zcd-audio-func.sh',wifi='usr/diag/wifi-worker.sh',lease='usr/diag/wifi-lease.sh',netstat='usr/diag/net-status.sh',kitsha='etc/wifi-kit.sha256',splashfb='etc/toyota-fallback.zsp',artfb='etc/highlander-fallback.zrgb',splash='usr/share/zcd/splash.zsp',highlander='usr/share/zcd/highlander.zrgb')
 h=dict(x.split() for x in p.read_text().splitlines())
 assert set(['init','menu','guide','collect','panel','ui','uish','recover'])<=h.keys()
 for k,v in paths.items(): h[k]=hashlib.sha256(pathlib.Path(v).read_bytes()).hexdigest()

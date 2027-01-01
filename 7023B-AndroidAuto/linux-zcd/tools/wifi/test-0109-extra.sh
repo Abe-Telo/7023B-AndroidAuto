@@ -57,6 +57,24 @@ fi
 echo MISSING_WIFI_ARCHIVE_OK
 grep -q 'Waiting for Android Auto check' "$root/usr/diag/wifi-worker.sh"
 grep -q 'zcd-aa-verified' "$root/etc/zcd-aa/p2-runtime.sh"
+python3 - <<PY
+from pathlib import Path
+ui=Path("$root")/"usr/diag/zcd-highlander"
+data=ui.read_bytes()
+assert b"Waiting for Wi-Fi staging" in data
+print("AA_WIFI_WAIT_PACKAGED_OK")
+PY
 grep -q 'phone_skipped' "$root/etc/zcd-aa/p2-runtime.sh"
+grep -q 'prepare_fm_only_0109' "$root/usr/diag/zcd-audio-func.sh"
+grep -q 'fat-snap)' "$root/usr/diag/zcd-audio-func.sh"
+python3 - <<PY
+import hashlib
+from pathlib import Path
+root=Path("$root")
+manifest=dict(l.split() for l in (root/"etc/zcd-0103-hashes").read_text().splitlines())
+helper=(root/"usr/diag/zcd-audio-func.sh").read_bytes()
+assert manifest["audio"]==hashlib.sha256(helper).hexdigest()
+print("FAT_HELPER_HASH_OK")
+PY
 echo AA_CACHE_AND_WIFI_WAIT_PACKAGED_OK
 echo TEST_0109_EXTRA_OK

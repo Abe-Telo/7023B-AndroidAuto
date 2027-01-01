@@ -2,7 +2,21 @@
 # Offline 0109 validation. Does not write the SD card, SPI or MCU.
 set -eu
 ROOT=${ZCD_0109_TOOLS:-$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)}
-export ZCD_SPI=${ZCD_SPI:-$ROOT/../../backups/spi-original.bin}
+if [ -z "${ZCD_SPI:-}" ] || [ ! -f "$ZCD_SPI" ]; then
+	spi=""
+	dir=$ROOT
+	while [ "$dir" != / ] && [ -n "$dir" ]; do
+		if [ -f "$dir/backups/spi-original.bin" ]; then
+			spi=$dir/backups/spi-original.bin
+			break
+		fi
+		parent=$(dirname "$dir")
+		[ "$parent" = "$dir" ] && break
+		dir=$parent
+	done
+	ZCD_SPI=${spi:-$ROOT/../../backups/spi-original.bin}
+fi
+export ZCD_SPI
 PKG=${1:-/work/f1c200s-linux-zcd/output/0109}
 LOG=${2:-/tmp/0109-offline.log}
 BUSYBOX=${ZCD_TEST_BUSYBOX:-/work/f1c200s-linux-zcd/output/0104/busybox-host/busybox}
@@ -52,6 +66,9 @@ assert art.is_file() and art.stat().st_nlink==1 and art.stat().st_size>1000000
 print("ART_EARLY_FILE_OK", art.stat().st_size, art.stat().st_nlink)
 print("PANEL_BYTES", (root/"usr/diag/zcd-panel-svc").stat().st_size)
 print("UI_BYTES", (root/"usr/diag/zcd-highlander").stat().st_size)
+helper=(root/"usr/diag/zcd-audio-func.sh").read_text(encoding="utf-8")
+assert "prepare_fm_only_0109" in helper and "fat-snap)" in helper and "fat-apply)" in helper
+print("FAT_HELPER_PACKAGED_OK")
 PY
 
 echo "=== ARM render with copied 0107R3 prefs ==="
@@ -78,6 +95,28 @@ bash "$ROOT/wifi/test-stage-ownership.sh" "$PKG/zcd-0103.cpio.gz" "$PKG/zcd-wifi
 bash "$ROOT/wifi/test-aa-wifi-coord.sh" "$PKG/zcd-0103.cpio.gz" "$PKG/zcd-wifi-0108.tar.gz" \
 	"$work/packaged/usr/diag/wifi-worker.sh"
 echo WIFI_PACKAGED_WORKER_OK
+grep -q 'Waiting for Android Auto check' "$ram/usr/diag/wifi-worker.sh"
+! grep -E 'dd if=.*kit.gz|cp .*zcd-wifi-0108.tar.gz.*/tmp' "$ram/usr/diag/wifi-worker.sh"
+! grep -q '/mnt/zcd-p2' "$ram/usr/diag/wifi-worker.sh"
+echo WIFI_WORKER_P2_STAGE_OK
+if [ -f /work/f1c200s-linux-zcd/output/0108-return/p2-0108-return.ext4 ]; then
+	bash "$ROOT/wifi/test-stage-0109.sh" \
+		/work/f1c200s-linux-zcd/output/0108-return/p2-boot/zcd-0103.cpio.gz \
+		/work/f1c200s-linux-zcd/output/0108-return/p2-boot/zcd-wifi-0108.tar.gz \
+		/work/f1c200s-linux-zcd/output/0108-return/p2-0108-return.ext4 \
+		"$PKG"
+else
+	echo "0108 return dump missing; Wi-Fi staging replay skipped"
+	exit 1
+fi
+
+echo "=== panel extra evidence ==="
+python3 "$ROOT/audio/audit_panel_extra.py" "$ZCD_SPI"
+make -C "$work/tools/diag" zcd-panel-svc
+python3 "$work/tools/diag/replay_panel_extra.py" "$work/tools/diag/zcd-panel-svc"
+grep -q 'panel-rx.log' "$ram/usr/diag/zcd-ui.sh"
+grep -q 'panel-actions.log' "$ram/usr/diag/zcd-ui.sh"
+echo PANEL_LOG_PERSIST_PACKAGED_OK
 
 echo "=== Android Auto check stays off the UI thread ==="
 test ! -e "$ram/etc/zcd-aa/allow-wired"
