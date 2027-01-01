@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = "ZCD7106-20261231-0108"
+BUILD = "ZCD7106-20270101-0109"
 IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
@@ -916,7 +916,8 @@ def main():
             check(f"menu hit {m}", False, got)
     check("button hit testing", not any(f.startswith(("hit ", "menu hit")) for f in FAILS))
     init = (img / "init").read_bytes()
-    check("packaged init can load the splash", b"/usr/share/zcd/splash.zsp" in init and
+    check("packaged init can load the splash",
+          (b"/etc/toyota-fallback.zsp" in init or b"/usr/share/zcd/splash.zsp" in init) and
           b"/mnt/zcd-boot/zcd-splash.zsp" in init and b"SPLASH drawn " in (img / "usr/diag/zcd-fb-menu").read_bytes())
     r = subprocess.run([str(h.bins / "fb"), "--host", "--splash", str(img / "absent.zsp")],
                        capture_output=True, text=True)

@@ -21,14 +21,25 @@ matched() {
 }
 stage() {
  [ -f "$R/ready" ] && return 0
+ n=0
+ while [ -e /tmp/zcd-aa-busy ] && [ "$n" -lt 60 ]; do
+  state "Waiting for Android Auto check"
+  sleep 1
+  n=$((n+1))
+ done
+ touch "$R/staging" || return 1
  m=/mnt/zcd-wifi
- mkdir -p "$m" || return 1
- mount -t ext4 -o ro,noload,nosuid,nodev,noexec /dev/mmcblk0p2 "$m" || return 1
- [ "$(stat -c %s "$m/boot/zcd-wifi-0108.tar.gz")" -lt 2000000 ] && cp "$m/boot/zcd-wifi-0108.tar.gz" "$R/kit.gz" || { umount "$m"; return 1; }
- umount "$m" || return 1
- (cd "$R" && "$B" sha256sum -c /etc/wifi-kit.sha256) || return 1
- "$B" gzip -dc "$R/kit.gz" | "$B" tar -xf - -C / || return 1
- rm -f "$R/kit.gz"
+ mkdir -p "$m" || { rm -f "$R/staging"; return 1; }
+ mount -t ext4 -o ro,noload,nosuid,nodev,noexec /dev/mmcblk0p2 "$m" || { rm -f "$R/staging"; return 1; }
+ if [ "$(stat -c %s "$m/boot/zcd-wifi-0108.tar.gz")" -lt 2000000 ]; then
+  cp "$m/boot/zcd-wifi-0108.tar.gz" "$R/kit.gz" || { umount "$m"; rm -f "$R/staging"; return 1; }
+ else
+  umount "$m"; rm -f "$R/staging"; return 1
+ fi
+ umount "$m" || { rm -f "$R/staging"; return 1; }
+ (cd "$R" && "$B" sha256sum -c /etc/wifi-kit.sha256) || { rm -f "$R/staging"; return 1; }
+ "$B" gzip -dc "$R/kit.gz" | "$B" tar -xf - -C / || { rm -f "$R/staging"; return 1; }
+ rm -f "$R/kit.gz" "$R/staging"
  touch "$R/ready"
 }
 modules() {

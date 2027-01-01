@@ -9,7 +9,7 @@ trap 'rm -rf "$t"' EXIT
 grep -q '  kit/usr/sbin/wpa_supplicant$' "$pkg/SHA256SUMS"
 mkdir "$t/root";cd "$t/root"
 gzip -dc "$pkg/zcd-0103.cpio.gz"|cpio -id --quiet
-test "$(cat etc/zcd-0103)" = ZCD7106-20261231-0108
+test "$(cat etc/zcd-0103)" = ZCD7106-20270101-0109
 touch dev/null
 mkdir -p tmp/zcd-net
 echo invalid >tmp/zcd-net/kit.gz
@@ -72,7 +72,7 @@ probe(){
  timeout 4 ssh -F /dev/null -T -o UserKnownHostsFile="$t/known" -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes -i "$t/$1" -p 2222 "$2@127.0.0.1" echo unexpected
 }
 probe key diag >"$t/result"
-grep -q '^Highlander 0108' "$t/result"
+grep -q '^Highlander 0109' "$t/result"
 grep -q 'MemAvailable:' "$t/result"
 ! grep -q unexpected "$t/result"
 for args in 'key root' 'wrong diag';do

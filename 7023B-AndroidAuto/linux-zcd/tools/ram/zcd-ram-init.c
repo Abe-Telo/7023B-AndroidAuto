@@ -41,7 +41,7 @@ static void select_build(void)
 		FILE *fp = fopen("/etc/zcd-0103", "r");
 
 		g_0103 = 1;
-		g_rev = "ZCD7106-20261231-0108";
+		g_rev = "ZCD7106-20270101-0109";
 		if (fp && fgets(rev, sizeof rev, fp)) {
 			char *nl = strchr(rev, '\n');
 			if (nl)
@@ -53,7 +53,7 @@ static void select_build(void)
 		if (fp)
 			fclose(fp);
 		if (g_rev == NULL || strncmp(g_rev, "ZCD7106-", 8))
-			g_rev = "ZCD7106-20261231-0108";
+			g_rev = "ZCD7106-20270101-0109";
 		{
 			static char ramdir[64];
 			static char sddir[72];
@@ -266,7 +266,8 @@ static long now_ms(void)
 	return (long)tv.tv_sec * 1000L + tv.tv_usec / 1000L;
 }
 
-#define SPLASH_IMAGE "/usr/share/zcd/splash.zsp"
+#define SPLASH_IMAGE "/etc/toyota-fallback.zsp"
+#define SPLASH_SHARE "/usr/share/zcd/splash.zsp"
 #define SPLASH_FAT "/mnt/zcd-boot/zcd-splash.zsp"
 #define SPLASH_WAIT_MS 1000
 
@@ -691,13 +692,13 @@ int main(int argc, char **argv)
 		 * as soon as the framebuffer exists. Log both the late /usr/share copies
 		 * and the earlier /etc fallbacks so a missing live file is not guessed. */
 		log_boot_memory();
-		log_asset("/usr/share/zcd/splash.zsp");
 		log_asset("/etc/toyota-fallback.zsp");
-		log_asset("/usr/share/zcd/highlander.zrgb");
+		log_asset("/usr/share/zcd/splash.zsp");
 		log_asset("/etc/highlander-fallback.zrgb");
+		log_asset("/usr/share/zcd/highlander.zrgb");
 		if (logo_enabled()) {
 			if (!splash_stage(SPLASH_IMAGE))
-				splash_stage("/etc/toyota-fallback.zsp");
+				splash_stage(SPLASH_SHARE);
 		}
 		else {
 			snprintf(g_splash_line, sizeof g_splash_line, "SPLASH disabled by preference");
@@ -715,7 +716,7 @@ int main(int argc, char **argv)
 				waitpid(rec, &rec_status, 0);
 			if (rec < 0 || !WIFEXITED(rec_status) || WEXITSTATUS(rec_status) != 0) {
 				logmsg("STAGE leftover gain recovery failed");
-				screen_text("0108 FAIL\nGAIN RESTORE FAILED\nPOWER OFF THE RADIO");
+				screen_text("0109 FAIL\nGAIN RESTORE FAILED\nPOWER OFF THE RADIO");
 				for (;;)
 					sleep(30);
 			} else
@@ -734,7 +735,7 @@ int main(int argc, char **argv)
 		if (!g_splash_line[0]) {
 			snprintf(g_splash_line, sizeof g_splash_line,
 				 "SPLASH missing path=%s errno=%d reason=undrawn",
-				 SPLASH_IMAGE, errno);
+				 SPLASH_SHARE, errno);
 			logmsg("%s", g_splash_line);
 		}
 		screen_text(g_0103 ?
