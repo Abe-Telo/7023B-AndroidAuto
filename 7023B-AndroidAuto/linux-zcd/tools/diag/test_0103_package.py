@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = "ZCD7106-20261230-0107R3"
+BUILD = "ZCD7106-20270101-0107R4"
 IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None

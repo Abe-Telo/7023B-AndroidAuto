@@ -4,7 +4,7 @@
 # RUN, SKIP, BACK, STOP and REPEAT. Hardware writes need the exact live
 # marker and an armed stage. PE2 and A5 stay undriven.
 
-Z_BUILD=ZCD7106-20261230-0107R3
+Z_BUILD=ZCD7106-20270101-0107R4
 Z_TMP=/tmp/zcd0103
 Z_ATT=$LOGROOT/attempts.tsv
 Z_CMD=$LOGROOT/commands.log
@@ -5226,7 +5226,7 @@ show_menu_0103() {
 	_t="ZCD7106 0105R2 HARDWARE TEST"
 	z_live || _t="ZCD7106 0105R2 SIMULATION"
 	if [ "${ZCD_UI_RETURN:-0}" = 1 ]; then
-		_t="TAP TITLE FOR HOME  0107R3 CHECKS"
+		_t="TAP TITLE FOR HOME  0107R4 CHECKS"
 	fi
 	if [ -n "$Z_FB" ] && [ -e /dev/fb0 ]; then
 		"$Z_FB" --menu-0103 "$_t" 2>>"$ERRDST" && return 0

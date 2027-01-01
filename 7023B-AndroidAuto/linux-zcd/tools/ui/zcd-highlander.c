@@ -25,7 +25,7 @@
 #include <unistd.h>
 #include <math.h>
 
-#define BUILD_ID "ZCD7106-20261230-0107R3"
+#define BUILD_ID "ZCD7106-20270101-0107R4"
 #define FOOT_Y 416
 #define HEAD_H 48
 #define MAX_HIT 48

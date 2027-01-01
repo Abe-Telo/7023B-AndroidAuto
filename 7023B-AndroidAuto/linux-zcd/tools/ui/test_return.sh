@@ -45,6 +45,7 @@ screens="$PWD/test-r1-screens"
 (cd "$dir" && "$bin" && "$screens")
 art=""
 for cand in "${ZCD_HIGHLANDER_ART:-}" highlander.zrgb /usr/share/zcd/highlander.zrgb \
+	/work/f1c200s-linux-zcd/output/0107r4/highlander.zrgb \
 	/work/f1c200s-linux-zcd/output/0107r3/highlander.zrgb \
 	/work/f1c200s-linux-zcd/output/0107r2/highlander.zrgb \
 	/work/f1c200s-linux-zcd/output/0107r1/highlander.zrgb; do

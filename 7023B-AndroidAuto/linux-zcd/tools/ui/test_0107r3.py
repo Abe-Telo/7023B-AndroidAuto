@@ -17,6 +17,7 @@ MAKE = (HERE / "Makefile").read_text(encoding="utf-8")
 ART_CANDIDATES = [
     os.environ.get("ZCD_HIGHLANDER_ART", ""),
     str(HERE / "highlander.zrgb"),
+    "/work/f1c200s-linux-zcd/output/0107r4/highlander.zrgb",
     "/work/f1c200s-linux-zcd/output/0107r3/highlander.zrgb",
     "/work/f1c200s-linux-zcd/output/0107r2/highlander.zrgb",
 ]

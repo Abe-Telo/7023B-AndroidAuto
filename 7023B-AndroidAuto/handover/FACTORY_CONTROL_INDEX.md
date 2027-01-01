@@ -12,19 +12,19 @@ Do not infer an MCU command from a similar radio or make every recovered command
 
 ## Installed baseline
 
-0107R2 remains on the card. Build `ZCD7106-20261230-0107R2`. GitHub main at 0107R3 start: `ce9be2a`. 0107R3 is prepared offline and is not installed.
+0107R3 remains on the card. Build `ZCD7106-20261230-0107R3`. 0107R2 recovery remains on p2. 0107R4 is prepared offline and is not installed.
 
 | Evidence | SHA-256 |
 |---|---|
-| Readback p2 | `CEE18F74084C9E8C2B29FB0BBB502D2F2A9C7D9C329A71CAFFDFFA361D77A6D6` |
-| Extracted 0107R2 initramfs | `EDC98F99148F1E00378A7FDA8DE82AAA2EBAEC0B7BC19B76C02F2EC2F21447D6` |
-| Readback FAT script | `5CE916363C217A58F5D59B94EE83A4F9E63FCCDF11DED7F89DFA922F61DF04DC` |
-| p3 before 0107R2 write | `2C6DC3A11549E07940B799349F7D6D4FB6F3583AC77957F938509A77D3DF55D1` |
-| p3 after 0107R2 return | `BD7C2B520B1A73CED89377FD97D27BDD7D1437D4C2FD31E975285C36772B85C3` |
+| Live p2 | `A84EB697A2F0B2F57A76E2B9723A961765BA3764AA9081B8968C53C177C6B5E4` |
+| Installed 0107R3 initramfs | `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` |
+| Live FAT script | `B2D849493C6B917A16129CA91B9CAD0D13288C6239681E2083531395F02E13F1` |
+| 0107R2 recovery initramfs | `EDC98F99148F1E00378A7FDA8DE82AAA2EBAEC0B7BC19B76C02F2EC2F21447D6` |
+| p3 after 0107R3 return | `91746B885A3B5A13BBD06793A10F7C4C7F4E3D40D8D0FA01289D89E6E8946654` |
 
-0107R2 return is recorded in [zcd7106-0107r2-return.md](zcd7106-0107r2-return.md). Owner-confirmed on that return: Bluetooth cabin music, volume encoder, headlight detection, automatic day/night, reverse camera automatic/fullscreen/immediate/return. Highlander art, splash, Back touch, physical `0x10`/`0x11`, second-boot `ui.log` persistence and Linux cabin tone remained failed or untested as recorded there.
+0107R3 booted. Read-only return kept p2 and the FAT script unchanged. Owner-confirmed on that return: headlights work. Production `ui.log` persisted. Back touch recorded 28 hits. Reverse enter and exit were logged. Saved `day_bri=40` and Always Day left the last checkpoint at brightness 40. The owner reported a fully dark screen. Software never requested brightness 0. Live `max_brightness=8` maps UI 40 and 50 to sysfs 4 / duty 32. Highlander file art and splash still failed with errno 2. Physical `0x10`/`0x11` and Linux cabin tone remained untested. 0107R2 owner-confirmed Bluetooth music, volume encoder, automatic day/night and reverse camera stay preserved from that earlier return.
 
-0107R3 offline package lives in `f1c200s-linux-zcd/output/0107r3`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes) after the gain-recovery fault lock. Previous 0107R3 initramfs `ADE12B919F8562DF639C28AD68C269306DB4EAF1873E2417A637F5EE8130419D` is superseded and preserved. See [zcd7106-0107r3-offline.md](zcd7106-0107r3-offline.md). Do not write the card until Abe approves that write.
+0107R4 offline package lives in `f1c200s-linux-zcd/output/0107r4`. Initramfs `BA9A3CC70B3DEA8FFB0BCC701F75D2A8F4FEA8C12C8F58ECCA3749057BEB9A63` (5830808 bytes). See [zcd7106-0107r4-offline.md](zcd7106-0107r4-offline.md). The installed 0107R3 package in `f1c200s-linux-zcd/output/0107r3` is preserved. Do not write the card until Abe approves that write.
 
 ## Controls and integration
 
@@ -39,17 +39,18 @@ Do not infer an MCU command from a similar radio or make every recovered command
 | Clock | RX `0x12` calendar. TX `0x80` factory date/time builder | 0107R2 MCU year 2020 was rejected. Manual clock was selected and frozen at 14:02. 0107R3 rejects years outside 2024–2030, advances a selected manual clock, and does not transmit `0x80`. Phone sync remains a reader of a real phone-time file. |
 | Panel | KEY_IC profile 0 at `0xE0A03BC0`, 32 entries. RX `0x10`/`0x11`, types 0/1. PREV `0x03`/`0x13` → `0x215`, NEXT `0x04`/`0x14` → `0x216`. Payload byte 0 is type. Payload byte 5 is index | 0107R2 still recorded no `0x10`/`0x11`. Knob rotation passed. Knob push is not defaulted to `0x0B`. MODE/HOME/POWER stay unbound until learned. Steering remote stays separate. |
 | Headlights | `app_root` `0xBAB8`. LRADC 0–35 and 46–57 ON, 36–45 and 58–63 OFF | 0107R2 owner confirmed detection and automatic day/night. High beam unknown. |
-| Reverse | PE11 active low, TVD input 1 | 0107R2 video showed automatic fullscreen and return. Saved checkpoints never recorded `reverse=1`. PE11 stays input-only. |
+| Reverse | PE11 active low, TVD input 1 | 0107R2 video showed automatic fullscreen and return. 0107R3 `reverse.log` recorded enter and exit. PE11 stays input-only. |
 | Local audio | Factory PLAY cache and gain. Linux production DVOL 43, mixer 20, HPVOL 20 | No sustained Linux cabin tone confirmed. Factory Audio Test selects Code A–H separately from PLAY NORMAL or PLAY STRONG. Incoming and active calls finish speaker cleanup before the telephone route. A failed production-gain restore keeps a hardware mute lock until recovery succeeds. Original volume, source and mute stay saved separately. Elevated codes refuse the strong signal. Production gain stays unchanged. |
 | Android Auto | Saved 0107R2 p2 OSTree deployment holds LEHU 0.3.0 and the 92-entry runtime manifest | Read-only discovery and integrity checks are packaged. Projection stays disabled until USB host, DRM, Cedrus, memory, touch ownership, permissions and camera handoff are satisfied. |
-| Splash and Home art | Toyota ZSP1 splash. Packaged `highlander.zrgb` | 0107R2 splash missing and `art=0`. 0107R3 host renders show the silver Highlander and builtin fallback. Live 0107R3 radio boot is pending. |
+| Splash and Home art | Toyota ZSP1 splash. Packaged `highlander.zrgb` | 0107R3 live art and splash still failed with errno 2. Host renders show the silver Highlander and builtin fallback. |
+| Backlight | Live 12 MHz DTB `pwm-backlight`, `max_brightness=8`. Factory `lcd_pwm` is PE12 | 0107R3 floor 40 maps to duty 32. Owner reported a fully dark screen. 0107R4 raises the floor to 60, which maps to sysfs 5 / duty 64. Saved `day_bri`/`night_bri` below 60 clamp to 60 on pref load. This repair is not installed. |
 | System | Preferences, bounded checkpoints, FM presets, factory recovery | Original firmware and SD recovery remain separate. Do not write SPI or MCU firmware. |
 
 ## Next work
 
 - Preserve earlier physical passes. Do not repeat a completed test.
-- Offline repair raises the Highlander backlight floor from 40 to 60. Live `max_brightness=8` maps 60 to sysfs 5 / duty 64. Saved `day_bri`/`night_bri` below 60 clamp to 60 on pref load. This repair is not installed. Do not write the card.
-- 0107R3 remains offline until Codex review and Abe approves a named write.
-- Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open until a radio boot.
+- 0107R4 packages the verified Highlander backlight floor of 60. Live `max_brightness=8` maps 60 to sysfs 5 / duty 64. Saved `day_bri`/`night_bri` below 60 clamp to 60 on pref load. This package is offline and is not installed. Do not write the card.
+- 0107R3 remains the installed package until Codex review and Abe approve a named 0107R4 write.
+- Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open.
 - Do not send MCU `0x80`. Do not default knob push to `0x0B`. Do not assign unverified panel inputs.
 - Preserve historical reports and recovery artifacts. Record build id, SHA-256, size, boot magic and whether a test should be repeated.
