@@ -1,10 +1,10 @@
 # Highlander 0108 Wi-Fi and diagnostic SSH
 
-Based on 1c88f85. Use build-0108.sh and a private 0108 output directory. The historical 0107R3 build commands on this branch are not the 0108 packaging workflow. This is a candidate for a parked test, without any vehicle verification or card installation.
+Based on GitHub main 1b029aa plus later gain-mute repairs. Use build-0108.sh and a private 0108 output directory. The historical 0107R3 build commands on this branch are not the 0108 packaging workflow. This is a candidate for a parked test, without any vehicle verification or card installation.
 
 ## On the radio
 
-Use Settings → Connections → Wi-Fi networks and SSH. First use is off. After USB power/host suitability is confirmed, use only the Archer T3U 2357:012d. Tap Scan, allow several seconds, then select a WPA2 Personal network. More cycles through pages of four names. Names must be visible printable ASCII with no escaped characters. No enterprise, captive portal login or WPA3-only support. US regulatory region. Phone hotspot compatibility requires WPA2 and permission for clients to reach each other.
+Use Settings → Connections → Wi-Fi networks and SSH. First use is off. After USB power/host suitability is confirmed, use only the Archer T3U 2357:012d. Tap Scan, allow several seconds, then select a WPA2 Personal network. More cycles through pages of four names. Names must be visible printable ASCII (bytes 32-126) with no escaped characters. Hidden, non-ASCII and escaped SSIDs are dropped from the scan list. No enterprise, captive portal login or WPA3-only support. US regulatory region. Phone hotspot compatibility requires WPA2 and permission for clients to reach each other. No production password is stored in the image or in Git.
 
 The three keyboard layers cover all printable ASCII. The password screen shows length only. Save & Join takes 8–63 characters. The worker passes the password via private RAM, never as a command argument. One profile is saved only after association and DHCP. The SSID and derived PSK under /var/log/.highlander-network on p3 are sensitive, equivalent to credentials, and readable to anyone with raw card access. Keep card images private. The worker reads the profile on startup and retries after a replug. Wi-Fi off disconnects and disables auto reconnect. Scan re-enables the saved network. Forget twice removes the saved profile. Diagnostics stops the network supervisor.
 

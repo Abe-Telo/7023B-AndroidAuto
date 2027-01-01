@@ -22,17 +22,21 @@ static struct wifi_probe wifi_read(const char *root)
  struct wifi_probe w={0};
  char path[512];
  glob_t ids={0},drivers={0},nets={0};
+ int ids_ok=0,drivers_ok=0,nets_ok=0;
  if(snprintf(path,sizeof path,"%s/*/idVendor",root)>=(int)sizeof path) return w;
- if(!glob(path,GLOB_NOSORT,NULL,&ids)) {
+ ids_ok=!glob(path,GLOB_NOSORT,NULL,&ids);
+ if(ids_ok) {
   for(size_t i=0;i<ids.gl_pathc;i++){
    char *dir=ids.gl_pathv[i];
    *strrchr(dir,'/')=0;
    if(wifi_hex(dir,"idVendor")!=0x2357 || wifi_hex(dir,"idProduct")!=0x012d) continue;
    w.present=1;
    if(snprintf(path,sizeof path,"%s:*/driver",dir)>=(int)sizeof path) break;
-   if(!glob(path,GLOB_NOSORT,NULL,&drivers)) w.bound=1;
+   drivers_ok=!glob(path,GLOB_NOSORT,NULL,&drivers);
+   if(drivers_ok) w.bound=1;
    if(snprintf(path,sizeof path,"%s:*/net/*",dir)>=(int)sizeof path) break;
-   if(!glob(path,GLOB_NOSORT,NULL,&nets)){
+   nets_ok=!glob(path,GLOB_NOSORT,NULL,&nets);
+   if(nets_ok){
     w.net=1;
     const char *name=strrchr(nets.gl_pathv[0],'/')+1;
     struct ifaddrs *first;
@@ -46,7 +50,9 @@ static struct wifi_probe wifi_read(const char *root)
    break;
   }
  }
- globfree(&ids);globfree(&drivers);globfree(&nets);
+ if(ids_ok) globfree(&ids);
+ if(drivers_ok) globfree(&drivers);
+ if(nets_ok) globfree(&nets);
  return w;
 }
 static const char *wifi_status(const struct wifi_probe *w)

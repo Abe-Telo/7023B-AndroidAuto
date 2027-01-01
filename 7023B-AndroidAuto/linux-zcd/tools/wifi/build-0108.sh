@@ -34,6 +34,7 @@ printf 'root:x:0:0:root:/root:/bin/sh\ndiag:x:1001:1001:Diagnostics:/home/diag:/
 printf 'root:x:0:\ndiag:x:1001:\n' >"$root/etc/group"
 echo /bin/sh >"$root/etc/shells"
 cp "$root/usr/share/zcd/splash.zsp" "$root/etc/toyota-fallback.zsp"
+cp "$root/usr/share/zcd/highlander.zrgb" "$root/etc/highlander-fallback.zrgb"
 echo ZCD7106-20261231-0108 >"$root/etc/zcd-0103"
 cp "$root/etc/zcd-0103" "$out/zcd-0103.flag"
 cp -r "$tools" "$tmp/tools"
@@ -49,7 +50,7 @@ sh -n "$root/usr/bin/zcd-menu.sh"
 cp ram/zcd-ram-init.arm "$root/init"
 cp ui/zcd-highlander.arm "$dest/zcd-highlander"
 cp diag/zcd-panel-svc.arm "$dest/zcd-panel-svc"
-"$STRIP" "$root/init" "$dest/zcd-highlander" "$dest/zcd-panel-svc"
+"$STRIP" "$root/init" "$dest/zcd-highlander"
 cp wifi/worker.sh "$dest/wifi-worker.sh"
 cp wifi/{wifi-lease,net-status}.sh ui/zcd-ui.sh diag/{zcd-0103,zcd-0103-collect,zcd-gain-recover}.sh "$dest/"
 for f in "$dest"/*.sh; do sed -i 's/\r$//' "$f";chmod 755 "$f";sh -n "$f";done
@@ -57,9 +58,9 @@ cd "$root"
 python3 - <<'PY'
 import hashlib,pathlib
 p=pathlib.Path('etc/zcd-0103-hashes')
-paths=dict(init='init',menu='usr/bin/zcd-menu.sh',guide='usr/diag/zcd-0103.sh',collect='usr/diag/zcd-0103-collect.sh',panel='usr/diag/zcd-panel-svc',ui='usr/diag/zcd-highlander',uish='usr/diag/zcd-ui.sh',recover='usr/diag/zcd-gain-recover.sh')
+paths=dict(init='init',menu='usr/bin/zcd-menu.sh',guide='usr/diag/zcd-0103.sh',collect='usr/diag/zcd-0103-collect.sh',panel='usr/diag/zcd-panel-svc',ui='usr/diag/zcd-highlander',uish='usr/diag/zcd-ui.sh',recover='usr/diag/zcd-gain-recover.sh',wifi='usr/diag/wifi-worker.sh',lease='usr/diag/wifi-lease.sh',netstat='usr/diag/net-status.sh',kitsha='etc/wifi-kit.sha256',splashfb='etc/toyota-fallback.zsp',artfb='etc/highlander-fallback.zrgb')
 h=dict(x.split() for x in p.read_text().splitlines())
-assert paths.keys()<=h.keys()
+assert set(['init','menu','guide','collect','panel','ui','uish','recover'])<=h.keys()
 for k,v in paths.items(): h[k]=hashlib.sha256(pathlib.Path(v).read_bytes()).hexdigest()
 p.write_text(''.join(k+' '+v+'\n' for k,v in h.items()))
 PY

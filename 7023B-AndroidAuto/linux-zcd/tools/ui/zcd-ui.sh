@@ -14,6 +14,9 @@ export ZCD_LOGROOT="$LOGROOT"
 export ZCD_UI_PREFS=${ZCD_UI_PREFS:-/var/log/zcd-ui/prefs.conf}
 export ZCD_UI_MAP=${ZCD_UI_MAP:-/var/log/zcd-ui/panel.map}
 export ZCD_HIGHLANDER_ART=${ZCD_HIGHLANDER_ART:-/usr/share/zcd/highlander.zrgb}
+if [ ! -r "$ZCD_HIGHLANDER_ART" ] && [ -r /etc/highlander-fallback.zrgb ]; then
+	export ZCD_HIGHLANDER_ART=/etc/highlander-fallback.zrgb
+fi
 if [ "${ZCD_LIVE_PACKAGE:-0}" = 1 ]; then
 	export ZCD_PE11_EXECUTE=1
 	# Keep the Linux text cursor out of framebuffer screens.

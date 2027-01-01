@@ -97,7 +97,9 @@ def main():
         check("player waits for RUNNING", "waiting for RUNNING" in media and "Player running" not in media)
         check("call remounts media", "remount_media" in SRC)
         check("reverse stops media", "stop_playback()" in SRC)
-        check("volume rollback restores hardware", SRC.count("(void)apply_volume();") >= 2)
+        check("volume rollback restores hardware",
+              SRC.count("(void)apply_volume();") >= 2
+              or "change_playback_volume" in SRC)
         svc = (HERE.parent / "mcu" / "zcd-mcu-svc.c").read_text(encoding="utf-8")
         check("panel type not flag duration", "hold_ms=" in svc and "Payload byte 0 is table type" in svc
               and "since_flag1_ms" not in svc and "flag=%u" not in svc

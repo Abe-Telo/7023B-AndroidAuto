@@ -56,7 +56,7 @@ static void draw_wifi(void)
   snprintf(id,sizeof id,"net%d",i);
   button(24,90+i*58,544,142+i*58,id,choices[offset_wifi+i],NULL,0);
  }
- if(!count_wifi) zcd_text(&g_cv,36,160,"Scan for WPA2 networks",2,COL_TEXT);
+ if(!count_wifi) zcd_text(&g_cv,36,160,"WPA2 Personal, ASCII names",2,COL_TEXT);
  button(560,90,776,142,"netscan","Scan",NULL,0);
  button(560,148,776,200,"netmore","More",NULL,0);
  button(560,206,776,258,"netoff","Wi-Fi off",NULL,0);
