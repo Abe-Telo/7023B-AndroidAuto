@@ -230,6 +230,17 @@ def main():
               hit("fatest", 500, 170, None, env))
         check("fatest next code", hit("fatest", 250, 80, None, env) == "fatnextp",
               hit("fatest", 250, 80, None, env))
+        wavdir = Path("/tmp/zcd-ui")
+        if wavdir.is_dir():
+            for child in wavdir.iterdir():
+                if child.is_file():
+                    child.unlink()
+            try:
+                wavdir.rmdir()
+            except OSError:
+                pass
+        elif wavdir.exists():
+            wavdir.unlink()
         speaker = run(["--host", "--replay-speaker"], env)
         slog = speaker.stdout + speaker.stderr
         check("speaker back releases ownership",
@@ -280,6 +291,32 @@ def main():
                   and f"fail-inject {name} owned=0 source=Bluetooth vol=28 mute=1" in flog, flog)
         check("gain fail stays muted",
               "ordinary playback stays muted" in flog, flog)
+        gain = run(["--host", "--replay-gain-fault"], env)
+        glog = gain.stdout + gain.stderr
+        check("codex gain-fault call stays locked",
+              gain.returncode == 0
+              and "codex-repro mute=0" in glog
+              and "fault=1" in glog[glog.find("codex-repro"):]
+              and "CMD gain-fault hold mute" in glog[glog.rfind("CMD fat-restore plan-mute"):]
+              and "CMD route-unmute" not in glog[glog.rfind("CMD fat-restore plan-mute"):], glog)
+        for mute0 in (0, 1):
+            for case in ("incoming", "active", "reverse", "stop", "back", "source"):
+                start = glog.find(f"gain-fault mute0={mute0} case={case} ")
+                locked = glog[start:glog.find(f"gain-recover mute0={mute0} case={case}")]
+                check(f"gain fault mute={mute0} {case} stays locked",
+                      start >= 0
+                      and f"gain-fault mute0={mute0} case={case} fault=1" in locked
+                      and f"saved_mute={mute0}" in locked
+                      and "saved_vol=28" in locked
+                      and "saved_source=Bluetooth" in locked
+                      and "CMD route-unmute" not in locked, locked or glog)
+                rec = glog[glog.find(f"gain-recover mute0={mute0} case={case}"):]
+                rec = rec.splitlines()[0] if rec else ""
+                check(f"gain recover mute={mute0} {case} restores",
+                      f"gain-recover mute0={mute0} case={case} fault=0" in glog
+                      and f"pref_mute={mute0}" in rec
+                      and "pref_vol=28" in rec
+                      and "pref_source=Bluetooth" in rec, rec or glog)
         clockppm = Path(tmp) / "clock-date.ppm"
         r = run(["--host", "--ppm", str(clockppm), "--page", "clock", "--fixture", "home"], env)
         check("clock date render", r.returncode == 0 and clockppm.exists(), r.stderr)

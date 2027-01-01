@@ -1,3 +1,7 @@
+## 2026-12-31 0107R3 gain-recovery fault lock
+
+`ZCD7106-20261230-0107R3` was rebuilt offline after Codex reviewed PR 41 at `c5645c7`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes). Packaged UI `A38DA99F89CD9DACC28C1874DBBE55F780962BD71EF2725F9DDE1F81F5B4312D` (1176792 bytes). Card still holds 0107R2. Do not write the card. Do not send Abe to the car.
+
 ## 2026-12-31 0107R3 telephone, failure and Android Auto discovery
 
 `ZCD7106-20261230-0107R3` was rebuilt offline after Codex reviewed PR 41 at `82dd655`. Initramfs `ADE12B919F8562DF639C28AD68C269306DB4EAF1873E2417A637F5EE8130419D` (5829627 bytes). Packaged UI `53AC5731FFE9D2A767989EC30E95A60A338F863D771AFE369ECEC8D5033F1137` (1172352 bytes). Card still holds 0107R2. Do not write the card. Do not send Abe to the car.

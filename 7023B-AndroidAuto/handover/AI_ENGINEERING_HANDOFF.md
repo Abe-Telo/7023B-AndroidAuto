@@ -1,3 +1,7 @@
+## 2026-12-31 0107R3 gain-recovery fault lock
+
+`ZCD7106-20261230-0107R3` was rebuilt offline after Codex reviewed PR 41 at `c5645c7`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes). Card not written. A failed gain restore keeps a hardware mute lock until production gain restoration succeeds.
+
 ## 2026-12-31 0107R3 telephone, failure and Android Auto discovery
 
 `ZCD7106-20261230-0107R3` was rebuilt offline after Codex reviewed PR 41 at `82dd655`. Initramfs `ADE12B919F8562DF639C28AD68C269306DB4EAF1873E2417A637F5EE8130419D` (5829627 bytes). Card not written. Speaker cleanup now finishes before the telephone route. Player failures restore production gain, source and mute. Saved p2 LEHU 0.3.0 is discovered read-only. Projection stays disabled.

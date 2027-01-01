@@ -104,6 +104,10 @@ static int g_fat_code;
 static int g_fat_owned;
 static int g_fat_vol, g_fat_mute, g_fat_eq, g_fat_bass, g_fat_treble, g_fat_loud;
 static char g_fat_source[16];
+static int g_gain_fault;
+static int g_gain_vol, g_gain_mute;
+static char g_gain_source[16];
+static long long g_gain_retry_ms;
 static pid_t g_fat_pid;
 static pid_t g_touch_pid;
 static unsigned g_fat_seq;
@@ -1190,7 +1194,10 @@ static int route(const char *src, int vol)
 	snprintf(args, sizeof args, "plan-vol-only --vol %d", vol);
 	if (aux_cmd(args))
 		goto fail;
-	if (!g_pref.mute) {
+	if (g_gain_fault) {
+		fprintf(stderr, "CMD gain-fault hold mute source=%s pref_mute=%d\n",
+			src, g_pref.mute);
+	} else if (!g_pref.mute) {
 		fprintf(stderr, "CMD route-unmute source=%s\n", src);
 		if (mcu_send(stage, "84", "none"))
 			goto fail;
@@ -1260,6 +1267,11 @@ static void restore_after_call(void)
 	if (g_pref.mute) {
 		mcu_send("audio", "83", "none");
 		aux_cmd("plan-mute");
+	} else if (g_gain_fault) {
+		(void)mcu_send("audio", "83", "none");
+		(void)aux_cmd("plan-mute");
+		fprintf(stderr, "CMD gain-fault hold mute after-call source=%s pref_mute=%d\n",
+			g_pref.source, g_pref.mute);
 	} else {
 		restore_source();
 	}
@@ -1276,6 +1288,11 @@ static void apply_mute(int mute)
 	if (mute) {
 		mcu_send("audio", "83", "none");
 		aux_cmd("plan-mute");
+	} else if (g_gain_fault) {
+		(void)mcu_send("audio", "83", "none");
+		(void)aux_cmd("plan-mute");
+		fprintf(stderr, "CMD gain-fault hold mute unmute-request source=%s\n",
+			g_pref.source);
 	} else if (select_source(g_pref.source)) {
 		g_pref.mute = 1;
 	}
@@ -2501,6 +2518,54 @@ static int fat_restore_gain(void)
 	return run_helper(cmd);
 }
 
+static void gain_fault_hold(void)
+{
+	(void)mcu_send("audio", "83", "none");
+	(void)aux_cmd("plan-mute");
+}
+
+static void gain_fault_begin(void)
+{
+	g_gain_fault = 1;
+	g_gain_vol = g_pref.volume;
+	g_gain_mute = g_pref.mute;
+	snprintf(g_gain_source, sizeof g_gain_source, "%s", g_pref.source);
+	gain_fault_hold();
+	g_hw_err = 1;
+	fprintf(stderr, "UI gain-fault lock source=%s vol=%d mute=%d\n",
+		g_gain_source, g_gain_vol, g_gain_mute);
+}
+
+static int fat_try_gain_recover(void)
+{
+	if (!g_gain_fault)
+		return 0;
+	if (fat_restore_gain()) {
+		gain_fault_hold();
+		g_hw_err = 1;
+		return 1;
+	}
+	g_gain_fault = 0;
+	g_pref.volume = g_gain_vol;
+	g_pref.mute = g_gain_mute;
+	snprintf(g_pref.source, sizeof g_pref.source, "%s",
+		 g_gain_source[0] ? g_gain_source : g_pref.source);
+	fprintf(stderr, "UI gain-fault recovered source=%s vol=%d mute=%d\n",
+		g_pref.source, g_pref.volume, g_pref.mute);
+	if (g_hw.call && g_hw.call_mode != 2) {
+		g_call_route = 0;
+		open_call_route();
+	} else if (g_pref.mute) {
+		gain_fault_hold();
+	} else if (select_source(g_pref.source)) {
+		g_hw_err = 1;
+		return 1;
+	} else {
+		g_hw_err = 0;
+	}
+	return 0;
+}
+
 static void fat_restore(void)
 {
 	int rc = 0;
@@ -2523,11 +2588,12 @@ static void fat_restore(void)
 	g_pref.loudness = g_fat_loud;
 	snprintf(g_pref.source, sizeof g_pref.source, "%s", g_fat_source);
 	if (!gain_ok) {
-		/* Keep the previous source and mute, but do not unmute ordinary playback. */
-		(void)mcu_send("audio", "83", "none");
-		(void)aux_cmd("plan-mute");
+		/* Keep original prefs, but lock hardware unmute until gain restore succeeds. */
+		gain_fault_begin();
 		fprintf(stderr, "UI factory audio gain restore failed; ordinary playback stays muted source=%s mute=%d\n",
 			g_pref.source, g_pref.mute);
+	} else if (g_gain_fault) {
+		gain_fault_hold();
 	} else if (g_in_call || g_hw.call) {
 		fprintf(stderr, "CMD fat-restore before-call source=%s vol=%d mute=%d\n",
 			g_pref.source, g_pref.volume, g_pref.mute);
@@ -2599,6 +2665,8 @@ static int fat_play(int strong)
 
 	if (g_reverse || g_in_call)
 		return -1;
+	if (g_gain_fault && fat_try_gain_recover())
+		return -1;
 	if (strong && fat_elevated(g_fat_code)) {
 		fprintf(stderr, "UI factory audio refused strong signal with elevated gain code=%s\n",
 			fat_code_name(g_fat_code));
@@ -2648,6 +2716,11 @@ static int fat_play(int strong)
 		if (g_fat_code == 7)
 			fm_ensure_open();
 		if (fat_apply_profile(g_fat_code)) {
+			fat_fail_restore();
+			return -1;
+		}
+		if (g_gain_fault) {
+			gain_fault_hold();
 			fat_fail_restore();
 			return -1;
 		}
@@ -4134,6 +4207,7 @@ int main(int argc, char **argv)
 	int replay_speaker = 0;
 	int replay_speaker_call = 0;
 	int replay_speaker_fail = 0;
+	int replay_gain_fault = 0;
 
 	pref_defaults();
 	g_art = getenv("ZCD_HIGHLANDER_ART");
@@ -4178,6 +4252,8 @@ int main(int argc, char **argv)
 			replay_speaker_call = 1;
 		else if (!strcmp(argv[i], "--replay-speaker-fail"))
 			replay_speaker_fail = 1;
+		else if (!strcmp(argv[i], "--replay-gain-fault"))
+			replay_gain_fault = 1;
 	}
 	if (getenv("ZCD_UI_VOLFILE"))
 		g_volfile = getenv("ZCD_UI_VOLFILE");
@@ -4441,7 +4517,11 @@ int main(int argc, char **argv)
 		unlink("/tmp/zcd-ui/speaker-normal.wav");
 		unlink("/tmp/zcd-ui/speaker-strong.wav");
 		unlink("/tmp/zcd-ui/touch.wav");
+		unlink("/tmp/zcd-ui/fat-play.log");
+		unlink("/tmp/zcd-ui/clock");
+		unlink("/tmp/zcd-ui/clock.mono");
 		rmdir("/tmp/zcd-ui");
+		unlink("/tmp/zcd-ui");
 		{
 			FILE *blk = fopen("/tmp/zcd-ui", "w");
 
@@ -4518,6 +4598,98 @@ int main(int argc, char **argv)
 			       cases[i], g_fat_owned, g_pref.source, g_pref.volume, g_pref.mute,
 			       g_fat_att.failed);
 		}
+		unsetenv("ZCD_FAT_INJECT");
+		zcd_close(&g_cv);
+		return 0;
+	}
+	if (replay_gain_fault) {
+		int mute0;
+		const char *cases[] = {
+			"incoming", "active", "reverse", "stop", "back", "source"
+		};
+		int ci;
+
+		g_host = 1;
+		g_hw.fixture = 0;
+		for (mute0 = 0; mute0 <= 1; mute0++) {
+			for (ci = 0; ci < 6; ci++) {
+				pref_defaults();
+				snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
+				g_pref.volume = 28;
+				g_pref.mute = mute0;
+				g_fat_owned = 0;
+				g_gain_fault = 0;
+				g_in_call = 0;
+				g_call_route = 0;
+				g_hw.call = 0;
+				g_hw.call_mode = 0;
+				g_reverse = 0;
+				g_hw_err = 0;
+				g_page = PG_SOUND;
+				g_fat_code = 3;
+				unsetenv("ZCD_FAT_INJECT");
+				action("fatest", 0);
+				action("fatplayn", 0);
+				setenv("ZCD_FAT_INJECT", "gain", 1);
+				if (!strcmp(cases[ci], "incoming") || !strcmp(cases[ci], "active")) {
+					g_hw.call = 1;
+					g_hw.call_mode = !strcmp(cases[ci], "incoming") ? 2 : 3;
+					fat_restore();
+					sync_call_page();
+				} else if (!strcmp(cases[ci], "reverse")) {
+					g_reverse = 1;
+					fat_restore();
+				} else if (!strcmp(cases[ci], "stop")) {
+					action("fatstop", 0);
+				} else if (!strcmp(cases[ci], "back")) {
+					action("back", 0);
+				} else {
+					fat_restore();
+					(void)select_source("FM Radio");
+				}
+				printf("gain-fault mute0=%d case=%s fault=%d pref_mute=%d pref_vol=%d pref_source=%s error=%d route=%d saved_mute=%d saved_vol=%d saved_source=%s\n",
+				       mute0, cases[ci], g_gain_fault, g_pref.mute, g_pref.volume,
+				       g_pref.source, g_hw_err, g_call_route, g_gain_mute, g_gain_vol,
+				       g_gain_source);
+				if (!strcmp(cases[ci], "incoming") || !strcmp(cases[ci], "active")) {
+					g_hw.call = 0;
+					g_hw.call_mode = 0;
+					sync_call_page();
+					printf("gain-fault-after-call mute0=%d case=%s fault=%d pref_mute=%d pref_vol=%d pref_source=%s\n",
+					       mute0, cases[ci], g_gain_fault, g_pref.mute,
+					       g_pref.volume, g_pref.source);
+				}
+				unsetenv("ZCD_FAT_INJECT");
+				if (fat_try_gain_recover())
+					printf("gain-recover-failed mute0=%d case=%s\n", mute0, cases[ci]);
+				printf("gain-recover mute0=%d case=%s fault=%d pref_mute=%d pref_vol=%d pref_source=%s error=%d\n",
+				       mute0, cases[ci], g_gain_fault, g_pref.mute, g_pref.volume,
+				       g_pref.source, g_hw_err);
+			}
+		}
+		/* Codex sequence: original mute=0, Code D, active call after gain failure. */
+		pref_defaults();
+		snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
+		g_pref.volume = 28;
+		g_pref.mute = 0;
+		g_fat_owned = 0;
+		g_gain_fault = 0;
+		g_in_call = 0;
+		g_call_route = 0;
+		g_hw.call = 0;
+		g_reverse = 0;
+		g_page = PG_SOUND;
+		g_fat_code = 3;
+		action("fatest", 0);
+		action("fatplayn", 0);
+		setenv("ZCD_FAT_INJECT", "gain", 1);
+		g_hw.call = 1;
+		g_hw.call_mode = 3;
+		fat_restore();
+		sync_call_page();
+		printf("codex-repro mute=%d error=%d route=%d source=%s vol=%d owned=%d fault=%d\n",
+		       g_pref.mute, g_hw_err, g_call_route, g_pref.source, g_pref.volume,
+		       g_fat_owned, g_gain_fault);
 		unsetenv("ZCD_FAT_INJECT");
 		zcd_close(&g_cv);
 		return 0;
@@ -4627,6 +4799,14 @@ int main(int argc, char **argv)
 		}
 		fat_reap_player(0);
 		touch_reap();
+		if (g_gain_fault) {
+			long long now_gain = mono_ms();
+
+			if (!g_gain_retry_ms || now_gain - g_gain_retry_ms >= 1000) {
+				g_gain_retry_ms = now_gain;
+				(void)fat_try_gain_recover();
+			}
+		}
 		if (g_fat_owned && g_fat_att.failed && !g_fat_att.playing)
 			fat_restore();
 		if ((g_hw.call || g_in_call) && g_fat_owned)
