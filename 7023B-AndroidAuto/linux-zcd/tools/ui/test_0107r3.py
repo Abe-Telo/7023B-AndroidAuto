@@ -77,6 +77,9 @@ def main():
     check("persist ui log", "persist_ui_logs" in SRC and "ui.prev-boot" in SRC)
     check("reverse p3 log", "/var/log/zcd-ui/reverse.log" in SRC)
     check("boot id", "boot_id" in SRC)
+    check("speaker attempt record", "struct fat_attempt" in SRC and "fat_can_classify" in SRC)
+    check("speaker codes", "fat-apply" in SRC and "Code A" not in SRC)
+    check("touch child reaped", "g_touch_pid" in SRC and "touch_reap" in SRC)
     check("touch queue", "zcd_touch_claim" in SRC and "zcd_touch_publish" in TOUCH)
     check("publisher survives prior UI include",
           "ZCD_TOUCHQ_PUBLISH_FN" in (HERE / "zcd_touchq.h").read_text(encoding="utf-8"))
@@ -216,6 +219,29 @@ def main():
         check("render fatest", r.returncode == 0 and fat.exists(), r.stderr)
         check("fatest play normal", hit("fatest", 80, 170, None, env) == "fatplayn",
               hit("fatest", 80, 170, None, env))
+        check("fatest play strong", hit("fatest", 500, 170, None, env) == "fatplays",
+              hit("fatest", 500, 170, None, env))
+        check("fatest next code", hit("fatest", 250, 80, None, env) == "fatnextp",
+              hit("fatest", 250, 80, None, env))
+        speaker = run(["--host", "--replay-speaker"], env)
+        slog = speaker.stdout + speaker.stderr
+        check("speaker back releases ownership",
+              speaker.returncode == 0 and "after Back page=sound test_owned=0" in slog, slog)
+        check("speaker restores previous source",
+              "source=Bluetooth vol=28" in slog, slog)
+        check("hearing uses played attempt",
+              "attempt=2 code=A strength=normal" in slog and "result=heard" in slog, slog)
+        check("stop is not silence",
+              "result=interrupted" in slog
+              and "result=unmarked-no-tone" not in slog[slog.find("result=interrupted"):],
+              slog)
+        check("strong refused with elevated gain",
+              "strong elevated refused" in slog, slog)
+        check("call restore keeps call ownership",
+              "after call restore owned=0" in slog and "in_call=1" in slog, slog)
+        check("profile and strength independent",
+              "code=A strength=normal" in slog and "code=A strength=strong" in slog
+              and "dvol=40" in slog, slog)
         clockppm = Path(tmp) / "clock-date.ppm"
         r = run(["--host", "--ppm", str(clockppm), "--page", "clock", "--fixture", "home"], env)
         check("clock date render", r.returncode == 0 and clockppm.exists(), r.stderr)
@@ -317,6 +343,21 @@ z_panel_keys
         check("aa launch fails closed",
               aa.returncode == 2 and ("not stored" in aa_out or "VBUS unmeasured" in aa_out),
               aa_out)
+        aa_src = (HERE.parent / "projection" / "zcd-aa-launch.sh").read_text(encoding="utf-8")
+        check("aa verifies staged libraries",
+              "NEED_LIBS" in aa_src and "SHA256SUMS" in aa_src and "library resolution" in aa_src)
+        check("aa does not command usb",
+              "VBUS unmeasured" in aa_src and "USB negotiation pending" in aa_src)
+        staged = Path("/work/f1c200s-linux-zcd/output/codex-lehu-offline-73559a9")
+        if staged.joinpath("lehu").exists():
+            fake = Path(tmp) / "zcd-aa"
+            fake.mkdir()
+            # The launcher looks at /var/log/zcd-aa and /mnt/zcd-boot/zcd-aa.
+            # Host review keeps those absent, so a present component is checked by script text
+            # plus a dry library list against the staged tree.
+            check("staged lehu present", staged.joinpath("lehu").stat().st_size == 6398776)
+            check("staged loader log resolved",
+                  "not found" not in staged.joinpath("loader.log").read_text(encoding="utf-8", errors="replace"))
 
     print(f"UI_0107R3_TESTS passed={passed} failed={failed}")
     return 1 if failed else 0

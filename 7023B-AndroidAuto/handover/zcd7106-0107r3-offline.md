@@ -4,16 +4,17 @@
 |---|---|
 | Build | `ZCD7106-20261230-0107R3` |
 | Location | `f1c200s-linux-zcd/output/0107r3` |
-| Initramfs `zcd-0103.cpio.gz` | `BFA53511DF790DF03B75756E316A9E46D4F86AA0E3F5D5528D6EBEEA587BA77C` (5817999 bytes) |
-| Boot script `f1c-boot-0103.scr` | `536FB4069CEAEF075265CC1180FFEE1E7EF3DA7A56961E00F641036A263FFEF8` (19309 bytes) |
-| Source commit (Codex reverse repair) | `a2e800b4605bd5c380cddc23341573b38e11f672` |
+| Initramfs `zcd-0103.cpio.gz` | `A570F4364176C9F10CF24544904392E0C2EAC55275B3FB8CD2557834F8766109` (5820821 bytes) |
+| Boot script `f1c-boot-0103.scr` | `E95433A3FB26A63EED916A5A289EB796AD87CD6F9FF09C94354CD5FF612312E7` (19309 bytes) |
 | Boot command `f1c-boot-0103.cmd` | `24B45C85CAFC473F4E1999CE50249FCCAB0AE030426BAE0398630290A34121EB` (19237 bytes) |
 | Packaged player `zcd-play` | `590ECF0DA9A42845E3308C67F48E7A179E60318622305D5550BE0759E368AC03` (18832 bytes) |
-| Packaged UI `zcd-highlander` | `DFAC096A2B270533ADC5034BCB2B674C0BEC14E6008B0CE72226A9261C1F0A46` (1163624 bytes) |
-| Superseded initramfs | `027753753C174C39684E612EAF2EB4A1871A8F671D7C48FBA545E99B7BF2924F` (5797446 bytes) |
-| Superseded UI | `72E64238C61F1FB49AD6245CA0E4273C844ADA3A41DDDCFDB52CC3C7F1D315EA` (1135548 bytes) |
+| Packaged UI `zcd-highlander` | `EF43A7D633698453D9A342DB390DEE71CBD57573E35E6C42EB605A8CC6985570` (1167992 bytes) |
 | Packaged panel service `zcd-panel-svc` | `68D99E391EC47AC676CB1B7807B2D5C01EEB61E052456244378666D491E498BA` (674052 bytes) |
+| Packaged audio helper `zcd-audio-func.sh` | `37FBBF6BB9D866746F5593AB9EA60AFD4FF43AA374B5BA23E1DF0465CBEAA2B9` (39442 bytes) |
+| Packaged AA launcher `zcd-aa-launch.sh` | `0CC6EE87AB5EEB97005836BEC6A77C3088FFD91563318F2E32EB117F724E8429` (2883 bytes) |
 | Packaged init | `DCF6E8661DEECCC1BAB88FD74EBF0DC4B708D71E13BEF312396B687A44FECF0A` (633092 bytes) |
+| Superseded initramfs | `BFA53511DF790DF03B75756E316A9E46D4F86AA0E3F5D5528D6EBEEA587BA77C` (5817999 bytes) |
+| Superseded UI | `DFAC096A2B270533ADC5034BCB2B674C0BEC14E6008B0CE72226A9261C1F0A46` (1163624 bytes) |
 | Splash `zcd-splash.zsp` | `875323B000BBDB39FA925A8A191C5D752EDE989632BCC3EDB1AEF375F8788C90` (99457 bytes) |
 | Highlander art `highlander.zrgb` | `7BE97F1D507B762E851F5F3F42F9C895BC67A91D16F33E9D221EDFD8642ED794` (1121911 bytes) |
 | Packaged touch cal | `invert_x 1` |
@@ -24,35 +25,38 @@ The SD card was not accessed or written for this rebuild. The card still holds 0
 
 ## Verdict
 
-Codex `47fc290` is accepted with repairs. Missing-art fallback, Back padding, reverse enter/exit logging and stale-event timestamp filtering are kept. Production compile now embeds the packaged ZRGB whenever that file is present, without depending on an unset environment variable. A successful load is cached. Load failures log path, errno and reason. Duplicate `2007 HIGHLANDER` is removed. MCU event-id restart is kept so a same-window real event with a lower id is not hidden. Stale `0x13` is not a panel PASS.
+Codex `4f75fbe` is accepted. The reverse, held-finger, logging and diagnostic timestamp repairs from `49d5698` are kept. Independent reproduction of `review_r3_speaker.sh` against `49d5698` printed `after Back page=sound test_owned=1`, recorded `profile=strong result=heard` after PLAY NORMAL and a later STRONG selection, and recorded `profile=strong result=unmarked-no-tone` after PLAY STRONG, STOP and NEXT.
 
-Codex `0128b71` is accepted with repairs. Routine kernel messages stay off the framebuffer by dropping `console=tty0`. `loglevel=4` is not used, so warning, info and debug remain in dmesg/kmsg. Serial console `ttyS0`, cursor hide and recovery stay.
+The repaired Factory Audio Test restores ownership on Back, Home, STOP, source leave, incoming call, reverse and application exit. Hearing uses an immutable attempt record. Interrupted, stopped, failed or skipped playback is not recorded as silence. Audio profile and sound strength are independent. Codes C–F refuse PLAY STRONG. Speaker-test AuxDevice volume stays 20.
 
-Codex `bc6f40b` and `87367d7` were independently confirmed on `8a2b889` and repaired. Reverse no longer applies hidden volume, mute or source hits. Logs stay capped. Diagnostic timestamps advance. Codex `b580cf6` two-second probes were independently matched and are used only by Factory Audio Test at production gain. Codex `73559a9` LEHU staging is real and remains outside the initramfs. Android Auto launch fails closed because the component is not on the card and front USB-A VBUS is unmeasured.
+Android Auto is still incomplete. The launcher now verifies a stored LEHU component, its libraries, hashes and RAM, claims ownership, and then stops before USB negotiation. Front USB-A VBUS remains unmeasured. The component is not on the card.
+
+## Speaker profiles
+
+| Code | Route and gain | Strong signal |
+|---|---|---|
+| A | Factory media `0x49`/`0x4D`, DAC mux, DVOL 43, HPVOL 20 | Allowed |
+| B | Verified stereo mixer route, DVOL 43, HPVOL 20 | Allowed |
+| C | Intermediate digital DVOL 40, HPVOL 20 | Refused |
+| D | Progressive digital DVOL 24, HPVOL 20 | Refused |
+| E | Intermediate analog HPVOL 22, DVOL 43 | Refused |
+| F | Progressive analog HPVOL 32, DVOL 43 | Refused |
+| G | Factory AUX `0x41`, DVOL 43, HPVOL 20. Physical AUX remains unverified | Allowed |
+| H | Confirmed FM path with Linux DAC mixed in, DVOL 43, HPVOL 20 | Allowed |
+
+Raised digital and analog gain are never combined. Every elevated step reuses `zcd-audio-func.sh` gain restore. Production gain stays DVOL 43, mixer 20, HPVOL 20.
 
 ## What this rebuild changes
 
-Home draws the silver Highlander illustration in day and night. Headlamps on the illustrated vehicle light with a forward glow when physical headlights are on, and go dark when they are off. The status icon stays secondary.
+Back, Home and other page exits restore the previous source, volume, mute, EQ and playback state. Incoming-call routing is left in place. Restoration failures set the hardware error flag. Playback is not marked successful at fork. Hearing is allowed only after a completed attempt. Touch-feedback and speaker-test children are reaped.
 
-Splash load failures log path, errno and reason. Linux waits for `/dev/fb0`, draws the Toyota logo as early as supported, and keeps it until the production UI is ready. Startup text does not overwrite a successful splash. The current boot script has no pre-Linux logo. No new bootloader was added.
-
-Touch Back and Home padding covers the saved 0107R2 miss band. Hits use saved miss coordinates and edges, not only centers. Press feedback, slider drag, short tap versus long press versus drag, and previous-screen restore are implemented. Touch cal stays `invert_x 1`. Touch events publish through an atomic queue. Reverse discards touchscreen input so hidden Home volume, mute and source targets cannot change. Phone-page long-press lines are redacted like tap lines. Clock settings show the complete date. Highlander headlights sit on the illustrated front corners.
-
-Clock rejects MCU year 2020. A selected manual clock advances, persists year/month/day/hour/minute/second, and is not silently overridden by MCU or phone time. 12/24 hour remains. Phone time is read only from a real phone-time file. MCU `0x80` is not sent. Diagnostic timestamps advance from `clock.mono` plus uptime after the production UI exits.
-
-Bluetooth shows title, artist and album, a fallback artwork panel, and elapsed/total from verified `0x33`/`0x34` with an updating progress bar. No album-art claim. No seek control.
-
-Panel factory mappings stay. Learning remains for unresolved inputs. Software handlers exist for short/hold NEXT/PREVIOUS, knob push mute, knob hold sound settings, MODE short Home or source cycle, and optional factory SEL. They are not bound without a real `0x10`/`0x11` or learned event. Knob push is not defaulted to `0x0B`.
-
-Production gain stays DVOL 43, mixer 20, HPVOL 20. Progressive gain comparison and restore stay. Raised digital and analog gain are never combined. Bluetooth and FM routes stay. Factory PLAY cache, HPCOM/COMPTEN and MCU unmute timing were investigated offline. No verified missing production init/routing operation was added.
-
-`ui.log` and reverse enter/exit persist to p3 with bounded rotation. Art and splash failures, touch hits/misses, panel evidence, source changes and audio failures are logged. Previous boot evidence is kept. Private data stays redacted.
+The previous reverse touch, held-finger, log-cap, clock-date, headlight, persist and diagnostic timestamp repairs stay.
 
 ## Offline results
 
-`UI_TESTS passed=84 failed=0`. `UI_0107_TESTS passed=76 failed=0`. `UI_0107R3_TESTS passed=94 failed=0`. `PANEL_UI_TESTS passed=35 failed=0`. `PACKAGE_TESTS passed=438 failed=0`. `PREDEPLOY_0103_OK`. `TOUCH_PIPELINE_OK 172`. `PROD_QUEUE_OK 3`. `DIAG_LIVE_OK`. `RUN_0107R3_OFFLINE_OK`. Unpacked 13366417 bytes, gzip 5817999 bytes, available RAM 26696 kB.
+`UI_TESTS passed=84 failed=0`. `UI_0107_TESTS passed=76 failed=0`. `UI_0107R3_TESTS passed=110 failed=0`. `PANEL_UI_TESTS passed=35 failed=0`. `PACKAGE_TESTS passed=438 failed=0`. `PREDEPLOY_0103_OK`. `TOUCH_PIPELINE_OK 172`. `PROD_QUEUE_OK 3`. `DIAG_LIVE_OK`. `RUN_0107R3_OFFLINE_OK`. `PAGES=36 CENTERS=329 MISSES=0`. Unpacked 13375459 bytes, cpio 13393408 bytes, gzip 5820821 bytes, available RAM 26696 kB.
 
-These results are offline, host and package tests. They are not a vehicle verification. Host Home screenshots show file art and builtin fallback, headlights off and on. Live 0107R3 art load, splash errno, Back hits, clock advance and Linux cabin tone remain unproven until a radio boot.
+These results are offline, host and package tests. They are not a vehicle verification. Linux cabin tone remains unconfirmed.
 
 ## Install
 

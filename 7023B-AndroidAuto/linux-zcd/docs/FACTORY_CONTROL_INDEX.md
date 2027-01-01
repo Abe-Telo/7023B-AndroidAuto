@@ -24,7 +24,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 
 0107R2 return is recorded in [zcd7106-0107r2-return.md](zcd7106-0107r2-return.md). Owner-confirmed on that return: Bluetooth cabin music, volume encoder, headlight detection, automatic day/night, reverse camera automatic/fullscreen/immediate/return. Highlander art, splash, Back touch, physical `0x10`/`0x11`, second-boot `ui.log` persistence and Linux cabin tone remained failed or untested as recorded there.
 
-0107R3 offline package lives in `f1c200s-linux-zcd/output/0107r3`. Initramfs `BFA53511DF790DF03B75756E316A9E46D4F86AA0E3F5D5528D6EBEEA587BA77C` (5817999 bytes) after the Codex reverse, log, clock, headlight and speaker-test repair. Previous 0107R3 initramfs `027753753C174C39684E612EAF2EB4A1871A8F671D7C48FBA545E99B7BF2924F` is superseded and preserved. See [zcd7106-0107r3-offline.md](zcd7106-0107r3-offline.md). Do not write the card until Abe approves that write.
+0107R3 offline package lives in `f1c200s-linux-zcd/output/0107r3`. Initramfs `A570F4364176C9F10CF24544904392E0C2EAC55275B3FB8CD2557834F8766109` (5820821 bytes) after the Codex speaker-test ownership, hearing-record and Code A–H repair. Previous 0107R3 initramfs `BFA53511DF790DF03B75756E316A9E46D4F86AA0E3F5D5528D6EBEEA587BA77C` is superseded and preserved. See [zcd7106-0107r3-offline.md](zcd7106-0107r3-offline.md). Do not write the card until Abe approves that write.
 
 ## Controls and integration
 
@@ -40,7 +40,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 | Panel | KEY_IC profile 0 at `0xE0A03BC0`, 32 entries. RX `0x10`/`0x11`, types 0/1. PREV `0x03`/`0x13` → `0x215`, NEXT `0x04`/`0x14` → `0x216`. Payload byte 0 is type. Payload byte 5 is index | 0107R2 still recorded no `0x10`/`0x11`. Knob rotation passed. Knob push is not defaulted to `0x0B`. MODE/HOME/POWER stay unbound until learned. Steering remote stays separate. |
 | Headlights | `app_root` `0xBAB8`. LRADC 0–35 and 46–57 ON, 36–45 and 58–63 OFF | 0107R2 owner confirmed detection and automatic day/night. High beam unknown. |
 | Reverse | PE11 active low, TVD input 1 | 0107R2 video showed automatic fullscreen and return. Saved checkpoints never recorded `reverse=1`. PE11 stays input-only. |
-| Local audio | Factory PLAY cache and gain. Linux production DVOL 43, mixer 20, HPVOL 20 | No sustained Linux cabin tone confirmed. 0107R3 did not raise production gain and did not combine raised digital and analog gain. |
+| Local audio | Factory PLAY cache and gain. Linux production DVOL 43, mixer 20, HPVOL 20 | No sustained Linux cabin tone confirmed. Factory Audio Test now selects Code A–H separately from PLAY NORMAL or PLAY STRONG. Elevated codes refuse the strong signal. Production gain stays unchanged. |
 | Splash and Home art | Toyota ZSP1 splash. Packaged `highlander.zrgb` | 0107R2 splash missing and `art=0`. 0107R3 host renders show the silver Highlander and builtin fallback. Live 0107R3 radio boot is pending. |
 | System | Preferences, bounded checkpoints, FM presets, factory recovery | Original firmware and SD recovery remain separate. Do not write SPI or MCU firmware. |
 
