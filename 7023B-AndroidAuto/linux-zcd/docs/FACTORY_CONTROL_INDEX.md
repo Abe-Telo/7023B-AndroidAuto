@@ -40,7 +40,7 @@ ZCD7106-20261231-0108 booted and FINISH saved the session. See [0108 return revi
 | Panel | KEY_IC profile 0 at `0xE0A03BC0`, 32 entries. RX `0x10`/`0x11`, types 0/1. PREV `0x03`/`0x13` → `0x215`, NEXT `0x04`/`0x14` → `0x216`. Payload byte 0 is type. Payload byte 5 is index. Type 2 table `0xE0A04340` uses the low nibble of payload byte 5. Type 4 is address-dependent IR. Type 5 press is `0x22A` with no release | 0107R2 still recorded no `0x10`/`0x11`. Knob rotation passed. Knob push is not defaulted to `0x0B`. MODE/HOME/POWER stay unbound until learned. Steering remote stays separate. 0108 records extra types as evidence only. |
 | Headlights | `app_root` `0xBAB8`. LRADC 0–35 and 46–57 ON, 36–45 and 58–63 OFF | 0107R2 owner confirmed detection and automatic day/night. High beam unknown. |
 | Reverse | PE11 active low, TVD input 1 | 0107R2 video showed automatic fullscreen and return. Saved checkpoints never recorded `reverse=1`. PE11 stays input-only. |
-| Local audio | Factory PLAY cache and gain. Linux production DVOL 43, mixer 20, HPVOL 20 | No sustained Linux cabin tone confirmed. Factory Audio Test selects Code A–H separately from PLAY NORMAL or PLAY STRONG. Incoming and active calls finish speaker cleanup before the telephone route. A failed production-gain restore keeps a hardware mute lock until recovery succeeds. Original volume, source and mute stay saved separately. Elevated codes refuse the strong signal. Production gain stays unchanged. |
+| Local audio | Factory PLAY cache and gain. Linux production DVOL 43, mixer 20, HPVOL 20 | 0108 Factory Audio Test A–H ran with no `heard` result. Owner reported faint sound, pops and H radio buzz. Linux cabin tone stays unconfirmed. 0109 offline redesign keeps the test at Settings → Sound, uses continuous PCM, and splits FM alone / FM plus digital silence / FM plus Linux tone. PLAY STRONG unavailability is shown on screen. Production gain stays DVOL 43, mixer 20, HPVOL 20. |
 | Android Auto | Saved 0107R2 p2 OSTree deployment holds LEHU 0.3.0 and the 92-entry runtime manifest | Read-only discovery and integrity checks are packaged. Projection stays disabled until USB host, DRM, Cedrus, memory, touch ownership, permissions and camera handoff are satisfied. |
 | Splash and Home art | Toyota ZSP1 splash. Packaged `highlander.zrgb` | 0107R2 splash missing and `art=0`. 0107R3 host renders show the silver Highlander and builtin fallback. Live 0107R3 radio boot is pending. |
 | System | Preferences, bounded checkpoints, FM presets, factory recovery | Original firmware and SD recovery remain separate. Do not write SPI or MCU firmware. |
@@ -48,8 +48,8 @@ ZCD7106-20261231-0108 booted and FINISH saved the session. See [0108 return revi
 ## Next work
 
 - Preserve earlier physical passes. Do not repeat a completed test.
-- 0107R3 remains offline until Codex review and Abe approves a named write.
-- Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open until a radio boot.
+- 0108 remains on the card. 0109 Factory Audio Test redesign is offline only until review and a named write.
+- Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open. Do not classify owner pops, faint sound or H buzz as working Linux cabin audio.
 - Do not send MCU `0x80`. Do not default knob push to `0x0B`. Do not assign unverified panel inputs.
 - Preserve historical reports and recovery artifacts. Record build id, SHA-256, size, boot magic and whether a test should be repeated.
 
