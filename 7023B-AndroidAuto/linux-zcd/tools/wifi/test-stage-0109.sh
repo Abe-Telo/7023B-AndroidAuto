@@ -1,5 +1,6 @@
 #!/bin/bash
-# Isolated staging replay. Uses the returned 0108 initramfs, kit and p2 dump.
+# Isolated staging replay. Original 0108 worker uses the returned 0108 initramfs.
+# Repaired cases unpack final 0109 and use the packaged worker. No source overlay.
 # Does not write the SD card, SPI or MCU. Simulated mounts are not radio results.
 set -euo pipefail
 [[ -f /.dockerenv ]] || exit 2
@@ -7,8 +8,8 @@ TOOLS=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 INIT=${1:-/out/p2-boot/zcd-0103.cpio.gz}
 KIT=${2:-/out/p2-boot/zcd-wifi-0108.tar.gz}
 DUMP=${3:-/out/p2-0108-return.ext4}
-WORKER=${ZCD_WIFI_WORKER:-$TOOLS/worker.sh}
 PKG=${4:-/pkg}
+INIT0109=${5:-$PKG/zcd-0103.cpio.gz}
 ORIGINIT=${ZCD_0108_INIT:-/work/f1c200s-linux-zcd/output/0108/zcd-0103.cpio.gz}
 
 need() { command -v "$1" >/dev/null; }
@@ -26,15 +27,23 @@ work=$(mktemp -d)
 LOOP=
 ELOOP=
 CLOOP=
+root=
+unmount_root() {
+  [ -n "${root:-}" ] || return 0
+  umount "$root/tmp" 2>/dev/null || true
+  umount "$root/ram" 2>/dev/null || true
+  umount "$root/mnt/zcd-wifi" 2>/dev/null || true
+  umount "$root/mnt/zcd-p2" 2>/dev/null || true
+  umount "$root/dev/mmcblk0p2" 2>/dev/null || true
+  umount "$root/proc" 2>/dev/null || true
+  umount "$root/sys" 2>/dev/null || true
+  umount "$root/dev/pts" 2>/dev/null || true
+  umount "$root/dev/shm" 2>/dev/null || true
+  umount "$root/dev/mqueue" 2>/dev/null || true
+  umount "$root/dev" 2>/dev/null || true
+}
 cleanup() {
-  umount "$work/root/tmp" 2>/dev/null || true
-  umount "$work/root/ram" 2>/dev/null || true
-  umount "$work/root/mnt/zcd-wifi" 2>/dev/null || true
-  umount "$work/root/mnt/zcd-p2" 2>/dev/null || true
-  umount "$work/root/dev/mmcblk0p2" 2>/dev/null || true
-  umount "$work/root/proc" 2>/dev/null || true
-  umount "$work/root/sys" 2>/dev/null || true
-  umount "$work/root/dev" 2>/dev/null || true
+  unmount_root
   [ -n "${LOOP:-}" ] && losetup -d "$LOOP" 2>/dev/null || true
   [ -n "${ELOOP:-}" ] && losetup -d "$ELOOP" 2>/dev/null || true
   [ -n "${CLOOP:-}" ] && losetup -d "$CLOOP" 2>/dev/null || true
@@ -42,19 +51,24 @@ cleanup() {
 }
 trap cleanup EXIT
 
-root=$work/root
-mkdir -p "$root"
-gzip -dc "$INIT" | (cd "$root" && cpio -id --quiet)
-mkdir -p "$root/usr/bin" "$root/proc" "$root/sys" "$root/dev" "$root/tmp" "$root/ram" "$root/mnt" "$root/var/log"
-cp /usr/bin/qemu-arm-static "$root/usr/bin/qemu-arm-static"
-mount --bind /proc "$root/proc"
-mount --bind /sys "$root/sys"
-mount --bind /dev "$root/dev"
+unpack_root() {
+  unmount_root
+  root=$1
+  archive=$2
+  rm -rf "$root"
+  mkdir -p "$root"
+  gzip -dc "$archive" | (cd "$root" && cpio -id --quiet)
+  mkdir -p "$root/usr/bin" "$root/proc" "$root/sys" "$root/dev" "$root/tmp" "$root/ram" "$root/mnt" "$root/var/log"
+  cp /usr/bin/qemu-arm-static "$root/usr/bin/qemu-arm-static"
+  mount --bind /proc "$root/proc"
+  mount --bind /sys "$root/sys"
+  mount --bind /dev "$root/dev"
+  touch "$root/dev/mmcblk0p2"
+  mount --bind "$LOOP" "$root/dev/mmcblk0p2"
+}
 
 cp "$DUMP" "$work/p2.ext4"
 LOOP=$(losetup -f --show "$work/p2.ext4")
-touch "$root/dev/mmcblk0p2"
-mount --bind "$LOOP" "$root/dev/mmcblk0p2"
 
 prep_live_tmp() {
   umount "$root/tmp" 2>/dev/null || true
@@ -72,6 +86,8 @@ prep_live_tmp() {
 stage_helpers() {
   chroot "$root" /bin/sh -c 'set -- helpers; . /usr/diag/wifi-worker.sh; stage'
 }
+
+unpack_root "$work/root0108" "$INIT"
 
 echo "=== packaged BusyBox hash and extract ==="
 prep_live_tmp
@@ -108,9 +124,19 @@ if chroot "$root" /bin/sh -c 'set -- helpers; . /usr/diag/wifi-worker.sh; stage'
 fi
 echo ORIGINAL_TMP_COPY_ENOSPC_OK
 
-sed 's/\r$//' "$WORKER" >"$root/usr/diag/wifi-worker.sh"
-chmod 755 "$root/usr/diag/wifi-worker.sh"
+echo "=== unpack final 0109 and use packaged worker ==="
+test -f "$INIT0109"
+unpack_root "$work/root0109" "$INIT0109"
+test "$(cat "$root/etc/zcd-0103")" = ZCD7106-20270101-0109
+test -f "$root/usr/diag/wifi-worker.sh"
+sha256sum "$root/usr/diag/wifi-worker.sh"
+# Packaged worker stays in the unpacked tree. Source copies are not overlaid.
+! grep -q $'\r' "$root/usr/diag/wifi-worker.sh"
 sh -n "$root/usr/diag/wifi-worker.sh"
+grep -q 'Waiting for Android Auto check' "$root/usr/diag/wifi-worker.sh"
+! grep -E 'dd if=.*kit.gz|cp .*zcd-wifi-0108.tar.gz.*/tmp' "$root/usr/diag/wifi-worker.sh"
+! grep -q '/mnt/zcd-p2' "$root/usr/diag/wifi-worker.sh"
+echo PACKAGED_WIFI_WORKER_OK
 
 echo "=== repaired stage on empty 4M tmp ==="
 prep_live_tmp
@@ -187,19 +213,19 @@ touch "$root/dev/mmcblk0p2"
 mount --bind "$LOOP" "$root/dev/mmcblk0p2"
 echo INACCESSIBLE_P2_OK
 
-echo "=== supervisor reconnect with repaired worker ==="
+echo "=== supervisor reconnect with packaged worker ==="
 if [ -d "$PKG" ]; then
   export ZCD_WIFI_WORKER="$root/usr/diag/wifi-worker.sh"
   python3 "$TOOLS/test-supervisor.py" "$PKG"
 fi
 
-echo "=== SSH key-only start and stop with repaired worker ==="
+echo "=== SSH key-only start and stop with packaged worker ==="
 prep_live_tmp
 stage_helpers
 sed 's/\bwlan0\b/lo/g' "$root/usr/diag/wifi-worker.sh" >"$root/tmp/loop"
-sed 's/dev wlan0/dev lo/g' "$root/usr/diag/net-status.sh" >"$root/tmp/net-status.sh"
-chmod 755 "$root/tmp/net-status.sh"
-sed -i 's|/usr/diag/net-status.sh|/tmp/net-status.sh|' "$root/tmp/loop"
+sed 's/dev wlan0/dev lo/g' "$root/usr/diag/net-status.sh" >"$root/usr/diag/net-status.sh.lo"
+chmod 755 "$root/usr/diag/net-status.sh.lo"
+mv "$root/usr/diag/net-status.sh.lo" "$root/usr/diag/net-status.sh"
 ssh-keygen -t ed25519 -q -N '' -f "$work/key"
 ssh-keygen -t ed25519 -q -N '' -f "$work/wrong"
 mkdir -p "$root/home/diag/.ssh"
@@ -215,7 +241,7 @@ probe() {
   timeout 4 ssh -F /dev/null -T -o UserKnownHostsFile="$work/known" -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes -i "$work/$1" -p 2222 "$2@127.0.0.1" echo unexpected
 }
 probe key diag >"$work/result"
-grep -q 'Highlander 0108' "$work/result"
+grep -q 'Highlander 0109' "$work/result"
 grep -q 'MemAvailable:' "$work/result"
 ! grep -q unexpected "$work/result"
 for args in 'key root' 'wrong diag'; do

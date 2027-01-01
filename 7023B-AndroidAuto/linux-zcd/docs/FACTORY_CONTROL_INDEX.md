@@ -87,7 +87,7 @@ Intermediate 0108 package `ZCD7106-20261231-0108` initramfs `585A06560818F50247E
 
 ## 0108 finish offline package
 
-Finished offline `ZCD7106-20261231-0108`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` (5807974 bytes). Wi-Fi kit unchanged `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52`. Packaged panel service `537353B6434387FDEFD019E5F37F8FF61B668DADFE19E1FC31A97EC7C3BB3D39`. Intermediate 06108ba `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` is preserved. Type 5 `0x22A` is logged as `TYPE5_22A`. SHA256SUMS includes `wpa_supplicant`. Card still holds 0107R3. Do not install until Codex review and Abe approve that write.
+Finished offline `ZCD7106-20261231-0108`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` (5807974 bytes). Wi-Fi kit unchanged `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52`. Packaged panel service `537353B6434387FDEFD019E5F37F8FF61B668DADFE19E1FC31A97EC7C3BB3D39`. Intermediate 06108ba `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` is preserved. Type 5 `0x22A` is logged as `TYPE5_22A`. SHA256SUMS includes `wpa_supplicant`. This finish note is historical. 0108 was later installed and has booted. See [0108 return](zcd7106-0108-return.md).
 
 ### 0108 front USB evidence
 
@@ -95,4 +95,4 @@ Finished offline `ZCD7106-20261231-0108`. Initramfs `111F640C096975F0E8422468C16
 
 ## 0108 return timings and 0109 splash/art repair (offline)
 
-0108 return `aa-times.log`: background check 36632 ms, manual check 46098 ms. Mounted-to-verified was 31.74 s then 39.97 s. The first manual tap was 218 s after the background pass, so the 0108 60-second cache did not apply. Splash and Home art files were in the initramfs. Runtime `errno=2` followed 0108 hard links and late `usr/share` names. See [0109 Android Auto startup](zcd7106-0109-aa-startup.md). 0109 is offline only. Initramfs `193C4A820A2A0D4259AD0F759BD222279756A8F93019C19921D1244318272BF8` (5810216 bytes). `/etc/zcd-aa/allow-wired` stays absent. Do not write the card until Codex review and Abe approve that write.
+0108 return `aa-times.log`: background check 36632 ms, manual check 46098 ms. Mounted-to-verified was 31.74 s then 39.97 s. The first manual tap was 218 s after the background pass, so the 0108 60-second cache did not apply. Splash and Home art files were in the initramfs. Runtime `errno=2` followed 0108 hard links and late `usr/share` names. See [0109 Android Auto startup](zcd7106-0109-aa-startup.md). AA-only 0109 initramfs `193C4A820A2A0D4259AD0F759BD222279756A8F93019C19921D1244318272BF8` is preserved and is not the final package. Final 0109 is `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. `/etc/zcd-aa/allow-wired` stays absent. 0108 remains on the card. Do not write the card until Codex review and Abe approve that write.

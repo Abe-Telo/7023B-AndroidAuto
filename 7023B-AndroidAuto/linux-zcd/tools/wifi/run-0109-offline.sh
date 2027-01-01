@@ -130,6 +130,11 @@ bash "$ROOT/projection/test-p2-runtime.sh" \
 	/work/f1c200s-linux-zcd/output/0107r2-return/p2-0107r2-return.ext4 \
 	"$PKG/zcd-0103.cpio.gz"
 echo AA_RUNTIME_CHECK_OK
+echo "=== isolated Android Auto timing against saved p2 extract ==="
+bash "$ROOT/projection/test-aa-timing.sh" \
+	/work/f1c200s-linux-zcd/output/0107r2-return/p2-0107r2-return.ext4 \
+	"$PKG/zcd-0103.cpio.gz"
+echo AA_TIMING_PACKAGED_OK
 
 echo "=== diagnostic package regression ==="
 python3 -B "$ROOT/diag/test_0103_package.py" "$PKG/zcd-0103.cpio.gz" "$BUSYBOX" "$work/pkg-tests"

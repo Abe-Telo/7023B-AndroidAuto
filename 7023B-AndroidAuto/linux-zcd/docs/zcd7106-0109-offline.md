@@ -58,6 +58,8 @@ These checks are not vehicle results.
 - `AA_UI_RESPONSIVE_OK duplicate back home cancel cache wait-wifi`, `LEHU_P2_OFFLINE_OK`, `AA_RUNTIME_CHECK_OK`
 - `PACKAGE_TESTS passed=446 failed=0`, `RUN_0109_OFFLINE_OK`
 
+A later test-only follow-up kept the same initramfs `77CAE0FA`. Packaged checks added `PACKAGED_AA_RUNTIME_OK`, `CACHED_SKIPS_LIBRARY_OK`, `CACHED_LEHU_RECHECK_OK`, `AA_TIMING_PACKAGED_OK`, `PACKAGED_WIFI_WORKER_OK` and `STAGE_PRIVATE_MOUNT_OK`. The Android Auto poll resumed after Wi-Fi staging with a live worker PID. Host times `AA_FIRST_CHECK_MS 1326` and `AA_CACHED_CHECK_MS 1149` are development-computer results, not radio results. Combined `58711CF5` tests were not used as the final package.
+
 A separate live run reproduced original 0108 `cp: write error: No space left on device` at 2824 KiB temporary storage. Direct install from the extracted final worker succeeded under the same pressure. The historical 0108 radio cause remains unconfirmed because `/tmp` free space was not logged.
 
 Do not install 0109 until Codex reviews this package and Abe approves that write. Do not send Abe to the car.

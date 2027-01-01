@@ -1,6 +1,10 @@
 ## 2027-01-01 0109 offline, no new car trip
 
-Final 0109 is offline only. Codex should review the final package before any write. Do not rewrite the card. Do not send Abe to the car. 0108 remains installed.
+Final 0109 initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` is offline only. Codex should review the final package before any write. Do not rewrite the card. Do not send Abe to the car. 0108 remains installed.
+
+## 2027-01-01 0108 return, no new car trip
+
+0108 has booted and the card was read only. Do not repeat 0108. Do not rewrite the card. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-return.md`.
 
 ## 2026-12-29 0107R1 focused diagnostics and leftover-gain recovery
 
