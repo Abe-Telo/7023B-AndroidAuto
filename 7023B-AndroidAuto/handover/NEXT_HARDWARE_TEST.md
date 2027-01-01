@@ -1,6 +1,6 @@
 ## 2027-01-01 0109 offline, no new car trip
 
-Final 0109 initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` is offline only. Codex should review the final package before any write. Do not rewrite the card. Do not send Abe to the car. 0108 remains installed.
+Final 0109 initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` is offline only. Codex reviewed and verified that initramfs. The card write is not approved. Do not rewrite the card. Do not send Abe to the car. 0108 remains installed. Radio results remain unconfirmed.
 
 ## 2027-01-01 0108 return, no new car trip
 

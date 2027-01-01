@@ -62,4 +62,4 @@ A later test-only follow-up kept the same initramfs `77CAE0FA`. Packaged checks 
 
 A separate live run reproduced original 0108 `cp: write error: No space left on device` at 2824 KiB temporary storage. Direct install from the extracted final worker succeeded under the same pressure. The historical 0108 radio cause remains unconfirmed because `/tmp` free space was not logged.
 
-Do not install 0109 until Codex reviews this package and Abe approves that write. Do not send Abe to the car.
+Codex reviewed and verified initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. The card write is not approved. 0108 remains installed. Radio results remain unconfirmed. Do not send Abe to the car.
