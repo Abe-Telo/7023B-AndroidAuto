@@ -80,9 +80,11 @@ p.write_text(''.join(k+' '+v+'\n' for k,v in h.items()))
 PY
 cp etc/zcd-0103-hashes "$out/"
 {
+	echo .
+	echo ./etc
 	echo ./etc/highlander-fallback.zrgb
 	echo ./etc/toyota-fallback.zsp
-	find . | LC_ALL=C sort | grep -v -e '^./etc/highlander-fallback.zrgb$' -e '^./etc/toyota-fallback.zsp$'
+	find . | LC_ALL=C sort | grep -v -e '^\.$' -e '^./etc$' -e '^./etc/highlander-fallback.zrgb$' -e '^./etc/toyota-fallback.zsp$'
 } | cpio -o -H newc --quiet >"$tmp/image"
 gzip -9n <"$tmp/image" >"$out/zcd-0103.cpio.gz"
 test "$(stat -c%s "$tmp/image")" -lt 20971520

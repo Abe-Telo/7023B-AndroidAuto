@@ -199,9 +199,11 @@ UNPACKED=$(du -sb "$STAGE" | awk '{print $1}')
 echo "unpacked_bytes $UNPACKED" | tee "$OUT/memory.txt"
 
 ( cd "$STAGE" && {
+	echo .
+	[ -d etc ] && echo ./etc
 	[ -f etc/highlander-fallback.zrgb ] && echo ./etc/highlander-fallback.zrgb
 	[ -f etc/toyota-fallback.zsp ] && echo ./etc/toyota-fallback.zsp
-	find . | grep -v -e '^./etc/highlander-fallback.zrgb$' -e '^./etc/toyota-fallback.zsp$'
+	find . | grep -v -e '^\.$' -e '^./etc$' -e '^./etc/highlander-fallback.zrgb$' -e '^./etc/toyota-fallback.zsp$'
 } | cpio -o -H newc ) > "$CPIO"
 gzip -9 -c "$CPIO" > "$GZ"
 echo "cpio_bytes $(wc -c < "$CPIO")" | tee -a "$OUT/memory.txt"

@@ -21,7 +21,7 @@ Codex claim that integrity verification consumed 39.97 s of the manual check is 
 
 0108 used GNU cpio hard links. The first name has size 0 and the data sits on the later `usr/share` name. `etc/` sorts before `usr/share`, so the fallback names were pending until the archive end. 0107R3 already missed the same late `usr/share` files with `nlink=1`. 0105R2 drew splash from `/usr/share/zcd/splash.zsp` before the 1.1 MB art was added at the archive end. 0108 Factory Audio Test played WAVs that sit immediately before those late assets, so unpack reached the WAVs. The remaining failure is late unpack of the last names, made worse by hard-link size-0 first names.
 
-0109 packs independent `/etc/highlander-fallback.zrgb` and `/etc/toyota-fallback.zsp` first, with real data and `nlink=1`. `/usr/share/zcd` names are relative symlinks to those files. Lookup tries the `/etc` copies.
+0109 packs `.` and `./etc` before independent `/etc/highlander-fallback.zrgb` and `/etc/toyota-fallback.zsp`, with real data and `nlink=1`. The kernel unpacker does not create missing parent directories when it opens a regular file. `/usr/share/zcd` names are relative symlinks to those files. Lookup tries the `/etc` copies. GNU `cpio -id` can create a missing parent, so a host unpack is not the kernel check.
 
 ## Android Auto startup
 
