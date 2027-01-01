@@ -65,3 +65,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 ARM host rendering with copied preferences, display fixture, UI suites 84/76/163, panel 35 and Wi-Fi reconnect and SSH tests passed. Full diagnostics were on candidate 3. Physical brightness, splash, adapter association and SSH remain untested on 0108.
 Local candidate4 boot archive 5789298 bytes SHA256 59c04bbf35a740794c8b7eaeab9ccf77f7111080ce74767691a7f06e3067de61
 Required Wi-Fi archive SHA256 56fccb71736770dd66631807fdf29a6463c534f4df2242d2ca80e609ccf0ad52
+
+### 0108 Android Auto follow-up (separate branch codex/aa108)
+
+[Asynchronous check and wired readiness](0108-wired-check.md). Saved 0107R3 p2 verified. LEHU starts under isolation as far as missing DRM. No phone session, USB transmit or live projection. Integrate separately alongside the panel and Wi-Fi work.

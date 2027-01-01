@@ -105,7 +105,7 @@ def main():
           and "08efc416b4682689f0130b1aa0018bb49dca3b14c5c92bcfb6370cfc3b0eeb60.0"
           in (HERE.parent / "projection" / "zcd-aa-launch.sh").read_text(encoding="utf-8"))
     check("aa page no longer claims absent",
-          "Not stored on this card" not in SRC and "Saved p2 runtime" in SRC)
+          "Not stored on this card" not in SRC and "LEHU check passed" in SRC and "aa_start(&g_aa,g_reverse,g_in_call,1)" in SRC and "zcd-aa-launch.sh" not in SRC)
     check("phone longpress redacted",
           "longpress=%s" in SRC and SRC.count("g_page != PG_PHONE") >= 2)
     check("phone tap redacted",

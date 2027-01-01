@@ -101,7 +101,52 @@ static int g_touch_holdout;
 static int g_finger_down;
 static struct aa_session g_aa;
 static long long g_aa_timeout;
-static const char *g_aa_note = "Saved p2 runtime; USB start pending";
+static const char *g_aa_note = "Not checked";
+static long long g_aa_verified, g_aa_started;
+static int g_aa_expired;
+static char g_aa_health[88]="Not sampled";
+static char g_aa_devices[72]="Not sampled", g_aa_progress[48];
+
+static void aa_devices(void)
+{
+    FILE *mem=fopen("/proc/meminfo","r");
+    char line[128];
+    unsigned available=0;
+    if (mem) {
+        while (fgets(line,sizeof line,mem))
+            if (sscanf(line,"MemAvailable: %u",&available)==1) break;
+        fclose(mem);
+    }
+    snprintf(g_aa_health,sizeof g_aa_health,"DRM %s / touch %s / %u MiB free",
+        access("/dev/dri/card0",F_OK)?"-":"yes",access("/dev/input/event1",F_OK)?"-":"yes",
+        available/1024);
+    DIR *d=opendir("/sys/bus/usb/devices");
+    struct dirent *de;
+    int roots=0, peripherals=0, accessory=0;
+    if (!d) { strcpy(g_aa_devices,"USB bus unavailable"); return; }
+    while ((de=readdir(d))) {
+        unsigned vid,pid;
+        char path[320];
+        if (!strncmp(de->d_name,"usb",3)) { roots++; continue; }
+        if (!strchr(de->d_name,'-') || strchr(de->d_name,':')) continue;
+        snprintf(path,sizeof path,"/sys/bus/usb/devices/%s/idVendor",de->d_name);
+        FILE *f=fopen(path,"r");
+        if (!f) continue;
+        int ok=fscanf(f,"%x",&vid)==1;
+        fclose(f);
+        if (!ok) continue;
+        snprintf(path,sizeof path,"/sys/bus/usb/devices/%s/idProduct",de->d_name);
+        f=fopen(path,"r");
+        if (!f) continue;
+        ok=fscanf(f,"%x",&pid)==1;
+        fclose(f);
+        if (!ok) continue;
+        if (vid==0x18d1 && (pid==0x2d00 || pid==0x2d01 || pid==0x2d04 || pid==0x2d05)) accessory=1;
+        peripherals++;
+    }
+    closedir(d);
+    snprintf(g_aa_devices,sizeof g_aa_devices,"Hosts %d / devices %d / AOA %s",roots,peripherals,accessory?"yes":"no");
+}
 static int g_fat_code;
 static int g_fat_owned;
 static int g_fat_vol, g_fat_mute, g_fat_eq, g_fat_bass, g_fat_treble, g_fat_loud;
@@ -2886,18 +2931,15 @@ static void render(void)
 	case PG_AA:
 		header("Android Auto");
 		draw_list_item(64, "Android Auto", "Wired 800x480 / H.264", NULL);
-		draw_list_item(112, "Session", g_aa_note, NULL);
-		draw_list_item(160, "Runtime",
-			       !access("/mnt/zcd-p2/ostree/deploy/buildroot/deploy/"
-				       "08efc416b4682689f0130b1aa0018bb49dca3b14c5c92bcfb6370cfc3b0eeb60.0/usr/bin/lehu",
-				       X_OK) ?
-			       "Saved p2 LEHU 0.3.0 verified on demand" :
-			       "Saved p2 runtime; USB start pending", NULL);
-		draw_list_item(208, "USB", "Front port VBUS unmeasured", NULL);
-		draw_list_item(256, "Return", "Disconnect phone to return Home", NULL);
-		button(24, 320, 400, 376, "aalaunch", "Check runtime", NULL, 0);
-		button(416, 320, 776, 376, "aastop", "Back to Home", NULL, 0);
-		zcd_text(&g_cv, 24, 388, "Genuine projection stays disabled until USB checks pass.", 1, COL_MUTED);
+		draw_list_item(112, "Runtime", g_aa.checking && g_aa.pid ? g_aa_progress : g_aa_note, NULL);
+		draw_list_item(160, "USB", g_aa_devices, NULL);
+		draw_list_item(208, "Projection", access("/etc/zcd-aa/allow-wired",F_OK) ?
+		               "Off - checks only" : "Wired mode", NULL);
+		draw_list_item(256, "Devices", g_aa_health, NULL);
+		button(24,320,400,376,"aalaunch",g_aa.pid ? "Checking..." :
+		       access("/etc/zcd-aa/allow-wired",F_OK) ? "Check runtime" : "Start wired",NULL,0);
+		button(416,320,776,376,"aastop",g_aa.pid ? "Cancel" : "Back to Home",NULL,0);
+		zcd_text(&g_cv,24,388,"Front port power unverified. Device count includes adapters. AOA is not projection.",1,COL_MUTED);
 		break;
 	case PG_MEDIA:
 		header("Media");
@@ -3799,12 +3841,22 @@ static int action(const char *id, int x)
 				   g_fat_att.failed ? "failed" : "stopped");
 		fat_restore();
 	} else if (!strcmp(id, "aalaunch")) {
-		if (g_reverse || g_in_call)
+		if (g_reverse || g_in_call || g_hw.call || g_aa.pid)
 			return 0;
-		if (!live_ok() || access("/etc/zcd-aa/allow-wired", F_OK)) {
-			if (live_ok())
-				(void)run_helper("/bin/sh /usr/diag/zcd-aa-launch.sh >/tmp/zcd-aa-launch.log 2>&1");
-			g_aa_note = "USB release checks pending";
+		if (!live_ok()) {
+			g_aa_note = "Offline preview";
+		} else if (access("/etc/zcd-aa/allow-wired", F_OK)) {
+			long long at=mono_ms();
+			if (g_aa_verified && at-g_aa_verified<60000)
+				g_aa_note="Passed (recent)";
+			else if (aa_start(&g_aa,g_reverse,g_in_call,1))
+				g_aa_note="Check unavailable";
+			else {
+				g_aa_started=at;
+				g_aa_timeout=at+90000;
+				g_aa_expired=0;
+				strcpy(g_aa_progress,"Checking...");
+			}
 		} else if (g_fat_owned || g_cam_pid > 0 || g_hw.call ||
 			   aa_begin(&g_aa, g_reverse, g_in_call)) {
 			g_aa_note = "Unavailable - check devices";
@@ -3819,8 +3871,6 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "aastop")) {
 		if (g_aa.pid)
 			(void)aa_tick(&g_aa, mono_ms(), 0, 0, 1);
-		if (live_ok())
-			(void)run_helper("/bin/sh /usr/diag/zcd-aa-launch.sh stop >/tmp/zcd-aa-launch.log 2>&1");
 		home();
 		fprintf(stderr, "UI android auto stop requested\n");
 	} else if (!strcmp(id, "neutral")) {
@@ -4808,11 +4858,35 @@ int main(int argc, char **argv)
 			g_press_id[0] = 0;
 			if (g_reverse) {
 				fat_restore();
-				if (live_ok())
-					(void)run_helper("/bin/sh /usr/diag/zcd-aa-launch.sh stop >/dev/null 2>&1");
 			}
 		}
-		if (g_aa.pid) {
+		static long long aa_poll;
+		if (g_page==PG_AA && now>=aa_poll && !g_reverse && !g_in_call) {
+			aa_poll=now+1000;
+			aa_devices();
+			if (g_aa.pid && g_aa.checking)
+				snprintf(g_aa_progress,sizeof g_aa_progress,"Checking... %lld s",(now-g_aa_started)/1000);
+			dirty=1;
+		}
+		if (g_aa.pid && g_aa.checking) {
+			if (now>=g_aa_timeout) g_aa_expired=1;
+			enum aa_result ar=aa_tick(&g_aa,now,g_reverse,g_hw.call || g_in_call,
+			                         g_page!=PG_AA || g_aa_expired);
+			if (ar!=AA_BUSY) {
+				if (ar==AA_EXITED) g_aa_verified=now;
+				g_aa_note=ar==AA_EXITED?"LEHU check passed":
+					ar==AA_CANCELLED?(g_aa_expired?"Timed out":"Cancelled"):
+					g_aa.status==-1?"Cleanup failed":
+					WIFEXITED(g_aa.status) && WEXITSTATUS(g_aa.status)==126?"Mount failed":"Runtime check failed";
+				fprintf(stderr,"AA check ms=%lld result=%s status=%d %s %s usbfs=%d\n",
+				        now-g_aa_started,g_aa_note,g_aa.status,g_aa_devices,
+				        g_aa_health,!access("/dev/bus/usb",F_OK));
+				dirty=1;
+			}
+		} else if (g_aa.pid) {
+			/* The connection deadline must not terminate an established session. */
+			if (g_aa_timeout && !access("/tmp/zcd-aa-connected",F_OK))
+				g_aa_timeout=0;
 			enum aa_result ar = aa_tick(&g_aa, now, g_reverse, g_hw.call,
 						    g_aa_timeout && now >= g_aa_timeout);
 
@@ -4916,6 +4990,11 @@ int main(int argc, char **argv)
 
 					touch_feedback();
 					act = action(id, x);
+					if ((act==2 || act==3 || act==4) && g_aa.pid) {
+						(void)aa_tick(&g_aa,now,0,0,1);
+						dirty=1;
+						continue;
+					}
 					if (act == 2 || act == 4) {
 						fat_restore();
 						if (save_due)
