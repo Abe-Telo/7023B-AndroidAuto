@@ -155,9 +155,10 @@ cp "$MODSRC/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko" \
 SPLASH=${ZCD_SPLASH_ASSET:-}
 if [ -n "$SPLASH" ]; then
 	python3 -B "$ROOT/tools/audio/extract_toyota_splash.py" --check --outside /tmp/zcd-0106-splash-stage "$SPLASH"
-	mkdir -p "$STAGE/usr/share/zcd"
-	cp "$SPLASH" "$STAGE/usr/share/zcd/splash.zsp"
-	chmod 644 "$STAGE/usr/share/zcd/splash.zsp"
+	mkdir -p "$STAGE/usr/share/zcd" "$STAGE/etc"
+	cp "$SPLASH" "$STAGE/etc/toyota-fallback.zsp"
+	chmod 644 "$STAGE/etc/toyota-fallback.zsp"
+	ln -s ../../../etc/toyota-fallback.zsp "$STAGE/usr/share/zcd/splash.zsp"
 else
 	echo "splash not packaged; init reads /zcd-splash.zsp from the FAT partition when present"
 fi
@@ -166,9 +167,10 @@ if [ -z "${ZCD_HIGHLANDER_ART:-}" ] && [ -f "$OUT/highlander.zrgb" ]; then
 	ZCD_HIGHLANDER_ART="$OUT/highlander.zrgb"
 fi
 if [ -n "${ZCD_HIGHLANDER_ART:-}" ] && [ -f "$ZCD_HIGHLANDER_ART" ]; then
-	mkdir -p "$STAGE/usr/share/zcd"
-	cp "$ZCD_HIGHLANDER_ART" "$STAGE/usr/share/zcd/highlander.zrgb"
-	chmod 644 "$STAGE/usr/share/zcd/highlander.zrgb"
+	mkdir -p "$STAGE/usr/share/zcd" "$STAGE/etc"
+	cp "$ZCD_HIGHLANDER_ART" "$STAGE/etc/highlander-fallback.zrgb"
+	chmod 644 "$STAGE/etc/highlander-fallback.zrgb"
+	ln -s ../../../etc/highlander-fallback.zrgb "$STAGE/usr/share/zcd/highlander.zrgb"
 fi
 chmod -R a+rX "$STAGE"
 {
@@ -196,7 +198,11 @@ cp "$STAGE/etc/zcd-0103-hashes" "$OUT/zcd-0103-hashes"
 UNPACKED=$(du -sb "$STAGE" | awk '{print $1}')
 echo "unpacked_bytes $UNPACKED" | tee "$OUT/memory.txt"
 
-( cd "$STAGE" && find . | cpio -o -H newc ) > "$CPIO"
+( cd "$STAGE" && {
+	[ -f etc/highlander-fallback.zrgb ] && echo ./etc/highlander-fallback.zrgb
+	[ -f etc/toyota-fallback.zsp ] && echo ./etc/toyota-fallback.zsp
+	find . | grep -v -e '^./etc/highlander-fallback.zrgb$' -e '^./etc/toyota-fallback.zsp$'
+} | cpio -o -H newc ) > "$CPIO"
 gzip -9 -c "$CPIO" > "$GZ"
 echo "cpio_bytes $(wc -c < "$CPIO")" | tee -a "$OUT/memory.txt"
 echo "gzip_bytes $(wc -c < "$GZ")" | tee -a "$OUT/memory.txt"

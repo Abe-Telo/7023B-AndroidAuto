@@ -25,7 +25,7 @@
 #include <unistd.h>
 #include <math.h>
 
-#define BUILD_ID "ZCD7106-20261231-0108"
+#define BUILD_ID "ZCD7106-20270101-0109"
 #define FOOT_Y 416
 #define HEAD_H 48
 #define MAX_HIT 48
@@ -132,7 +132,30 @@ static void aa_mark(long long now,const char *stage,long long start)
     fclose(f);
 }
 static char g_aa_health[88]="Not sampled";
-static char g_aa_devices[72]="Not sampled", g_aa_progress[48];
+static char g_aa_devices[72]="Not sampled", g_aa_progress[64];
+
+static void aa_set_progress(long long now, long long started)
+{
+    FILE *f=fopen("/tmp/zcd-aa-times","r");
+    char line[160], last[48]="mounted";
+    const char *label="Checking runtime";
+    if (f) {
+        while (fgets(line,sizeof line,f)) {
+            char *p=strstr(line,"stage=");
+            if (!p) continue;
+            p+=6;
+            snprintf(last,sizeof last,"%s",p);
+            last[strcspn(last,"\r\n")]=0;
+        }
+        fclose(f);
+    }
+    if (!strcmp(last,"mounted")) label="Mounting runtime";
+    else if (!strcmp(last,"cached")) label="Using saved verification";
+    else if (!strcmp(last,"verified")) label="Linking libraries";
+    else if (!strcmp(last,"linked")) label="Checking LEHU config";
+    else if (!strcmp(last,"configured")) label="Finishing check";
+    snprintf(g_aa_progress,sizeof g_aa_progress,"%s %lld s",label,(now-started)/1000);
+}
 
 static void aa_devices(void)
 {
@@ -1645,6 +1668,7 @@ static void persist_ui_logs(void)
 	snprintf(src, sizeof src, "%s/panel-samples.log", g_logdir);
 	persist_copy(src, "/var/log/zcd-ui/panel-samples.log");
 	persist_copy("/tmp/zcd-ui-panel", "/var/log/zcd-ui/panel-actions.log");
+	persist_copy("/tmp/zcd-net/stage.log","/var/log/zcd-ui/wifi-stage.log");
 	persist_copy("/tmp/zcd-aa-times","/var/log/zcd-ui/aa-times.log");
 }
 
@@ -2081,27 +2105,32 @@ static void draw_home(void)
 	zcd_fill(&g_cv, 0, 0, 336, FOOT_Y, COL_PANEL);
 	g_art_ok = 0;
 	g_art_src[0] = 0;
-	if (g_art && !zcd_load_rgb(&g_cv, g_art, 20, 8, 296, 360)) {
-		g_art_ok = 1;
-		snprintf(g_art_src, sizeof g_art_src, "file");
-		if (!g_art_logged) {
-			g_art_logged = 1;
-			fprintf(stderr, "UI art ok src=file path=%s\n", g_art);
+	{
+		const char *cands[4];
+		int n = 0, i, loaded = 0;
+		if (g_art && *g_art)
+			cands[n++] = g_art;
+		cands[n++] = "/etc/highlander-fallback.zrgb";
+		cands[n++] = "/usr/share/zcd/highlander.zrgb";
+		for (i = 0; i < n && !loaded; i++) {
+			if (!zcd_load_rgb(&g_cv, cands[i], 20, 8, 296, 360)) {
+				g_art_ok = 1;
+				snprintf(g_art_src, sizeof g_art_src, "file");
+				if (!g_art_logged) {
+					g_art_logged = 1;
+					fprintf(stderr, "UI art ok src=file path=%s\n", cands[i]);
+				}
+				loaded = 1;
+			}
 		}
-	} else if (!zcd_load_rgb(&g_cv, "/etc/highlander-fallback.zrgb", 20, 8, 296, 360)) {
-		g_art_ok = 1;
-		snprintf(g_art_src, sizeof g_art_src, "file-fallback");
-		if (!g_art_logged) {
-			g_art_logged = 1;
-			fprintf(stderr, "UI art ok src=file-fallback path=/etc/highlander-fallback.zrgb\n");
-		}
-	} else {
-		art_fail_log(g_art ? zcd_load_rgb_why() : "no-path");
-		blit_builtin();
-		if (g_art_ok == 2 && g_art_logged < 2) {
-			g_art_logged = 2;
-			fprintf(stderr, "UI art ok src=builtin after %s\n",
-				g_art ? zcd_load_rgb_why() : "no-path");
+		if (!loaded) {
+			art_fail_log(g_art ? zcd_load_rgb_why() : "no-path");
+			blit_builtin();
+			if (g_art_ok == 2 && g_art_logged < 2) {
+				g_art_logged = 2;
+				fprintf(stderr, "UI art ok src=builtin after %s\n",
+					g_art ? zcd_load_rgb_why() : "no-path");
+			}
 		}
 	}
 	draw_lamps();
@@ -3974,8 +4003,9 @@ static int action(const char *id, int x)
 			g_aa_note = "Offline preview";
 		} else if (access("/etc/zcd-aa/allow-wired", F_OK)) {
 			long long at=mono_ms();
-			if (g_aa_verified && at-g_aa_verified<60000)
-				g_aa_note="Passed (recent)";
+			/* Check-only UI reports history. Wired launch still validates independently. */
+			if (g_aa_verified)
+				g_aa_note="Passed this session";
 			else if (aa_start(&g_aa,g_reverse,g_in_call,1))
 				g_aa_note="Check unavailable";
 			else {
@@ -3983,7 +4013,7 @@ static int action(const char *id, int x)
 				aa_mark(at,"manual_check",0);
 				g_aa_timeout=at+90000;
 				g_aa_expired=0;
-				strcpy(g_aa_progress,"Checking...");
+				strcpy(g_aa_progress,"Mounting runtime");
 			}
 		} else if (g_fat_owned || g_cam_pid > 0 || g_hw.call ||
 			   aa_begin(&g_aa, g_reverse, g_in_call)) {
@@ -4442,7 +4472,7 @@ int main(int argc, char **argv)
 
 	pref_defaults();
 	g_art = getenv("ZCD_HIGHLANDER_ART");
-	if (!g_art || !*g_art) g_art = "/usr/share/zcd/highlander.zrgb";
+	if (!g_art || !*g_art) g_art = "/etc/highlander-fallback.zrgb";
 	if (getenv("ZCD_LOGROOT"))
 		g_logdir = getenv("ZCD_LOGROOT");
 	if (getenv("ZCD_UI_PREFS"))
@@ -5101,7 +5131,8 @@ int main(int argc, char **argv)
 			aa_next=now+2000;
 			unsigned kb=aa_available();
 			int busy=g_reverse || g_in_call || g_hw.call || g_cam_pid>0 || g_fat_owned ||
-			         g_finger_down || g_pressing || g_page!=PG_HOME;
+			         g_finger_down || g_pressing || g_page!=PG_HOME ||
+			         !access("/tmp/zcd-net/staging",F_OK) || !access("/tmp/zcd-aa-busy",F_OK);
 			if (aa_can_warm(now-aa_boot,kb,busy)) {
 				aa_attempted=1;
 				int mode=access("/etc/zcd-aa/allow-wired",F_OK) ? 1 : 2;
@@ -5110,7 +5141,7 @@ int main(int argc, char **argv)
 					g_aa_started=now;
 					g_aa_timeout=now+90000;
 					g_aa_expired=0;
-					strcpy(g_aa_progress,"Preparing...");
+					strcpy(g_aa_progress,"Mounting runtime");
 					aa_mark(now,"background_start",aa_boot);
 				} else aa_mark(now,"background_unavailable",aa_boot);
 			} else if (now-aa_boot>90000) {
@@ -5128,7 +5159,7 @@ int main(int argc, char **argv)
 				aa_mark(now,g_aa_devices,0);
 			if (g_aa.ready) strcpy(g_aa_progress,"Prepared");
 			else if (g_aa.pid && g_aa.checking)
-				snprintf(g_aa_progress,sizeof g_aa_progress,"Checking... %lld s",(now-g_aa_started)/1000);
+				aa_set_progress(now,g_aa_started);
 			dirty=1;
 		}
 		if (g_aa.pid && g_aa.checking) {
@@ -5159,9 +5190,18 @@ int main(int argc, char **argv)
 				}
 			}
 			if (ar!=AA_BUSY) {
+				int was_auto=aa_auto;
 				if (ar==AA_EXITED) g_aa_verified=now;
 				aa_auto=aa_queued=0;
 				aa_mark(now,ar==AA_EXITED?"check_passed":ar==AA_CANCELLED?"cancelled":"failed",g_aa_started);
+				if (ar==AA_EXITED) {
+					aa_mark(now,was_auto?"background_verify":"manual_verify",g_aa_started);
+					if (access("/etc/zcd-aa/allow-wired",F_OK)) {
+						aa_mark(now,"phone_negotiation_skipped",0);
+						aa_mark(now,"video_init_skipped",0);
+						aa_mark(now,"first_frame_skipped",0);
+					}
+				}
 				g_aa_note=ar==AA_EXITED?"LEHU check passed":
 					ar==AA_CANCELLED?(g_aa_expired?"Timed out":"Cancelled"):
 					g_aa.status==-1?"Cleanup failed":
