@@ -103,11 +103,9 @@ static struct aa_session g_aa;
 static long long g_aa_timeout;
 static const char *g_aa_note = "Not checked";
 static long long g_aa_verified, g_aa_started;
-static int g_aa_expired;
-static char g_aa_health[88]="Not sampled";
-static char g_aa_devices[72]="Not sampled", g_aa_progress[48];
-
-static void aa_devices(void)
+static int g_aa_expired, aa_auto, aa_attempted, aa_queued;
+static long long aa_request;
+static unsigned aa_available(void)
 {
     FILE *mem=fopen("/proc/meminfo","r");
     char line[128];
@@ -117,6 +115,28 @@ static void aa_devices(void)
             if (sscanf(line,"MemAvailable: %u",&available)==1) break;
         fclose(mem);
     }
+    return available;
+}
+static int aa_can_warm(long long elapsed,unsigned kb,int busy)
+{
+    return elapsed>=5000 && !busy && kb>=24000;
+}
+static void aa_mark(long long now,const char *stage,long long start)
+{
+    struct stat st;
+    if (!stat("/tmp/zcd-aa-times",&st) && st.st_size>=32768) return;
+    FILE *f=fopen("/tmp/zcd-aa-times","a");
+    if (!f) return;
+    fprintf(f,"uptime_ms=%lld stage=%s elapsed_ms=%lld available_kb=%u\n",
+            now,stage,start ? now-start : 0,aa_available());
+    fclose(f);
+}
+static char g_aa_health[88]="Not sampled";
+static char g_aa_devices[72]="Not sampled", g_aa_progress[48];
+
+static void aa_devices(void)
+{
+    unsigned available=aa_available();
     snprintf(g_aa_health,sizeof g_aa_health,"DRM %s / touch %s / %u MiB free",
         access("/dev/dri/card0",F_OK)?"-":"yes",access("/dev/input/event1",F_OK)?"-":"yes",
         available/1024);
@@ -1559,6 +1579,7 @@ static void persist_ui_logs(void)
 	mkdir("/var/log/zcd-ui", 0755);
 	snprintf(src, sizeof src, "%s/ui.log", g_logdir);
 	persist_copy(src, "/var/log/zcd-ui/ui.log");
+	persist_copy("/tmp/zcd-aa-times","/var/log/zcd-ui/aa-times.log");
 }
 
 static void begin_boot_logs(void)
@@ -2936,7 +2957,7 @@ static void render(void)
 		draw_list_item(208, "Projection", access("/etc/zcd-aa/allow-wired",F_OK) ?
 		               "Off - checks only" : "Wired mode", NULL);
 		draw_list_item(256, "Devices", g_aa_health, NULL);
-		button(24,320,400,376,"aalaunch",g_aa.pid ? "Checking..." :
+		button(24,320,400,376,"aalaunch",g_aa.ready ? "Start wired" : g_aa.pid ? "Checking..." :
 		       access("/etc/zcd-aa/allow-wired",F_OK) ? "Check runtime" : "Start wired",NULL,0);
 		button(416,320,776,376,"aastop",g_aa.pid ? "Cancel" : "Back to Home",NULL,0);
 		zcd_text(&g_cv,24,388,"Front port power unverified. Device count includes adapters. AOA is not projection.",1,COL_MUTED);
@@ -3841,8 +3862,18 @@ static int action(const char *id, int x)
 				   g_fat_att.failed ? "failed" : "stopped");
 		fat_restore();
 	} else if (!strcmp(id, "aalaunch")) {
-		if (g_reverse || g_in_call || g_hw.call || g_aa.pid)
+		if (g_reverse || g_in_call || g_hw.call || g_fat_owned || g_cam_pid>0)
 			return 0;
+		if (g_aa.pid) {
+			if (g_aa.checking==2 && !g_aa.cancelling && !aa_queued) {
+				aa_queued=1;
+				aa_request=mono_ms();
+				aa_mark(aa_request,"start_requested",g_aa_started);
+			}
+			return 0;
+		}
+		aa_auto=aa_queued=0;
+		aa_attempted=1;
 		if (!live_ok()) {
 			g_aa_note = "Offline preview";
 		} else if (access("/etc/zcd-aa/allow-wired", F_OK)) {
@@ -3853,6 +3884,7 @@ static int action(const char *id, int x)
 				g_aa_note="Check unavailable";
 			else {
 				g_aa_started=at;
+				aa_mark(at,"manual_check",0);
 				g_aa_timeout=at+90000;
 				g_aa_expired=0;
 				strcpy(g_aa_progress,"Checking...");
@@ -3861,7 +3893,9 @@ static int action(const char *id, int x)
 			   aa_begin(&g_aa, g_reverse, g_in_call)) {
 			g_aa_note = "Unavailable - check devices";
 		} else {
-			g_aa_timeout = mono_ms() + 60000;
+			aa_request=mono_ms();
+			aa_mark(aa_request,"cold_start",0);
+			g_aa_timeout = aa_request + 60000;
 			g_pressing = g_dragged = 0;
 			g_press_id[0] = 0;
 			g_aa_note = "Starting";
@@ -4804,7 +4838,9 @@ int main(int argc, char **argv)
 	if (live_ok())
 		backlight_ok = set_backlight("/sys/class/backlight", active_brightness());
 	int applied_bri = active_brightness();
-	int resume = saved_source;
+	int resume = saved_source, aa_exit=0;
+	long long aa_boot=mono_ms(), aa_next=aa_boot+5000;
+	if (live_ok()) { unlink("/tmp/zcd-aa-times"); aa_mark(aa_boot,"ui_ready",0); }
 	long long resume_until = mono_ms() + 30000;
 	long long refresh = 0;
 	long long checkpoint = 0;
@@ -4860,20 +4896,71 @@ int main(int argc, char **argv)
 				fat_restore();
 			}
 		}
+		if (!aa_exit && now>=aa_next && live_ok() && !aa_attempted && !g_aa.pid) {
+			aa_next=now+2000;
+			unsigned kb=aa_available();
+			int busy=g_reverse || g_in_call || g_hw.call || g_cam_pid>0 || g_fat_owned ||
+			         g_finger_down || g_pressing || g_page!=PG_HOME;
+			if (aa_can_warm(now-aa_boot,kb,busy)) {
+				aa_attempted=1;
+				int mode=access("/etc/zcd-aa/allow-wired",F_OK) ? 1 : 2;
+				if (!aa_start(&g_aa,0,0,mode)) {
+					aa_auto=1;
+					g_aa_started=now;
+					g_aa_timeout=now+90000;
+					g_aa_expired=0;
+					strcpy(g_aa_progress,"Preparing...");
+					aa_mark(now,"background_start",aa_boot);
+				} else aa_mark(now,"background_unavailable",aa_boot);
+			} else if (now-aa_boot>90000) {
+				aa_attempted=1;
+				aa_mark(now,"background_skipped",aa_boot);
+			}
+		}
 		static long long aa_poll;
 		if (g_page==PG_AA && now>=aa_poll && !g_reverse && !g_in_call) {
 			aa_poll=now+1000;
+			char previous_devices[sizeof g_aa_devices];
+			strcpy(previous_devices,g_aa_devices);
 			aa_devices();
-			if (g_aa.pid && g_aa.checking)
+			if (strcmp(previous_devices,g_aa_devices))
+				aa_mark(now,g_aa_devices,0);
+			if (g_aa.ready) strcpy(g_aa_progress,"Prepared");
+			else if (g_aa.pid && g_aa.checking)
 				snprintf(g_aa_progress,sizeof g_aa_progress,"Checking... %lld s",(now-g_aa_started)/1000);
 			dirty=1;
 		}
 		if (g_aa.pid && g_aa.checking) {
-			if (now>=g_aa_timeout) g_aa_expired=1;
+			if (g_aa_timeout && now>=g_aa_timeout) g_aa_expired=1;
+			int ready=g_aa.ready;
+			if (aa_auto && g_page==PG_AA) aa_auto=0;
 			enum aa_result ar=aa_tick(&g_aa,now,g_reverse,g_hw.call || g_in_call,
-			                         g_page!=PG_AA || g_aa_expired);
+			                         (!aa_auto && g_page!=PG_AA) || g_aa_expired || g_fat_owned || g_cam_pid>0);
+			if (ar==AA_BUSY && g_aa.ready && !g_aa.cancelling) {
+				if (!ready) {
+					g_aa_timeout=0;
+					aa_mark(now,"ready",g_aa_started);
+					strcpy(g_aa_progress,"Prepared");
+					dirty=1;
+				}
+				if (aa_queued && g_page==PG_AA) {
+					aa_queued=0;
+					if (aa_available()>=24000 && !aa_promote(&g_aa,g_reverse,g_hw.call || g_in_call)) {
+						aa_mark(now,"warm_start",aa_request);
+						g_aa_timeout=now+60000;
+						g_pressing=g_dragged=0;
+						g_press_id[0]=0;
+						g_aa_note="Starting";
+					} else {
+						aa_mark(now,"start_blocked",aa_request);
+						(void)aa_tick(&g_aa,now,0,0,1);
+					}
+				}
+			}
 			if (ar!=AA_BUSY) {
 				if (ar==AA_EXITED) g_aa_verified=now;
+				aa_auto=aa_queued=0;
+				aa_mark(now,ar==AA_EXITED?"check_passed":ar==AA_CANCELLED?"cancelled":"failed",g_aa_started);
 				g_aa_note=ar==AA_EXITED?"LEHU check passed":
 					ar==AA_CANCELLED?(g_aa_expired?"Timed out":"Cancelled"):
 					g_aa.status==-1?"Cleanup failed":
@@ -4885,8 +4972,10 @@ int main(int argc, char **argv)
 			}
 		} else if (g_aa.pid) {
 			/* The connection deadline must not terminate an established session. */
-			if (g_aa_timeout && !access("/tmp/zcd-aa-connected",F_OK))
+			if (g_aa_timeout && !access("/tmp/zcd-aa-connected",F_OK)) {
+				aa_mark(now,"connected_marker",aa_request);
 				g_aa_timeout=0;
+			}
 			enum aa_result ar = aa_tick(&g_aa, now, g_reverse, g_hw.call,
 						    g_aa_timeout && now >= g_aa_timeout);
 
@@ -4909,6 +4998,15 @@ int main(int argc, char **argv)
 				sync_call_page();
 			}
 			dirty = 1;
+		}
+		if (aa_exit) {
+			if (g_aa.pid) { usleep(15000); continue; }
+			persist_ui_logs();
+			fat_restore();
+			if (save_due) (void)pref_flush();
+			pe11_restore();
+			zcd_close(&g_cv);
+			return aa_exit;
 		}
 		fat_reap_player(0);
 		touch_reap();
@@ -4991,11 +5089,13 @@ int main(int argc, char **argv)
 					touch_feedback();
 					act = action(id, x);
 					if ((act==2 || act==3 || act==4) && g_aa.pid) {
+						aa_exit=act;
 						(void)aa_tick(&g_aa,now,0,0,1);
 						dirty=1;
 						continue;
 					}
 					if (act == 2 || act == 4) {
+						persist_ui_logs();
 						fat_restore();
 						if (save_due)
 							(void)pref_flush();
@@ -5004,6 +5104,7 @@ int main(int argc, char **argv)
 						return act;
 					}
 					if (act == 3) {
+						persist_ui_logs();
 						fat_restore();
 						zcd_close(&g_cv);
 						return 3;

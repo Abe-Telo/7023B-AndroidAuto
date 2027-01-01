@@ -69,3 +69,5 @@ Required Wi-Fi archive SHA256 56fccb71736770dd66631807fdf29a6463c534f4df2242d2ca
 ### 0108 Android Auto follow-up (separate branch codex/aa108)
 
 [Asynchronous check and wired readiness](0108-wired-check.md). Saved 0107R3 p2 verified. LEHU starts under isolation as far as missing DRM. No phone session, USB transmit or live projection. Integrate separately alongside the panel and Wi-Fi work.
+
+0108 AA branch now includes [background verification and startup timing](0108-wired-check.md#warm-start-follow-up-on-codexaa108). Under five seconds remains a target. No live permit or physical projection result. Integrate after 8aba1d5.
