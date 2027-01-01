@@ -41,7 +41,7 @@ static void select_build(void)
 		FILE *fp = fopen("/etc/zcd-0103", "r");
 
 		g_0103 = 1;
-		g_rev = "ZCD7106-20261230-0107R3";
+		g_rev = "ZCD7106-20261231-0108";
 		if (fp && fgets(rev, sizeof rev, fp)) {
 			char *nl = strchr(rev, '\n');
 			if (nl)
@@ -53,7 +53,7 @@ static void select_build(void)
 		if (fp)
 			fclose(fp);
 		if (g_rev == NULL || strncmp(g_rev, "ZCD7106-", 8))
-			g_rev = "ZCD7106-20261230-0107R3";
+			g_rev = "ZCD7106-20261231-0108";
 		{
 			static char ramdir[64];
 			static char sddir[72];
@@ -221,7 +221,7 @@ static int detach_sd(void)
 	close_sd_log();
 	if (try_umount("/var/log") != 0)
 		rc = -1;
-	if (try_umount("/mnt/zcd-p2") != 0)
+	if (try_umount("/mnt/zcd-wifi") != 0 || try_umount("/mnt/zcd-p2") != 0)
 		rc = -1;
 	if (try_umount("/mnt/zcd-boot") != 0)
 		rc = -1;
@@ -348,6 +348,37 @@ static int splash_draw(const char *helper, const char *asset, const char *out, i
 	}
 	logmsg("%s", g_splash_line);
 	return g_splash;
+}
+
+static void log_asset(const char *path)
+{
+	struct stat st;
+
+	if (stat(path, &st) == 0 && S_ISREG(st.st_mode))
+		logmsg("ASSET present path=%s bytes=%ld", path, (long)st.st_size);
+	else
+		logmsg("ASSET missing path=%s errno=%d", path, errno);
+}
+
+static void log_boot_memory(void)
+{
+	FILE *fp = fopen("/proc/meminfo", "r");
+	char line[80];
+
+	if (!fp) {
+		logmsg("MEMINFO missing errno=%d", errno);
+		return;
+	}
+	while (fgets(line, sizeof line, fp)) {
+		if (!strncmp(line, "MemTotal:", 9) || !strncmp(line, "MemAvailable:", 13) ||
+		    !strncmp(line, "MemFree:", 8)) {
+			char *nl = strchr(line, '\n');
+			if (nl)
+				*nl = 0;
+			logmsg("MEM %s", line);
+		}
+	}
+	fclose(fp);
 }
 
 static int logo_enabled(void)
@@ -657,9 +688,17 @@ int main(int argc, char **argv)
 		/* Preference is read after p3 when that mount works. A failed p3 mount
 		 * still shows the default splash. logo=0 is accepted with or without CR.
 		 * Draw the Toyota logo before leftover gain recovery so it is on screen
-		 * as soon as the framebuffer exists. */
-		if (logo_enabled())
-			splash_stage(SPLASH_IMAGE);
+		 * as soon as the framebuffer exists. Log both the late /usr/share copies
+		 * and the earlier /etc fallbacks so a missing live file is not guessed. */
+		log_boot_memory();
+		log_asset("/usr/share/zcd/splash.zsp");
+		log_asset("/etc/toyota-fallback.zsp");
+		log_asset("/usr/share/zcd/highlander.zrgb");
+		log_asset("/etc/highlander-fallback.zrgb");
+		if (logo_enabled()) {
+			if (!splash_stage(SPLASH_IMAGE))
+				splash_stage("/etc/toyota-fallback.zsp");
+		}
 		else {
 			snprintf(g_splash_line, sizeof g_splash_line, "SPLASH disabled by preference");
 			logmsg("%s", g_splash_line);
@@ -676,7 +715,7 @@ int main(int argc, char **argv)
 				waitpid(rec, &rec_status, 0);
 			if (rec < 0 || !WIFEXITED(rec_status) || WEXITSTATUS(rec_status) != 0) {
 				logmsg("STAGE leftover gain recovery failed");
-				screen_text("0107R3 FAIL\nGAIN RESTORE FAILED\nPOWER OFF THE RADIO");
+				screen_text("0108 FAIL\nGAIN RESTORE FAILED\nPOWER OFF THE RADIO");
 				for (;;)
 					sleep(30);
 			} else

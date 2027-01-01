@@ -25,7 +25,7 @@
 #include <unistd.h>
 #include <math.h>
 
-#define BUILD_ID "ZCD7106-20261230-0107R3"
+#define BUILD_ID "ZCD7106-20261231-0108"
 #define FOOT_Y 416
 #define HEAD_H 48
 #define MAX_HIT 48
@@ -38,7 +38,7 @@ enum page {
 	PG_CAM, PG_VEH, PG_CALLS, PG_DIAG, PG_SYS,
 	PG_CONTACTS, PG_RECENTS, PG_INCOMING, PG_ACTIVE,
 	PG_TOUCHCAL, PG_PANEL, PG_CONTROLS, PG_MAP, PG_LEARN,
-	PG_DAYNIGHT, PG_HEADCAL, PG_PANELDIAG, PG_POWER, PG_FATEST
+	PG_DAYNIGHT, PG_HEADCAL, PG_PANELDIAG, PG_POWER, PG_FATEST, PG_WIFI, PG_PASS
 };
 
 struct hit {
@@ -82,6 +82,8 @@ static struct prefs g_pref;
 static struct hw g_hw;
 static char g_digits[20];
 static int g_keypad;
+#include "wifi_probe.h"
+static struct wifi_probe wifi;
 static int g_host;
 static char g_dtmf;
 static time_t g_call_started;
@@ -99,7 +101,72 @@ static int g_touch_holdout;
 static int g_finger_down;
 static struct aa_session g_aa;
 static long long g_aa_timeout;
-static const char *g_aa_note = "Saved p2 runtime; USB start pending";
+static const char *g_aa_note = "Not checked";
+static long long g_aa_verified, g_aa_started;
+static int g_aa_expired, aa_auto, aa_attempted, aa_queued;
+static long long aa_request;
+static unsigned aa_available(void)
+{
+    FILE *mem=fopen("/proc/meminfo","r");
+    char line[128];
+    unsigned available=0;
+    if (mem) {
+        while (fgets(line,sizeof line,mem))
+            if (sscanf(line,"MemAvailable: %u",&available)==1) break;
+        fclose(mem);
+    }
+    return available;
+}
+static int aa_can_warm(long long elapsed,unsigned kb,int busy)
+{
+    return elapsed>=5000 && !busy && kb>=24000;
+}
+static void aa_mark(long long now,const char *stage,long long start)
+{
+    struct stat st;
+    if (!stat("/tmp/zcd-aa-times",&st) && st.st_size>=32768) return;
+    FILE *f=fopen("/tmp/zcd-aa-times","a");
+    if (!f) return;
+    fprintf(f,"uptime_ms=%lld stage=%s elapsed_ms=%lld available_kb=%u\n",
+            now,stage,start ? now-start : 0,aa_available());
+    fclose(f);
+}
+static char g_aa_health[88]="Not sampled";
+static char g_aa_devices[72]="Not sampled", g_aa_progress[48];
+
+static void aa_devices(void)
+{
+    unsigned available=aa_available();
+    snprintf(g_aa_health,sizeof g_aa_health,"DRM %s / touch %s / %u MiB free",
+        access("/dev/dri/card0",F_OK)?"-":"yes",access("/dev/input/event1",F_OK)?"-":"yes",
+        available/1024);
+    DIR *d=opendir("/sys/bus/usb/devices");
+    struct dirent *de;
+    int roots=0, peripherals=0, accessory=0;
+    if (!d) { strcpy(g_aa_devices,"USB bus unavailable"); return; }
+    while ((de=readdir(d))) {
+        unsigned vid,pid;
+        char path[320];
+        if (!strncmp(de->d_name,"usb",3)) { roots++; continue; }
+        if (!strchr(de->d_name,'-') || strchr(de->d_name,':')) continue;
+        snprintf(path,sizeof path,"/sys/bus/usb/devices/%s/idVendor",de->d_name);
+        FILE *f=fopen(path,"r");
+        if (!f) continue;
+        int ok=fscanf(f,"%x",&vid)==1;
+        fclose(f);
+        if (!ok) continue;
+        snprintf(path,sizeof path,"/sys/bus/usb/devices/%s/idProduct",de->d_name);
+        f=fopen(path,"r");
+        if (!f) continue;
+        ok=fscanf(f,"%x",&pid)==1;
+        fclose(f);
+        if (!ok) continue;
+        if (vid==0x18d1 && (pid==0x2d00 || pid==0x2d01 || pid==0x2d04 || pid==0x2d05)) accessory=1;
+        peripherals++;
+    }
+    closedir(d);
+    snprintf(g_aa_devices,sizeof g_aa_devices,"Hosts %d / devices %d / AOA %s",roots,peripherals,accessory?"yes":"no");
+}
 static int g_fat_code;
 static int g_fat_owned;
 static int g_fat_vol, g_fat_mute, g_fat_eq, g_fat_bass, g_fat_treble, g_fat_loud;
@@ -182,6 +249,11 @@ static int set_backlight(const char *root, int percent);
 static int media_present(int usb);
 static int stop_playback(void);
 static int remount_media(int which);
+static int gain_fault_blocks_unmute(void);
+static void gain_fault_hold(void);
+static void gain_fault_begin(void);
+static int change_playback_volume(int *slot, int vol);
+static int fat_try_gain_recover(void);
 static const int eq_levels[4][2] = { {0, 0}, {3, 1}, {4, 6}, {0, 4} };
 
 static unsigned accent_rgb(void)
@@ -320,8 +392,8 @@ static void pref_defaults(void)
 	g_pref.balance = 15;
 	g_pref.fade = 15;
 	g_pref.brightness = 90;
-	g_pref.day_bri = 90;
-	g_pref.night_bri = 50;
+	g_pref.day_bri = 100;
+	g_pref.night_bri = 80;
 	g_pref.daynight = 0;
 	g_pref.lights_auto = 1;
 	g_pref.touch_sound = 0;
@@ -439,16 +511,19 @@ static void pref_load(void)
 		g_pref.volume = 0;
 	if (g_pref.volume > 39)
 		g_pref.volume = 39;
-	if (g_pref.day_bri < 40)
-		g_pref.day_bri = 40;
-	if (g_pref.day_bri > 100)
+	/* R3 could persist a nearly black screen. Preserve unrelated settings. */
+	if (g_pref.day_bri < 70 || g_pref.night_bri < 70 ||
+	    g_pref.daynight < 0 || g_pref.daynight > 2) {
+		g_pref.daynight = 0;
 		g_pref.day_bri = 100;
-	if (g_pref.night_bri < 40)
-		g_pref.night_bri = 40;
-	if (g_pref.night_bri > 100)
-		g_pref.night_bri = 100;
-	if (g_pref.daynight < 0 || g_pref.daynight > 2)
-		g_pref.daynight = 1;
+		g_pref.night_bri = 80;
+		fprintf(stderr, "UI recovered unsafe brightness: automatic 100/80\n");
+	}
+	if (g_pref.day_bri > 80) g_pref.day_bri = 100;
+	else if (g_pref.day_bri > 70) g_pref.day_bri = 80;
+	if (g_pref.night_bri > 80) g_pref.night_bri = 100;
+	else if (g_pref.night_bri > 70) g_pref.night_bri = 80;
+	g_pref.brightness = active_brightness();
 	/* Automatic mode on older builds could be blocked by an unset calibration flag. */
 	g_pref.lights_auto = g_pref.daynight == 0;
 	if (g_pref.man_second < 0 || g_pref.man_second > 59)
@@ -1022,7 +1097,8 @@ static int apply_volume(void)
 {
 	char args[64];
 	int on_call = g_in_call || g_page == PG_INCOMING || g_page == PG_ACTIVE;
-	int vol = g_pref.mute ? 0 : (on_call ? g_pref.call_vol : g_pref.volume);
+	int vol = (g_pref.mute || (g_gain_fault && g_page != PG_ACTIVE)) ?
+		  0 : (on_call ? g_pref.call_vol : g_pref.volume);
 
 	snprintf(args, sizeof args, "plan-vol-only --vol %d", vol);
 	return aux_cmd(args);
@@ -1049,7 +1125,7 @@ static int set_backlight(const char *root, int percent)
 	FILE *fp;
 	int max = 0, valid, failed;
 
-	if (percent < 40 || percent > 100)
+	if (percent < 70 || percent > 100)
 		return 0;
 	dir = opendir(root);
 	if (!dir)
@@ -1078,8 +1154,20 @@ static int set_backlight(const char *root, int percent)
 	fp = fopen(path, "w");
 	if (!fp)
 		return 0;
-	failed = fprintf(fp, "%d\n", (max * percent + 99) / 100) < 0;
-	return fclose(fp) == 0 && !failed;
+	int target = (max * percent + 99) / 100;
+	failed = fprintf(fp, "%d\n", target) < 0;
+	if (fclose(fp) || failed) return 0;
+	int requested = -1, actual = -1;
+	fp = fopen(path, "r");
+	if (fp) { if (fscanf(fp,"%d",&requested)!=1) requested=-1; fclose(fp); }
+	snprintf(path,sizeof path,"%s/%s/actual_brightness",root,name);
+	fp = fopen(path, "r");
+	if (fp) { if (fscanf(fp,"%d",&actual)!=1) actual=-1; fclose(fp); }
+	fprintf(stderr, "UI backlight level=%d max=%d target=%d requested=%d actual=%d\n",
+	        percent,max,target,requested,actual);
+	if ((actual == 0 || (requested >= 0 && requested != target)) && target != max)
+		return set_backlight(root,100);
+	return requested == target && actual != 0;
 }
 
 static void write_knob_file(int vol)
@@ -1170,6 +1258,32 @@ static int route(const char *src, int vol)
 
 	if (!bt && !fm && !media && strcmp(src, "AUX"))
 		return -1;
+	if (gain_fault_blocks_unmute()) {
+		char hold_args[64];
+
+		g_pref.mute = 1;
+		fprintf(stderr, "CMD gain-fault hold mute source=%s pref_mute=%d\n",
+			src, g_pref.mute);
+		if (live_ok() && g_logdir) {
+			char gain[256];
+
+			snprintf(gain, sizeof gain, "%s/audio.gain", g_logdir);
+			if (!access(gain, F_OK) &&
+			    run_helper("/bin/sh /usr/diag/zcd-gain-recover.sh >/dev/null"))
+				goto fail;
+		}
+		gain_fault_hold();
+		snprintf(hold_args, sizeof hold_args, "plan-vol-only --vol %d", 0);
+		if (aux_cmd(hold_args))
+			goto fail;
+		g_hw_err = 0;
+		if (strcmp(g_prev_source, src)) {
+			fprintf(stderr, "UI source %s -> %s\n",
+				g_prev_source[0] ? g_prev_source : "none", src);
+			snprintf(g_prev_source, sizeof g_prev_source, "%s", src);
+		}
+		return 0;
+	}
 	if (!media && mounted_media && stop_files())
 		goto fail;
 	fprintf(stderr, "CMD route-mute source=%s\n", src);
@@ -1194,10 +1308,7 @@ static int route(const char *src, int vol)
 	snprintf(args, sizeof args, "plan-vol-only --vol %d", vol);
 	if (aux_cmd(args))
 		goto fail;
-	if (g_gain_fault) {
-		fprintf(stderr, "CMD gain-fault hold mute source=%s pref_mute=%d\n",
-			src, g_pref.mute);
-	} else if (!g_pref.mute) {
+	if (!g_pref.mute) {
 		fprintf(stderr, "CMD route-unmute source=%s\n", src);
 		if (mcu_send(stage, "84", "none"))
 			goto fail;
@@ -1221,6 +1332,38 @@ static int select_source(const char *src)
 		return -1;
 	if (strcmp(src, g_pref.source))
 		snprintf(g_pref.source, sizeof g_pref.source, "%s", src);
+	return 0;
+}
+
+/* Ordinary volume changes while gain-fault locked keep software mute set. */
+static int change_playback_volume(int *slot, int vol)
+{
+	int old = *slot;
+	int on_tel = g_in_call || g_page == PG_INCOMING || g_page == PG_ACTIVE;
+	const char *src = on_tel ? "Bluetooth" : g_pref.source;
+	int old_mute = g_pref.mute;
+
+	*slot = vol;
+	if (gain_fault_blocks_unmute()) {
+		g_pref.mute = 1;
+		if (apply_volume()) {
+			*slot = old;
+			return -1;
+		}
+		g_hw_err = 0;
+		write_knob_file(on_tel ? g_pref.volume : vol);
+		return 0;
+	}
+	g_pref.mute = 0;
+	if (old_mute ? route(src, vol) : apply_volume()) {
+		*slot = old;
+		g_pref.mute = old_mute;
+		(void)apply_volume();
+		g_hw_err = 1;
+		return -1;
+	}
+	g_hw_err = 0;
+	write_knob_file(vol);
 	return 0;
 }
 
@@ -1264,14 +1407,14 @@ static void restore_after_call(void)
 	g_pref.mute = g_pre_mute;
 	snprintf(g_pref.source, sizeof g_pref.source, "%s",
 		 g_pre_source[0] ? g_pre_source : "FM Radio");
-	if (g_pref.mute) {
+	if (g_pref.mute || g_gain_fault) {
+		if (g_gain_fault)
+			g_pref.mute = 1;
 		mcu_send("audio", "83", "none");
 		aux_cmd("plan-mute");
-	} else if (g_gain_fault) {
-		(void)mcu_send("audio", "83", "none");
-		(void)aux_cmd("plan-mute");
-		fprintf(stderr, "CMD gain-fault hold mute after-call source=%s pref_mute=%d\n",
-			g_pref.source, g_pref.mute);
+		if (g_gain_fault)
+			fprintf(stderr, "CMD gain-fault hold mute after-call source=%s pref_mute=%d\n",
+				g_pref.source, g_pref.mute);
 	} else {
 		restore_source();
 	}
@@ -1288,9 +1431,9 @@ static void apply_mute(int mute)
 	if (mute) {
 		mcu_send("audio", "83", "none");
 		aux_cmd("plan-mute");
-	} else if (g_gain_fault) {
-		(void)mcu_send("audio", "83", "none");
-		(void)aux_cmd("plan-mute");
+	} else if (gain_fault_blocks_unmute()) {
+		g_pref.mute = 1;
+		gain_fault_hold();
 		fprintf(stderr, "CMD gain-fault hold mute unmute-request source=%s\n",
 			g_pref.source);
 	} else if (select_source(g_pref.source)) {
@@ -1319,6 +1462,8 @@ static const char *page_name(enum page p)
 	case PG_SOUND: return "sound";
 	case PG_EQ: return "eq";
 	case PG_BAL: return "bal";
+	case PG_WIFI: return "wifi";
+	case PG_PASS: return "password";
 	case PG_CONN: return "conn";
 	case PG_DISPLAY: return "display";
 	case PG_CLOCK: return "clock";
@@ -1356,12 +1501,13 @@ static int checkpoint_state(const char *path, long long now)
 	if (!fp) return -1;
 	int rc = fprintf(fp, "at=%lld page=%s reverse=%d pe11=%d claimed=%d vol=%d mute=%d "
 			 "selected=%s error=%d bt=%d call=%d adc=%d stable=%d sensor=%d "
-			 "cal=%d auto=%d night=%d brightness=%d provider=%d maps=%d art=%d\n",
+			 "cal=%d auto=%d night=%d brightness=%d provider=%d maps=%d art=%d t3u=%d driver=%d netdev=%d ipv4=%d\n",
 			 now, page_name(g_page), g_reverse, g_pe11_level, g_pe11_claimed,
 			 g_pref.volume, g_pref.mute, g_pref.source, g_hw_err, g_hw.bt,
 			 !!g_hw.call, g_lights.adc, g_lights.stable, g_lights.available,
 			 g_pref.lights_cal, g_pref.lights_auto, effective_night(),
-			 active_brightness(), backlight_ok, g_nmap, g_art_ok);
+			 active_brightness(), backlight_ok, g_nmap, g_art_ok,
+             wifi.present, wifi.bound, wifi.net, !!wifi.ip[0]);
 	int bad = rc < 0 || fflush(fp) || fsync(fileno(fp));
 	return fclose(fp) || bad ? -1 : 0;
 }
@@ -1494,6 +1640,12 @@ static void persist_ui_logs(void)
 	mkdir("/var/log/zcd-ui", 0755);
 	snprintf(src, sizeof src, "%s/ui.log", g_logdir);
 	persist_copy(src, "/var/log/zcd-ui/ui.log");
+	snprintf(src, sizeof src, "%s/panel-rx.log", g_logdir);
+	persist_copy(src, "/var/log/zcd-ui/panel-rx.log");
+	snprintf(src, sizeof src, "%s/panel-samples.log", g_logdir);
+	persist_copy(src, "/var/log/zcd-ui/panel-samples.log");
+	persist_copy("/tmp/zcd-ui-panel", "/var/log/zcd-ui/panel-actions.log");
+	persist_copy("/tmp/zcd-aa-times","/var/log/zcd-ui/aa-times.log");
 }
 
 static void begin_boot_logs(void)
@@ -1532,6 +1684,15 @@ static void begin_boot_logs(void)
 			if (!access("/var/log/zcd-ui/checkpoint.log", F_OK))
 				rename("/var/log/zcd-ui/checkpoint.log",
 				       "/var/log/zcd-ui/checkpoint.prev-boot");
+			if (!access("/var/log/zcd-ui/panel-rx.log", F_OK))
+				rename("/var/log/zcd-ui/panel-rx.log",
+				       "/var/log/zcd-ui/panel-rx.prev-boot");
+			if (!access("/var/log/zcd-ui/panel-samples.log", F_OK))
+				rename("/var/log/zcd-ui/panel-samples.log",
+				       "/var/log/zcd-ui/panel-samples.prev-boot");
+			if (!access("/var/log/zcd-ui/panel-actions.log", F_OK))
+				rename("/var/log/zcd-ui/panel-actions.log",
+				       "/var/log/zcd-ui/panel-actions.prev-boot");
 			mark = fopen("/var/log/zcd-ui/boot.id", "w");
 			if (mark) {
 				fprintf(mark, "%s\n", boot);
@@ -1641,20 +1802,12 @@ static void consume_knob(void)
 			}
 			int *slot = (g_in_call || g_page == PG_INCOMING || g_page == PG_ACTIVE) ?
 				    &g_pref.call_vol : &g_pref.volume;
-			int old = *slot;
-			int old_mute = g_pref.mute;
 
-			*slot = knob;
-			g_pref.mute = 0;
-			if (old_mute ? route(g_in_call ? "Bluetooth" : g_pref.source, knob) : apply_volume()) {
-				*slot = old;
-				g_pref.mute = old_mute;
-				write_knob_file(old);
+			if (change_playback_volume(slot, knob)) {
+				write_knob_file(*slot);
 				(void)apply_volume();
-				g_hw_err = 1;
-			} else {
+			} else
 				pref_save();
-			}
 		}
 	}
 	fclose(vf);
@@ -1934,6 +2087,13 @@ static void draw_home(void)
 		if (!g_art_logged) {
 			g_art_logged = 1;
 			fprintf(stderr, "UI art ok src=file path=%s\n", g_art);
+		}
+	} else if (!zcd_load_rgb(&g_cv, "/etc/highlander-fallback.zrgb", 20, 8, 296, 360)) {
+		g_art_ok = 1;
+		snprintf(g_art_src, sizeof g_art_src, "file-fallback");
+		if (!g_art_logged) {
+			g_art_logged = 1;
+			fprintf(stderr, "UI art ok src=file-fallback path=/etc/highlander-fallback.zrgb\n");
 		}
 	} else {
 		art_fail_log(g_art ? zcd_load_rgb_why() : "no-path");
@@ -2518,6 +2678,16 @@ static int fat_restore_gain(void)
 	return run_helper(cmd);
 }
 
+static int gain_fault_blocks_unmute(void)
+{
+	if (!g_gain_fault)
+		return 0;
+	/* Active telephone audio stays available while ordinary playback is locked. */
+	if (g_in_call && g_hw.call && g_hw.call_mode != 2)
+		return 0;
+	return 1;
+}
+
 static void gain_fault_hold(void)
 {
 	(void)mcu_send("audio", "83", "none");
@@ -2530,8 +2700,10 @@ static void gain_fault_begin(void)
 	g_gain_vol = g_pref.volume;
 	g_gain_mute = g_pref.mute;
 	snprintf(g_gain_source, sizeof g_gain_source, "%s", g_pref.source);
+	g_pref.mute = 1;
 	gain_fault_hold();
 	g_hw_err = 1;
+	pref_save();
 	fprintf(stderr, "UI gain-fault lock source=%s vol=%d mute=%d\n",
 		g_gain_source, g_gain_vol, g_gain_mute);
 }
@@ -2542,6 +2714,7 @@ static int fat_try_gain_recover(void)
 		return 0;
 	if (fat_restore_gain()) {
 		gain_fault_hold();
+		g_pref.mute = 1;
 		g_hw_err = 1;
 		return 1;
 	}
@@ -2557,12 +2730,15 @@ static int fat_try_gain_recover(void)
 		open_call_route();
 	} else if (g_pref.mute) {
 		gain_fault_hold();
+		g_hw_err = 0;
 	} else if (select_source(g_pref.source)) {
+		g_pref.mute = 1;
 		g_hw_err = 1;
 		return 1;
 	} else {
 		g_hw_err = 0;
 	}
+	pref_save();
 	return 0;
 }
 
@@ -2588,12 +2764,12 @@ static void fat_restore(void)
 	g_pref.loudness = g_fat_loud;
 	snprintf(g_pref.source, sizeof g_pref.source, "%s", g_fat_source);
 	if (!gain_ok) {
-		/* Keep original prefs, but lock hardware unmute until gain restore succeeds. */
 		gain_fault_begin();
 		fprintf(stderr, "UI factory audio gain restore failed; ordinary playback stays muted source=%s mute=%d\n",
 			g_pref.source, g_pref.mute);
 	} else if (g_gain_fault) {
 		gain_fault_hold();
+		g_pref.mute = 1;
 	} else if (g_in_call || g_hw.call) {
 		fprintf(stderr, "CMD fat-restore before-call source=%s vol=%d mute=%d\n",
 			g_pref.source, g_pref.volume, g_pref.mute);
@@ -2834,6 +3010,8 @@ static void draw_fatest(void)
 	zcd_text(&g_cv, 416, 380, "Linux cabin audio remains unconfirmed.", 1, COL_MUTED);
 }
 
+#include "network.h"
+
 static void render(void)
 {
 	static const char *media[] = { "FM Radio", "Bluetooth", "USB", "SD Card", "AUX", "AV In" };
@@ -2864,18 +3042,15 @@ static void render(void)
 	case PG_AA:
 		header("Android Auto");
 		draw_list_item(64, "Android Auto", "Wired 800x480 / H.264", NULL);
-		draw_list_item(112, "Session", g_aa_note, NULL);
-		draw_list_item(160, "Runtime",
-			       !access("/mnt/zcd-p2/ostree/deploy/buildroot/deploy/"
-				       "08efc416b4682689f0130b1aa0018bb49dca3b14c5c92bcfb6370cfc3b0eeb60.0/usr/bin/lehu",
-				       X_OK) ?
-			       "Saved p2 LEHU 0.3.0 verified on demand" :
-			       "Saved p2 runtime; USB start pending", NULL);
-		draw_list_item(208, "USB", "Front port VBUS unmeasured", NULL);
-		draw_list_item(256, "Return", "Disconnect phone to return Home", NULL);
-		button(24, 320, 400, 376, "aalaunch", "Check runtime", NULL, 0);
-		button(416, 320, 776, 376, "aastop", "Back to Home", NULL, 0);
-		zcd_text(&g_cv, 24, 388, "Genuine projection stays disabled until USB checks pass.", 1, COL_MUTED);
+		draw_list_item(112, "Runtime", g_aa.checking && g_aa.pid ? g_aa_progress : g_aa_note, NULL);
+		draw_list_item(160, "USB", g_aa_devices, NULL);
+		draw_list_item(208, "Projection", access("/etc/zcd-aa/allow-wired",F_OK) ?
+		               "Off - checks only" : "Wired mode", NULL);
+		draw_list_item(256, "Devices", g_aa_health, NULL);
+		button(24,320,400,376,"aalaunch",g_aa.ready ? "Start wired" : g_aa.pid ? "Checking..." :
+		       access("/etc/zcd-aa/allow-wired",F_OK) ? "Check runtime" : "Start wired",NULL,0);
+		button(416,320,776,376,"aastop",g_aa.pid ? "Cancel" : "Back to Home",NULL,0);
+		zcd_text(&g_cv,24,388,"Front port power unverified. Device count includes adapters. AOA is not projection.",1,COL_MUTED);
 		break;
 	case PG_MEDIA:
 		header("Media");
@@ -2915,24 +3090,29 @@ static void render(void)
 	case PG_BAL:
 		draw_bal();
 		break;
+	case PG_WIFI: draw_wifi(); break;
+	case PG_PASS: draw_pass(); break;
 	case PG_CONN:
-		header("Bluetooth");
+		header("Connections");
 		draw_list_item(72, "Name", g_hw.bt_name, NULL);
 		draw_list_item(128, "Status", (g_hw.bt == 3 || g_hw.bt == 5) ? "Connected" : "Disconnected", NULL);
 		draw_list_item(184, "Reconnect", "Observed from MCU state", NULL);
 		draw_list_item(240, "Pairing", "Managed on the phone", NULL);
+		button(24,296,776,348,"network","Wi-Fi networks and SSH",NULL,0);
+		draw_list_item(352, "Archer T3U", wifi_status(&wifi), NULL);
 		break;
 	case PG_DISPLAY:
 		header("Display");
-		draw_list_item(56, backlight_ok ? "Brightness" : "UI shade",
-			       backlight_ok ? "40-100" : "40-100; backlight provider absent", "bri");
-		draw_list_item(104, "Automatic Day/Night",
-			       g_pref.daynight == 0 ? "Automatic" :
-			       g_pref.daynight == 2 ? "Always Night" : "Always Day", "daynight");
+		{
+			char level[64];
+			snprintf(level,sizeof level,"%s   %d%%",g_pref.daynight==0?"Auto":
+			         g_pref.daynight==2?"Night":"Day",active_brightness());
+			draw_list_item(92, "Brightness / Day & Night", level, "daynight");
+		}
 		draw_list_item(152, "Accent", g_pref.accent == 1 ? "Amber" : g_pref.accent == 2 ? "Mint" : "Cyan", "accent");
 		draw_list_item(200, "Toyota startup logo", g_pref.toyota_logo ? "On" : "Off", "logo");
 		draw_list_item(248, "Touch calibration", "Four corners; invert_x recovery", "touchcal");
-		draw_list_item(296, "Home layout", "Highlander", NULL);
+		button(24,310,776,382,"brightreset","Restore Auto  100% day / 80% night",NULL,0);
 		break;
 	case PG_CLOCK:
 		header("Clock");
@@ -3093,19 +3273,20 @@ static void render(void)
 		break;
 	case PG_DAYNIGHT:
 		header("Automatic Day/Night");
-		draw_list_item(52, "Mode",
-			       g_pref.daynight == 0 ? "Automatic" :
-			       g_pref.daynight == 2 ? "Always Night" : "Always Day", "dnmode");
-		draw_list_item(96, "Day brightness", "Independent day preference", "daybri");
-		draw_list_item(140, "Night brightness", "Independent night preference", "nightbri");
-		draw_list_item(184, "Headlight signal calibration",
-			       g_pref.lights_cal ? "Accepted" : "Optional signal check", "headcal");
-		draw_list_item(228, "Live sensor status",
-			       !g_lights.available ? "Unavailable" :
-			       g_lights.stable == ZCD_LIGHT_ON ? "Headlights ON" :
-			       g_lights.stable == ZCD_LIGHT_OFF ? "Headlights OFF" : "Settling", NULL);
-		draw_list_item(272, "Automatic follow", g_pref.daynight == 0 ? "Enabled" : "Off", "lauto");
-		zcd_text(&g_cv, 24, 328, "High-beam is not shown. No separate signal is verified.", 1, COL_MUTED);
+		draw_list_item(90,"Mode",g_pref.daynight==0?"Automatic":
+		               g_pref.daynight==2?"Always Night":"Always Day","dnmode");
+		for (int i=0;i<2;i++) {
+			int y=142+60*i, v=i?g_pref.night_bri:g_pref.day_bri;
+			zcd_text(&g_cv,32,y+16,i?"Night":"Day",2,COL_TEXT);
+			button(210,y,388,y+54,i?"n70":"d70","70%",NULL,v==70);
+			button(400,y,578,y+54,i?"n80":"d80","80%",NULL,v==80);
+			button(590,y,776,y+54,i?"n100":"d100","100%",NULL,v==100);
+		}
+		draw_list_item(264,"Headlight calibration",
+		               !g_lights.available?"Optional":
+		               g_lights.stable==ZCD_LIGHT_ON?"Lights ON":
+		               g_lights.stable==ZCD_LIGHT_OFF?"Lights OFF":"Settling","headcal");
+		button(24,322,776,390,"brightreset","Restore Auto  100% day / 80% night",NULL,0);
 		break;
 	case PG_HEADCAL:
 		header("Headlight calibration");
@@ -3213,6 +3394,8 @@ static enum page page_from_name(const char *n)
 		return PG_EQ;
 	if (!strcmp(n, "balance"))
 		return PG_BAL;
+	if (!strcmp(n,"wifi")) return PG_WIFI;
+	if (!strcmp(n,"password")) return PG_PASS;
 	if (!strcmp(n, "conn"))
 		return PG_CONN;
 	if (!strcmp(n, "display"))
@@ -3349,6 +3532,23 @@ static int panel_role(unsigned type,unsigned index,unsigned host,int hold)
 		if (host == 0x216) return ZCD_ROLE_NEXT;
 	}
 	return zcd_map_role(NULL,0,type,index,host);
+}
+
+static int role_has_saved_mapping(int role)
+{
+	int i;
+
+	if (!role)
+		return 0;
+	for (i = 0; i < g_nmap; i++) {
+		struct zcd_panel_map *m = &g_maps[i];
+
+		if (!m->stable)
+			continue;
+		if (m->role == role || zcd_role_pair(m->role) == role)
+			return 1;
+	}
+	return 0;
 }
 
 static void learn_log(const char *why)
@@ -3530,7 +3730,9 @@ static int action(const char *id, int x)
 		g_bt_ask[0] = 0;
 	if (strcmp(id, "fmsave") && strncmp(id, "pre:", 4))
 		preset_pick = 0;
-	if (!strcmp(id, "filescan") && !wav_pid)
+	if (!strncmp(id,"net",3) || (g_page==PG_PASS && !strncmp(id,"key",3)))
+		net_action(id);
+	else if (!strcmp(id, "filescan") && !wav_pid)
 		scan_media(g_page == PG_USB);
 	else if (!strcmp(id, "fileeject")) {
 		if (stop_files())
@@ -3610,7 +3812,6 @@ static int action(const char *id, int x)
 		int *slot = (g_in_call || g_page == PG_INCOMING || g_page == PG_ACTIVE) ?
 			    &g_pref.call_vol : &g_pref.volume;
 		int old = *slot;
-		int old_mute = g_pref.mute;
 		int vol = old;
 
 		if (!strcmp(id, "volbar")) {
@@ -3622,17 +3823,7 @@ static int action(const char *id, int x)
 		} else {
 			vol = (old + 1) % 40;
 		}
-		*slot = vol;
-		g_pref.mute = 0;
-		if (old_mute ? route(g_in_call ? "Bluetooth" : g_pref.source, vol) : apply_volume()) {
-			*slot = old;
-			g_pref.mute = old_mute;
-			(void)apply_volume();
-			g_hw_err = 1;
-		} else {
-			g_hw_err = 0;
-			write_knob_file(vol);
-		}
+		(void)change_playback_volume(slot, vol);
 	} else if (!strncmp(id, "key:", 4) && strlen(g_digits) < 15) {
 		size_t n = strlen(g_digits);
 		g_digits[n] = id[4];
@@ -3767,17 +3958,40 @@ static int action(const char *id, int x)
 				   g_fat_att.failed ? "failed" : "stopped");
 		fat_restore();
 	} else if (!strcmp(id, "aalaunch")) {
-		if (g_reverse || g_in_call)
+		if (g_reverse || g_in_call || g_hw.call || g_fat_owned || g_cam_pid>0)
 			return 0;
-		if (!live_ok() || access("/etc/zcd-aa/allow-wired", F_OK)) {
-			if (live_ok())
-				(void)run_helper("/bin/sh /usr/diag/zcd-aa-launch.sh >/tmp/zcd-aa-launch.log 2>&1");
-			g_aa_note = "USB release checks pending";
+		if (g_aa.pid) {
+			if (g_aa.checking==2 && !g_aa.cancelling && !aa_queued) {
+				aa_queued=1;
+				aa_request=mono_ms();
+				aa_mark(aa_request,"start_requested",g_aa_started);
+			}
+			return 0;
+		}
+		aa_auto=aa_queued=0;
+		aa_attempted=1;
+		if (!live_ok()) {
+			g_aa_note = "Offline preview";
+		} else if (access("/etc/zcd-aa/allow-wired", F_OK)) {
+			long long at=mono_ms();
+			if (g_aa_verified && at-g_aa_verified<60000)
+				g_aa_note="Passed (recent)";
+			else if (aa_start(&g_aa,g_reverse,g_in_call,1))
+				g_aa_note="Check unavailable";
+			else {
+				g_aa_started=at;
+				aa_mark(at,"manual_check",0);
+				g_aa_timeout=at+90000;
+				g_aa_expired=0;
+				strcpy(g_aa_progress,"Checking...");
+			}
 		} else if (g_fat_owned || g_cam_pid > 0 || g_hw.call ||
 			   aa_begin(&g_aa, g_reverse, g_in_call)) {
 			g_aa_note = "Unavailable - check devices";
 		} else {
-			g_aa_timeout = mono_ms() + 60000;
+			aa_request=mono_ms();
+			aa_mark(aa_request,"cold_start",0);
+			g_aa_timeout = aa_request + 60000;
 			g_pressing = g_dragged = 0;
 			g_press_id[0] = 0;
 			g_aa_note = "Starting";
@@ -3787,8 +4001,6 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "aastop")) {
 		if (g_aa.pid)
 			(void)aa_tick(&g_aa, mono_ms(), 0, 0, 1);
-		if (live_ok())
-			(void)run_helper("/bin/sh /usr/diag/zcd-aa-launch.sh stop >/tmp/zcd-aa-launch.log 2>&1");
 		home();
 		fprintf(stderr, "UI android auto stop requested\n");
 	} else if (!strcmp(id, "neutral")) {
@@ -3824,7 +4036,7 @@ static int action(const char *id, int x)
 		g_pref.toyota_logo = !g_pref.toyota_logo;
 	} else if (!strcmp(id, "bri")) {
 		int *level = effective_night() ? &g_pref.night_bri : &g_pref.day_bri;
-		*level = *level >= 100 ? 40 : *level + 10;
+		*level = *level < 80 ? 80 : 100;
 		g_pref.brightness = *level;
 	} else if (!strcmp(id, "resetpref")) {
 		pref_defaults();
@@ -3860,10 +4072,17 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "dnmode")) {
 		g_pref.daynight = (g_pref.daynight + 1) % 3;
 		g_pref.lights_auto = g_pref.daynight == 0;
-	} else if (!strcmp(id, "daybri")) {
-		g_pref.day_bri = g_pref.day_bri >= 100 ? 40 : g_pref.day_bri + 10;
-	} else if (!strcmp(id, "nightbri")) {
-		g_pref.night_bri = g_pref.night_bri >= 100 ? 40 : g_pref.night_bri + 10;
+	} else if (!strcmp(id,"brightreset")) {
+		g_pref.daynight=0;
+		g_pref.lights_auto=1;
+		g_pref.day_bri=100;
+		g_pref.night_bri=80;
+		g_pref.brightness=active_brightness();
+	} else if (g_page==PG_DAYNIGHT && (id[0]=='d' || id[0]=='n') &&
+	           (!strcmp(id+1,"70") || !strcmp(id+1,"80") || !strcmp(id+1,"100"))) {
+		if (id[0]=='d') g_pref.day_bri=atoi(id+1);
+		else g_pref.night_bri=atoi(id+1);
+		g_pref.brightness=active_brightness();
 	} else if (!strcmp(id, "lauto")) {
 		g_pref.daynight = g_pref.daynight == 0 ? 1 : 0;
 		g_pref.lights_auto = g_pref.daynight == 0;
@@ -3904,8 +4123,16 @@ static int action(const char *id, int x)
 		memset(g_maps, 0, sizeof g_maps);
 		g_nmap = 0;
 		unlink(g_mappath);
-	} else if (!strcmp(id, "maptest") && g_learn_role) {
-		apply_panel_role(g_learn_role, zcd_role_is_hold(g_learn_role));
+	} else if (!strcmp(id, "maptest")) {
+		if (!role_has_saved_mapping(g_learn_role)) {
+			fprintf(stderr, "UI maptest refused no learned mapping role=%d\n",
+				g_learn_role);
+			snprintf(g_learn_note, sizeof g_learn_note,
+				 "Save a mapping before testing.");
+		} else {
+			fprintf(stderr, "UI maptest role=%d mapped=1\n", g_learn_role);
+			apply_panel_role(g_learn_role, zcd_role_is_hold(g_learn_role));
+		}
 	} else if (!strcmp(id, "calobs")) {
 		zcd_cal_init(&g_cal);
 	} else if (!strcmp(id, "calnext")) {
@@ -4017,11 +4244,13 @@ static int action(const char *id, int x)
 		g_pref.man_second = 0;
 		g_man_origin = mono_ms();
 	} else if (!strcmp(id, "savelogs")) {
+		persist_ui_logs();
 		run_helper("mkdir -p /var/log/zcd-ui; cp /ram/" BUILD_ID "/ui.log /var/log/zcd-ui/manual-ui.log 2>/dev/null");
 	} else if (!strcmp(id, "safeshut")) {
 		fat_restore();
 		if (save_due)
 			(void)pref_flush();
+		persist_ui_logs();
 		(void)stop_files();
 		pe11_restore();
 		return 3;
@@ -4196,6 +4425,8 @@ int main(int argc, char **argv)
 	const char *page = "home";
 	const char *fixture = NULL;
 	const char *hit = NULL;
+	const char *hits[8];
+	int nhit = 0;
 	int hx = -1, hy = -1;
 	int i, rc;
 	int tick = 0;
@@ -4232,8 +4463,11 @@ int main(int argc, char **argv)
 			hy = atoi(argv[++i]);
 		} else if (!strcmp(argv[i], "--art") && i + 1 < argc)
 			g_art = argv[++i];
-		else if (!strcmp(argv[i], "--action") && i + 1 < argc)
+		else if (!strcmp(argv[i], "--action") && i + 1 < argc) {
 			hit = argv[++i];
+			if (nhit < 8)
+				hits[nhit++] = hit;
+		}
 		else if (!strcmp(argv[i], "--tick"))
 			tick = 1;
 		else if (!strcmp(argv[i], "--replay-call") && i + 1 < argc)
@@ -4514,14 +4748,27 @@ int main(int argc, char **argv)
 		log[n] = 0;
 		printf("%s", log);
 		action("fatest", 0);
-		unlink("/tmp/zcd-ui/speaker-normal.wav");
-		unlink("/tmp/zcd-ui/speaker-strong.wav");
-		unlink("/tmp/zcd-ui/touch.wav");
-		unlink("/tmp/zcd-ui/fat-play.log");
-		unlink("/tmp/zcd-ui/clock");
-		unlink("/tmp/zcd-ui/clock.mono");
-		rmdir("/tmp/zcd-ui");
-		unlink("/tmp/zcd-ui");
+		{
+			DIR *dir = opendir("/tmp/zcd-ui");
+			struct dirent *ent;
+
+			if (dir) {
+				while ((ent = readdir(dir))) {
+					char path[288];
+
+					if (!strcmp(ent->d_name, ".") || !strcmp(ent->d_name, ".."))
+						continue;
+					if (strlen(ent->d_name) > 255)
+						continue;
+					snprintf(path, sizeof path, "/tmp/zcd-ui/%s", ent->d_name);
+					unlink(path);
+				}
+				closedir(dir);
+				rmdir("/tmp/zcd-ui");
+			} else {
+				unlink("/tmp/zcd-ui");
+			}
+		}
 		{
 			FILE *blk = fopen("/tmp/zcd-ui", "w");
 
@@ -4605,14 +4852,14 @@ int main(int argc, char **argv)
 	if (replay_gain_fault) {
 		int mute0;
 		const char *cases[] = {
-			"incoming", "active", "reverse", "stop", "back", "source"
+			"incoming", "active", "reverse", "stop", "back", "source", "unmute"
 		};
 		int ci;
 
 		g_host = 1;
 		g_hw.fixture = 0;
 		for (mute0 = 0; mute0 <= 1; mute0++) {
-			for (ci = 0; ci < 6; ci++) {
+			for (ci = 0; ci < 7; ci++) {
 				pref_defaults();
 				snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
 				g_pref.volume = 28;
@@ -4643,6 +4890,9 @@ int main(int argc, char **argv)
 					action("fatstop", 0);
 				} else if (!strcmp(cases[ci], "back")) {
 					action("back", 0);
+				} else if (!strcmp(cases[ci], "unmute")) {
+					fat_restore();
+					apply_mute(0);
 				} else {
 					fat_restore();
 					(void)select_source("FM Radio");
@@ -4665,9 +4915,79 @@ int main(int argc, char **argv)
 				printf("gain-recover mute0=%d case=%s fault=%d pref_mute=%d pref_vol=%d pref_source=%s error=%d\n",
 				       mute0, cases[ci], g_gain_fault, g_pref.mute, g_pref.volume,
 				       g_pref.source, g_hw_err);
+				g_reverse = 0;
 			}
 		}
-		/* Codex sequence: original mute=0, Code D, active call after gain failure. */
+		{
+			FILE *pf;
+			char prefs[4096];
+			size_t pn;
+
+			pref_defaults();
+			g_prefpath = "./pref-gain-fault-volbar";
+			unlink(g_prefpath);
+			snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
+			g_pref.volume = 16;
+			g_pref.mute = 1;
+			g_fat_owned = 0;
+			g_gain_fault = 0;
+			g_in_call = 0;
+			g_call_route = 0;
+			g_hw.call = 0;
+			g_hw.call_mode = 0;
+			g_reverse = 0;
+			g_page = PG_HOME;
+			g_fat_code = 3;
+			g_knob_have = 0;
+			action("fatest", 0);
+			action("fatplayn", 0);
+			setenv("ZCD_FAT_INJECT", "gain", 1);
+			fat_restore();
+			action("volbar", 200);
+			(void)pref_flush();
+			pf = fopen(g_prefpath, "r");
+			pn = pf ? fread(prefs, 1, sizeof prefs - 1, pf) : 0;
+			if (pf)
+				fclose(pf);
+			prefs[pn] = 0;
+			printf("gain-fault-volbar fault=%d pref_mute=%d pref_vol=%d saved_mute=%d\n",
+			       g_gain_fault, g_pref.mute, g_pref.volume,
+			       strstr(prefs, "mute=1\n") ? 1 : 0);
+			pref_defaults();
+			snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
+			g_pref.volume = 16;
+			g_pref.mute = 1;
+			g_fat_owned = 0;
+			g_gain_fault = 0;
+			g_knob_have = 0;
+			g_page = PG_HOME;
+			action("fatest", 0);
+			action("fatplayn", 0);
+			setenv("ZCD_FAT_INJECT", "gain", 1);
+			fat_restore();
+			{
+				FILE *vf = fopen(g_volfile, "w");
+
+				if (vf) {
+					fprintf(vf, "22\n");
+					fclose(vf);
+				}
+				g_knob_seen = 16;
+				g_knob_have = 1;
+				consume_knob();
+			}
+			(void)pref_flush();
+			pf = fopen(g_prefpath, "r");
+			pn = pf ? fread(prefs, 1, sizeof prefs - 1, pf) : 0;
+			if (pf)
+				fclose(pf);
+			prefs[pn] = 0;
+			printf("gain-fault-knob fault=%d pref_mute=%d pref_vol=%d saved_mute=%d\n",
+			       g_gain_fault, g_pref.mute, g_pref.volume,
+			       strstr(prefs, "mute=1\n") ? 1 : 0);
+			unsetenv("ZCD_FAT_INJECT");
+			unlink(g_prefpath);
+		}
 		pref_defaults();
 		snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
 		g_pref.volume = 28;
@@ -4694,8 +5014,12 @@ int main(int argc, char **argv)
 		zcd_close(&g_cv);
 		return 0;
 	}
-	if (hit)
-		action(hit, 0);
+	if (nhit) {
+		for (i = 0; i < nhit; i++)
+			action(hits[i], 0);
+	}
+	if (getenv("ZCD_UI_PERSIST_TEST"))
+		persist_ui_logs();
 	render();
 	if (hx >= 0) {
 		printf("%s\n", hit_at(hx, hy));
@@ -4715,7 +5039,9 @@ int main(int argc, char **argv)
 	if (live_ok())
 		backlight_ok = set_backlight("/sys/class/backlight", active_brightness());
 	int applied_bri = active_brightness();
-	int resume = saved_source;
+	int resume = saved_source, aa_exit=0;
+	long long aa_boot=mono_ms(), aa_next=aa_boot+5000;
+	if (live_ok()) { unlink("/tmp/zcd-aa-times"); aa_mark(aa_boot,"ui_ready",0); }
 	long long resume_until = mono_ms() + 30000;
 	long long refresh = 0;
 	long long checkpoint = 0;
@@ -4769,11 +5095,88 @@ int main(int argc, char **argv)
 			g_press_id[0] = 0;
 			if (g_reverse) {
 				fat_restore();
-				if (live_ok())
-					(void)run_helper("/bin/sh /usr/diag/zcd-aa-launch.sh stop >/dev/null 2>&1");
 			}
 		}
-		if (g_aa.pid) {
+		if (!aa_exit && now>=aa_next && live_ok() && !aa_attempted && !g_aa.pid) {
+			aa_next=now+2000;
+			unsigned kb=aa_available();
+			int busy=g_reverse || g_in_call || g_hw.call || g_cam_pid>0 || g_fat_owned ||
+			         g_finger_down || g_pressing || g_page!=PG_HOME;
+			if (aa_can_warm(now-aa_boot,kb,busy)) {
+				aa_attempted=1;
+				int mode=access("/etc/zcd-aa/allow-wired",F_OK) ? 1 : 2;
+				if (!aa_start(&g_aa,0,0,mode)) {
+					aa_auto=1;
+					g_aa_started=now;
+					g_aa_timeout=now+90000;
+					g_aa_expired=0;
+					strcpy(g_aa_progress,"Preparing...");
+					aa_mark(now,"background_start",aa_boot);
+				} else aa_mark(now,"background_unavailable",aa_boot);
+			} else if (now-aa_boot>90000) {
+				aa_attempted=1;
+				aa_mark(now,"background_skipped",aa_boot);
+			}
+		}
+		static long long aa_poll;
+		if (g_page==PG_AA && now>=aa_poll && !g_reverse && !g_in_call) {
+			aa_poll=now+1000;
+			char previous_devices[sizeof g_aa_devices];
+			strcpy(previous_devices,g_aa_devices);
+			aa_devices();
+			if (strcmp(previous_devices,g_aa_devices))
+				aa_mark(now,g_aa_devices,0);
+			if (g_aa.ready) strcpy(g_aa_progress,"Prepared");
+			else if (g_aa.pid && g_aa.checking)
+				snprintf(g_aa_progress,sizeof g_aa_progress,"Checking... %lld s",(now-g_aa_started)/1000);
+			dirty=1;
+		}
+		if (g_aa.pid && g_aa.checking) {
+			if (g_aa_timeout && now>=g_aa_timeout) g_aa_expired=1;
+			int ready=g_aa.ready;
+			if (aa_auto && g_page==PG_AA) aa_auto=0;
+			enum aa_result ar=aa_tick(&g_aa,now,g_reverse,g_hw.call || g_in_call,
+			                         (!aa_auto && g_page!=PG_AA) || g_aa_expired || g_fat_owned || g_cam_pid>0);
+			if (ar==AA_BUSY && g_aa.ready && !g_aa.cancelling) {
+				if (!ready) {
+					g_aa_timeout=0;
+					aa_mark(now,"ready",g_aa_started);
+					strcpy(g_aa_progress,"Prepared");
+					dirty=1;
+				}
+				if (aa_queued && g_page==PG_AA) {
+					aa_queued=0;
+					if (aa_available()>=24000 && !aa_promote(&g_aa,g_reverse,g_hw.call || g_in_call)) {
+						aa_mark(now,"warm_start",aa_request);
+						g_aa_timeout=now+60000;
+						g_pressing=g_dragged=0;
+						g_press_id[0]=0;
+						g_aa_note="Starting";
+					} else {
+						aa_mark(now,"start_blocked",aa_request);
+						(void)aa_tick(&g_aa,now,0,0,1);
+					}
+				}
+			}
+			if (ar!=AA_BUSY) {
+				if (ar==AA_EXITED) g_aa_verified=now;
+				aa_auto=aa_queued=0;
+				aa_mark(now,ar==AA_EXITED?"check_passed":ar==AA_CANCELLED?"cancelled":"failed",g_aa_started);
+				g_aa_note=ar==AA_EXITED?"LEHU check passed":
+					ar==AA_CANCELLED?(g_aa_expired?"Timed out":"Cancelled"):
+					g_aa.status==-1?"Cleanup failed":
+					WIFEXITED(g_aa.status) && WEXITSTATUS(g_aa.status)==126?"Mount failed":"Runtime check failed";
+				fprintf(stderr,"AA check ms=%lld result=%s status=%d %s %s usbfs=%d\n",
+				        now-g_aa_started,g_aa_note,g_aa.status,g_aa_devices,
+				        g_aa_health,!access("/dev/bus/usb",F_OK));
+				dirty=1;
+			}
+		} else if (g_aa.pid) {
+			/* The connection deadline must not terminate an established session. */
+			if (g_aa_timeout && !access("/tmp/zcd-aa-connected",F_OK)) {
+				aa_mark(now,"connected_marker",aa_request);
+				g_aa_timeout=0;
+			}
 			enum aa_result ar = aa_tick(&g_aa, now, g_reverse, g_hw.call,
 						    g_aa_timeout && now >= g_aa_timeout);
 
@@ -4796,6 +5199,15 @@ int main(int argc, char **argv)
 				sync_call_page();
 			}
 			dirty = 1;
+		}
+		if (aa_exit) {
+			if (g_aa.pid) { usleep(15000); continue; }
+			persist_ui_logs();
+			fat_restore();
+			if (save_due) (void)pref_flush();
+			pe11_restore();
+			zcd_close(&g_cv);
+			return aa_exit;
 		}
 		fat_reap_player(0);
 		touch_reap();
@@ -4840,7 +5252,10 @@ int main(int argc, char **argv)
 				learning=g_page==PG_LEARN;
 				if (learning) {
 					FILE *flag=fopen("/tmp/zcd-ui-learning","w");
-					if (flag) fclose(flag);
+					if (flag) {
+						fprintf(flag, "%d\n", g_learn_role);
+						fclose(flag);
+					}
 				} else unlink("/tmp/zcd-ui-learning");
 			}
 			dirty |= consume_panel();
@@ -4856,7 +5271,7 @@ int main(int argc, char **argv)
 					id = "caltap";
 				/* Never record dialed digits or phone-screen coordinates. */
 				static unsigned samples;
-				if (samples++ < 256 && g_page != PG_PHONE && g_page != PG_ACTIVE &&
+				if (samples++ < 256 && g_page != PG_PASS && g_page != PG_WIFI && g_page != PG_PHONE && g_page != PG_ACTIVE &&
 				    g_page != PG_INCOMING && g_page != PG_CONTACTS && g_page != PG_RECENTS)
 					fprintf(stderr, "UI at=%lld page=%s tap=%d,%d hit=%s\n",
 						now, page_name(g_page), x, y, *id ? id : "miss");
@@ -4867,7 +5282,7 @@ int main(int argc, char **argv)
 				g_pressing = 0;
 				g_dragged = 0;
 				if (g_press_ms && now - g_press_ms >= 800 && !g_dragged &&
-				    g_page != PG_PHONE && g_page != PG_ACTIVE &&
+				    g_page != PG_PASS && g_page != PG_WIFI && g_page != PG_PHONE && g_page != PG_ACTIVE &&
 				    g_page != PG_INCOMING && g_page != PG_CONTACTS &&
 				    g_page != PG_RECENTS)
 					fprintf(stderr, "UI at=%lld page=%s longpress=%s\n",
@@ -4877,7 +5292,14 @@ int main(int argc, char **argv)
 
 					touch_feedback();
 					act = action(id, x);
+					if ((act==2 || act==3 || act==4) && g_aa.pid) {
+						aa_exit=act;
+						(void)aa_tick(&g_aa,now,0,0,1);
+						dirty=1;
+						continue;
+					}
 					if (act == 2 || act == 4) {
+						persist_ui_logs();
 						fat_restore();
 						if (save_due)
 							(void)pref_flush();
@@ -4886,7 +5308,9 @@ int main(int argc, char **argv)
 						return act;
 					}
 					if (act == 3) {
+						persist_ui_logs();
 						fat_restore();
+						persist_ui_logs();
 						zcd_close(&g_cv);
 						return 3;
 					}
@@ -4910,6 +5334,22 @@ int main(int argc, char **argv)
 			applied_bri = active_brightness();
 			backlight_ok = set_backlight("/sys/class/backlight", applied_bri);
 		}
+		static long long wifi_due;
+		if (live_ok() && !g_reverse && now >= wifi_due) {
+			wifi_due = now + 2000;
+			struct wifi_probe w = wifi_read("/sys/bus/usb/devices");
+			if (w.present != wifi.present || w.bound != wifi.bound ||
+			    w.net != wifi.net || strcmp(w.ip,wifi.ip)) {
+				wifi = w;
+				fprintf(stderr,"UI t3u present=%d driver=%d netdev=%d ipv4=%d\n",
+					w.present,w.bound,w.net,!!w.ip[0]);
+				checkpoint = 0;
+				if (g_page == PG_CONN) render();
+			}
+			if (g_page == PG_WIFI && !g_pressing) render();
+		}
+		if (g_page != PG_PASS && secret[0]) wipe_pass();
+		if (g_page != PG_WIFI) netnote[0]=0;
 		if (live_ok() && now >= checkpoint) {
 			checkpoint = now + 30000;
 			if (checkpoint_state("/var/log/zcd-ui/checkpoint.log", now))

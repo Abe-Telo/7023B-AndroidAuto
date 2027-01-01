@@ -12,15 +12,14 @@ Do not infer an MCU command from a similar radio or make every recovered command
 
 ## Installed baseline
 
-0107R2 remains on the card. Build `ZCD7106-20261230-0107R2`. GitHub main at 0107R3 start: `ce9be2a`. 0107R3 is prepared offline and is not installed.
+0107R3 remains on the card. Build `ZCD7106-20261230-0107R3`. Live p2 `A84EB697A2F0B2F57A76E2B9723A961765BA3764AA9081B8968C53C177C6B5E4`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5`. 0108 is prepared offline and is not installed. GitHub main at this finish is `1b029aa` until PR 46 is merged.
 
 | Evidence | SHA-256 |
 |---|---|
-| Readback p2 | `CEE18F74084C9E8C2B29FB0BBB502D2F2A9C7D9C329A71CAFFDFFA361D77A6D6` |
-| Extracted 0107R2 initramfs | `EDC98F99148F1E00378A7FDA8DE82AAA2EBAEC0B7BC19B76C02F2EC2F21447D6` |
-| Readback FAT script | `5CE916363C217A58F5D59B94EE83A4F9E63FCCDF11DED7F89DFA922F61DF04DC` |
-| p3 before 0107R2 write | `2C6DC3A11549E07940B799349F7D6D4FB6F3583AC77957F938509A77D3DF55D1` |
-| p3 after 0107R2 return | `BD7C2B520B1A73CED89377FD97D27BDD7D1437D4C2FD31E975285C36772B85C3` |
+| Live 0107R3 p2 | `A84EB697A2F0B2F57A76E2B9723A961765BA3764AA9081B8968C53C177C6B5E4` |
+| Installed 0107R3 initramfs | `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` |
+| 0107R3 FAT script | `B2D849493C6B917A16129CA91B9CAD0D13288C6239681E2083531395F02E13F1` |
+| 0107R2 recovery p2 | `CEE18F74084C9E8C2B29FB0BBB502D2F2A9C7D9C329A71CAFFDFFA361D77A6D6` |
 
 0107R2 return is recorded in [zcd7106-0107r2-return.md](zcd7106-0107r2-return.md). Owner-confirmed on that return: Bluetooth cabin music, volume encoder, headlight detection, automatic day/night, reverse camera automatic/fullscreen/immediate/return. Highlander art, splash, Back touch, physical `0x10`/`0x11`, second-boot `ui.log` persistence and Linux cabin tone remained failed or untested as recorded there.
 
@@ -48,7 +47,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 ## Next work
 
 - Preserve earlier physical passes. Do not repeat a completed test.
-- 0107R3 remains offline until Codex review and Abe approves a named write.
+- 0108 remains offline until Codex review and Abe approves a named write. The card still holds 0107R3.
 - Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open until a radio boot.
 - Do not send MCU `0x80`. Do not default knob push to `0x0B`. Do not assign unverified panel inputs.
 - Preserve historical reports and recovery artifacts. Record build id, SHA-256, size, boot magic and whether a test should be repeated.

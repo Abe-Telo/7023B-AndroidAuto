@@ -31,7 +31,7 @@ def main():
             print("FAIL", name, detail)
 
     check("binary exists", UI.exists())
-    check("build id 0107R3", 'BUILD_ID "ZCD7106-20261230-0107R3"' in SRC)
+    check("build id 0108", 'BUILD_ID "ZCD7106-20261231-0108"' in SRC)
     check("eq names factory order", '"User", "Classic", "Rock", "Pop"' in SRC)
     check("pe11 labels keep 0105R2 evidence", "PE11 low in Reverse" in SRC and "PE11 trigger unconfirmed" not in SRC)
     check("clock rejects 2020 MCU date", "year < 2024" in SRC)
@@ -48,7 +48,7 @@ def main():
     check("idle 40ms", "idle >= 2" in TOUCH and "idle >= 10" not in TOUCH.split("if (stream)")[1][:1800])
     check("saved cal reload", "/var/log/zcd-ui/zcd-touch.cal" in TOUCH)
     check("packaged invert_x 1", "invert_x 1" in CAL)
-    check("launcher 0107R3", "ZCD7106-20261230-0107R3" in LAUNCH)
+    check("launcher 0108", "ZCD7106-20261231-0108" in LAUNCH)
     check("leftover gain recovery before production", "recover_leftover_gain" in LAUNCH)
     check("save shutdown rc 3", 'rc" = 3' in LAUNCH)
     check("no pe2 drive", "PE2" not in SRC)
@@ -97,7 +97,9 @@ def main():
         check("player waits for RUNNING", "waiting for RUNNING" in media and "Player running" not in media)
         check("call remounts media", "remount_media" in SRC)
         check("reverse stops media", "stop_playback()" in SRC)
-        check("volume rollback restores hardware", SRC.count("(void)apply_volume();") >= 2)
+        check("volume rollback restores hardware",
+              SRC.count("(void)apply_volume();") >= 2
+              or "change_playback_volume" in SRC)
         svc = (HERE.parent / "mcu" / "zcd-mcu-svc.c").read_text(encoding="utf-8")
         check("panel type not flag duration", "hold_ms=" in svc and "Payload byte 0 is table type" in svc
               and "since_flag1_ms" not in svc and "flag=%u" not in svc

@@ -12,7 +12,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 
 ## Installed baseline
 
-0107R2 remains on the card. Build `ZCD7106-20261230-0107R2`. GitHub main at 0107R3 start: `ce9be2a`. 0107R3 is prepared offline and is not installed.
+0107R3 remains on the card. Build `ZCD7106-20261230-0107R3`. Live p2 `A84EB697A2F0B2F57A76E2B9723A961765BA3764AA9081B8968C53C177C6B5E4`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5`. 0108 is prepared offline and is not installed. GitHub main at this finish is `1b029aa` until PR 46 is merged.
 
 | Evidence | SHA-256 |
 |---|---|
@@ -37,7 +37,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 | Bluetooth | TX `0x88` toggle, `0x8A` next, `0x8B` previous. RX `0x14` status, `0x30`–`0x32` metadata, `0x33`/`0x34` duration and position | Music, controls, reconnect and metadata previously passed. 0107R2 video showed connected music. No album-art protocol is claimed. No seek control. |
 | Calls | TX `0x85` end, `0x86` reject, `0x87` answer, `0x93` transfer, `0x8C` keypad. RX `0x14`/`0x15` state and number, `0x19` name buffer | Two-way calls passed 0104. 0107R2 telephone was untested this boot. |
 | Clock | RX `0x12` calendar. TX `0x80` factory date/time builder | 0107R2 MCU year 2020 was rejected. Manual clock was selected and frozen at 14:02. 0107R3 rejects years outside 2024–2030, advances a selected manual clock, and does not transmit `0x80`. Phone sync remains a reader of a real phone-time file. |
-| Panel | KEY_IC profile 0 at `0xE0A03BC0`, 32 entries. RX `0x10`/`0x11`, types 0/1. PREV `0x03`/`0x13` → `0x215`, NEXT `0x04`/`0x14` → `0x216`. Payload byte 0 is type. Payload byte 5 is index | 0107R2 still recorded no `0x10`/`0x11`. Knob rotation passed. Knob push is not defaulted to `0x0B`. MODE/HOME/POWER stay unbound until learned. Steering remote stays separate. |
+| Panel | KEY_IC profile 0 at `0xE0A03BC0`, 32 entries. RX `0x10`/`0x11`, types 0/1. PREV `0x03`/`0x13` → `0x215`, NEXT `0x04`/`0x14` → `0x216`. Payload byte 0 is type. Payload byte 5 is index. Type 2 table `0xE0A04340` uses the low nibble of payload byte 5. Type 4 is address-dependent IR. Type 5 press is `0x22A` with no release | 0107R2 still recorded no `0x10`/`0x11`. Knob rotation passed. Knob push is not defaulted to `0x0B`. MODE/HOME/POWER stay unbound until learned. Steering remote stays separate. 0108 records extra types as evidence only. |
 | Headlights | `app_root` `0xBAB8`. LRADC 0–35 and 46–57 ON, 36–45 and 58–63 OFF | 0107R2 owner confirmed detection and automatic day/night. High beam unknown. |
 | Reverse | PE11 active low, TVD input 1 | 0107R2 video showed automatic fullscreen and return. Saved checkpoints never recorded `reverse=1`. PE11 stays input-only. |
 | Local audio | Factory PLAY cache and gain. Linux production DVOL 43, mixer 20, HPVOL 20 | No sustained Linux cabin tone confirmed. Factory Audio Test selects Code A–H separately from PLAY NORMAL or PLAY STRONG. Incoming and active calls finish speaker cleanup before the telephone route. A failed production-gain restore keeps a hardware mute lock until recovery succeeds. Original volume, source and mute stay saved separately. Elevated codes refuse the strong signal. Production gain stays unchanged. |
@@ -52,3 +52,36 @@ Do not infer an MCU command from a similar radio or make every recovered command
 - Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open until a radio boot.
 - Do not send MCU `0x80`. Do not default knob push to `0x0B`. Do not assign unverified panel inputs.
 - Preserve historical reports and recovery artifacts. Record build id, SHA-256, size, boot magic and whether a test should be repeated.
+
+## 0108 Wi-Fi and SSH candidate
+
+[Build and test notes](../tools/wifi/README.md). Based on 1c88f85, locally built only. USB 2357:012d, rtw88_8822bu and separate verified p2 runtime, no factory MCU command. Local 0108 candidate3 SHA-256 initramfs a95129731f41fb2a056dfbc913eae9caed51f9861486aa96371da1984c3e4558, wireless kit 56fccb71736770dd66631807fdf29a6463c534f4df2242d2ca80e609ccf0ad52. Network UI and restricted SSH verified in isolation. Scan, reconnect and DHCP tests used fixtures. No evidence yet for USB power, actual wireless service or performance on the radio. Keep /var/log/.highlander-network out of exports. Earlier vehicle passes stand.
+
+## 0107R3 physical return and 0108 candidate 4 (offline, supersedes candidate 3)
+
+0107R3 76efc7ed booted. Owner confirmed light sensing but reported a dark screen. Saved preferences ended Always Day 40 / night 80, volume 14 Bluetooth, logo disabled. Earlier checkpoints followed headlights. No request for zero or measured PWM. Exact last tap unknown. Back had 28 hits and reverse transitions persisted. File artwork and splash lookup failed despite archived files. art=2 indicates embedded Home fallback.
+
+0108 migrates low brightness to Automatic 100/80 in memory on load, uses explicit 70/80/100 choices and Restore Auto, and logs backlight readback. A second splash copy under /etc preserves the logo preference. Runtime file lookup cause remains unknown.
+ARM host rendering with copied preferences, display fixture, UI suites 84/76/163, panel 35 and Wi-Fi reconnect and SSH tests passed. Full diagnostics were on candidate 3. Physical brightness, splash, adapter association and SSH remain untested on 0108.
+Local candidate4 boot archive 5789298 bytes SHA256 59c04bbf35a740794c8b7eaeab9ccf77f7111080ce74767691a7f06e3067de61
+Required Wi-Fi archive SHA256 56fccb71736770dd66631807fdf29a6463c534f4df2242d2ca80e609ccf0ad52
+
+## 0108 panel evidence and Test Mapping repair (offline)
+
+Independent SPI review of Codex `d9f86ac` confirmed KEY_IC type 2 table `0xE0A04340`, RX `0x10` K1360 to K1520, RX `0x11` K12B0–K12C0, and the low nibble of payload byte 5. Index 0 is PREVIOUS `0x215`. Index 2 is NEXT `0x216`. Indices 1 and C are mute candidate `0x224`. Type 5 press is `0x22A` with no type 5 release. Type 4 decoding is address-dependent IR. See [factory panel evidence](0105R2-factory-panel.md) and [0108 offline notes](zcd7106-0108-offline.md).
+
+0108 records those extra frames in `panel-rx.log` and does not bind them. Linux media keys already use type IDs 2 through 4. This vehicle has no steering-wheel buttons. Binding type 2 NEXT/PREVIOUS into normal operation would confuse remote, Linux and other MCU events. Knob push, knob hold and MODE/HOME/POWER stay separate. Volume rotation, headlights and `invert_x 1` stay unchanged.
+
+GitHub main Test Mapping runs the selected role without a saved mapping. Saved 0107R3 `ui.log` shows map-page `maptest` at 596765 followed by MCU `0x8A`. Codex `d9f86ac` renamed the buttons and left that action ungated. 0108 refuses Test Mapping until a stable mapping is saved. Panel logs persist to `/var/log/zcd-ui` during production and on shutdown.
+
+Intermediate 0108 package `ZCD7106-20261231-0108` initramfs `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` (5806943 bytes) is preserved. Finished initramfs is `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5`. Pre-AA 0108 `23571B606C1A5C88A2D2990C39279BC899B260296CD7927881676D919B649E84` and pre-panel 0108 `B2C8CA40EE3364B7E6162DFD58F912AD1E41DE413AF5B2182A14C9082C9067CD` are preserved. Card not written.
+
+### 0108 Android Auto follow-up
+
+[Asynchronous check and wired readiness](0108-wired-check.md). Saved 0107R2 p2 verified in isolation. LEHU starts as far as missing DRM. No phone session, USB transmit or live projection. This 0108 tree keeps the panel evidence work, Test Mapping gate, gain-fault mute, Wi-Fi, SSH and display recovery. `/etc/zcd-aa/allow-wired` stays absent. `Phase::Identified` and `/tmp/zcd-aa-connected` are not a first frame.
+
+0108 now includes [background verification and startup timing](0108-wired-check.md#warm-start-follow-up-on-codexaa108). Under five seconds remains a target. No live permit or physical projection result.
+
+## 0108 finish offline package
+
+Finished offline `ZCD7106-20261231-0108`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` (5807974 bytes). Wi-Fi kit unchanged `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52`. Packaged panel service `537353B6434387FDEFD019E5F37F8FF61B668DADFE19E1FC31A97EC7C3BB3D39`. Intermediate 06108ba `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` is preserved. Type 5 `0x22A` is logged as `TYPE5_22A`. SHA256SUMS includes `wpa_supplicant`. Card still holds 0107R3. Do not install until Codex review and Abe approve that write.

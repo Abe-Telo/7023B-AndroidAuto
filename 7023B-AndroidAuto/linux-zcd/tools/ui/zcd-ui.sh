@@ -3,7 +3,7 @@
 # The MCU service remains the exclusive UART owner.
 # Diagnostic recovery runs if the UI cannot start or the user opens Diagnostics.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261230-0107R3}
+REV=${ZCD_MENU_REV:-ZCD7106-20261231-0108}
 if grep -q 'ZCD_LIVE_PACKAGE=1' /etc/zcd-live.conf 2>/dev/null; then
 	export ZCD_LIVE_PACKAGE=1
 fi
@@ -14,6 +14,20 @@ export ZCD_LOGROOT="$LOGROOT"
 export ZCD_UI_PREFS=${ZCD_UI_PREFS:-/var/log/zcd-ui/prefs.conf}
 export ZCD_UI_MAP=${ZCD_UI_MAP:-/var/log/zcd-ui/panel.map}
 export ZCD_HIGHLANDER_ART=${ZCD_HIGHLANDER_ART:-/usr/share/zcd/highlander.zrgb}
+if [ ! -r "$ZCD_HIGHLANDER_ART" ] && [ -r /etc/highlander-fallback.zrgb ]; then
+	export ZCD_HIGHLANDER_ART=/etc/highlander-fallback.zrgb
+fi
+{
+	for p in /usr/share/zcd/highlander.zrgb /etc/highlander-fallback.zrgb \
+		/usr/share/zcd/splash.zsp /etc/toyota-fallback.zsp; do
+		if [ -r "$p" ]; then
+			echo "UI asset present path=$p"
+		else
+			echo "UI asset missing path=$p"
+		fi
+	done
+	echo "UI art selected path=$ZCD_HIGHLANDER_ART"
+} >>"$LOGROOT/ui.log" 2>/dev/null || true
 if [ "${ZCD_LIVE_PACKAGE:-0}" = 1 ]; then
 	export ZCD_PE11_EXECUTE=1
 	# Keep the Linux text cursor out of framebuffer screens.
@@ -106,7 +120,16 @@ start_panel() {
 	fi
 }
 
+persist_panel_logs() {
+	mkdir -p /var/log/zcd-ui 2>/dev/null || true
+	[ -f "$LOGROOT/ui.log" ] && cp "$LOGROOT/ui.log" /var/log/zcd-ui/ui.log 2>/dev/null || true
+	[ -f "$LOGROOT/panel-rx.log" ] && cp "$LOGROOT/panel-rx.log" /var/log/zcd-ui/panel-rx.log 2>/dev/null || true
+	[ -f "$LOGROOT/panel-samples.log" ] && cp "$LOGROOT/panel-samples.log" /var/log/zcd-ui/panel-samples.log 2>/dev/null || true
+	[ -f /tmp/zcd-ui-panel ] && cp /tmp/zcd-ui-panel /var/log/zcd-ui/panel-actions.log 2>/dev/null || true
+}
+
 stop_ui_helpers() {
+	persist_panel_logs
 	stop_pidfile /tmp/zcd-ui-touch.pid
 	stop_pidfile /tmp/zcd-ui-knob.pid
 	stop_pidfile /tmp/zcd-ui-panel.pid
@@ -177,8 +200,12 @@ start_prod_helpers || {
 	exit $?
 }
 while true; do
+	/bin/sh /usr/diag/wifi-worker.sh run </dev/null >/dev/null 2>&1 &
+	netpid=$!
 	/usr/diag/zcd-highlander >>"$LOGROOT/ui.log" 2>&1
 	rc=$?
+	kill "$netpid" 2>/dev/null
+	wait "$netpid" 2>/dev/null
 	if [ "$rc" = 2 ] || [ "$rc" = 4 ]; then
 		ZCD_UI_ENTRY="$rc" run_diag
 		# Only an explicit Home requests a restart. FINISH returns to RAM init.
@@ -192,6 +219,7 @@ while true; do
 	fi
 	if [ "$rc" = 3 ]; then
 		echo "UI save and shutdown" >>"$LOGROOT/ui.log"
+		persist_panel_logs
 		restore_pe11
 		exit 0
 	fi
@@ -200,5 +228,6 @@ while true; do
 		run_diag
 	fi
 	restore_pe11
+	persist_panel_logs
 	break
 done

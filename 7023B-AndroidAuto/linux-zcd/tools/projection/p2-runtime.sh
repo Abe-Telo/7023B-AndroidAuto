@@ -5,13 +5,21 @@ bb=/bin/busybox
 conf=/etc/zcd-aa
 root=/mnt/zcd-p2/ostree/deploy/buildroot/deploy/08efc416b4682689f0130b1aa0018bb49dca3b14c5c92bcfb6370cfc3b0eeb60.0
 mode=${1:-check}
-case "$mode" in check|decoders|run) ;; *) exit 64;; esac
+case "$mode" in check|prepare|decoders|run) ;; *) exit 64;; esac
 fail() { echo "AA refused: $*" >&2; exit 1; }
+mark() {
+    [ "${ZCD_AA_TIMING:-}" = 1 ] || return 0
+    if read -r t rest </proc/uptime; then
+        printf 'uptime_s=%s stage=%s\n' "$t" "$1" >>/tmp/zcd-aa-times || :
+    fi
+}
+mark mounted
 unset LD_PRELOAD LD_LIBRARY_PATH LD_AUDIT
 [ -x "$root/usr/bin/lehu" ] || fail "pinned deployment missing"
 [ "$("$bb" readlink -f "$root")" = "$root" ] || fail "deployment redirected"
 cd "$root"
 "$bb" sha256sum -cs "$conf/lehu-p2.sha256" || fail "runtime differs from saved deployment"
+mark verified
 # Restrict dynamic loader search to the reviewed library names.
 umask 077
 work=/tmp/zcd-aa-session/run
@@ -33,8 +41,18 @@ export LEHU_CONFIG="$conf/wired.toml" LEHU_USER_CONFIG="$work/settings.toml"
 loader="$work/lib/ld-linux.so.3"
 app="$root/usr/bin/lehu"
 lehu() { "$loader" --inhibit-cache --library-path "$work/lib" "$app" "$@"; }
+mark linked
 lehu --version
 lehu --check-config
+mark configured
+if [ "$mode" = prepare ]; then
+    [ -f "$conf/allow-wired" ] && [ "$ZCD_AA_OWNER" = ui ] || fail "no live integration"
+    mark prepared
+    kill -STOP "$$"
+    [ -f "$work/start" ] || fail "no explicit start"
+    mark resumed
+    mode=run
+fi
 if [ "$mode" = check ]; then
     lehu --print-config
     exit 0
@@ -50,10 +68,12 @@ if [ "$mode" = run ]; then
     [ -d /sys/module/v4l2_jpeg ] || "$bb" insmod "$mods/media/v4l2-core/v4l2-jpeg.ko" || fail "jpeg"
     [ -d /sys/module/sunxi_cedrus ] || "$bb" insmod "$mods/staging/media/sunxi/cedrus/sunxi-cedrus.ko" || fail "cedrus"
 fi
+mark decoder_probe
 lehu --decoders >"$work/decoder.log"
 "$bb" cat "$work/decoder.log"
 [ "$mode" = run ] || exit 0
 "$bb" grep -q "^h264: decodes " "$work/decoder.log" || fail "missing hardware decoder"
 [ "${ZCD_AA_OWNER:-}" = ui ] || fail "no ownership"
+mark exec
 trap - EXIT
 exec "$loader" --inhibit-cache --library-path "$work/lib" "$app"

@@ -18,13 +18,41 @@ test -z "$(find dev \( -type b -o -type c \) -print -quit)"
 debugfs -R "dump -p $p/usr/bin/lehu $d/bin/lehu" "$img"
 debugfs -R "rdump $p/usr/lib $d" "$img"
 debugfs -R "rdump $p/usr/share/alsa $d/share" "$img"
-cp "$here"/{lehu-p2.sha256,wired.toml,p2-runtime.sh} etc/zcd-aa/
+# Windows checkouts can present CRLF even when the archived manifest is LF.
+for aa in lehu-p2.sha256 wired.toml p2-runtime.sh; do
+    tr -d '\r' < "$here/$aa" > "etc/zcd-aa/$aa"
+done
 run() { chroot . /bin/busybox sh /etc/zcd-aa/p2-runtime.sh "$@"; }
 run check >config.log
 grep -E 'lehu 0.3|^ok:|resolution =|invert-x|volume-control|fps =' config.log
 grep -q 'invert-x = true' config.log
 grep -q 'volume-control = "software"' config.log
 grep -q 'video-path = "hw"' config.log
+# Prepare in a device-free disposable root. Never touch a real permit.
+mkdir -p proc
+echo '123.45 0.00' >proc/uptime
+touch etc/zcd-aa/allow-wired
+ZCD_AA_TIMING=1 ZCD_AA_OWNER=ui chroot . /bin/busybox sh /etc/zcd-aa/p2-runtime.sh prepare >warm.log 2>&1 &
+pid=$!
+for i in {1..200}; do
+    grep -q '^State:.*T' "/proc/$pid/status" 2>/dev/null && break
+    sleep 0.05
+done
+if ! grep -q '^State:.*T' "/proc/$pid/status" 2>/dev/null; then
+    kill -KILL "$pid" 2>/dev/null || :
+    cat warm.log
+    exit 1
+fi
+test -e tmp/zcd-aa-session/run/lib/ld-linux.so.3 || test -L tmp/zcd-aa-session/run/lib/ld-linux.so.3
+touch tmp/zcd-aa-session/run/start
+rm etc/zcd-aa/allow-wired
+kill -CONT "$pid"
+if wait "$pid"; then exit 1; fi
+grep -q 'no live integration' warm.log
+test "$(grep -c 'stage=verified' tmp/zcd-aa-times)" = 1
+grep -q 'stage=resumed' tmp/zcd-aa-times
+cat tmp/zcd-aa-times
+echo WARM_REVOKED_OK
 run decoders >decoders.log
 grep -E 'h264:|android auto:' decoders.log
 if run run >refused.log 2>&1; then exit 1; fi

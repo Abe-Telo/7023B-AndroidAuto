@@ -32,12 +32,12 @@ define embed_art
 	fi
 endef
 
-zcd-highlander: zcd-highlander.c zcd_draw.c zcd_draw.h local_clock.h media_files.h zcd_font.h zcd_panel.h zcd_panel_table.h zcd_touchq.h ../projection/aa-session.h
+zcd-highlander: zcd-highlander.c zcd_draw.c zcd_draw.h local_clock.h wifi_probe.h network.h media_files.h zcd_font.h zcd_panel.h zcd_panel_table.h zcd_touchq.h ../projection/aa-session.h
 	@set -e; flag=; $(embed_art); \
 	$(CC) $(CFLAGS) $$flag -o $@ zcd-highlander.c zcd_draw.c -lm
 	rm -f home_art.inc
 
-arm: font zcd-highlander.c zcd_draw.c local_clock.h media_files.h zcd_panel.h zcd_touchq.h ../projection/aa-session.h
+arm: font zcd-highlander.c zcd_draw.c local_clock.h wifi_probe.h network.h media_files.h zcd_panel.h zcd_touchq.h ../projection/aa-session.h
 	@set -e; flag=; $(embed_art); \
 	$(ARM_CC) $(CFLAGS) $$flag -static -o zcd-highlander.arm zcd-highlander.c zcd_draw.c -lm
 	rm -f home_art.inc

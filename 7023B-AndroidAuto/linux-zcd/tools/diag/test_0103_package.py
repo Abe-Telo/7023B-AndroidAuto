@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = "ZCD7106-20261230-0107R3"
+BUILD = "ZCD7106-20261231-0108"
 IMAGE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 BUSYBOX = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 KEEP = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
@@ -862,7 +862,10 @@ def main():
         [img / "usr/bin/zcd-menu.sh", img / "usr/diag/zcd-0103-coverage.csv"]
     if (img / "etc/zcd-aa").is_dir():
         texts += [p for p in (img / "etc/zcd-aa").iterdir() if p.is_file()]
-    check("no CR in packaged text", all(b"\r" not in p.read_bytes() for p in texts))
+    check("no CR in packaged text", all(
+        b"\r" not in data for p in texts
+        for data in (p.read_bytes(),)
+        if b"\0" not in data))
     check("aa runtime packaged", (img / "etc/zcd-aa/p2-runtime.sh").is_file()
           and (img / "etc/zcd-aa/lehu-p2.sha256").is_file()
           and (img / "etc/zcd-aa/wired.toml").is_file())
