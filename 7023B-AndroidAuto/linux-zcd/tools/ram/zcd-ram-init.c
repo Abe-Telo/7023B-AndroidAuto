@@ -221,6 +221,8 @@ static int detach_sd(void)
 	close_sd_log();
 	if (try_umount("/var/log") != 0)
 		rc = -1;
+	if (try_umount("/mnt/zcd-p2") != 0)
+		rc = -1;
 	if (try_umount("/mnt/zcd-boot") != 0)
 		rc = -1;
 	if (try_umount("/mnt/sd") != 0)

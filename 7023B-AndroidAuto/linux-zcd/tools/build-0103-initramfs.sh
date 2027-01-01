@@ -88,6 +88,11 @@ for s in zcd-camera-preview.sh zcd-0103.sh zcd-0103-collect.sh zcd-audio-func.sh
 	text "$ROOT/tools/diag/$s" "$STAGE/usr/diag/$s" 755
 done
 text "$ROOT/tools/projection/zcd-aa-launch.sh" "$STAGE/usr/diag/zcd-aa-launch.sh" 755
+# Read-only LEHU discovery. Offline images ship no allow-wired permit.
+mkdir -p "$STAGE/mnt" "$STAGE/etc/zcd-aa"
+for aa in wired.toml lehu-p2.sha256 p2-runtime.sh; do
+	text "$ROOT/tools/projection/$aa" "$STAGE/etc/zcd-aa/$aa" 644
+done
 text "$ROOT/tools/diag/zcd-0103-coverage.csv" "$STAGE/usr/diag/zcd-0103-coverage.csv" 644
 text "$ROOT/tools/diag/zcd-menu.sh" "$STAGE/usr/bin/zcd-menu.sh" 755
 text "$ROOT/overlay/etc/zcd-0103" "$STAGE/etc/zcd-0103" 644

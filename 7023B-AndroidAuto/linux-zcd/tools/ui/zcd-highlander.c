@@ -3,7 +3,9 @@
  * Host and fixture modes never open UART, I2C, SPI or the SD card.
  * Fixture screenshots are labeled and are not live hardware state.
  */
+#define _GNU_SOURCE
 #define _DEFAULT_SOURCE
+#include "../projection/aa-session.h"
 #include "zcd_draw.h"
 #include "zcd_panel.h"
 #include "zcd_touchq.h"
@@ -95,6 +97,9 @@ static long long g_press_ms;
 static int g_dragged;
 static int g_touch_holdout;
 static int g_finger_down;
+static struct aa_session g_aa;
+static long long g_aa_timeout;
+static const char *g_aa_note = "Saved p2 runtime; USB start pending";
 static int g_fat_code;
 static int g_fat_owned;
 static int g_fat_vol, g_fat_mute, g_fat_eq, g_fat_bass, g_fat_treble, g_fat_loud;
@@ -1163,6 +1168,7 @@ static int route(const char *src, int vol)
 		return -1;
 	if (!media && mounted_media && stop_files())
 		goto fail;
+	fprintf(stderr, "CMD route-mute source=%s\n", src);
 	if (mcu_send(stage, "83", "none") || aux_cmd("plan-mute"))
 		goto fail;
 	/* Source changes and call routes never inherit leftover diagnostic gain. */
@@ -1184,8 +1190,11 @@ static int route(const char *src, int vol)
 	snprintf(args, sizeof args, "plan-vol-only --vol %d", vol);
 	if (aux_cmd(args))
 		goto fail;
-	if (!g_pref.mute && mcu_send(stage, "84", "none"))
-		goto fail;
+	if (!g_pref.mute) {
+		fprintf(stderr, "CMD route-unmute source=%s\n", src);
+		if (mcu_send(stage, "84", "none"))
+			goto fail;
+	}
 	g_hw_err = 0;
 	if (strcmp(g_prev_source, src)) {
 		fprintf(stderr, "UI source %s -> %s\n", g_prev_source[0] ? g_prev_source : "none", src);
@@ -1213,14 +1222,27 @@ static void restore_source(void)
 	(void)select_source(g_pref.source);
 }
 
-static void open_call_route(void)
+static void fat_snapshot_pre_call(void)
 {
-	if (!g_in_call) {
+	if (g_fat_owned) {
+		snprintf(g_pre_source, sizeof g_pre_source, "%s",
+			 g_fat_source[0] ? g_fat_source : g_pref.source);
+		g_pre_vol = g_fat_vol;
+		g_pre_mute = g_fat_mute;
+	} else {
 		snprintf(g_pre_source, sizeof g_pre_source, "%s", g_pref.source);
 		g_pre_vol = g_pref.volume;
 		g_pre_mute = g_pref.mute;
-		g_pre_media = mounted_media;
 	}
+	g_pre_media = mounted_media;
+}
+
+static void open_call_route(void)
+{
+	if (!g_in_call)
+		fat_snapshot_pre_call();
+	fprintf(stderr, "CMD call-route Bluetooth vol=%d pre_mute=%d pre_source=%s\n",
+		g_pref.call_vol, g_pre_mute, g_pre_source);
 	g_pref.mute = 0;
 	g_call_route = !route("Bluetooth", g_pref.call_vol);
 	if (!g_call_route)
@@ -1515,10 +1537,9 @@ static void sync_call_page(void)
 	if (g_hw.call) {
 		if (!g_in_call) {
 			g_pre_call = (g_page == PG_INCOMING || g_page == PG_ACTIVE) ? PG_HOME : g_page;
-			snprintf(g_pre_source, sizeof g_pre_source, "%s", g_pref.source);
-			g_pre_vol = g_pref.volume;
-			g_pre_mute = g_pref.mute;
-			g_pre_media = mounted_media;
+			/* Speaker cleanup may already have opened the call route. */
+			if (!g_call_route)
+				fat_snapshot_pre_call();
 			g_in_call = 1;
 			write_knob_file(g_pref.call_vol);
 		}
@@ -2457,10 +2478,20 @@ static int fat_apply_profile(int code)
 	return run_helper(cmd);
 }
 
+static int fat_inject(const char *name)
+{
+	const char *inj = getenv("ZCD_FAT_INJECT");
+
+	return inj && !strcmp(inj, name);
+}
+
 static int fat_restore_gain(void)
 {
 	char cmd[220];
 
+	fprintf(stderr, "CMD fat-restore plan-mute\n");
+	if (fat_inject("gain"))
+		return 1;
 	if (!live_ok())
 		return 0;
 	snprintf(cmd, sizeof cmd,
@@ -2473,6 +2504,7 @@ static int fat_restore_gain(void)
 static void fat_restore(void)
 {
 	int rc = 0;
+	int gain_ok;
 
 	if (g_fat_att.playing)
 		fat_stop_player();
@@ -2480,7 +2512,8 @@ static void fat_restore(void)
 		fat_reap_player(0);
 	if (!g_fat_owned)
 		return;
-	if (fat_restore_gain())
+	gain_ok = !fat_restore_gain();
+	if (!gain_ok)
 		rc = 1;
 	g_pref.volume = g_fat_vol;
 	g_pref.mute = g_fat_mute;
@@ -2489,10 +2522,19 @@ static void fat_restore(void)
 	g_pref.treble = g_fat_treble;
 	g_pref.loudness = g_fat_loud;
 	snprintf(g_pref.source, sizeof g_pref.source, "%s", g_fat_source);
-	/* Incoming call routing stays. Do not restore the previous source over it. */
-	if (g_in_call || g_hw.call) {
-		fprintf(stderr, "UI factory audio restore skipped call routing source=%s vol=%d mute=%d rc=%d\n",
-			g_pref.source, g_pref.volume, g_pref.mute, rc);
+	if (!gain_ok) {
+		/* Keep the previous source and mute, but do not unmute ordinary playback. */
+		(void)mcu_send("audio", "83", "none");
+		(void)aux_cmd("plan-mute");
+		fprintf(stderr, "UI factory audio gain restore failed; ordinary playback stays muted source=%s mute=%d\n",
+			g_pref.source, g_pref.mute);
+	} else if (g_in_call || g_hw.call) {
+		fprintf(stderr, "CMD fat-restore before-call source=%s vol=%d mute=%d\n",
+			g_pref.source, g_pref.volume, g_pref.mute);
+		if (g_hw.call && g_hw.call_mode != 2) {
+			g_call_route = 0;
+			open_call_route();
+		}
 	} else if (g_pref.mute) {
 		if (mcu_send("audio", "83", "none") || aux_cmd("plan-mute"))
 			rc = 1;
@@ -2529,6 +2571,16 @@ static void fat_record(const char *result)
 		fclose(fp);
 	}
 	g_fat_att.classified = 1;
+}
+
+static void fat_fail_restore(void)
+{
+	g_fat_att.failed = 1;
+	g_fat_att.completed = 0;
+	g_fat_att.playing = 0;
+	if (!g_fat_att.classified)
+		fat_record("failed");
+	fat_restore();
 }
 
 static int fat_can_classify(void)
@@ -2574,8 +2626,10 @@ static int fat_play(int strong)
 	}
 	(void)stop_playback();
 	mkdir("/tmp/zcd-ui", 0755);
-	if (write_pcm_wav(path, strong ? 16384 : 4000, 0))
+	if (write_pcm_wav(path, strong ? 16384 : 4000, 0)) {
+		fat_fail_restore();
 		return -1;
+	}
 	fat_profile_gain(g_fat_code, &dvol, &hpvol, &route);
 	memset(&g_fat_att, 0, sizeof g_fat_att);
 	g_fat_att.id = ++g_fat_seq;
@@ -2594,19 +2648,20 @@ static int fat_play(int strong)
 		if (g_fat_code == 7)
 			fm_ensure_open();
 		if (fat_apply_profile(g_fat_code)) {
-			g_fat_att.failed = 1;
-			fat_record("failed");
-			fat_restore();
+			fat_fail_restore();
 			return -1;
 		}
 		if (mcu_send("audio", "84", "none")) {
-			g_fat_att.failed = 1;
-			fat_record("failed");
-			fat_restore();
+			fat_fail_restore();
 			return -1;
 		}
 	}
 	if (!live_ok()) {
+		if (fat_inject("fork") || fat_inject("exec") || fat_inject("abnormal")) {
+			g_fat_att.exit_status = fat_inject("exec") ? 127 : 1;
+			fat_fail_restore();
+			return -1;
+		}
 		g_fat_att.accepted = 96000;
 		g_fat_att.drain_ok = 1;
 		g_fat_att.exit_status = 0;
@@ -2619,8 +2674,7 @@ static int fat_play(int strong)
 	unlink("/tmp/zcd-ui/fat-play.log");
 	pid = fork();
 	if (pid < 0) {
-		g_fat_att.failed = 1;
-		fat_record("failed");
+		fat_fail_restore();
 		return -1;
 	}
 	if (!pid) {
@@ -2736,17 +2790,19 @@ static void render(void)
 		break;
 	case PG_AA:
 		header("Android Auto");
-		draw_list_item(64, "Android Auto", "Optional on-demand LEHU component", NULL);
-		draw_list_item(112, "USB projection", "AOAP not started", NULL);
-		draw_list_item(160, "Phone USB", "Front USB-A host; VBUS unmeasured", NULL);
-		draw_list_item(208, "Component",
-			       access("/var/log/zcd-aa/lehu", X_OK) &&
-			       access("/mnt/zcd-boot/zcd-aa/lehu", X_OK) ?
-			       "Not stored on this card" : "Present; USB start still pending", NULL);
-		draw_list_item(256, "Blocker", "USB VBUS unmeasured; do not command port", NULL);
-		button(24, 320, 400, 376, "aalaunch", "Prepare if stored", NULL, 0);
-		button(416, 320, 776, 376, "aastop", "Stop projection", NULL, 0);
-		zcd_text(&g_cv, 24, 388, "Genuine projection only. Reverse keeps priority.", 1, COL_MUTED);
+		draw_list_item(64, "Android Auto", "Wired 800x480 / H.264", NULL);
+		draw_list_item(112, "Session", g_aa_note, NULL);
+		draw_list_item(160, "Runtime",
+			       !access("/mnt/zcd-p2/ostree/deploy/buildroot/deploy/"
+				       "08efc416b4682689f0130b1aa0018bb49dca3b14c5c92bcfb6370cfc3b0eeb60.0/usr/bin/lehu",
+				       X_OK) ?
+			       "Saved p2 LEHU 0.3.0 verified on demand" :
+			       "Saved p2 runtime; USB start pending", NULL);
+		draw_list_item(208, "USB", "Front port VBUS unmeasured", NULL);
+		draw_list_item(256, "Return", "Disconnect phone to return Home", NULL);
+		button(24, 320, 400, 376, "aalaunch", "Check runtime", NULL, 0);
+		button(416, 320, 776, 376, "aastop", "Back to Home", NULL, 0);
+		zcd_text(&g_cv, 24, 388, "Genuine projection stays disabled until USB checks pass.", 1, COL_MUTED);
 		break;
 	case PG_MEDIA:
 		header("Media");
@@ -3640,12 +3696,27 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "aalaunch")) {
 		if (g_reverse || g_in_call)
 			return 0;
-		if (live_ok())
-			(void)run_helper("/bin/sh /usr/diag/zcd-aa-launch.sh >/tmp/zcd-aa-launch.log 2>&1");
-		fprintf(stderr, "UI android auto launch requested reverse=%d\n", g_reverse);
+		if (!live_ok() || access("/etc/zcd-aa/allow-wired", F_OK)) {
+			if (live_ok())
+				(void)run_helper("/bin/sh /usr/diag/zcd-aa-launch.sh >/tmp/zcd-aa-launch.log 2>&1");
+			g_aa_note = "USB release checks pending";
+		} else if (g_fat_owned || g_cam_pid > 0 || g_hw.call ||
+			   aa_begin(&g_aa, g_reverse, g_in_call)) {
+			g_aa_note = "Unavailable - check devices";
+		} else {
+			g_aa_timeout = mono_ms() + 60000;
+			g_pressing = g_dragged = 0;
+			g_press_id[0] = 0;
+			g_aa_note = "Starting";
+		}
+		fprintf(stderr, "UI android auto launch requested reverse=%d note=%s\n",
+			g_reverse, g_aa_note);
 	} else if (!strcmp(id, "aastop")) {
+		if (g_aa.pid)
+			(void)aa_tick(&g_aa, mono_ms(), 0, 0, 1);
 		if (live_ok())
 			(void)run_helper("/bin/sh /usr/diag/zcd-aa-launch.sh stop >/tmp/zcd-aa-launch.log 2>&1");
+		home();
 		fprintf(stderr, "UI android auto stop requested\n");
 	} else if (!strcmp(id, "neutral")) {
 		g_pref.bass = g_pref.treble = 0;
@@ -4061,6 +4132,8 @@ int main(int argc, char **argv)
 	int replay_revtouch = 0;
 	int replay_holdout = 0;
 	int replay_speaker = 0;
+	int replay_speaker_call = 0;
+	int replay_speaker_fail = 0;
 
 	pref_defaults();
 	g_art = getenv("ZCD_HIGHLANDER_ART");
@@ -4101,6 +4174,10 @@ int main(int argc, char **argv)
 			replay_holdout = 1;
 		else if (!strcmp(argv[i], "--replay-speaker"))
 			replay_speaker = 1;
+		else if (!strcmp(argv[i], "--replay-speaker-call"))
+			replay_speaker_call = 1;
+		else if (!strcmp(argv[i], "--replay-speaker-fail"))
+			replay_speaker_fail = 1;
 	}
 	if (getenv("ZCD_UI_VOLFILE"))
 		g_volfile = getenv("ZCD_UI_VOLFILE");
@@ -4360,6 +4437,88 @@ int main(int argc, char **argv)
 			fclose(fp);
 		log[n] = 0;
 		printf("%s", log);
+		action("fatest", 0);
+		unlink("/tmp/zcd-ui/speaker-normal.wav");
+		unlink("/tmp/zcd-ui/speaker-strong.wav");
+		unlink("/tmp/zcd-ui/touch.wav");
+		rmdir("/tmp/zcd-ui");
+		{
+			FILE *blk = fopen("/tmp/zcd-ui", "w");
+
+			if (blk)
+				fclose(blk);
+		}
+		action("fatplayn", 0);
+		printf("after wavfail page=%s test_owned=%d source=%s vol=%d\n",
+		       page_name(g_page), g_fat_owned, g_pref.source, g_pref.volume);
+		unlink("/tmp/zcd-ui");
+		zcd_close(&g_cv);
+		return 0;
+	}
+	if (replay_speaker_call) {
+		int code, mode;
+
+		g_host = 1;
+		g_hw.fixture = 0;
+		pref_defaults();
+		snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
+		g_pref.volume = 28;
+		g_pref.mute = 1;
+		for (code = 0; code < 8; code++) {
+			for (mode = 2; mode >= 1; mode--) {
+				g_in_call = 0;
+				g_call_route = 0;
+				g_hw.call = 0;
+				g_hw.call_mode = 0;
+				g_fat_owned = 0;
+				g_page = PG_SOUND;
+				g_fat_code = code;
+				action("fatest", 0);
+				action("fatplayn", 0);
+				g_hw.call = 1;
+				g_hw.call_mode = mode;
+				if ((g_hw.call || g_in_call) && g_fat_owned)
+					fat_restore();
+				if (!g_reverse)
+					sync_call_page();
+				printf("call-order code=%s mode=%s owned=%d in_call=%d route=%d page=%s pre_mute=%d pre_source=%s mute=%d source=%s\n",
+				       fat_code_name(code), mode == 2 ? "incoming" : "active",
+				       g_fat_owned, g_in_call, g_call_route, page_name(g_page),
+				       g_pre_mute, g_pre_source, g_pref.mute, g_pref.source);
+				g_hw.call = 0;
+				g_hw.call_mode = 0;
+				sync_call_page();
+				printf("after-call code=%s mode=%s mute=%d source=%s vol=%d in_call=%d\n",
+				       fat_code_name(code), mode == 2 ? "incoming" : "active",
+				       g_pref.mute, g_pref.source, g_pref.volume, g_in_call);
+				g_pref.mute = 1;
+			}
+		}
+		zcd_close(&g_cv);
+		return 0;
+	}
+	if (replay_speaker_fail) {
+		const char *cases[] = { "fork", "exec", "abnormal", "gain" };
+		int i;
+
+		g_host = 1;
+		pref_defaults();
+		snprintf(g_pref.source, sizeof g_pref.source, "Bluetooth");
+		g_pref.volume = 28;
+		g_pref.mute = 1;
+		for (i = 0; i < 4; i++) {
+			g_fat_owned = 0;
+			g_page = PG_SOUND;
+			setenv("ZCD_FAT_INJECT", cases[i], 1);
+			action("fatest", 0);
+			action("fatplayn", 0);
+			if (!strcmp(cases[i], "gain"))
+				fat_restore();
+			printf("fail-inject %s owned=%d source=%s vol=%d mute=%d failed=%d\n",
+			       cases[i], g_fat_owned, g_pref.source, g_pref.volume, g_pref.mute,
+			       g_fat_att.failed);
+		}
+		unsetenv("ZCD_FAT_INJECT");
 		zcd_close(&g_cv);
 		return 0;
 	}
@@ -4401,6 +4560,8 @@ int main(int argc, char **argv)
 			refresh = now + 80;
 			hw_refresh();
 			dirty = visual_change(old, g_hw) | poll_file();
+			if ((g_hw.call || g_in_call) && g_fat_owned)
+				fat_restore();
 			if (!g_reverse)
 				sync_call_page();
 			pe11_poll();
@@ -4440,11 +4601,39 @@ int main(int argc, char **argv)
 					(void)run_helper("/bin/sh /usr/diag/zcd-aa-launch.sh stop >/dev/null 2>&1");
 			}
 		}
+		if (g_aa.pid) {
+			enum aa_result ar = aa_tick(&g_aa, now, g_reverse, g_hw.call,
+						    g_aa_timeout && now >= g_aa_timeout);
+
+			g_touch_holdout = 1;
+			drain_live_touch(now, &dirty);
+			tap_queue(NULL, NULL);
+			consume_knob();
+			if (ar == AA_BUSY) {
+				usleep(15000);
+				continue;
+			}
+			g_pressing = g_dragged = 0;
+			g_touch_holdout = g_finger_down;
+			g_aa_note = ar == AA_ERROR ? "Launch failed - see logs" : "Stopped";
+			if (g_reverse) {
+				g_pre_rev = PG_HOME;
+				cam_start_reverse();
+			} else {
+				home();
+				sync_call_page();
+			}
+			dirty = 1;
+		}
 		fat_reap_player(0);
 		touch_reap();
-		if (g_fat_owned && g_page != PG_FATEST)
+		if (g_fat_owned && g_fat_att.failed && !g_fat_att.playing)
 			fat_restore();
-		if (g_in_call && g_fat_owned)
+		if ((g_hw.call || g_in_call) && g_fat_owned)
+			fat_restore();
+		if (!g_reverse)
+			sync_call_page();
+		if (g_fat_owned && g_page != PG_FATEST)
 			fat_restore();
 		if (g_reverse && g_fat_owned)
 			fat_restore();

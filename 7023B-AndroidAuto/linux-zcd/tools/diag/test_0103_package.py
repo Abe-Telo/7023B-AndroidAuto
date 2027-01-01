@@ -858,9 +858,15 @@ def main():
     check("live marker exact", (img / "etc/zcd-live.conf").read_bytes() == b"ZCD_LIVE_PACKAGE=1\n")
     check("busybox grep live marker", subprocess.run([str(BUSYBOX), "grep", "-qx", "ZCD_LIVE_PACKAGE=1",
                                                       str(img / "etc/zcd-live.conf")]).returncode == 0)
-    texts = list((img / "etc").iterdir()) + list((img / "usr/diag").glob("*.sh")) + \
+    texts = [p for p in (img / "etc").iterdir() if p.is_file()] + list((img / "usr/diag").glob("*.sh")) + \
         [img / "usr/bin/zcd-menu.sh", img / "usr/diag/zcd-0103-coverage.csv"]
+    if (img / "etc/zcd-aa").is_dir():
+        texts += [p for p in (img / "etc/zcd-aa").iterdir() if p.is_file()]
     check("no CR in packaged text", all(b"\r" not in p.read_bytes() for p in texts))
+    check("aa runtime packaged", (img / "etc/zcd-aa/p2-runtime.sh").is_file()
+          and (img / "etc/zcd-aa/lehu-p2.sha256").is_file()
+          and (img / "etc/zcd-aa/wired.toml").is_file())
+    check("aa permit absent", not (img / "etc/zcd-aa/allow-wired").exists())
     for p in texts:
         if p.suffix == ".sh":
             r = subprocess.run([str(BUSYBOX), "sh", "-n", str(p)], capture_output=True, text=True)

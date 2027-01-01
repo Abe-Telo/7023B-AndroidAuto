@@ -99,6 +99,13 @@ def main():
           (HERE.parent / "projection" / "zcd-aa-launch.sh").is_file())
     check("aa refuses usb command",
           "VBUS unmeasured" in (HERE.parent / "projection" / "zcd-aa-launch.sh").read_text(encoding="utf-8"))
+    check("aa p2 discovery packaged",
+          (HERE.parent / "projection" / "p2-runtime.sh").is_file()
+          and (HERE.parent / "projection" / "lehu-p2.sha256").is_file()
+          and "08efc416b4682689f0130b1aa0018bb49dca3b14c5c92bcfb6370cfc3b0eeb60.0"
+          in (HERE.parent / "projection" / "zcd-aa-launch.sh").read_text(encoding="utf-8"))
+    check("aa page no longer claims absent",
+          "Not stored on this card" not in SRC and "Saved p2 runtime" in SRC)
     check("phone longpress redacted",
           "longpress=%s" in SRC and SRC.count("g_page != PG_PHONE") >= 2)
     check("phone tap redacted",
@@ -242,6 +249,37 @@ def main():
         check("profile and strength independent",
               "code=A strength=normal" in slog and "code=A strength=strong" in slog
               and "dvol=40" in slog, slog)
+        check("wav write fail restores ownership",
+              "after wavfail page=fatest test_owned=0" in slog, slog)
+        fat_play = SRC.split("static int fat_play", 1)[1].split("static void touch_feedback", 1)[0]
+        wav_fail = fat_play.split("write_pcm_wav(path, strong ? 16384 : 4000, 0)", 1)[1][:180]
+        fork_fail = fat_play.split("pid < 0", 1)[1][:220]
+        check("wav write fail calls restore",
+              "fat_fail_restore();" in wav_fail or "fat_restore();" in wav_fail, wav_fail)
+        check("fork fail calls restore",
+              "fat_fail_restore();" in fork_fail or "fat_restore();" in fork_fail, fork_fail)
+        call = run(["--host", "--replay-speaker-call"], env)
+        clog = call.stdout + call.stderr
+        check("call cleanup before telephone route",
+              call.returncode == 0 and clog.find("CMD fat-restore before-call") < clog.find("CMD call-route Bluetooth")
+              and "CMD fat-restore before-call" in clog and "CMD call-route Bluetooth" in clog, clog)
+        for code in "ABCDEFGH":
+            check(f"incoming call code {code} keeps mute",
+                  f"call-order code={code} mode=incoming" in clog
+                  and f"after-call code={code} mode=incoming mute=1 source=Bluetooth vol=28" in clog, clog)
+            active = clog[clog.find(f"call-order code={code} mode=active"):
+                          clog.find(f"after-call code={code} mode=active")]
+            check(f"active call code {code} reopens route",
+                  f"call-order code={code} mode=active" in clog and "route=1" in active
+                  and f"after-call code={code} mode=active mute=1 source=Bluetooth vol=28" in clog, clog)
+        fail = run(["--host", "--replay-speaker-fail"], env)
+        flog = fail.stdout + fail.stderr
+        for name in ("fork", "exec", "abnormal", "gain"):
+            check(f"failure inject {name} restores",
+                  fail.returncode == 0
+                  and f"fail-inject {name} owned=0 source=Bluetooth vol=28 mute=1" in flog, flog)
+        check("gain fail stays muted",
+              "ordinary playback stays muted" in flog, flog)
         clockppm = Path(tmp) / "clock-date.ppm"
         r = run(["--host", "--ppm", str(clockppm), "--page", "clock", "--fixture", "home"], env)
         check("clock date render", r.returncode == 0 and clockppm.exists(), r.stderr)
@@ -341,13 +379,15 @@ z_panel_keys
                             capture_output=True, text=True)
         aa_out = aa.stdout + aa.stderr
         check("aa launch fails closed",
-              aa.returncode == 2 and ("not stored" in aa_out or "VBUS unmeasured" in aa_out),
+              aa.returncode == 2 and ("p2" in aa_out or "VBUS unmeasured" in aa_out),
               aa_out)
         aa_src = (HERE.parent / "projection" / "zcd-aa-launch.sh").read_text(encoding="utf-8")
-        check("aa verifies staged libraries",
-              "NEED_LIBS" in aa_src and "SHA256SUMS" in aa_src and "library resolution" in aa_src)
+        check("aa verifies saved p2 runtime",
+              "lehu-p2.sha256" in aa_src and "p2-runtime.sh" in aa_src and "ro,noload" in aa_src)
         check("aa does not command usb",
               "VBUS unmeasured" in aa_src and "USB negotiation pending" in aa_src)
+        check("aa projection stays disabled",
+              "allow-wired" in aa_src and "projection remains disabled" in aa_src)
         staged = Path("/work/f1c200s-linux-zcd/output/codex-lehu-offline-73559a9")
         if staged.joinpath("lehu").exists():
             fake = Path(tmp) / "zcd-aa"

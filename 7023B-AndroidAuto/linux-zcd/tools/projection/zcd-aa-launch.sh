@@ -1,14 +1,15 @@
 #!/bin/sh
 # Optional on-demand Android Auto launcher.
-# Separate LEHU component. Does not open USB or command VBUS.
+# Discovers the saved p2 LEHU runtime. Does not open USB or command VBUS.
 # Front USB-A VBUS is unmeasured. Do not plug or command that port.
 set -eu
-ROOT_A=/var/log/zcd-aa
-ROOT_B=/mnt/zcd-boot/zcd-aa
+P2DEV=/dev/mmcblk0p2
+P2MNT=/mnt/zcd-p2
+DEPLOY=08efc416b4682689f0130b1aa0018bb49dca3b14c5c92bcfb6370cfc3b0eeb60.0
+ROOT_P2=$P2MNT/ostree/deploy/buildroot/deploy/$DEPLOY
 OWN=/tmp/zcd-aa-owner
-LOG=/tmp/zcd-aa-launch.log
 PIDF=/tmp/zcd-aa.pid
-NEED_LIBS="ld-linux.so.3 libc.so.6 libm.so.6 libgcc_s.so.1 libssl.so.3 libcrypto.so.3 libasound.so.2 libopus.so.0 libavcodec.so.62 libavutil.so.60 libatomic.so.1 libudev.so.1 libdrm.so.2"
+MOUNTED=0
 
 stop_aa() {
 	if [ -s "$PIDF" ]; then
@@ -20,6 +21,9 @@ stop_aa() {
 		rm -f "$PIDF"
 	fi
 	rm -f "$OWN"
+	if [ -d "$P2MNT" ]; then
+		umount "$P2MNT" 2>/dev/null || true
+	fi
 	echo "AA stop restored radio ownership"
 }
 
@@ -33,76 +37,53 @@ if [ -e /tmp/zcd-ui-rev ]; then
 	exit 2
 fi
 
-comp=
-for d in "$ROOT_A" "$ROOT_B"; do
-	if [ -x "$d/lehu" ]; then
-		comp=$d
-		break
-	fi
-done
-if [ -z "$comp" ]; then
-	echo "AA blocker: LEHU component is not stored on this card"
-	echo "AA blocker: initramfs cannot hold the 6.4 MiB binary or its libraries"
-	exit 2
-fi
-
 if [ -e "$OWN" ]; then
 	echo "AA blocker: another projection session owns the component"
 	exit 2
 fi
 
-missing=0
-for name in $NEED_LIBS; do
-	if [ ! -f "$comp/lib/$name" ]; then
-		echo "AA blocker: missing library $name"
-		missing=1
+if [ ! -x "$ROOT_P2/usr/bin/lehu" ]; then
+	mkdir -p "$P2MNT"
+	if mount -o ro,noload "$P2DEV" "$P2MNT" 2>/dev/null; then
+		MOUNTED=1
 	fi
-done
-if [ ! -d "$comp/alsa" ]; then
-	echo "AA blocker: missing ALSA configuration"
-	missing=1
-fi
-if [ "$missing" = 1 ]; then
-	exit 2
 fi
 
-if [ -f "$comp/SHA256SUMS" ]; then
-	if ! (cd "$comp" && sha256sum -c --quiet SHA256SUMS); then
-		echo "AA blocker: component hash check failed"
-		exit 2
+if [ -x "$ROOT_P2/usr/bin/lehu" ]; then
+	echo "AA runtime found on saved p2 deployment"
+	if [ -f /etc/zcd-aa/lehu-p2.sha256 ] && command -v sha256sum >/dev/null; then
+		if (cd "$ROOT_P2" && sha256sum -c --quiet /etc/zcd-aa/lehu-p2.sha256); then
+			echo "AA runtime manifest matched"
+		else
+			echo "AA blocker: saved p2 runtime differs from the reviewed manifest"
+			[ "$MOUNTED" = 1 ] && umount "$P2MNT" 2>/dev/null || true
+			exit 2
+		fi
 	fi
+	if [ -x /bin/busybox ] && [ -f /etc/zcd-aa/p2-runtime.sh ] && [ -d /tmp ]; then
+		mkdir -p /tmp/zcd-aa-session
+		if /bin/busybox sh /etc/zcd-aa/p2-runtime.sh check >/tmp/zcd-aa-check.log 2>&1; then
+			echo "AA runtime check passed"
+		else
+			echo "AA runtime check did not complete on this host"
+			cat /tmp/zcd-aa-check.log 2>/dev/null || true
+		fi
+		rm -rf /tmp/zcd-aa-session
+	fi
+else
+	echo "AA blocker: saved p2 LEHU runtime is not mounted"
 fi
 
 avail=$(awk '/MemAvailable:/ { print $2 }' /proc/meminfo 2>/dev/null || echo 0)
 if [ "$avail" -gt 0 ] && [ "$avail" -lt 24000 ]; then
 	echo "AA blocker: available RAM ${avail} kB is below the staged runtime budget"
+	[ "$MOUNTED" = 1 ] && umount "$P2MNT" 2>/dev/null || true
 	exit 2
 fi
-
-loader=$comp/lib/ld-linux.so.3
-if [ -x "$loader" ]; then
-	if ! "$loader" --inhibit-cache --library-path "$comp/lib" --list "$comp/lehu" > /tmp/zcd-aa-loader.log 2>/tmp/zcd-aa-loader.err; then
-		# Host review may lack ARM execution. Library files were already checked.
-		if grep -q "not found" /tmp/zcd-aa-loader.log 2>/dev/null; then
-			echo "AA blocker: staged runtime library resolution failed"
-			cat /tmp/zcd-aa-loader.log
-			exit 2
-		fi
-	elif grep -q "not found" /tmp/zcd-aa-loader.log; then
-		echo "AA blocker: staged runtime library resolution failed"
-		cat /tmp/zcd-aa-loader.log
-		exit 2
-	else
-		echo "AA runtime libraries resolved"
-	fi
-fi
-
-echo $$ > "$OWN"
-echo "AA component=$comp prepared"
-echo "AA ownership claimed"
 
 # USB negotiation would command the front USB-A host. VBUS is unmeasured.
 echo "AA blocker: front USB-A VBUS unmeasured; port stays unplugged and uncommanded"
 echo "AA USB negotiation pending hardware prerequisites"
-rm -f "$OWN"
+echo "AA projection remains disabled until allow-wired and device checks pass"
+[ "$MOUNTED" = 1 ] && umount "$P2MNT" 2>/dev/null || true
 exit 2

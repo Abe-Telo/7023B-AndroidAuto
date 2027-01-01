@@ -14,6 +14,12 @@ test -d "$ZCD_BUILD_OUTPUT/0107r1"
 test -d "$ZCD_BUILD_OUTPUT/0107"
 bash "$ROOT/tools/run-0103-offline.sh"
 python3 -B "$ROOT/tools/ui/test_0107r3.py"
+sh "$ROOT/tools/projection/test-controller.sh"
+bash "$ROOT/tools/projection/test-p2-runtime.sh" \
+	/work/f1c200s-linux-zcd/output/0107r2-return/p2-0107r2-return.ext4 \
+	"$ZCD_0103_OUT/zcd-0103.cpio.gz"
+test ! -e "$ZCD_0103_OUT/allow-wired"
+test "$(stat -c %s "$ZCD_0103_OUT/zcd-0103.cpio.gz")" -le 6291456
 python3 -B "$ROOT/tools/diag/test_return_touch.py" "$ROOT/tools/diag/zcd-fb-menu.arm"
 python3 -B "$ROOT/tools/diag/test_return_prod_touch.py" "$ROOT/tools/ui/zcd-highlander.arm"
 python3 -B "$ROOT/tools/diag/test_return_diag_live.py" \

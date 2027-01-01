@@ -1,0 +1,26 @@
+# 0107R2 display and touch observations. Radio UI retains mixer ownership.
+[display]
+width = 800
+height = 480
+fps = 30
+video-path = "hw"
+codec = "h264"
+[touch]
+device = "/dev/input/event1"
+invert-x = true
+[android-auto]
+resolution = 1
+fps = 30
+dpi = 120
+[audio]
+volume-control = "software"
+[system]
+log-level = "info"
+on-connect-script = "/bin/busybox touch /tmp/zcd-aa-connected"
+on-disconnect-script = "/bin/busybox touch /tmp/zcd-aa-disconnected"
+realtime-priority = false
+reboot-command = ""
+shutdown-command = ""
+set-clock-command = ""
+[wifi]
+ap-restart-command = ""

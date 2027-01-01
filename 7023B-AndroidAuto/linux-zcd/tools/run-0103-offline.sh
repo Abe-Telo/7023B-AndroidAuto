@@ -24,7 +24,9 @@ strip_cr \
 	"$ROOT/tools/ui/highlander-touch.cal" "$ROOT/tools/ui/test_return.sh" \
 	"$ROOT/tools/diag/zcd-gain-recover.sh" "$ROOT/tools/diag/test_focused_gain.sh" \
 	"$ROOT/tools/diag/test_gain_recover.sh" "$ROOT/tools/diag/test_panel_timing_r1.sh" \
-	"$ROOT/tools/projection/zcd-aa-launch.sh"
+	"$ROOT/tools/projection/zcd-aa-launch.sh" "$ROOT/tools/projection/p2-runtime.sh" \
+	"$ROOT/tools/projection/wired.toml" "$ROOT/tools/projection/lehu-p2.sha256" \
+	"$ROOT/tools/projection/aa-session.h"
 
 echo "=== SPI hashes ==="
 sha256sum "$SPI" "$BACKUP"

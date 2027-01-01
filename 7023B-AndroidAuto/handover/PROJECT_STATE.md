@@ -1,3 +1,7 @@
+## 2026-12-31 0107R3 telephone, failure and Android Auto discovery
+
+`ZCD7106-20261230-0107R3` was rebuilt offline after Codex reviewed PR 41 at `82dd655`. Initramfs `ADE12B919F8562DF639C28AD68C269306DB4EAF1873E2417A637F5EE8130419D` (5829627 bytes). Packaged UI `53AC5731FFE9D2A767989EC30E95A60A338F863D771AFE369ECEC8D5033F1137` (1172352 bytes). Card still holds 0107R2. Do not write the card. Do not send Abe to the car.
+
 ## 2026-12-31 0107R3 Codex speaker-test repair
 
 `ZCD7106-20261230-0107R3` was rebuilt offline after independent confirmation of Codex `4f75fbe`. Initramfs `A570F4364176C9F10CF24544904392E0C2EAC55275B3FB8CD2557834F8766109` (5820821 bytes). Packaged UI `EF43A7D633698453D9A342DB390DEE71CBD57573E35E6C42EB605A8CC6985570` (1167992 bytes). Card still holds 0107R2. Do not write the card. Do not send Abe to the car.

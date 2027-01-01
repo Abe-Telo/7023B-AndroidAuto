@@ -1,3 +1,7 @@
+## 2026-12-31 0107R3 telephone, failure and Android Auto discovery
+
+`ZCD7106-20261230-0107R3` was rebuilt offline after Codex reviewed PR 41 at `82dd655`. Initramfs `ADE12B919F8562DF639C28AD68C269306DB4EAF1873E2417A637F5EE8130419D` (5829627 bytes). Card not written. Speaker cleanup now finishes before the telephone route. Player failures restore production gain, source and mute. Saved p2 LEHU 0.3.0 is discovered read-only. Projection stays disabled.
+
 ## 2026-12-31 0107R3 Codex speaker-test repair
 
 `ZCD7106-20261230-0107R3` was rebuilt offline after Codex `4f75fbe`. Initramfs `A570F4364176C9F10CF24544904392E0C2EAC55275B3FB8CD2557834F8766109` (5820821 bytes). Card not written. Speaker-test ownership, hearing records and Code A–H profiles are repaired. Android Auto USB start remains blocked.
