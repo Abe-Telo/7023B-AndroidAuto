@@ -1,0 +1,7 @@
+--- a/wpa_passphrase.c
++++ b/wpa_passphrase.c
+@@ -39 +39 @@
+-		if (tcgetattr(STDIN_FILENO, &term) < 0) {
++		if (!isatty(STDIN_FILENO)) { term.c_lflag = 0; } else if (tcgetattr(STDIN_FILENO, &term) < 0) {
+@@ -88 +87,0 @@
+-	printf("\t#psk=\"%s\"\n", passphrase);

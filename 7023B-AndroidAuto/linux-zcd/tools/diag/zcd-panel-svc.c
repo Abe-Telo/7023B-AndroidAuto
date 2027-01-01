@@ -182,7 +182,7 @@ int main(int argc, char **argv)
 	if (host)
 		return run_host_test();
 	if (!logdir)
-		logdir = "/ram/ZCD7106-20261230-0107R3";
+		logdir = "/ram/ZCD7106-20261231-0108";
 	signal(SIGTERM, on_quit);
 	signal(SIGINT, on_quit);
 	memset(&hold, 0, sizeof hold);

@@ -41,7 +41,7 @@ static void select_build(void)
 		FILE *fp = fopen("/etc/zcd-0103", "r");
 
 		g_0103 = 1;
-		g_rev = "ZCD7106-20261230-0107R3";
+		g_rev = "ZCD7106-20261231-0108";
 		if (fp && fgets(rev, sizeof rev, fp)) {
 			char *nl = strchr(rev, '\n');
 			if (nl)
@@ -53,7 +53,7 @@ static void select_build(void)
 		if (fp)
 			fclose(fp);
 		if (g_rev == NULL || strncmp(g_rev, "ZCD7106-", 8))
-			g_rev = "ZCD7106-20261230-0107R3";
+			g_rev = "ZCD7106-20261231-0108";
 		{
 			static char ramdir[64];
 			static char sddir[72];
@@ -221,7 +221,7 @@ static int detach_sd(void)
 	close_sd_log();
 	if (try_umount("/var/log") != 0)
 		rc = -1;
-	if (try_umount("/mnt/zcd-p2") != 0)
+	if (try_umount("/mnt/zcd-wifi") != 0 || try_umount("/mnt/zcd-p2") != 0)
 		rc = -1;
 	if (try_umount("/mnt/zcd-boot") != 0)
 		rc = -1;
@@ -676,7 +676,7 @@ int main(int argc, char **argv)
 				waitpid(rec, &rec_status, 0);
 			if (rec < 0 || !WIFEXITED(rec_status) || WEXITSTATUS(rec_status) != 0) {
 				logmsg("STAGE leftover gain recovery failed");
-				screen_text("0107R3 FAIL\nGAIN RESTORE FAILED\nPOWER OFF THE RADIO");
+				screen_text("0108 FAIL\nGAIN RESTORE FAILED\nPOWER OFF THE RADIO");
 				for (;;)
 					sleep(30);
 			} else

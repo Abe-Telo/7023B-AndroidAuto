@@ -3,7 +3,7 @@
 # The MCU service remains the exclusive UART owner.
 # Diagnostic recovery runs if the UI cannot start or the user opens Diagnostics.
 
-REV=${ZCD_MENU_REV:-ZCD7106-20261230-0107R3}
+REV=${ZCD_MENU_REV:-ZCD7106-20261231-0108}
 if grep -q 'ZCD_LIVE_PACKAGE=1' /etc/zcd-live.conf 2>/dev/null; then
 	export ZCD_LIVE_PACKAGE=1
 fi
@@ -177,8 +177,12 @@ start_prod_helpers || {
 	exit $?
 }
 while true; do
+	/bin/sh /usr/diag/wifi-worker.sh run </dev/null >/dev/null 2>&1 &
+	netpid=$!
 	/usr/diag/zcd-highlander >>"$LOGROOT/ui.log" 2>&1
 	rc=$?
+	kill "$netpid" 2>/dev/null
+	wait "$netpid" 2>/dev/null
 	if [ "$rc" = 2 ] || [ "$rc" = 4 ]; then
 		ZCD_UI_ENTRY="$rc" run_diag
 		# Only an explicit Home requests a restart. FINISH returns to RAM init.

@@ -1,23 +1,37 @@
-# 0108 Archer T3U offline handoff
+# Highlander 0108 Wi-Fi and diagnostic SSH
 
-Based on 0107R3 1c88f85. Engineering source only. No boot script, 0108 flag, card install or live network. The UI still uses the parent build ID until the release integrator changes all IDs together.
+Based on 1c88f85. Use build-0108.sh and a private 0108 output directory. The historical 0107R3 build commands on this branch are not the 0108 packaging workflow. This is a candidate for a parked test, without any vehicle verification or card installation.
 
-## Useful on the next trip
+## On the radio
 
-Merge the UI and wifi_probe.h with its Makefile dependency. Settings > Connections shows hotplug status every two seconds outside reverse. Checkpoints record t3u, driver, netdev and ipv4 flags on changes. Take a baseline without a device, then use only the TP-Link after the radio USB port is cleared for use. Wait for two polls, observe the text, unplug and confirm removal. Save normally. This works without wireless drivers and does not start Wi-Fi. An absent adapter is inconclusive about power, cable, role or VID/PID. A detected adapter alone cannot prove connectivity.
+Use Settings → Connections → Wi-Fi networks and SSH. First use is off. After USB power/host suitability is confirmed, use only the Archer T3U 2357:012d. Tap Scan, allow several seconds, then select a WPA2 Personal network. More cycles through pages of four names. Names must be visible printable ASCII with no escaped characters. No enterprise, captive portal login or WPA3-only support. US regulatory region. Phone hotspot compatibility requires WPA2 and permission for clients to reach each other.
 
-## Offline builds
+The three keyboard layers cover all printable ASCII. The password screen shows length only. Save & Join takes 8–63 characters. The worker passes the password via private RAM, never as a command argument. One profile is saved only after association and DHCP. The SSID and derived PSK under /var/log/.highlander-network on p3 are sensitive, equivalent to credentials, and readable to anyone with raw card access. Keep card images private. The worker reads the profile on startup and retries after a replug. Wi-Fi off disconnects and disables auto reconnect. Scan re-enables the saved network. Forget twice removes the saved profile. Diagnostics stops the network supervisor.
 
-- From the repository linux-zcd directory, use bash "$PWD/tools/wifi/build-modules.sh" /b/linux-custom /scratch-new /host with absolute paths in an isolated Linux environment. /b is the original read-only Buildroot build volume. /host is its ARM toolchain. Use a disposable, fast Linux filesystem for scratch. If the toolchain is mirrored locally, set CROSS_COMPILE to its absolute arm-linux- prefix.
-- Linux 6.18.42 original zImage 99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508. CONFIG_EXPERT=y. Disable ALLOW_DEV_COREDUMP in the module build because the unchanged kernel lacks dev_coredumpv. Without this setting modpost failed. With it the module build passed and depmod -e -F against the original System.map had zero warnings. Matching vermagic and exports do not prove runtime ABI compatibility. No module was inserted.
-- Local sibling workspace wifi-0108-local/modules contains 16 stripped modules with order and SHA256SUMS. The USB alias is 2357:012d with ff/ff/ff interface class. Archive modules.tar.gz is about 600 KiB, above the parent image's 461580 byte remaining allowance. Keep optional files on the Linux partition. Verify against a manifest pinned in the trusted image before copying to RAM. Avoid loading any module twice. Preserve RAM-first SD removal and measure available memory before combining with projection.
-- bash tools/wifi/test-probe.sh passed on host and ARM via binfmt. The ARM production interface compiled and rendered Connections in host mode. Existing suites 84, 76, 163, 35 passed. No vehicle result.
-- bash tools/wifi/test-ssh.sh /img/zcd-0103.cpio.gz /t runs only in a network-isolated Docker container with loopback. /t is the local Buildroot target. ARM Dropbear 2026.91, dropbearkey and libcrypt.so.2 worked with the RAM filesystem. Disposable Ed25519 keys, host verification, nonroot forced command, wrong-key and root rejection tested. No laptop keys used.
+This is local subnet access. No default route or DNS is installed. The laptop can remain on the same LAN. Check client isolation if SSH fails. Android Auto projection is unchanged and disabled. Wi-Fi hardware, power, association, DHCP and runtime memory under load still require measurement.
 
-## Integration still needed
+## SSH
 
-1. Obtain redistributable rtw88/rtw8822b_fw.bin and its license from linux-firmware and build ARM wpa_supplicant with nl80211, WPA2 and its dependencies. Include applicable regulatory data. These were not available in the offline inputs. Do not substitute RTL8822C or Windows firmware.
-2. Add trusted staging, module loading and rollback, then verify memory and firmware logs. Keep the adapter unplugged until host power and port role are verified. Never use the radio and PC as directly connected USB-A hosts.
-3. session.sh and wifi-lease.sh are uninstalled prototypes. Pack the executable lease hook under /usr/diag. Supply a private root-owned RAM profile at /run/zcd-wifi/network.conf with mode 0600, never in logs or Git. Require the owner's explicit network choice and a dedicated idle wlan0. check currently exits 2 with WIFI_BLOCKED firmware. connect and developer are untested on hardware. Only the local subnet is configured. No internet routing, DNS or automatic startup.
-4. For developer mode provision only a restricted diag user UID/GID 1001, /bin/sh, authorized public key, protected host key at /run/zcd-wifi/host and pinned fingerprint. Disable other listeners. Restrict access to the Wi-Fi address on port 2222. Current forced command reports interface state only. No shell or uploads. Before release test disconnect/session teardown including already authenticated children, stop on diagnostics and shutdown, DHCP renewal and memory. Do not ship test keys.
-5. Test the laptop and radio on the same private LAN with client isolation off. Avoid logging SSID, credentials or phone data. Android Auto is separate. No wireless projection claim.
+Only enable Start SSH when connected and parked. It listens on the wlan0 IPv4 address on port 2222. The server uses an ephemeral radio host key per RAM boot, public-key authentication only and the nonroot diag account. It reports interface, memory and uptime. No arbitrary shell, updates, forwarding, root login or file access are provided. SSH is off by default. Stop SSH before leaving. It also stops on disconnect, diagnostic exit from production and after about 600 supervisor ticks. Tick timing depends on load.
+
+The public client key is bound into the local archive. Keep the matching laptop private key private. In PowerShell, substitute the displayed IP. Use a new host trust file for each boot and compare the SHA256 fingerprint displayed on the radio before accepting the first connection.
+
+    $radioIP = Read-Host 'Radio IPv4'
+    $known = Join-Path $env:TEMP ("highlander-" + [guid]::NewGuid().ToString())
+    ssh -T -i "$HOME/.ssh/highlander_0108" -o IdentitiesOnly=yes -o "UserKnownHostsFile=$known" -p 2222 "diag@$radioIP"
+
+## Offline package
+
+The local candidate3 output uses the original signed-off R3 boot layout and 12 MHz kernel. Inner filenames retain 0103 for boot compatibility. The FAT boot script is byte-identical to the approved R3 version. The p2 /boot directory needs the new zcd-0103.cpio.gz, zcd-0103.flag and **zcd-wifi-0108.tar.gz** together. Dropping the last file prevents Wi-Fi. The worker mounts p2 read-only with journal replay disabled, copies the archive to RAM, detaches p2 and checks a SHA-256 pinned in the initramfs before extraction. The original image and all recovery data must be preserved. Do not provision a card from this document alone.
+
+Kernel 6.18.42 hash 99D704BAE63BB15202296FA264E905314212E9B6DAAFA5BB05AE7CB40D43D508. Build modules from an intact original Buildroot build directory, not just the headers. Disable ALLOW_DEV_COREDUMP to avoid a missing dev_coredumpv export. Matching vermagic, module alias and dependency checks are preliminary. No test here inserts a module in a physical kernel.
+
+## Reproducing
+
+Use absolute paths and private build directories in an isolated Linux builder with ARM binfmt and the Buildroot toolchain. Keep the original R3 release, source archives, outputs and keys outside Git.
+
+1. Use build-modules.sh BASE_KERNEL NEW_WORK HOST. Copy its stage to ASSETS/modules.
+2. Use build-client.sh ARCHIVES ASSETS/wifi-runtime HOST. The pinned sources.sha256 covers [wpa_supplicant 2.11](https://w1.fi/releases/wpa_supplicant-2.11.tar.gz), [libnl 3.12.0](https://github.com/thom311/libnl/releases/tag/libnl3_12_0), [Realtek firmware and license](https://gitlab.com/kernel-firmware/linux-firmware/-/tree/20260410/rtw88), and [wireless-regdb](https://www.kernel.org/pub/software/network/wireless-regdb/) 2026.05.30 named regdb.tar.xz locally. The included patch allows nonterminal stdin and removes the plaintext password comment. Keep the licensing material with the build inputs. Reassess applicable source and license obligations before distributing binaries.
+3. Copy the matching Buildroot ARM dropbear to ASSETS/wifi-runtime/usr/sbin and dereference libcrypt.so.2 into ASSETS/wifi-runtime/lib. Use one dedicated Ed25519 client public key in ASSETS/authorized_keys. Do not use a private key or password in ASSETS.
+4. Export ARM_CC and STRIP. Run bash build-0108.sh R3 ASSETS NEW_OUTPUT. R3 must hold the approved 76efc7ed image, boot files and Highlander art. The archive hash changes if any key or runtime changes. Never mix builds.
+5. Run test-candidate.sh NEW_OUTPUT and python3 test-supervisor.py NEW_OUTPUT in isolated Docker with only loopback. These use the actual packaged ARM helpers and temporary keys. The tests substitute USB, radio association and DHCP boundaries. Compile test-network-ui.c with zcd_draw.c and generated font in a fresh disposable container. Run the existing host UI suites and test_0103_package.py against NEW_OUTPUT/zcd-0103.cpio.gz using the local host BusyBox. The older session.sh prototype is superseded by worker.sh.
