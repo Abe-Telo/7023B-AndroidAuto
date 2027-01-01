@@ -79,3 +79,5 @@ Offline package `ZCD7106-20261231-0108` initramfs `23571B606C1A5C88A2D2990C39279
 ### 0108 Android Auto follow-up
 
 [Asynchronous check and wired readiness](0108-wired-check.md). Saved 0107R3 p2 verified. LEHU starts under isolation as far as missing DRM. No phone session, USB transmit or live projection. This 0108 tree keeps the panel evidence work, Test Mapping gate, gain-fault mute, Wi-Fi, SSH and display recovery. `/etc/zcd-aa/allow-wired` stays absent.
+
+0108 now includes [background verification and startup timing](0108-wired-check.md#warm-start-follow-up-on-codexaa108). Under five seconds remains a target. No live permit or physical projection result.

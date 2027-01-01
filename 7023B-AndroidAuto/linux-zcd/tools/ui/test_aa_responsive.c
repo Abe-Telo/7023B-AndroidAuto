@@ -10,6 +10,10 @@ static void aa_fixture(void) { for (;;) pause(); }
 #undef main
 int main(void)
 {
+    assert(!aa_can_warm(4999,26000,0));
+    assert(!aa_can_warm(5000,23999,0));
+    assert(!aa_can_warm(5000,26000,1));
+    assert(aa_can_warm(5000,24000,0));
     assert(!zcd_open_mem(&g_cv));
     setenv("ZCD_LIVE_PACKAGE","1",1);
     assert(access("/etc/zcd-aa/allow-wired",F_OK));
