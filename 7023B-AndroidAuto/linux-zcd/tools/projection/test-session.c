@@ -22,8 +22,10 @@ int main(void)
     assert(aa_tick(&s,0,0,0,0)==AA_IDLE);
     assert(aa_begin(&s,1,0)<0 && aa_begin(&s,0,1)<0);
 #ifdef ZCD_AA_FIXTURE
+    for (int check=0;check<2;check++)
     for (behavior=0;behavior<5;behavior++) {
-        assert(!aa_begin(&s,0,0));
+        assert(!aa_start(&s,0,0,check));
+        assert(s.checking==check);
         assert(aa_begin(&s,0,0)<0);
         usleep(30000);
         enum aa_result r=AA_BUSY;

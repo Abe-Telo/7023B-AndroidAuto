@@ -17,7 +17,7 @@ enum aa_result { AA_IDLE, AA_BUSY, AA_EXITED, AA_CANCELLED, AA_ERROR };
 struct aa_session {
     pid_t pid;
     long long deadline;
-    int cancelling, status;
+    int cancelling, status, checking;
 };
 
 /* Reserve both names with exclusive mkdir. Never detach an existing mount.
@@ -38,13 +38,13 @@ static int aa_cleanup(void)
 }
 
 /* Only call after suppressing UI drawing/taps. Use mono_ms() throughout. */
-static int aa_begin(struct aa_session *s, int reverse, int call)
+static int aa_start(struct aa_session *s, int reverse, int call, int checking)
 {
     if (s->pid || reverse || call) return -1;
 #ifndef ZCD_AA_FIXTURE
-    if (access("/etc/zcd-aa/allow-wired", F_OK) ||
-        access("/etc/zcd-aa/p2-runtime.sh", R_OK) ||
-        access("/dev/dri/card0", F_OK) || access("/dev/input/event1", F_OK)) return -1;
+    if (access("/etc/zcd-aa/p2-runtime.sh", R_OK)) return -1;
+    if (!checking && (access("/etc/zcd-aa/allow-wired", F_OK) ||
+        access("/dev/dri/card0", F_OK) || access("/dev/input/event1", F_OK))) return -1;
     if (mkdir("/mnt/zcd-p2",0700)) return -1;
     if (mkdir("/tmp/zcd-aa-session",0700)) {
         rmdir("/mnt/zcd-p2");
@@ -66,17 +66,23 @@ static int aa_begin(struct aa_session *s, int reverse, int call)
         if (fd < 0 || dup2(fd,0)<0 || dup2(fd,1)<0 || dup2(fd,2)<0) _exit(125);
         if (fd>2) close(fd);
         /* The saved kernel has CONFIG_NAMESPACES disabled. */
+        if (checking) (void)nice(10);
         if (mount("tmpfs","/tmp/zcd-aa-session","tmpfs",MS_NODEV|MS_NOSUID,"size=1M,mode=0700") ||
             mount("/dev/mmcblk0p2", "/mnt/zcd-p2", "ext4",
                   MS_NOSUID|MS_NODEV|MS_RDONLY, "noload")) _exit(126);
-        if (setenv("ZCD_AA_OWNER","ui",1)) _exit(125);
-        execl("/bin/busybox", "busybox", "sh", "/etc/zcd-aa/p2-runtime.sh", "run", (char *)0);
+        if (!checking && setenv("ZCD_AA_OWNER","ui",1)) _exit(125);
+        execl("/bin/busybox", "busybox", "sh", "/etc/zcd-aa/p2-runtime.sh", checking ? "check" : "run", (char *)0);
 #endif
         _exit(127);
     }
     (void)setpgid(pid,pid);
-    *s = (struct aa_session){.pid=pid};
+    *s = (struct aa_session){.pid=pid,.checking=checking};
     return 0;
+}
+
+static int aa_begin(struct aa_session *s, int reverse, int call)
+{
+    return aa_start(s,reverse,call,0);
 }
 
 /* Every tick, including reverse and call transitions. Never block the UI. */
@@ -94,12 +100,12 @@ static enum aa_result aa_tick(struct aa_session *s, long long now, int reverse,
         if (w<0) { (void)aa_cleanup(); return AA_ERROR; }
         /* Clear surviving helpers in this session's process group. */
         (void)kill(-pid,SIGKILL);
-        if (aa_cleanup()) return AA_ERROR;
+        if (aa_cleanup()) { s->status=-1; return AA_ERROR; }
         if (s->cancelling) return AA_CANCELLED;
         return WIFEXITED(status) && !WEXITSTATUS(status) ? AA_EXITED : AA_ERROR;
     }
     if (!s->cancelling && (reverse || call || stop ||
-                           !access("/tmp/zcd-aa-disconnected",F_OK))) {
+                           (!s->checking && !access("/tmp/zcd-aa-disconnected",F_OK)))) {
         s->cancelling=1;
         s->deadline=now+250;
         (void)kill(-pid,SIGTERM);
