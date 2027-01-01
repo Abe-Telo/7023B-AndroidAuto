@@ -53,6 +53,6 @@ Do not infer an MCU command from a similar radio or make every recovered command
 - Do not send MCU `0x80`. Do not default knob push to `0x0B`. Do not assign unverified panel inputs.
 - Preserve historical reports and recovery artifacts. Record build id, SHA-256, size, boot magic and whether a test should be repeated.
 
-## 0108 USB Wi-Fi engineering branch
+## 0108 Wi-Fi and SSH candidate
 
-[TP-Link USB probe, kernel module build and isolated ARM SSH verification](../tools/wifi/README.md). No factory MCU command is involved. Radio Wi-Fi association and SSH over the air remain untested.
+[Build and test notes](../tools/wifi/README.md). Based on 1c88f85, locally built only. USB 2357:012d, rtw88_8822bu and separate verified p2 runtime, no factory MCU command. Local 0108 candidate3 SHA-256 initramfs a95129731f41fb2a056dfbc913eae9caed51f9861486aa96371da1984c3e4558, wireless kit 56fccb71736770dd66631807fdf29a6463c534f4df2242d2ca80e609ccf0ad52. Network UI and restricted SSH verified in isolation. Scan, reconnect and DHCP tests used fixtures. No evidence yet for USB power, actual wireless service or performance on the radio. Keep /var/log/.highlander-network out of exports. Earlier vehicle passes stand.

@@ -25,7 +25,7 @@
 #include <unistd.h>
 #include <math.h>
 
-#define BUILD_ID "ZCD7106-20261230-0107R3"
+#define BUILD_ID "ZCD7106-20261231-0108"
 #define FOOT_Y 416
 #define HEAD_H 48
 #define MAX_HIT 48
@@ -38,7 +38,7 @@ enum page {
 	PG_CAM, PG_VEH, PG_CALLS, PG_DIAG, PG_SYS,
 	PG_CONTACTS, PG_RECENTS, PG_INCOMING, PG_ACTIVE,
 	PG_TOUCHCAL, PG_PANEL, PG_CONTROLS, PG_MAP, PG_LEARN,
-	PG_DAYNIGHT, PG_HEADCAL, PG_PANELDIAG, PG_POWER, PG_FATEST
+	PG_DAYNIGHT, PG_HEADCAL, PG_PANELDIAG, PG_POWER, PG_FATEST, PG_WIFI, PG_PASS
 };
 
 struct hit {
@@ -1321,6 +1321,8 @@ static const char *page_name(enum page p)
 	case PG_SOUND: return "sound";
 	case PG_EQ: return "eq";
 	case PG_BAL: return "bal";
+	case PG_WIFI: return "wifi";
+	case PG_PASS: return "password";
 	case PG_CONN: return "conn";
 	case PG_DISPLAY: return "display";
 	case PG_CLOCK: return "clock";
@@ -2837,6 +2839,8 @@ static void draw_fatest(void)
 	zcd_text(&g_cv, 416, 380, "Linux cabin audio remains unconfirmed.", 1, COL_MUTED);
 }
 
+#include "network.h"
+
 static void render(void)
 {
 	static const char *media[] = { "FM Radio", "Bluetooth", "USB", "SD Card", "AUX", "AV In" };
@@ -2918,14 +2922,16 @@ static void render(void)
 	case PG_BAL:
 		draw_bal();
 		break;
+	case PG_WIFI: draw_wifi(); break;
+	case PG_PASS: draw_pass(); break;
 	case PG_CONN:
 		header("Connections");
 		draw_list_item(72, "Name", g_hw.bt_name, NULL);
 		draw_list_item(128, "Status", (g_hw.bt == 3 || g_hw.bt == 5) ? "Connected" : "Disconnected", NULL);
 		draw_list_item(184, "Reconnect", "Observed from MCU state", NULL);
 		draw_list_item(240, "Pairing", "Managed on the phone", NULL);
-		draw_list_item(296, "USB Wi-Fi", wifi_status(&wifi), NULL);
-		draw_list_item(352, "Adapter", "TP-Link Archer T3U", NULL);
+		button(24,296,776,348,"network","Wi-Fi networks and SSH",NULL,0);
+		draw_list_item(352, "Archer T3U", wifi_status(&wifi), NULL);
 		break;
 	case PG_DISPLAY:
 		header("Display");
@@ -3218,6 +3224,8 @@ static enum page page_from_name(const char *n)
 		return PG_EQ;
 	if (!strcmp(n, "balance"))
 		return PG_BAL;
+	if (!strcmp(n,"wifi")) return PG_WIFI;
+	if (!strcmp(n,"password")) return PG_PASS;
 	if (!strcmp(n, "conn"))
 		return PG_CONN;
 	if (!strcmp(n, "display"))
@@ -3535,7 +3543,9 @@ static int action(const char *id, int x)
 		g_bt_ask[0] = 0;
 	if (strcmp(id, "fmsave") && strncmp(id, "pre:", 4))
 		preset_pick = 0;
-	if (!strcmp(id, "filescan") && !wav_pid)
+	if (!strncmp(id,"net",3) || (g_page==PG_PASS && !strncmp(id,"key",3)))
+		net_action(id);
+	else if (!strcmp(id, "filescan") && !wav_pid)
 		scan_media(g_page == PG_USB);
 	else if (!strcmp(id, "fileeject")) {
 		if (stop_files())
@@ -4861,7 +4871,7 @@ int main(int argc, char **argv)
 					id = "caltap";
 				/* Never record dialed digits or phone-screen coordinates. */
 				static unsigned samples;
-				if (samples++ < 256 && g_page != PG_PHONE && g_page != PG_ACTIVE &&
+				if (samples++ < 256 && g_page != PG_PASS && g_page != PG_WIFI && g_page != PG_PHONE && g_page != PG_ACTIVE &&
 				    g_page != PG_INCOMING && g_page != PG_CONTACTS && g_page != PG_RECENTS)
 					fprintf(stderr, "UI at=%lld page=%s tap=%d,%d hit=%s\n",
 						now, page_name(g_page), x, y, *id ? id : "miss");
@@ -4872,7 +4882,7 @@ int main(int argc, char **argv)
 				g_pressing = 0;
 				g_dragged = 0;
 				if (g_press_ms && now - g_press_ms >= 800 && !g_dragged &&
-				    g_page != PG_PHONE && g_page != PG_ACTIVE &&
+				    g_page != PG_PASS && g_page != PG_WIFI && g_page != PG_PHONE && g_page != PG_ACTIVE &&
 				    g_page != PG_INCOMING && g_page != PG_CONTACTS &&
 				    g_page != PG_RECENTS)
 					fprintf(stderr, "UI at=%lld page=%s longpress=%s\n",
@@ -4927,7 +4937,10 @@ int main(int argc, char **argv)
 				checkpoint = 0;
 				if (g_page == PG_CONN) render();
 			}
+			if (g_page == PG_WIFI && !g_pressing) render();
 		}
+		if (g_page != PG_PASS && secret[0]) wipe_pass();
+		if (g_page != PG_WIFI) netnote[0]=0;
 		if (live_ok() && now >= checkpoint) {
 			checkpoint = now + 30000;
 			if (checkpoint_state("/var/log/zcd-ui/checkpoint.log", now))
