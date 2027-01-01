@@ -141,6 +141,11 @@ def main():
     check("no 0x80 send", "MCU 0x80" in (HERE / "local_clock.h").read_text(encoding="utf-8"))
     check("no knob 0x0B default", "Not defaulted to index 0x0B" in SRC and "g_knob_push = 0x0B" not in SRC)
     check("invert_x stays 1", "invert_x 1" in (HERE / "highlander-touch.cal").read_text(encoding="utf-8"))
+    check("backlight floor 60",
+          "#define BRI_MIN 60" in SRC and "percent < BRI_MIN" in SRC
+          and "percent < 40" not in SRC and "40-100" not in SRC
+          and "g_pref.night_bri = BRI_MIN" in SRC
+          and '"60-100"' in SRC)
 
     art = art_path()
     with tempfile.TemporaryDirectory() as tmp:

@@ -48,6 +48,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 ## Next work
 
 - Preserve earlier physical passes. Do not repeat a completed test.
+- Offline repair raises the Highlander backlight floor from 40 to 60. Live `max_brightness=8` maps 60 to sysfs 5 / duty 64. Saved `day_bri`/`night_bri` below 60 clamp to 60 on pref load. This repair is not installed. Do not write the card.
 - 0107R3 remains offline until Codex review and Abe approves a named write.
 - Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open until a radio boot.
 - Do not send MCU `0x80`. Do not default knob push to `0x0B`. Do not assign unverified panel inputs.

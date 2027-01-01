@@ -30,6 +30,9 @@
 #define HEAD_H 48
 #define MAX_HIT 48
 #define PREF_MAX 2048
+/* Live 12 MHz DTB max_brightness=8. Index 0 is duty 0. UI 40 and 50 both
+ * write index 4 / duty 32; 60 writes index 5 / duty 64. Keep the floor at 60. */
+#define BRI_MIN 60
 
 enum page {
 	PG_HOME, PG_PHONE, PG_AA, PG_MEDIA, PG_SETTINGS,
@@ -224,8 +227,8 @@ static void colors(void)
 	int dim = night ? 180 : 255;
 	int bri = active_brightness();
 
-	if (bri < 40)
-		bri = 40;
+	if (bri < BRI_MIN)
+		bri = BRI_MIN;
 	if (bri > 100)
 		bri = 100;
 	COL_BG = zcd_rgb(5 * bri / 100, 7 * bri / 100, 9 * bri / 100, g_cv.bpp);
@@ -321,7 +324,7 @@ static void pref_defaults(void)
 	g_pref.fade = 15;
 	g_pref.brightness = 90;
 	g_pref.day_bri = 90;
-	g_pref.night_bri = 50;
+	g_pref.night_bri = BRI_MIN;
 	g_pref.daynight = 0;
 	g_pref.lights_auto = 1;
 	g_pref.touch_sound = 0;
@@ -439,12 +442,16 @@ static void pref_load(void)
 		g_pref.volume = 0;
 	if (g_pref.volume > 39)
 		g_pref.volume = 39;
-	if (g_pref.day_bri < 40)
-		g_pref.day_bri = 40;
+	if (g_pref.brightness < BRI_MIN)
+		g_pref.brightness = BRI_MIN;
+	if (g_pref.brightness > 100)
+		g_pref.brightness = 100;
+	if (g_pref.day_bri < BRI_MIN)
+		g_pref.day_bri = BRI_MIN;
 	if (g_pref.day_bri > 100)
 		g_pref.day_bri = 100;
-	if (g_pref.night_bri < 40)
-		g_pref.night_bri = 40;
+	if (g_pref.night_bri < BRI_MIN)
+		g_pref.night_bri = BRI_MIN;
 	if (g_pref.night_bri > 100)
 		g_pref.night_bri = 100;
 	if (g_pref.daynight < 0 || g_pref.daynight > 2)
@@ -1049,7 +1056,7 @@ static int set_backlight(const char *root, int percent)
 	FILE *fp;
 	int max = 0, valid, failed;
 
-	if (percent < 40 || percent > 100)
+	if (percent < BRI_MIN || percent > 100)
 		return 0;
 	dir = opendir(root);
 	if (!dir)
@@ -2925,7 +2932,7 @@ static void render(void)
 	case PG_DISPLAY:
 		header("Display");
 		draw_list_item(56, backlight_ok ? "Brightness" : "UI shade",
-			       backlight_ok ? "40-100" : "40-100; backlight provider absent", "bri");
+			       backlight_ok ? "60-100" : "60-100; backlight provider absent", "bri");
 		draw_list_item(104, "Automatic Day/Night",
 			       g_pref.daynight == 0 ? "Automatic" :
 			       g_pref.daynight == 2 ? "Always Night" : "Always Day", "daynight");
@@ -3824,7 +3831,7 @@ static int action(const char *id, int x)
 		g_pref.toyota_logo = !g_pref.toyota_logo;
 	} else if (!strcmp(id, "bri")) {
 		int *level = effective_night() ? &g_pref.night_bri : &g_pref.day_bri;
-		*level = *level >= 100 ? 40 : *level + 10;
+		*level = *level >= 100 ? BRI_MIN : *level + 10;
 		g_pref.brightness = *level;
 	} else if (!strcmp(id, "resetpref")) {
 		pref_defaults();
@@ -3861,9 +3868,9 @@ static int action(const char *id, int x)
 		g_pref.daynight = (g_pref.daynight + 1) % 3;
 		g_pref.lights_auto = g_pref.daynight == 0;
 	} else if (!strcmp(id, "daybri")) {
-		g_pref.day_bri = g_pref.day_bri >= 100 ? 40 : g_pref.day_bri + 10;
+		g_pref.day_bri = g_pref.day_bri >= 100 ? BRI_MIN : g_pref.day_bri + 10;
 	} else if (!strcmp(id, "nightbri")) {
-		g_pref.night_bri = g_pref.night_bri >= 100 ? 40 : g_pref.night_bri + 10;
+		g_pref.night_bri = g_pref.night_bri >= 100 ? BRI_MIN : g_pref.night_bri + 10;
 	} else if (!strcmp(id, "lauto")) {
 		g_pref.daynight = g_pref.daynight == 0 ? 1 : 0;
 		g_pref.lights_auto = g_pref.daynight == 0;
