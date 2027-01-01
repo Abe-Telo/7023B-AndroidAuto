@@ -658,8 +658,10 @@ int main(int argc, char **argv)
 		 * still shows the default splash. logo=0 is accepted with or without CR.
 		 * Draw the Toyota logo before leftover gain recovery so it is on screen
 		 * as soon as the framebuffer exists. */
-		if (logo_enabled())
-			splash_stage(SPLASH_IMAGE);
+		if (logo_enabled()) {
+			if (!splash_stage(SPLASH_IMAGE))
+				splash_stage("/etc/toyota-fallback.zsp");
+		}
 		else {
 			snprintf(g_splash_line, sizeof g_splash_line, "SPLASH disabled by preference");
 			logmsg("%s", g_splash_line);

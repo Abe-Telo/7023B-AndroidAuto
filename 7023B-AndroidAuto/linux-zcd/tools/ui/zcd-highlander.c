@@ -322,8 +322,8 @@ static void pref_defaults(void)
 	g_pref.balance = 15;
 	g_pref.fade = 15;
 	g_pref.brightness = 90;
-	g_pref.day_bri = 90;
-	g_pref.night_bri = 50;
+	g_pref.day_bri = 100;
+	g_pref.night_bri = 80;
 	g_pref.daynight = 0;
 	g_pref.lights_auto = 1;
 	g_pref.touch_sound = 0;
@@ -441,16 +441,19 @@ static void pref_load(void)
 		g_pref.volume = 0;
 	if (g_pref.volume > 39)
 		g_pref.volume = 39;
-	if (g_pref.day_bri < 40)
-		g_pref.day_bri = 40;
-	if (g_pref.day_bri > 100)
+	/* R3 could persist a nearly black screen. Preserve unrelated settings. */
+	if (g_pref.day_bri < 70 || g_pref.night_bri < 70 ||
+	    g_pref.daynight < 0 || g_pref.daynight > 2) {
+		g_pref.daynight = 0;
 		g_pref.day_bri = 100;
-	if (g_pref.night_bri < 40)
-		g_pref.night_bri = 40;
-	if (g_pref.night_bri > 100)
-		g_pref.night_bri = 100;
-	if (g_pref.daynight < 0 || g_pref.daynight > 2)
-		g_pref.daynight = 1;
+		g_pref.night_bri = 80;
+		fprintf(stderr, "UI recovered unsafe brightness: automatic 100/80\n");
+	}
+	if (g_pref.day_bri > 80) g_pref.day_bri = 100;
+	else if (g_pref.day_bri > 70) g_pref.day_bri = 80;
+	if (g_pref.night_bri > 80) g_pref.night_bri = 100;
+	else if (g_pref.night_bri > 70) g_pref.night_bri = 80;
+	g_pref.brightness = active_brightness();
 	/* Automatic mode on older builds could be blocked by an unset calibration flag. */
 	g_pref.lights_auto = g_pref.daynight == 0;
 	if (g_pref.man_second < 0 || g_pref.man_second > 59)
@@ -1051,7 +1054,7 @@ static int set_backlight(const char *root, int percent)
 	FILE *fp;
 	int max = 0, valid, failed;
 
-	if (percent < 40 || percent > 100)
+	if (percent < 70 || percent > 100)
 		return 0;
 	dir = opendir(root);
 	if (!dir)
@@ -1080,8 +1083,20 @@ static int set_backlight(const char *root, int percent)
 	fp = fopen(path, "w");
 	if (!fp)
 		return 0;
-	failed = fprintf(fp, "%d\n", (max * percent + 99) / 100) < 0;
-	return fclose(fp) == 0 && !failed;
+	int target = (max * percent + 99) / 100;
+	failed = fprintf(fp, "%d\n", target) < 0;
+	if (fclose(fp) || failed) return 0;
+	int requested = -1, actual = -1;
+	fp = fopen(path, "r");
+	if (fp) { if (fscanf(fp,"%d",&requested)!=1) requested=-1; fclose(fp); }
+	snprintf(path,sizeof path,"%s/%s/actual_brightness",root,name);
+	fp = fopen(path, "r");
+	if (fp) { if (fscanf(fp,"%d",&actual)!=1) actual=-1; fclose(fp); }
+	fprintf(stderr, "UI backlight level=%d max=%d target=%d requested=%d actual=%d\n",
+	        percent,max,target,requested,actual);
+	if ((actual == 0 || (requested >= 0 && requested != target)) && target != max)
+		return set_backlight(root,100);
+	return requested == target && actual != 0;
 }
 
 static void write_knob_file(int vol)
@@ -2935,15 +2950,16 @@ static void render(void)
 		break;
 	case PG_DISPLAY:
 		header("Display");
-		draw_list_item(56, backlight_ok ? "Brightness" : "UI shade",
-			       backlight_ok ? "40-100" : "40-100; backlight provider absent", "bri");
-		draw_list_item(104, "Automatic Day/Night",
-			       g_pref.daynight == 0 ? "Automatic" :
-			       g_pref.daynight == 2 ? "Always Night" : "Always Day", "daynight");
+		{
+			char level[64];
+			snprintf(level,sizeof level,"%s   %d%%",g_pref.daynight==0?"Auto":
+			         g_pref.daynight==2?"Night":"Day",active_brightness());
+			draw_list_item(92, "Brightness / Day & Night", level, "daynight");
+		}
 		draw_list_item(152, "Accent", g_pref.accent == 1 ? "Amber" : g_pref.accent == 2 ? "Mint" : "Cyan", "accent");
 		draw_list_item(200, "Toyota startup logo", g_pref.toyota_logo ? "On" : "Off", "logo");
 		draw_list_item(248, "Touch calibration", "Four corners; invert_x recovery", "touchcal");
-		draw_list_item(296, "Home layout", "Highlander", NULL);
+		button(24,310,776,382,"brightreset","Restore Auto  100% day / 80% night",NULL,0);
 		break;
 	case PG_CLOCK:
 		header("Clock");
@@ -3104,19 +3120,20 @@ static void render(void)
 		break;
 	case PG_DAYNIGHT:
 		header("Automatic Day/Night");
-		draw_list_item(52, "Mode",
-			       g_pref.daynight == 0 ? "Automatic" :
-			       g_pref.daynight == 2 ? "Always Night" : "Always Day", "dnmode");
-		draw_list_item(96, "Day brightness", "Independent day preference", "daybri");
-		draw_list_item(140, "Night brightness", "Independent night preference", "nightbri");
-		draw_list_item(184, "Headlight signal calibration",
-			       g_pref.lights_cal ? "Accepted" : "Optional signal check", "headcal");
-		draw_list_item(228, "Live sensor status",
-			       !g_lights.available ? "Unavailable" :
-			       g_lights.stable == ZCD_LIGHT_ON ? "Headlights ON" :
-			       g_lights.stable == ZCD_LIGHT_OFF ? "Headlights OFF" : "Settling", NULL);
-		draw_list_item(272, "Automatic follow", g_pref.daynight == 0 ? "Enabled" : "Off", "lauto");
-		zcd_text(&g_cv, 24, 328, "High-beam is not shown. No separate signal is verified.", 1, COL_MUTED);
+		draw_list_item(90,"Mode",g_pref.daynight==0?"Automatic":
+		               g_pref.daynight==2?"Always Night":"Always Day","dnmode");
+		for (int i=0;i<2;i++) {
+			int y=142+60*i, v=i?g_pref.night_bri:g_pref.day_bri;
+			zcd_text(&g_cv,32,y+16,i?"Night":"Day",2,COL_TEXT);
+			button(210,y,388,y+54,i?"n70":"d70","70%",NULL,v==70);
+			button(400,y,578,y+54,i?"n80":"d80","80%",NULL,v==80);
+			button(590,y,776,y+54,i?"n100":"d100","100%",NULL,v==100);
+		}
+		draw_list_item(264,"Headlight calibration",
+		               !g_lights.available?"Optional":
+		               g_lights.stable==ZCD_LIGHT_ON?"Lights ON":
+		               g_lights.stable==ZCD_LIGHT_OFF?"Lights OFF":"Settling","headcal");
+		button(24,322,776,390,"brightreset","Restore Auto  100% day / 80% night",NULL,0);
 		break;
 	case PG_HEADCAL:
 		header("Headlight calibration");
@@ -3839,7 +3856,7 @@ static int action(const char *id, int x)
 		g_pref.toyota_logo = !g_pref.toyota_logo;
 	} else if (!strcmp(id, "bri")) {
 		int *level = effective_night() ? &g_pref.night_bri : &g_pref.day_bri;
-		*level = *level >= 100 ? 40 : *level + 10;
+		*level = *level < 80 ? 80 : 100;
 		g_pref.brightness = *level;
 	} else if (!strcmp(id, "resetpref")) {
 		pref_defaults();
@@ -3875,10 +3892,17 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "dnmode")) {
 		g_pref.daynight = (g_pref.daynight + 1) % 3;
 		g_pref.lights_auto = g_pref.daynight == 0;
-	} else if (!strcmp(id, "daybri")) {
-		g_pref.day_bri = g_pref.day_bri >= 100 ? 40 : g_pref.day_bri + 10;
-	} else if (!strcmp(id, "nightbri")) {
-		g_pref.night_bri = g_pref.night_bri >= 100 ? 40 : g_pref.night_bri + 10;
+	} else if (!strcmp(id,"brightreset")) {
+		g_pref.daynight=0;
+		g_pref.lights_auto=1;
+		g_pref.day_bri=100;
+		g_pref.night_bri=80;
+		g_pref.brightness=active_brightness();
+	} else if (g_page==PG_DAYNIGHT && (id[0]=='d' || id[0]=='n') &&
+	           (!strcmp(id+1,"70") || !strcmp(id+1,"80") || !strcmp(id+1,"100"))) {
+		if (id[0]=='d') g_pref.day_bri=atoi(id+1);
+		else g_pref.night_bri=atoi(id+1);
+		g_pref.brightness=active_brightness();
 	} else if (!strcmp(id, "lauto")) {
 		g_pref.daynight = g_pref.daynight == 0 ? 1 : 0;
 		g_pref.lights_auto = g_pref.daynight == 0;

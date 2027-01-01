@@ -64,10 +64,11 @@ int main(void)
 	assert(!mkdir("light", 0700) && !mkdir("light/lcd", 0700));
 	fp = fopen("light/lcd/max_brightness", "w");
 	assert(fp && fputs("255", fp) >= 0 && !fclose(fp));
-	assert(set_backlight("light", 40));
+	assert(!set_backlight("light", 40));
+	assert(set_backlight("light", 80));
 	fp = fopen("light/lcd/brightness", "r");
 	int v;
-	assert(fp && fscanf(fp, "%d", &v) == 1 && v == 102);
+	assert(fp && fscanf(fp, "%d", &v) == 1 && v == 204);
 	fclose(fp);
 	fp = fopen("song.WAV", "w");
 	assert(fp && !ftruncate(fileno(fp), 44) && !fclose(fp));
