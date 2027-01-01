@@ -1,3 +1,7 @@
+## 2027-01-01 0108 Android Auto readiness offline
+
+`ZCD7106-20261231-0108` was rebuilt offline. Initramfs `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` (5806943 bytes). Card not written. Offline: `UI_TESTS passed=84 failed=0`, `UI_0107_TESTS passed=76 failed=0`, `UI_0107R3_TESTS passed=181 failed=0`, `PANEL_UI_TESTS passed=42 failed=0`, `PANEL_EXTRA_REPLAY_OK`, `AA_UI_RESPONSIVE_PACKAGED_TREE_OK`, `AA_RUNTIME_CHECK_OK`, `PACKAGE_TESTS passed=444 failed=0`, `RUN_0108_OFFLINE_OK`. Not vehicle results. Do not send Abe to the car. Do not merge.
+
 ## 2027-01-01 0108 panel evidence offline
 
 `ZCD7106-20261231-0108` was rebuilt offline. Initramfs `23571B606C1A5C88A2D2990C39279BC899B260296CD7927881676D919B649E84` (5805645 bytes). Card not written. Offline: `UI_TESTS passed=84 failed=0`, `UI_0107_TESTS passed=76 failed=0`, `UI_0107R3_TESTS passed=181 failed=0`, `PANEL_UI_TESTS passed=42 failed=0`, `PANEL_EXTRA_REPLAY_OK`, `PACKAGE_TESTS passed=444 failed=0`, `RUN_0108_OFFLINE_OK`. Not vehicle results. Do not send Abe to the car. Do not merge.

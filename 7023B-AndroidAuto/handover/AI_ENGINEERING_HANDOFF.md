@@ -1,6 +1,10 @@
+## 2027-01-01 0108 Android Auto readiness combine
+
+`ZCD7106-20261231-0108` is prepared offline. Initramfs `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` (5806943 bytes). The Android Auto check stays off the UI thread. `/etc/zcd-aa/allow-wired` stays absent. Extra KEY_IC types stay logged and unbound. Test Mapping still refuses an action without a learned mapping. Card not written. Do not merge. Do not send `0xB9`. `Phase::Identified` and `/tmp/zcd-aa-connected` are not a first frame. See `linux-zcd/docs/zcd7106-0108-offline.md`.
+
 ## 2027-01-01 0108 panel evidence and Test Mapping repair
 
-`ZCD7106-20261231-0108` is prepared offline. Initramfs `23571B606C1A5C88A2D2990C39279BC899B260296CD7927881676D919B649E84` (5805645 bytes). Extra KEY_IC types are logged and unbound. Test Mapping refuses an action without a learned mapping. Card not written. Do not merge. Do not send `0xB9`. See `linux-zcd/docs/zcd7106-0108-offline.md`.
+`ZCD7106-20261231-0108` was prepared offline. Initramfs `23571B606C1A5C88A2D2990C39279BC899B260296CD7927881676D919B649E84` (5805645 bytes). Extra KEY_IC types are logged and unbound. Test Mapping refuses an action without a learned mapping. Card not written. Do not merge. Do not send `0xB9`. See `linux-zcd/docs/zcd7106-0108-offline.md`.
 
 ## 2026-12-31 0107R3 gain-recovery fault lock
 

@@ -89,6 +89,19 @@ grep -q 'panel-rx.log' "$ram/usr/diag/zcd-ui.sh"
 grep -q 'panel-actions.log' "$ram/usr/diag/zcd-ui.sh"
 echo PANEL_LOG_PERSIST_PACKAGED_OK
 
+echo "=== Android Auto check stays off the UI thread ==="
+test ! -e "$ram/etc/zcd-aa/allow-wired"
+test -f "$ram/etc/zcd-aa/p2-runtime.sh"
+(cd "$work/tools/ui" && cc -std=c99 -O2 -Wall -Wextra -Werror \
+	test_aa_responsive.c zcd_draw.c -lm -o "$work/test-aa-responsive")
+(cd "$work" && timeout 20 ./test-aa-responsive)
+echo AA_UI_RESPONSIVE_PACKAGED_TREE_OK
+bash "$ROOT/projection/test-controller.sh"
+bash "$ROOT/projection/test-p2-runtime.sh" \
+	/work/f1c200s-linux-zcd/output/0107r2-return/p2-0107r2-return.ext4 \
+	"$PKG/zcd-0103.cpio.gz"
+echo AA_RUNTIME_CHECK_OK
+
 echo "=== diagnostic package regression ==="
 python3 -B "$ROOT/diag/test_0103_package.py" "$PKG/zcd-0103.cpio.gz" "$BUSYBOX" "$work/pkg-tests"
 

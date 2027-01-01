@@ -74,10 +74,10 @@ Independent SPI review of Codex `d9f86ac` confirmed KEY_IC type 2 table `0xE0A04
 
 GitHub main Test Mapping runs the selected role without a saved mapping. Saved 0107R3 `ui.log` shows map-page `maptest` at 596765 followed by MCU `0x8A`. Codex `d9f86ac` renamed the buttons and left that action ungated. 0108 refuses Test Mapping until a stable mapping is saved. Panel logs persist to `/var/log/zcd-ui` during production and on shutdown.
 
-Offline package `ZCD7106-20261231-0108` initramfs `23571B606C1A5C88A2D2990C39279BC899B260296CD7927881676D919B649E84` (5805645 bytes). Pre-panel 0108 `B2C8CA40EE3364B7E6162DFD58F912AD1E41DE413AF5B2182A14C9082C9067CD` is preserved. Card not written. Do not merge.
+Offline package `ZCD7106-20261231-0108` initramfs `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` (5806943 bytes). Pre-AA 0108 `23571B606C1A5C88A2D2990C39279BC899B260296CD7927881676D919B649E84` and pre-panel 0108 `B2C8CA40EE3364B7E6162DFD58F912AD1E41DE413AF5B2182A14C9082C9067CD` are preserved. Card not written. Do not merge.
 
 ### 0108 Android Auto follow-up
 
-[Asynchronous check and wired readiness](0108-wired-check.md). Saved 0107R3 p2 verified. LEHU starts under isolation as far as missing DRM. No phone session, USB transmit or live projection. This 0108 tree keeps the panel evidence work, Test Mapping gate, gain-fault mute, Wi-Fi, SSH and display recovery. `/etc/zcd-aa/allow-wired` stays absent.
+[Asynchronous check and wired readiness](0108-wired-check.md). Saved 0107R2 p2 verified in isolation. LEHU starts as far as missing DRM. No phone session, USB transmit or live projection. This 0108 tree keeps the panel evidence work, Test Mapping gate, gain-fault mute, Wi-Fi, SSH and display recovery. `/etc/zcd-aa/allow-wired` stays absent. `Phase::Identified` and `/tmp/zcd-aa-connected` are not a first frame.
 
 0108 now includes [background verification and startup timing](0108-wired-check.md#warm-start-follow-up-on-codexaa108). Under five seconds remains a target. No live permit or physical projection result.

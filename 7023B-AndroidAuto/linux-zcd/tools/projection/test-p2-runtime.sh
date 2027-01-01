@@ -18,7 +18,10 @@ test -z "$(find dev \( -type b -o -type c \) -print -quit)"
 debugfs -R "dump -p $p/usr/bin/lehu $d/bin/lehu" "$img"
 debugfs -R "rdump $p/usr/lib $d" "$img"
 debugfs -R "rdump $p/usr/share/alsa $d/share" "$img"
-cp "$here"/{lehu-p2.sha256,wired.toml,p2-runtime.sh} etc/zcd-aa/
+# Windows checkouts can present CRLF even when the archived manifest is LF.
+for aa in lehu-p2.sha256 wired.toml p2-runtime.sh; do
+    tr -d '\r' < "$here/$aa" > "etc/zcd-aa/$aa"
+done
 run() { chroot . /bin/busybox sh /etc/zcd-aa/p2-runtime.sh "$@"; }
 run check >config.log
 grep -E 'lehu 0.3|^ok:|resolution =|invert-x|volume-control|fps =' config.log

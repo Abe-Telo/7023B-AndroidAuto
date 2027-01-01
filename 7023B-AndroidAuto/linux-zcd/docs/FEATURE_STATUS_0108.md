@@ -19,3 +19,4 @@ This matrix separates recovered factory software mappings, implemented productio
 | Touch cal | N/A | `invert_x 1` | Recovery path kept |
 | PE11 | Reverse input | Input-only | 0107R2 reverse passed |
 | PE2 | Observe-only | Undriven | No electrical mapping |
+| Android Auto readiness | Saved p2 LEHU 0.3.0 and 92-entry manifest | Check stays off the UI thread. Background prepare is gated. `allow-wired` absent | No first frame. `Phase::Identified` and `/tmp/zcd-aa-connected` are not projection |
