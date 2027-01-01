@@ -311,7 +311,7 @@ The 0086 DTB aliases are `serial0=/soc/serial@1c25400` UART1 disabled, `serial1=
 | FM tuner | TWI0 slave `0x10`. QN8035 CID2 match, chip mark unread | `fm.drv` opens `b:\BUS\TWI0` and uses random 8-bit registers at `0x10`. 0086 identify matched CID2 `0x84` and CID1 `0x42`. Pre-init crystal registers read `0x15=0x01`, `0x16=0x08`, `0x17=0x5C`. Phase 1 wrote factory clock `0xDC` `0x02` `0x54`, then `0x54=0x47`, `0x2D=0xD6`, `0x43=0x10`. Tune and receive ACKed. RSSI 104. SNR 35. STATUS1 FSM RECEIVING. Stereo locked. Reception was established. Phase 2 did not run. |
 | `key_ic` PE0 | Firmware string `set PE0 as input` | PE0 is UART0 RX in `sys_config`. Board use is unconfirmed. |
 | Camera | CVBS / TVD channel 1 | 0080 showed a picture. hsync lock was still reported missing. |
-| Front USB VBUS | Radio sources 5 V | Socket is USB-A host. Voltage not measured. |
+| Front USB VBUS | Host role confirmed, voltage and current capacity unmeasured | [0108 audit](../linux-zcd/docs/0108-usb-power.md). Saved phone enumeration does not establish adapter power margin. |
 | Wi-Fi | Probably absent | No chip identified. |
 | PE4 | Factory `led_b`, GPIO mux 0 | Inherited Lctech boot treats PE4 as ESP32 EN. 0093 boot pulses it. 0095 diagnostic boot skips that pulse. |
 | PE5 | Factory touch `int`, GPIO mux 0 | Inherited Lctech comment treats PE5 as Wi-Fi C3 reset. Diagnostic boot does not drive PE5. |
