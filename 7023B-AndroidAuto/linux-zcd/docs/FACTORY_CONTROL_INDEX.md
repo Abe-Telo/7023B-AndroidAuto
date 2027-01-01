@@ -12,7 +12,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 
 ## Installed baseline
 
-0107R3 remains on the card. Build `ZCD7106-20261230-0107R3`. Live p2 `A84EB697A2F0B2F57A76E2B9723A961765BA3764AA9081B8968C53C177C6B5E4`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5`. 0108 is prepared offline and is not installed. GitHub main at this finish is `1b029aa` until PR 46 is merged.
+ZCD7106-20261231-0108 booted and FINISH saved the session. See [0108 return review](0108-return-review.md). T3U enumeration passed. Staging failed before driver loading. Android Auto runtime verification passed twice. Projection and Linux cabin tone remain unconfirmed. Follow-up changes are offline only.
 
 | Evidence | SHA-256 |
 |---|---|
