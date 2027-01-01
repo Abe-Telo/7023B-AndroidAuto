@@ -1,6 +1,6 @@
 ## 2026-12-31 0107R3 gain-fail mute lock
 
-`ZCD7106-20261230-0107R3` was rebuilt offline after PR 41 advanced to `1c88f85`. Initramfs `FFDB999CE710FCC8EB942ABBD1EFC39AF998E7003A68C14C54F47F5BB8340134` (5830730 bytes). Card not written. Failed gain restore now locks ordinary playback muted, keeps an active telephone route available, remutes after the call, and retries production-gain restore.
+`ZCD7106-20261230-0107R3` was rebuilt offline after PR 41 merged and the reviewed `1c88f85` package was installed. Initramfs `204DFDED4DD3A23E5CCF8B12E66ABFABEF3433A19F8F2EFFF1A62BFE8C1789F9` (5831009 bytes). Card not written by this rebuild. Installed 0107R3 stays `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5`. Failed gain restore now locks ordinary playback muted, keeps an active telephone route available, remutes after the call, and retries production-gain restore.
 
 ## 2026-12-31 0107R3 gain-recovery fault lock
 

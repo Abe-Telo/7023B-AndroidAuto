@@ -4,17 +4,17 @@
 |---|---|
 | Build | `ZCD7106-20261230-0107R3` |
 | Location | `f1c200s-linux-zcd/output/0107r3-gainmute` |
-| Initramfs `zcd-0103.cpio.gz` | `FFDB999CE710FCC8EB942ABBD1EFC39AF998E7003A68C14C54F47F5BB8340134` (5830730 bytes) |
-| Boot script `f1c-boot-0103.scr` | `175B6384F2A4706017E1CFD72260DD824EB629ADE29CB4482637BB715143B408` (19309 bytes) |
+| Initramfs `zcd-0103.cpio.gz` | `204DFDED4DD3A23E5CCF8B12E66ABFABEF3433A19F8F2EFFF1A62BFE8C1789F9` (5831009 bytes) |
+| Boot script `f1c-boot-0103.scr` | `8C71EC2420BF81BF289FDF7EDE476018EB2F72AE011D0E42CD539CC4FA7A9481` (19309 bytes) |
 | Boot command `f1c-boot-0103.cmd` | `24B45C85CAFC473F4E1999CE50249FCCAB0AE030426BAE0398630290A34121EB` (19237 bytes) |
 | Packaged player `zcd-play` | `590ECF0DA9A42845E3308C67F48E7A179E60318622305D5550BE0759E368AC03` (18832 bytes) |
-| Packaged UI `zcd-highlander` | `2A15DF8BA1F8E34968B35554B0C32257AE803F65AC1B60003C8D3433479E1F04` (1176852 bytes) |
+| Packaged UI `zcd-highlander` | `7C5A1FF1FE412CF2AC243B728C4ECBACF7CBD541B770FD111BB1369AFAD92F7A` (1176852 bytes) |
 | Packaged panel service `zcd-panel-svc` | `68D99E391EC47AC676CB1B7807B2D5C01EEB61E052456244378666D491E498BA` (674052 bytes) |
 | Packaged audio helper `zcd-audio-func.sh` | `37FBBF6BB9D866746F5593AB9EA60AFD4FF43AA374B5BA23E1DF0465CBEAA2B9` (39442 bytes) |
 | Packaged AA launcher `zcd-aa-launch.sh` | `529DC41218408DA21424FAD4A0D618CBB5DB9B1B30400B56A223376AE808BAD3` (2660 bytes) |
 | Packaged init | `928BBE7D22E014B24545455F081891C278F918B7F3800E95BF9351BF44D9C209` |
-| Superseded initramfs | `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes) |
-| Superseded UI | `A38DA99F89CD9DACC28C1874DBBE55F780962BD71EF2725F9DDE1F81F5B4312D` (1176792 bytes) |
+| Installed 0107R3 initramfs | `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes) |
+| Installed 0107R3 UI | `A38DA99F89CD9DACC28C1874DBBE55F780962BD71EF2725F9DDE1F81F5B4312D` (1176792 bytes) |
 | Splash `zcd-splash.zsp` | `875323B000BBDB39FA925A8A191C5D752EDE989632BCC3EDB1AEF375F8788C90` (99457 bytes) |
 | Highlander art `highlander.zrgb` | `7BE97F1D507B762E851F5F3F42F9C895BC67A91D16F33E9D221EDFD8642ED794` (1121911 bytes) |
 | Packaged touch cal | `invert_x 1` |
@@ -23,7 +23,7 @@
 | Saved 0107R2 p2 | `CEE18F74084C9E8C2B29FB0BBB502D2F2A9C7D9C329A71CAFFDFFA361D77A6D6` (536870912 bytes) |
 | Saved p2 LEHU 0.3.0 | `0D13232DF2A4A6BBFF69846F3F7377D7008444F8BA0E8A59685D46DA1FA2EB6A` (6398776 bytes) |
 
-The SD card was not accessed or written for this rebuild. The card still holds 0107R2. Last recorded boot magic remains `eGON.BT0`. SPI backups stayed `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. No UART, I2C, SPI, MCU, amplifier, codec, AuxDevice, PE2 or A5 command was sent from this computer.
+The SD card was not accessed or written for this rebuild. The card holds installed 0107R3 initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5`. The radio has not booted 0107R3. Last recorded boot magic remains `eGON.BT0`. SPI backups stayed `0D7C0ED946A45433D37E6FBCC2268E76F07BDA5F5859CD3F7415B1DC61121498`. No UART, I2C, SPI, MCU, amplifier, codec, AuxDevice, PE2 or A5 command was sent from this computer.
 
 ## Verdict
 
@@ -35,7 +35,7 @@ This rebuild keeps the `c5645c7` telephone, player-failure and saved-p2 Android 
 
 Factory Audio Test still finishes speaker cleanup before the telephone route. Incoming and active calls during every Code A–H profile restore the original user mute and source after the call when gain restore succeeds. Player fork failure, executable failure and abnormal exit restore production gain, source and mute.
 
-The saved 0107R2 p2 image contains LEHU 0.3.0 and all 92 runtime manifest entries under the OSTree Buildroot deployment `08efc416b4682689f0130b1aa0018bb49dca3b14c5c92bcfb6370cfc3b0eeb60.0`. The launcher discovers that read-only runtime. Actual projection stays disabled. The offline image ships no `/etc/zcd-aa/allow-wired`. Combined gzip size is 5830730 bytes, below the 6291456-byte boot limit.
+The saved 0107R2 p2 image contains LEHU 0.3.0 and all 92 runtime manifest entries under the OSTree Buildroot deployment `08efc416b4682689f0130b1aa0018bb49dca3b14c5c92bcfb6370cfc3b0eeb60.0`. The launcher discovers that read-only runtime. Actual projection stays disabled. The offline image ships no `/etc/zcd-aa/allow-wired`. Combined gzip size is 5831009 bytes, below the 6291456-byte boot limit.
 
 Remaining Android Auto blockers: front USB-A host and unmeasured VBUS, DRM master, Cedrus after `v4l2-jpeg`, memory including CMA, touchscreen ownership of `event1`, application permissions, and camera/framebuffer handoff. Those blockers do not delay the normal radio release.
 
@@ -56,10 +56,10 @@ Raised digital and analog gain are never combined. Every elevated step reuses `z
 
 ## Offline results
 
-`UI_TESTS passed=84 failed=0`. `UI_0107_TESTS passed=76 failed=0`. `UI_0107R3_TESTS passed=174 failed=0`. `PANEL_UI_TESTS passed=35 failed=0`. `PACKAGE_TESTS passed=441 failed=0`. `PREDEPLOY_0103_OK`. `TOUCH_PIPELINE_OK 172`. `PROD_QUEUE_OK 3`. `DIAG_LIVE_OK`. `AA_LIFECYCLE_OK`. `AA_ARM_GUARD_OK`. `LEHU_P2_OFFLINE_OK`. `RUN_0107R3_OFFLINE_OK`. Unpacked 13396403 bytes, cpio 13414912 bytes, gzip 5830730 bytes, available RAM 26696 kB.
+`UI_TESTS passed=84 failed=0`. `UI_0107_TESTS passed=76 failed=0`. `UI_0107R3_TESTS passed=174 failed=0`. `PANEL_UI_TESTS passed=35 failed=0`. `PACKAGE_TESTS passed=441 failed=0`. `PREDEPLOY_0103_OK`. `TOUCH_PIPELINE_OK 172`. `PROD_QUEUE_OK 3`. `DIAG_LIVE_OK`. `AA_LIFECYCLE_OK`. `AA_ARM_GUARD_OK`. `LEHU_P2_OFFLINE_OK`. `RUN_0107R3_OFFLINE_OK`. Unpacked 13396403 bytes, cpio 13414912 bytes, gzip 5831009 bytes, available RAM 26696 kB.
 
 These results are offline, host and package tests. They are not a vehicle verification. Linux cabin tone remains unconfirmed.
 
 ## Install
 
-Do not write the card until Codex reviews 0107R3 and Abe approves that write. Do not send Abe to the car. Do not repeat 0107R2.
+Do not write this follow-up package until Codex reviews it and Abe approves that write. The card already holds installed 0107R3. Do not send Abe to the car. Do not repeat 0107R2.

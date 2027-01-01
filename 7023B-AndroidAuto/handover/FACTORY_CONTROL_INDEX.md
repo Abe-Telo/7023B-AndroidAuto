@@ -12,19 +12,19 @@ Do not infer an MCU command from a similar radio or make every recovered command
 
 ## Installed baseline
 
-0107R2 remains on the card. Build `ZCD7106-20261230-0107R2`. GitHub main at 0107R3 start: `ce9be2a`. 0107R3 is prepared offline and is not installed.
+0107R3 is installed on the card. Build `ZCD7106-20261230-0107R3`. Source commit `1c88f85`. GitHub main `1b029aa`. The radio has not booted 0107R3. 0107R2 remains on p2 as recovery.
 
 | Evidence | SHA-256 |
 |---|---|
-| Readback p2 | `CEE18F74084C9E8C2B29FB0BBB502D2F2A9C7D9C329A71CAFFDFFA361D77A6D6` |
-| Extracted 0107R2 initramfs | `EDC98F99148F1E00378A7FDA8DE82AAA2EBAEC0B7BC19B76C02F2EC2F21447D6` |
-| Readback FAT script | `5CE916363C217A58F5D59B94EE83A4F9E63FCCDF11DED7F89DFA922F61DF04DC` |
-| p3 before 0107R2 write | `2C6DC3A11549E07940B799349F7D6D4FB6F3583AC77957F938509A77D3DF55D1` |
-| p3 after 0107R2 return | `BD7C2B520B1A73CED89377FD97D27BDD7D1437D4C2FD31E975285C36772B85C3` |
+| Installed 0107R3 initramfs | `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` |
+| Installed 0107R3 boot script | `B2D849493C6B917A16129CA91B9CAD0D13288C6239681E2083531395F02E13F1` |
+| Live p2 | `A84EB697A2F0B2F57A76E2B9723A961765BA3764AA9081B8968C53C177C6B5E4` |
+| Live p3 | `81DC283A46006E120364FEC5E745F7BA595B96D02AE6C80E9004672593C91764` |
+| Preserved 0107R2 initramfs | `EDC98F99148F1E00378A7FDA8DE82AAA2EBAEC0B7BC19B76C02F2EC2F21447D6` |
 
-0107R2 return is recorded in [zcd7106-0107r2-return.md](zcd7106-0107r2-return.md). Owner-confirmed on that return: Bluetooth cabin music, volume encoder, headlight detection, automatic day/night, reverse camera automatic/fullscreen/immediate/return. Highlander art, splash, Back touch, physical `0x10`/`0x11`, second-boot `ui.log` persistence and Linux cabin tone remained failed or untested as recorded there.
+0107R2 return is recorded in [zcd7106-0107r2-return.md](zcd7106-0107r2-return.md). Owner-confirmed on that return: Bluetooth cabin music, volume encoder, headlight detection, automatic day/night, reverse camera automatic/fullscreen/immediate/return. Highlander art, splash, Back touch, physical `0x10`/`0x11`, second-boot `ui.log` persistence and Linux cabin tone remained failed or untested as recorded there. The 0107R3 install is recorded in [zcd7106-0107r3-live.md](zcd7106-0107r3-live.md).
 
-0107R3 offline package lives in `f1c200s-linux-zcd/output/0107r3-gainmute`. Initramfs `FFDB999CE710FCC8EB942ABBD1EFC39AF998E7003A68C14C54F47F5BB8340134` (5830730 bytes) after the gain-fail mute lock and leftover wavfail fixture repair. Previous 0107R3 initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` is superseded. `ADE12B919F8562DF639C28AD68C269306DB4EAF1873E2417A637F5EE8130419D` is preserved. See [zcd7106-0107r3-offline.md](zcd7106-0107r3-offline.md). Do not write the card until Abe approves that write.
+0107R3 follow-up package lives in `f1c200s-linux-zcd/output/0107r3-gainmute`. Initramfs `204DFDED4DD3A23E5CCF8B12E66ABFABEF3433A19F8F2EFFF1A62BFE8C1789F9` (5831009 bytes) after the gain-fail mute lock and leftover wavfail fixture repair. Installed 0107R3 initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` stays on the card. See [zcd7106-0107r3-offline.md](zcd7106-0107r3-offline.md). Do not write the card until Abe approves that write.
 
 ## Controls and integration
 
