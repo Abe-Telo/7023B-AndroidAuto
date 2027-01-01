@@ -8,7 +8,8 @@ with tempfile.TemporaryDirectory() as d:
  for arch,cmd in [('zcd-0103.cpio.gz','gzip -dc | cpio -id --quiet'),('zcd-wifi-0108.tar.gz','tar xzf -')]:
   with (pkg/arch).open('rb') as f: sp.run(cmd,cwd=r,stdin=f,shell=True,check=True)
  (r/'dev/null').touch()
- script=(r/'usr/diag/wifi-worker.sh').read_text()
+ worker=os.environ.get('ZCD_WIFI_WORKER')
+ script=pathlib.Path(worker).read_text() if worker else (r/'usr/diag/wifi-worker.sh').read_text()
  # Substitute only boundary functions. No physical interfaces or connections.
  hook=r'''
 persist(){ mkdir -p "$P"; }
