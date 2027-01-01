@@ -24,7 +24,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 
 0107R2 return is recorded in [zcd7106-0107r2-return.md](zcd7106-0107r2-return.md). Owner-confirmed on that return: Bluetooth cabin music, volume encoder, headlight detection, automatic day/night, reverse camera automatic/fullscreen/immediate/return. Highlander art, splash, Back touch, physical `0x10`/`0x11`, second-boot `ui.log` persistence and Linux cabin tone remained failed or untested as recorded there.
 
-0107R3 offline package lives in `f1c200s-linux-zcd/output/0107r3`. Initramfs `027753753C174C39684E612EAF2EB4A1871A8F671D7C48FBA545E99B7BF2924F` (5797446 bytes) after the PR 41 touch and privacy repair. The first 0107R3 initramfs `1092B40FFB27E76BE050C7FB3AF0653887514841B6E33523013DA2F3B62EF7FA` is superseded. See [zcd7106-0107r3-offline.md](zcd7106-0107r3-offline.md). Do not write the card until Abe approves that write.
+0107R3 offline package lives in `f1c200s-linux-zcd/output/0107r3`. Initramfs `BFA53511DF790DF03B75756E316A9E46D4F86AA0E3F5D5528D6EBEEA587BA77C` (5817999 bytes) after the Codex reverse, log, clock, headlight and speaker-test repair. Previous 0107R3 initramfs `027753753C174C39684E612EAF2EB4A1871A8F671D7C48FBA545E99B7BF2924F` is superseded and preserved. See [zcd7106-0107r3-offline.md](zcd7106-0107r3-offline.md). Do not write the card until Abe approves that write.
 
 ## Controls and integration
 
