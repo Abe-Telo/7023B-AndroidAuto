@@ -64,14 +64,32 @@ int main(void)
     action("aalaunch",0);
     assert(!g_aa.pid && aa_wifi_wait);
     unlink("/tmp/zcd-net/staging");
+    /* Drive the production poll that resumes after Waiting for Wi-Fi staging. */
     for (int n=0;n<50 && !g_aa.pid;n++) {
-        if (!aa_wifi_staging()) {
-            aa_wifi_wait=0;
-            assert(!aa_start(&g_aa,0,0,1));
+        long long now=mono_ms();
+        if (aa_wifi_wait && !g_aa.pid) {
+            if (g_page!=PG_AA || g_reverse || g_in_call || g_hw.call) {
+                aa_wifi_wait=0;
+                g_aa_note="Cancelled";
+            } else if (g_aa_timeout && now>=g_aa_timeout) {
+                aa_wifi_wait=0;
+                g_aa_note="Timed out";
+            } else if (!aa_wifi_staging()) {
+                aa_wifi_wait=0;
+                assert(access("/etc/zcd-aa/allow-wired", F_OK));
+                assert(!aa_start(&g_aa,g_reverse,g_in_call,1));
+                g_aa_started=now;
+                g_aa_timeout=now+90000;
+                g_aa_expired=0;
+                strcpy(g_aa_progress,"Mounting runtime");
+                g_aa_note="Checking runtime";
+            }
         }
         usleep(10000);
     }
     assert(g_aa.pid>0 && g_aa.checking);
+    assert(!aa_wifi_wait);
+    assert(!strcmp(g_aa_note,"Checking runtime"));
     (void)aa_tick(&g_aa,mono_ms(),0,0,1);
     for (int n=0;n<100 && g_aa.pid;n++) {
         aa_tick(&g_aa,mono_ms(),0,0,1);
