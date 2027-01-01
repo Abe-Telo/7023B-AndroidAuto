@@ -25,14 +25,12 @@ Codex claim that integrity verification consumed 39.97 s of the manual check is 
 
 ## Android Auto startup
 
-The first boot hash of the saved 92-entry p2 deployment remains SD-bound. A cold 19 MB read on the 12 MHz one-bit path is already above 5 seconds. After a successful full hash, 0109 stores the manifest token in `/tmp/zcd-aa-verified` and rechecks only LEHU against the pin. The UI keeps `Passed this session` from `659237a`. Wi-Fi staging waits while `/tmp/zcd-aa-busy` exists. Background AA waits while `/tmp/zcd-net/staging` exists. Check-only runs record `phone_skipped`, `video_skipped` and `first_frame_skipped`.
+The first boot hash of the saved 92-entry p2 deployment remains SD-bound. A cold 19 MB read on the 12 MHz one-bit path is already above 5 seconds. After a successful full hash, 0109 stores the manifest token in `/tmp/zcd-aa-verified` and rechecks only LEHU against the pin. The UI keeps `Passed this session` from `659237a`. Wi-Fi staging defers while `/tmp/zcd-aa-busy` and `/tmp/zcd-aa-session` both exist, without sleeping in the request handler. A leftover busy file without the session directory is cleared. Background AA and a manual check wait while a live Wi-Fi worker PID still holds `/tmp/zcd-net/staging`. A leftover staging file after the worker exits is cleared. Check-only runs record `phone_skipped`, `video_skipped` and `first_frame_skipped`. Markers remain scheduling hints, not an atomic lock.
 
 Genuine projection cannot be physically tested from this package: live permit absent, front USB VBUS unmeasured, no AOA session, no first frame, and the Wi-Fi adapter and phone share one front USB port.
 
 ## Offline 0109 package
 
-Build `ZCD7106-20270101-0109`. Initramfs `193C4A820A2A0D4259AD0F759BD222279756A8F93019C19921D1244318272BF8` (5810216 bytes). Packaged UI `C479111AB130847E0303D017DF740C05A6052FB91906E161C9918A584DEE3C3F` (1180396 bytes). Packaged panel service `A4DF130A91FA131676D6D5255136347E2E5EF8A04606CE42E63C6CC44891497E` (678284 bytes). Init `A4B293C7A78CA02E6F71B3304F9BC20161B3B964213998C50D6F634C10FA69A3` (467384 bytes). Wi-Fi kit unchanged `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52`. Boot script unchanged `B2D849493C6B917A16129CA91B9CAD0D13288C6239681E2083531395F02E13F1`. Unpacked 13249121 bytes. `/etc/zcd-aa/allow-wired` absent.
+The AA-only initramfs `193C4A820A2A0D4259AD0F759BD222279756A8F93019C19921D1244318272BF8` is preserved and is not the final package. Final 0109 hashes are in [zcd7106-0109-offline.md](zcd7106-0109-offline.md). Initramfs `855744713B0E4D6A80D8492D076AE6BEC88BC4102BD6375C7B3732B3126B690B` (5815705 bytes). Packaged UI `496C20BC117D11CA074FCD46B69BD17B1376418B3D4DA2A8756EC70BE8E7E9EF`. `/etc/zcd-aa/allow-wired` absent.
 
-Offline validation: `UI_TESTS passed=84 failed=0`, `UI_0107_TESTS passed=76 failed=0`, `UI_0107R3_TESTS passed=182 failed=0`, `PANEL_UI_TESTS passed=43 failed=0`, `PAGES=36 CENTERS=334 MISSES=0`, `ART_LOOKUP_OK`, `ART_PACK_EARLY_OK`, `AA_UI_RESPONSIVE_OK`, `LEHU_P2_OFFLINE_OK`, `PACKAGE_TESTS passed=444 failed=0`, `RUN_0109_OFFLINE_OK`. Isolated first check 1505 ms and cached check 1036 ms ran on the development computer against a saved p2 extract. Those times are not radio results. The radio 5-second target remains unmeasured.
-
-The SD card was not written. Do not install 0109 until Abe approves that write.
+The SD card was not written. Do not install 0109 until Codex reviews the final package and Abe approves that write.

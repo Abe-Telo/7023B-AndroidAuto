@@ -2,7 +2,7 @@
 
 Offline only. The SD card was not written. No UART, I2C, SPI device, MCU, amplifier, codec, AuxDevice, PE2 or A5 command was sent from this computer. Production gain stays DVOL 43, mixer 20, HPVOL 20. Linux cabin audio stays unconfirmed. Owner pops, faint sound and H buzz stay unconfirmed.
 
-Branch `cursor/0109-audio-fat-f264` starts at Codex `7e66f06`. BUILD_ID remains `ZCD7106-20261231-0108`. This is a source redesign, not a packaged 0109 image.
+The Factory Audio Test redesign is packaged in final `ZCD7106-20270101-0109`. Initramfs `855744713B0E4D6A80D8492D076AE6BEC88BC4102BD6375C7B3732B3126B690B`. Packaged helper `1DA76F177D13CCD66985086D46B93D4EE7EB389BD05C5D5EA42273BE15971D43`. Production gain stays DVOL 43, mixer 20, HPVOL 20. Linux cabin tone stays unconfirmed.
 
 ## 0108 return correlation
 
@@ -73,4 +73,5 @@ These checks are not cabin sound.
 - Host `zcd-play` accepted 384000 tone and silence frames and drained. Mock xrun failed without restart
 - Host replay covered interruption, pending click, PLAY STRONG refusal, gain-fault recovery, call interruption on A-J, and reverse interruption
 
-Do not install this tree until review and a named write. Do not send Abe to the car for this offline redesign.
+Final package hashes and the combined offline suite are in [zcd7106-0109-offline.md](zcd7106-0109-offline.md). Do not install 0109 until Codex reviews that package and Abe approves that write. Do not send Abe to the car.
+

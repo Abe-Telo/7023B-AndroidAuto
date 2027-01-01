@@ -10,25 +10,24 @@ The [wire inventory](MCU_UART_V733.md) and [machine-readable table](MCU_UART_V73
 
 Do not infer an MCU command from a similar radio or make every recovered command executable. Keep updates, resets, deletion and identity changes out of ordinary controls. Preserve backups and private data. No hardware writes or transmissions during offline review. Older notes must not override a newer verified finding.
 
-## 0109 Wi-Fi integration review (offline)
+## 0109 final offline package
 
-0108 detected the T3U but failed before module loading. The exact step was lost. See [0109 staging review](0109-wifi-review.md) for the reproduced storage threshold, branch mismatch, cleanup failure and package test. USB enumeration remains a physical pass. Wi-Fi association and SSH on the radio remain untested.
+`ZCD7106-20270101-0109` is rebuilt from one integrated source that includes `bc0ac61`, `f0f8e28`, `fbf7b01`, Codex `caa2aba` and `dce4786`, plus later Factory Audio helper packaging and live Wi-Fi staging wait. Initramfs `855744713B0E4D6A80D8492D076AE6BEC88BC4102BD6375C7B3732B3126B690B` (5815705 bytes). Packaged worker `8C317878209532D2A7BD77B5B6201D7F07EE70D38E72CCA4DE232EDA9779B769`. See [0109 offline notes](zcd7106-0109-offline.md) and [0109 staging review](0109-wifi-review.md). Intermediate initramfs `193C4A820A2A0D4259AD0F759BD222279756A8F93019C19921D1244318272BF8`, combined `0183FF24` and `58711CF596744B00C050F928C6AF902CAF9A944D6586030B7013A1A01FD97EB5` are not the final package. 0108 remains on the card. Do not write the card until Codex reviews this package and Abe approves that write.
 
 ## Installed baseline
 
-ZCD7106-20261231-0108 booted and FINISH saved the session. See [0108 return review](0108-return-review.md). T3U enumeration passed. Staging failed before driver loading. Android Auto runtime verification passed twice. Projection and Linux cabin tone remain unconfirmed. Follow-up changes are offline only.
+0108 is on the card and has booted. Build `ZCD7106-20261231-0108`. Live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5`. Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52` at p2 `/boot/zcd-wifi-0108.tar.gz`. Return p3 `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138`. 0107R3 remains as recovery initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5`. See [zcd7106-0108-return.md](zcd7106-0108-return.md) and [zcd7106-0108-return-codex.md](zcd7106-0108-return-codex.md). T3U enumeration passed. Staging failed before driver loading. Android Auto runtime verification passed twice. Projection and Linux cabin tone remain unconfirmed.
 
 | Evidence | SHA-256 |
 |---|---|
-| Readback p2 | `CEE18F74084C9E8C2B29FB0BBB502D2F2A9C7D9C329A71CAFFDFFA361D77A6D6` |
-| Extracted 0107R2 initramfs | `EDC98F99148F1E00378A7FDA8DE82AAA2EBAEC0B7BC19B76C02F2EC2F21447D6` |
-| Readback FAT script | `5CE916363C217A58F5D59B94EE83A4F9E63FCCDF11DED7F89DFA922F61DF04DC` |
-| p3 before 0107R2 write | `2C6DC3A11549E07940B799349F7D6D4FB6F3583AC77957F938509A77D3DF55D1` |
-| p3 after 0107R2 return | `BD7C2B520B1A73CED89377FD97D27BDD7D1437D4C2FD31E975285C36772B85C3` |
+| Live 0108 p2 | `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A` |
+| 0108 initramfs | `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` |
+| 0108 return p3 | `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138` |
+| 0107R3 recovery initramfs | `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` |
 
 0107R2 return is recorded in [zcd7106-0107r2-return.md](zcd7106-0107r2-return.md). Owner-confirmed on that return: Bluetooth cabin music, volume encoder, headlight detection, automatic day/night, reverse camera automatic/fullscreen/immediate/return. Highlander art, splash, Back touch, physical `0x10`/`0x11`, second-boot `ui.log` persistence and Linux cabin tone remained failed or untested as recorded there.
 
-0107R3 offline package lives in `f1c200s-linux-zcd/output/0107r3`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes) after the gain-recovery fault lock. Previous 0107R3 initramfs `ADE12B919F8562DF639C28AD68C269306DB4EAF1873E2417A637F5EE8130419D` is superseded and preserved. See [zcd7106-0107r3-offline.md](zcd7106-0107r3-offline.md). Do not write the card until Abe approves that write.
+0107R3 offline package lives in `f1c200s-linux-zcd/output/0107r3`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes) after the gain-recovery fault lock. Previous 0107R3 initramfs `ADE12B919F8562DF639C28AD68C269306DB4EAF1873E2417A637F5EE8130419D` is superseded and preserved. See [zcd7106-0107r3-offline.md](zcd7106-0107r3-offline.md).
 
 ## Controls and integration
 
@@ -41,18 +40,18 @@ ZCD7106-20261231-0108 booted and FINISH saved the session. See [0108 return revi
 | Bluetooth | TX `0x88` toggle, `0x8A` next, `0x8B` previous. RX `0x14` status, `0x30`–`0x32` metadata, `0x33`/`0x34` duration and position | Music, controls, reconnect and metadata previously passed. 0107R2 video showed connected music. No album-art protocol is claimed. No seek control. |
 | Calls | TX `0x85` end, `0x86` reject, `0x87` answer, `0x93` transfer, `0x8C` keypad. RX `0x14`/`0x15` state and number, `0x19` name buffer | Two-way calls passed 0104. 0107R2 telephone was untested this boot. |
 | Clock | RX `0x12` calendar. TX `0x80` factory date/time builder | 0107R2 MCU year 2020 was rejected. Manual clock was selected and frozen at 14:02. 0107R3 rejects years outside 2024–2030, advances a selected manual clock, and does not transmit `0x80`. Phone sync remains a reader of a real phone-time file. |
-| Panel | KEY_IC profile 0 at `0xE0A03BC0`, 32 entries. RX `0x10`/`0x11`, types 0/1. PREV `0x03`/`0x13` → `0x215`, NEXT `0x04`/`0x14` → `0x216`. Payload byte 0 is type. Payload byte 5 is index. Type 2 table `0xE0A04340` uses the low nibble of payload byte 5. Type 4 is address-dependent IR. Type 5 press is `0x22A` with no release | 0107R2 still recorded no `0x10`/`0x11`. Knob rotation passed. Knob push is not defaulted to `0x0B`. MODE/HOME/POWER stay unbound until learned. Steering remote stays separate. 0108 records extra types as evidence only. |
-| Headlights | `app_root` `0xBAB8`. LRADC 0–35 and 46–57 ON, 36–45 and 58–63 OFF | 0107R2 owner confirmed detection and automatic day/night. High beam unknown. |
-| Reverse | PE11 active low, TVD input 1 | 0107R2 video showed automatic fullscreen and return. Saved checkpoints never recorded `reverse=1`. PE11 stays input-only. |
+| Panel | KEY_IC profile 0 at `0xE0A03BC0`, 32 entries. RX `0x10`/`0x11`, types 0/1. PREV `0x03`/`0x13` → `0x215`, NEXT `0x04`/`0x14` → `0x216`. Payload byte 0 is type. Payload byte 5 is index. Type 2 table `0xE0A04340` uses the low nibble of payload byte 5. Type 4 is address-dependent IR. Type 5 press is `0x22A` with no release | 0108 recorded no `0x10`/`0x11`. Volume encoder moved saved volume through 24, 30, 35 and 39. Knob push is not defaulted to `0x0B`. MODE/HOME/POWER stay unbound until learned. Steering remote stays separate. 0108 records extra types as evidence only. |
+| Headlights | `app_root` `0xBAB8`. LRADC 0–35 and 46–57 ON, 36–45 and 58–63 OFF | 0107R2 owner confirmed detection and automatic day/night. 0108 checkpoints stayed LRADC 31–32. High beam unknown. |
+| Reverse | PE11 active low, TVD input 1 | 0107R2 video showed automatic fullscreen and return. 0108 `reverse.log` recorded `reverse=1`, camera preview on `/dev/video3`, then cancel. Checkpoints stayed `reverse=0`. Owner did not report the camera this trip. PE11 stays input-only. |
 | Local audio | Factory PLAY cache and gain. Linux production DVOL 43, mixer 20, HPVOL 20 | 0108 Factory Audio Test A–H ran with no `heard` result. Owner reported faint sound, pops and H radio buzz. Linux cabin tone stays unconfirmed. 0109 offline redesign keeps the test at Settings → Sound, uses continuous PCM, and splits FM alone / FM plus digital silence / FM plus Linux tone. PLAY STRONG unavailability is shown on screen. Production gain stays DVOL 43, mixer 20, HPVOL 20. |
-| Android Auto | Saved 0107R2 p2 OSTree deployment holds LEHU 0.3.0 and the 92-entry runtime manifest | Read-only discovery and integrity checks are packaged. Projection stays disabled until USB host, DRM, Cedrus, memory, touch ownership, permissions and camera handoff are satisfied. |
-| Splash and Home art | Toyota ZSP1 splash. Packaged `highlander.zrgb` | 0107R2 splash missing and `art=0`. 0107R3 host renders show the silver Highlander and builtin fallback. Live 0107R3 radio boot is pending. |
+| Android Auto | Saved 0107R2 p2 OSTree deployment holds LEHU 0.3.0 and the 92-entry runtime manifest | 0108 LEHU runtime check passed in 36632 ms and 46098 ms. `Hosts 1 / devices 1 / AOA no`. `/etc/zcd-aa/allow-wired` stayed absent. Not projection. |
+| Splash and Home art | Toyota ZSP1 splash. Packaged `highlander.zrgb` | 0108 runtime still logged splash and art `errno=2` and used builtin art, `art=2`. Splash preference `logo=0`. 0109 packs independent `/etc` copies first. Radio splash and art remain untested on 0109. |
 | System | Preferences, bounded checkpoints, FM presets, factory recovery | Original firmware and SD recovery remain separate. Do not write SPI or MCU firmware. |
 
 ## Next work
 
 - Preserve earlier physical passes. Do not repeat a completed test.
-- 0108 remains on the card. 0109 Factory Audio Test redesign is offline only until review and a named write.
+- 0108 remains on the card. Final 0109 is offline only until Codex review and a named write.
 - Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open. Do not classify owner pops, faint sound or H buzz as working Linux cabin audio.
 - Do not send MCU `0x80`. Do not default knob push to `0x0B`. Do not assign unverified panel inputs.
 - Preserve historical reports and recovery artifacts. Record build id, SHA-256, size, boot magic and whether a test should be repeated.
