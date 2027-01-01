@@ -2,7 +2,7 @@
 
 Offline only. The SD card was not written. No UART, I2C, SPI device, MCU, amplifier, codec, AuxDevice, PE2 or A5 command was sent from this computer. Production gain stays DVOL 43, mixer 20, HPVOL 20. Linux cabin audio stays unconfirmed. Owner pops, faint sound and H buzz stay unconfirmed.
 
-Branch `cursor/0109-audio-fat-f264` starts at Codex `7e66f06`. BUILD_ID remains `ZCD7106-20261231-0108`. This is a source redesign, not a packaged 0109 image.
+The audio redesign started on `cursor/0109-audio-fat-f264` from Codex `7e66f06` as commit `fbf7b017000b586152511a8b06e8baee5fb9e6ed`. Combined offline package `ZCD7106-20270101-0109` now carries that Factory Audio Test. See [zcd7106-0109-offline.md](zcd7106-0109-offline.md).
 
 ## 0108 return correlation
 
@@ -64,13 +64,15 @@ Results: HEARD CLEARLY, FAINT SOUND, CLICK OR POP ONLY, BUZZ OR INTERFERENCE, SI
 
 ## Offline checks
 
-These checks are not cabin sound.
+These checks are not cabin sound. Combined-package results:
 
 - `UI_TESTS passed=84 failed=0`
 - `UI_0107_TESTS passed=76 failed=0`
-- `UI_0107R3_TESTS passed=202 failed=0`
+- Combined offline suite `UI_0107R3_TESTS passed=211 failed=0`
+- Follow-up after adding FAINT SOUND, BUZZ OR INTERFERENCE and UNCERTAIN hit checks: `UI_0107R3_TESTS passed=214 failed=0`
 - Waveform dump: 384000 frames, 48 kHz, silence and 440/880 Hz windows
 - Host `zcd-play` accepted 384000 tone and silence frames and drained. Mock xrun failed without restart
 - Host replay covered interruption, pending click, PLAY STRONG refusal, gain-fault recovery, call interruption on A-J, and reverse interruption
+- Combined package overlays `zcd-audio-func.sh` so H/I/J `prepare_fm_only_0109` and `fat-snap` are present. Packaged helper `1DA76F177D13CCD66985086D46B93D4EE7EB389BD05C5D5EA42273BE15971D43`
 
 Do not install this tree until review and a named write. Do not send Abe to the car for this offline redesign.

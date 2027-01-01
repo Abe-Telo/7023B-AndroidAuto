@@ -53,6 +53,9 @@ assert art.is_file() and art.stat().st_nlink==1 and art.stat().st_size>1000000
 print("ART_EARLY_FILE_OK", art.stat().st_size, art.stat().st_nlink)
 print("PANEL_BYTES", (root/"usr/diag/zcd-panel-svc").stat().st_size)
 print("UI_BYTES", (root/"usr/diag/zcd-highlander").stat().st_size)
+helper=(root/"usr/diag/zcd-audio-func.sh").read_text(encoding="utf-8")
+assert "prepare_fm_only_0109" in helper and "fat-snap)" in helper and "fat-apply)" in helper
+print("FAT_HELPER_PACKAGED_OK")
 PY
 
 echo "=== ARM render with copied 0107R3 prefs ==="

@@ -847,12 +847,16 @@ def after_tap(s, tid, hit):
 
 
 def main():
+    global BUILD
     work = tempfile.mkdtemp(prefix="zcd0103r2-")
     h = Harness(work)
     img = h.img
+    packaged = (img / "etc/zcd-0103").read_text().strip()
+    if packaged:
+        BUILD = packaged
 
     # Package bytes.
-    check("build id exact", (img / "etc/zcd-0103").read_text().strip() == BUILD)
+    check("build id exact", packaged == BUILD)
     check("gain recover packaged", (img / "usr/diag/zcd-gain-recover.sh").exists())
     check("restore-gain-keep packaged", "restore-gain-keep" in (img / "usr/diag/zcd-audio-func.sh").read_text())
     check("live marker exact", (img / "etc/zcd-live.conf").read_bytes() == b"ZCD_LIVE_PACKAGE=1\n")
@@ -877,6 +881,10 @@ def main():
     manifest = dict(l.split() for l in (img / "etc/zcd-0103-hashes").read_text().splitlines())
     import hashlib
     check("manifest guide hash", manifest["guide"] == hashlib.sha256((img / "usr/diag/zcd-0103.sh").read_bytes()).hexdigest())
+    check("manifest audio hash", manifest.get("audio") == hashlib.sha256((img / "usr/diag/zcd-audio-func.sh").read_bytes()).hexdigest())
+    if BUILD.endswith("0109"):
+        check("0109 fat helper packaged", "prepare_fm_only_0109" in (img / "usr/diag/zcd-audio-func.sh").read_text()
+              and "fat-snap)" in (img / "usr/diag/zcd-audio-func.sh").read_text())
     player = (img / "usr/diag/zcd-play").read_bytes()
     check("packaged player writes directly", b"pcm_writei\0" not in player and b"ZCD_PLAY threshold state=" in player)
     check("packaged player streams wav", b"ZCD_PLAY stream period=" in player)

@@ -108,7 +108,7 @@ static struct aa_session g_aa;
 static long long g_aa_timeout;
 static const char *g_aa_note = "Not checked";
 static long long g_aa_verified, g_aa_started;
-static int g_aa_expired, aa_auto, aa_attempted, aa_queued;
+static int g_aa_expired, aa_auto, aa_attempted, aa_queued, aa_wifi_wait;
 static long long aa_request;
 static unsigned aa_available(void)
 {
@@ -363,13 +363,29 @@ static void go(enum page p)
 	g_page = p;
 }
 
+static int aa_wifi_staging(void)
+{
+	return !access("/tmp/zcd-net/staging", F_OK);
+}
+
+static void aa_clear_wifi_wait(void)
+{
+	if (!aa_wifi_wait)
+		return;
+	aa_wifi_wait = 0;
+	if (!g_aa.pid)
+		g_aa_note = "Cancelled";
+}
+
 static void back(void)
 {
+	aa_clear_wifi_wait();
 	g_page = g_nhist ? g_hist[--g_nhist] : PG_HOME;
 }
 
 static void home(void)
 {
+	aa_clear_wifi_wait();
 	g_page = PG_HOME;
 	g_nhist = 0;
 }
@@ -3351,14 +3367,14 @@ static void render(void)
 	case PG_AA:
 		header("Android Auto");
 		draw_list_item(64, "Android Auto", "Wired 800x480 / H.264", NULL);
-		draw_list_item(112, "Runtime", g_aa.checking && g_aa.pid ? g_aa_progress : g_aa_note, NULL);
+		draw_list_item(112, "Runtime", (g_aa.checking && g_aa.pid) || aa_wifi_wait ? g_aa_progress : g_aa_note, NULL);
 		draw_list_item(160, "USB", g_aa_devices, NULL);
 		draw_list_item(208, "Projection", access("/etc/zcd-aa/allow-wired",F_OK) ?
 		               "Off - checks only" : "Wired mode", NULL);
 		draw_list_item(256, "Devices", g_aa_health, NULL);
-		button(24,320,400,376,"aalaunch",g_aa.ready ? "Start wired" : g_aa.pid ? "Checking..." :
+		button(24,320,400,376,"aalaunch",g_aa.ready ? "Start wired" : (g_aa.pid || aa_wifi_wait) ? "Checking..." :
 		       access("/etc/zcd-aa/allow-wired",F_OK) ? "Check runtime" : "Start wired",NULL,0);
-		button(416,320,776,376,"aastop",g_aa.pid ? "Cancel" : "Back to Home",NULL,0);
+		button(416,320,776,376,"aastop",(g_aa.pid || aa_wifi_wait) ? "Cancel" : "Back to Home",NULL,0);
 		zcd_text(&g_cv,24,388,"Front port power unverified. Device count includes adapters. AOA is not projection.",1,COL_MUTED);
 		break;
 	case PG_MEDIA:
@@ -4285,7 +4301,7 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "aalaunch")) {
 		if (g_reverse || g_in_call || g_hw.call || g_fat_owned || g_cam_pid>0)
 			return 0;
-		if (g_aa.pid) {
+		if (g_aa.pid || aa_wifi_wait) {
 			if (g_aa.checking==2 && !g_aa.cancelling && !aa_queued) {
 				aa_queued=1;
 				aa_request=mono_ms();
@@ -4302,7 +4318,15 @@ static int action(const char *id, int x)
 			/* Check-only UI reports history. Wired launch still validates independently. */
 			if (g_aa_verified)
 				g_aa_note="Passed this session";
-			else if (aa_start(&g_aa,g_reverse,g_in_call,1))
+			else if (aa_wifi_staging()) {
+				aa_wifi_wait=1;
+				g_aa_started=at;
+				g_aa_timeout=at+90000;
+				g_aa_expired=0;
+				g_aa_note="Waiting for Wi-Fi staging";
+				strcpy(g_aa_progress,"Waiting for Wi-Fi staging");
+				aa_mark(at,"wait_wifi",0);
+			} else if (aa_start(&g_aa,g_reverse,g_in_call,1))
 				g_aa_note="Check unavailable";
 			else {
 				g_aa_started=at;
@@ -4311,6 +4335,14 @@ static int action(const char *id, int x)
 				g_aa_expired=0;
 				strcpy(g_aa_progress,"Mounting runtime");
 			}
+		} else if (aa_wifi_staging()) {
+			aa_wifi_wait=1;
+			g_aa_started=mono_ms();
+			g_aa_timeout=g_aa_started+90000;
+			g_aa_expired=0;
+			g_aa_note="Waiting for Wi-Fi staging";
+			strcpy(g_aa_progress,"Waiting for Wi-Fi staging");
+			aa_mark(g_aa_started,"wait_wifi",0);
 		} else if (g_fat_owned || g_cam_pid > 0 || g_hw.call ||
 			   aa_begin(&g_aa, g_reverse, g_in_call)) {
 			g_aa_note = "Unavailable - check devices";
@@ -4327,6 +4359,7 @@ static int action(const char *id, int x)
 	} else if (!strcmp(id, "aastop")) {
 		if (g_aa.pid)
 			(void)aa_tick(&g_aa, mono_ms(), 0, 0, 1);
+		aa_wifi_wait = 0;
 		home();
 		fprintf(stderr, "UI android auto stop requested\n");
 	} else if (!strcmp(id, "neutral")) {
@@ -5474,6 +5507,40 @@ int main(int argc, char **argv)
 			}
 		}
 		static long long aa_poll;
+		if (aa_wifi_wait && !g_aa.pid) {
+			if (g_page!=PG_AA || g_reverse || g_in_call || g_hw.call) {
+				aa_wifi_wait=0;
+				g_aa_note="Cancelled";
+				dirty=1;
+			} else if (g_aa_timeout && now>=g_aa_timeout) {
+				aa_wifi_wait=0;
+				g_aa_note="Timed out";
+				dirty=1;
+			} else if (!aa_wifi_staging()) {
+				aa_wifi_wait=0;
+				if (access("/etc/zcd-aa/allow-wired", F_OK)) {
+					if (aa_start(&g_aa,g_reverse,g_in_call,1))
+						g_aa_note="Check unavailable";
+					else {
+						g_aa_started=now;
+						aa_mark(now,"manual_check",0);
+						g_aa_timeout=now+90000;
+						g_aa_expired=0;
+						strcpy(g_aa_progress,"Mounting runtime");
+						g_aa_note="Checking runtime";
+					}
+				} else if (g_fat_owned || g_cam_pid > 0 || g_hw.call ||
+					   aa_begin(&g_aa, g_reverse, g_in_call)) {
+					g_aa_note="Unavailable - check devices";
+				} else {
+					aa_request=now;
+					aa_mark(aa_request,"cold_start",0);
+					g_aa_timeout=now+60000;
+					g_aa_note="Starting";
+				}
+				dirty=1;
+			}
+		}
 		if (g_page==PG_AA && now>=aa_poll && !g_reverse && !g_in_call) {
 			aa_poll=now+1000;
 			char previous_devices[sizeof g_aa_devices];

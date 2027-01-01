@@ -122,6 +122,9 @@ def main():
           in (HERE.parent / "projection" / "zcd-aa-launch.sh").read_text(encoding="utf-8"))
     check("aa page no longer claims absent",
           "Not stored on this card" not in SRC and "LEHU check passed" in SRC and "aa_start(&g_aa,g_reverse,g_in_call,1)" in SRC and "zcd-aa-launch.sh" not in SRC)
+    check("aa waits for wifi staging",
+          "Waiting for Wi-Fi staging" in SRC and "aa_wifi_staging" in SRC
+          and "/tmp/zcd-net/staging" in SRC)
     check("phone longpress redacted",
           "longpress=%s" in SRC and SRC.count("g_page != PG_PHONE") >= 2)
     check("phone tap redacted",
@@ -254,10 +257,16 @@ def main():
               hit("fatest", 80, 80, None, env))
         check("fatest heard clearly", hit("fatest", 80, 244, None, env) == "fatclear",
               hit("fatest", 80, 244, None, env))
+        check("fatest faint sound", hit("fatest", 500, 244, None, env) == "fatfaint",
+              hit("fatest", 500, 244, None, env))
         check("fatest click only", hit("fatest", 80, 294, None, env) == "fatclick",
               hit("fatest", 80, 294, None, env))
+        check("fatest buzz", hit("fatest", 500, 294, None, env) == "fatbuzz",
+              hit("fatest", 500, 294, None, env))
         check("fatest silent", hit("fatest", 80, 344, None, env) == "fatsilent",
               hit("fatest", 80, 344, None, env))
+        check("fatest uncertain", hit("fatest", 500, 344, None, env) == "fatuncert",
+              hit("fatest", 500, 344, None, env))
         tone = Path(tmp) / "fat-tone.wav"
         silence = Path(tmp) / "fat-silence.wav"
         dumped = run(["--host", "--dump-fat-wav", str(tone)], env)
