@@ -1,3 +1,7 @@
+## 2027-01-01 0108 finish offline package
+
+`ZCD7106-20261231-0108` is finished offline. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` (5807974 bytes). `/etc/zcd-aa/allow-wired` stays absent. Extra KEY_IC types stay logged and unbound. Type 5 is `TYPE5_22A`. Test Mapping still refuses an action without a learned mapping. Card still holds 0107R3. Do not install. Do not send `0xB9`. `Phase::Identified` and `/tmp/zcd-aa-connected` are not a first frame. Front USB-A stays unplugged until the four contact voltages are measured. See `linux-zcd/docs/zcd7106-0108-offline.md`.
+
 ## 2027-01-01 0108 Android Auto readiness combine
 
 `ZCD7106-20261231-0108` is prepared offline. Initramfs `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` (5806943 bytes). The Android Auto check stays off the UI thread. `/etc/zcd-aa/allow-wired` stays absent. Extra KEY_IC types stay logged and unbound. Test Mapping still refuses an action without a learned mapping. Card not written. Do not merge. Do not send `0xB9`. `Phase::Identified` and `/tmp/zcd-aa-connected` are not a first frame. See `linux-zcd/docs/zcd7106-0108-offline.md`.

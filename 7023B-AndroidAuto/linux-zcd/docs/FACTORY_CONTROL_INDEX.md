@@ -12,7 +12,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 
 ## Installed baseline
 
-0107R2 remains on the card. Build `ZCD7106-20261230-0107R2`. GitHub main at 0107R3 start: `ce9be2a`. 0107R3 is prepared offline and is not installed.
+0107R3 remains on the card. Build `ZCD7106-20261230-0107R3`. Live p2 `A84EB697A2F0B2F57A76E2B9723A961765BA3764AA9081B8968C53C177C6B5E4`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5`. 0108 is prepared offline and is not installed. GitHub main at this finish is `1b029aa` until PR 46 is merged.
 
 | Evidence | SHA-256 |
 |---|---|
@@ -74,10 +74,14 @@ Independent SPI review of Codex `d9f86ac` confirmed KEY_IC type 2 table `0xE0A04
 
 GitHub main Test Mapping runs the selected role without a saved mapping. Saved 0107R3 `ui.log` shows map-page `maptest` at 596765 followed by MCU `0x8A`. Codex `d9f86ac` renamed the buttons and left that action ungated. 0108 refuses Test Mapping until a stable mapping is saved. Panel logs persist to `/var/log/zcd-ui` during production and on shutdown.
 
-Offline package `ZCD7106-20261231-0108` initramfs `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` (5806943 bytes). Pre-AA 0108 `23571B606C1A5C88A2D2990C39279BC899B260296CD7927881676D919B649E84` and pre-panel 0108 `B2C8CA40EE3364B7E6162DFD58F912AD1E41DE413AF5B2182A14C9082C9067CD` are preserved. Card not written. Do not merge.
+Intermediate 0108 package `ZCD7106-20261231-0108` initramfs `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` (5806943 bytes) is preserved. Finished initramfs is `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5`. Pre-AA 0108 `23571B606C1A5C88A2D2990C39279BC899B260296CD7927881676D919B649E84` and pre-panel 0108 `B2C8CA40EE3364B7E6162DFD58F912AD1E41DE413AF5B2182A14C9082C9067CD` are preserved. Card not written.
 
 ### 0108 Android Auto follow-up
 
 [Asynchronous check and wired readiness](0108-wired-check.md). Saved 0107R2 p2 verified in isolation. LEHU starts as far as missing DRM. No phone session, USB transmit or live projection. This 0108 tree keeps the panel evidence work, Test Mapping gate, gain-fault mute, Wi-Fi, SSH and display recovery. `/etc/zcd-aa/allow-wired` stays absent. `Phase::Identified` and `/tmp/zcd-aa-connected` are not a first frame.
 
 0108 now includes [background verification and startup timing](0108-wired-check.md#warm-start-follow-up-on-codexaa108). Under five seconds remains a target. No live permit or physical projection result.
+
+## 0108 finish offline package
+
+Finished offline `ZCD7106-20261231-0108`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` (5807974 bytes). Wi-Fi kit unchanged `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52`. Packaged panel service `537353B6434387FDEFD019E5F37F8FF61B668DADFE19E1FC31A97EC7C3BB3D39`. Intermediate 06108ba `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` is preserved. Type 5 `0x22A` is logged as `TYPE5_22A`. SHA256SUMS includes `wpa_supplicant`. Card still holds 0107R3. Do not install until Codex review and Abe approve that write.

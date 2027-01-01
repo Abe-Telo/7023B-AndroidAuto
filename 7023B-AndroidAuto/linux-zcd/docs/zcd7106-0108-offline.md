@@ -6,15 +6,16 @@ Offline only. The SD card was not written. SPI and MCU firmware were not written
 |---|---|
 | Build | `ZCD7106-20261231-0108` |
 | Location | `f1c200s-linux-zcd/output/0108` |
-| GitHub main | `1b029aa` remains unmerged |
-| Initramfs `zcd-0103.cpio.gz` | `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` (5806943 bytes) |
+| GitHub main | `1b029aa` until PR 46 is merged |
+| Initramfs `zcd-0103.cpio.gz` | `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` (5807974 bytes) |
 | Wi-Fi kit `zcd-wifi-0108.tar.gz` | `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52` (1303843 bytes) |
 | Flag | `5CB2F562D6D5559DD588E9B44F494C32D2A487185E4D65CB773B3387F66781E9` |
 | Boot script `f1c-boot-0103.scr` | `B2D849493C6B917A16129CA91B9CAD0D13288C6239681E2083531395F02E13F1` (19309 bytes) |
 | Boot command `f1c-boot-0103.cmd` | `24B45C85CAFC473F4E1999CE50249FCCAB0AE030426BAE0398630290A34121EB` (19237 bytes) |
 | Packaged UI `zcd-highlander` | `262581A56E72A135E0CAFE17CF5638422EDD7400DD5E2EC80DFE6D188CD10FD1` (1180396 bytes) |
-| Packaged panel service `zcd-panel-svc` | `C3A1242D851DC91373996C91445089DEB6C2E3880C80A059F7B4040F1ABD17FE` (678284 bytes) |
-| Packaged init | `2B70DA95AC4BB77853FBE9E2214285CA71926036504F41F06AF1B13E487B5771` |
+| Packaged panel service `zcd-panel-svc` | `537353B6434387FDEFD019E5F37F8FF61B668DADFE19E1FC31A97EC7C3BB3D39` (678284 bytes) |
+| Packaged init | `B7DD7E5F5AD89BDD89A406632CFB30611CC7E77B1EBC6EBC7A5529B7C6015C3C` |
+| Intermediate 06108ba initramfs | `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` preserved in `output/0108-06108ba` |
 | Splash fallback | hard-linked `etc/toyota-fallback.zsp` |
 | Highlander art fallback | hard-linked `etc/highlander-fallback.zrgb` |
 | Touch cal | `invert_x 1` |
@@ -51,4 +52,4 @@ GitHub main `1b029aa` runs `apply_panel_role(g_learn_role)` from Test Mapping wh
 
 ## Offline validation
 
-`UI_TESTS passed=84 failed=0`, `UI_0107_TESTS passed=76 failed=0`, `UI_0107R3_TESTS passed=181 failed=0`, `PANEL_TESTS_OK`, `PANEL_UI_TESTS passed=42 failed=0`, `PANEL_EXTRA_OK`, `PANEL_EXTRA_REPLAY_OK`, `REAL_PREFS_REPLAY_OK`, `ARM_RENDER_REAL_PREFS_OK`, `PROBE_OK`, `WIFI_PROFILE_AND_RECONNECT_OK`, `WIFI_SSH_AUTH_STOP_OK`, `SUPERVISOR_SCAN_JOIN_RESTART_REPLUG_OFF_FORGET_OK`, `NETWORK_UI_95_KEYS_OK`, `TEST_0108_EXTRA_OK`, `PANEL_LOG_PERSIST_PACKAGED_OK`, `AA_UI_RESPONSIVE_PACKAGED_TREE_OK`, `AA_RUNTIME_CHECK_OK`, `LEHU_P2_OFFLINE_OK`, `PACKAGE_TESTS passed=444 failed=0`, `RUN_0108_OFFLINE_OK`. Unpacked 14468915 bytes. These results are not vehicle verification. Do not install 0108 until Abe approves that write. Do not send Abe to the car. Do not merge. See `FACTORY_CONTROL_INDEX.md` and `FEATURE_STATUS_0108.md`.
+`UI_TESTS passed=84 failed=0`, `UI_0107_TESTS passed=76 failed=0`, `UI_0107R3_TESTS passed=182 failed=0`, `PANEL_TESTS_OK`, `PANEL_UI_TESTS passed=43 failed=0`, `PANEL_EXTRA_OK`, `PANEL_EXTRA_REPLAY_OK`, `REAL_PREFS_REPLAY_OK`, `ARM_RENDER_REAL_PREFS_OK`, `PROBE_OK`, `WIFI_PROFILE_AND_RECONNECT_OK`, `WIFI_SSH_AUTH_STOP_OK`, `SUPERVISOR_SCAN_JOIN_RESTART_REPLUG_OFF_FORGET_OK`, `NETWORK_UI_95_KEYS_OK`, `WPA_SUPPLICANT_SHA256SUMS_OK`, `MISSING_WIFI_ARCHIVE_OK`, `TEST_0108_EXTRA_OK`, `AA_UI_RESPONSIVE_PACKAGED_TREE_OK`, `AA_RUNTIME_CHECK_OK`, `LEHU_P2_OFFLINE_OK`, `PACKAGE_TESTS passed=444 failed=0`, `RUN_0108_OFFLINE_OK`. Unpacked 14469249 bytes. Type 5 is logged as `TYPE5_22A`. Boot and UI now log splash and art path presence. These results are not vehicle verification. Do not install 0108 until Abe approves that write. Do not send Abe to the car. See `FACTORY_CONTROL_INDEX.md` and `FEATURE_STATUS_0108.md`.

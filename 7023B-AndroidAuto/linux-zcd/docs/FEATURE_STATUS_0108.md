@@ -7,7 +7,7 @@ This matrix separates recovered factory software mappings, implemented productio
 | Profile-zero KEY_IC table `0xE0A03BC0` | Yes. PREVIOUS `0x03`/`0x13` → `0x215`. NEXT `0x04`/`0x14` → `0x216` | Types 0 and 1 only. Auto-map only unmatched short type 0/1 PREVIOUS/NEXT | No vehicle `0x10`/`0x11` capture |
 | KEY_IC type 2 table `0xE0A04340` | Yes. Index 0 → `0x215`, index 2 → `0x216`, indices 1 and C → `0x224` | Evidence only in `panel-rx.log`. Not queued as an action | No |
 | KEY_IC type 4 IR | Address from payload bytes 1 and 2, key from payload byte 5 masked `0x7F` | Logged as `IR_UNASSIGNED` | No |
-| KEY_IC type 5 | Press `0x22A`. No type 5 release | Logged as `POWER_CANDIDATE`. Unbound | No |
+| KEY_IC type 5 | Press `0x22A`. No type 5 release | Logged as `TYPE5_22A`. Unbound. Factory table shutdown code, not proven POWER | No |
 | Linux media keys | Encoded as type IDs 2 through 4 | Remain a separate Linux input path | Unconfirmed as panel buttons |
 | Knob rotate | Earlier video and logs | Volume up/down | Yes on 0107R2 |
 | Knob short push | Not defaulted to `0x0B` | Mute or SEL only after a learned mapping | No |
