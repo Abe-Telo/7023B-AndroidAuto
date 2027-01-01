@@ -19,17 +19,50 @@ matched() {
  d=$(readlink -f /sys/class/net/wlan0/device) || return 1
  [ -n "$d" ] && [ "$(cat "$d/../idVendor")" = 2357 ] && [ "$(cat "$d/../idProduct")" = 012d ]
 }
+# Fixed labels only. Never copy stderr, command arguments or network data.
+notes=0
+mounted=0
+stage_note() {
+ [ "$notes" -lt 96 ] || return 0
+ notes=$((notes+1))
+ up=unknown
+ if [ -r /proc/uptime ]; then read -r up rest </proc/uptime; fi
+ echo "up=$up step=$1" >>"$R/stage.log"
+}
+stage_fail() { stage_error="Wi-Fi: $1"; stage_note "$1"; return 1; }
 stage() {
  [ -f "$R/ready" ] && return 0
  m=/mnt/zcd-wifi
- mkdir -p "$m" || return 1
- mount -t ext4 -o ro,noload,nosuid,nodev,noexec /dev/mmcblk0p2 "$m" || return 1
- [ "$(stat -c %s "$m/boot/zcd-wifi-0108.tar.gz")" -lt 2000000 ] && cp "$m/boot/zcd-wifi-0108.tar.gz" "$R/kit.gz" || { umount "$m"; return 1; }
- umount "$m" || return 1
- (cd "$R" && "$B" sha256sum -c /etc/wifi-kit.sha256) || return 1
- "$B" gzip -dc "$R/kit.gz" | "$B" tar -xf - -C / || return 1
+ stage_note start
+ mkdir -p "$m" || { stage_fail mkdir; return 1; }
+ if [ "$mounted" = 1 ]; then
+  umount "$m" || { stage_fail unmount; return 1; }
+  mounted=0
+ fi
+ mount -t ext4 -o ro,noload,nosuid,nodev,noexec /dev/mmcblk0p2 "$m" || { stage_fail mount; return 1; }
+ mounted=1
+ stage_note mounted
+ # Bound the RAM copy independently of stat support and reported file size.
+ copy_error=
+ kit="$m/boot/zcd-wifi-0108.tar.gz"
+ if [ ! -f "$kit" ] || [ -L "$kit" ]; then
+  copy_error=archive
+ elif ! "$B" dd if="$kit" of="$R/kit.gz" bs=10000 count=200; then
+  copy_error=copy
+ fi
+ umount "$m" || { stage_fail unmount; return 1; }
+ mounted=0
+ [ -z "$copy_error" ] || { stage_fail "$copy_error"; return 1; }
+ [ -s /etc/wifi-kit.sha256 ] || { stage_fail manifest; return 1; }
+ (cd "$R" && "$B" sha256sum -c /etc/wifi-kit.sha256) || { stage_fail checksum; return 1; }
+ stage_note verified
+ "$B" gzip -dc "$R/kit.gz" | "$B" tar -xf - -C / || { stage_fail unpack; return 1; }
  rm -f "$R/kit.gz"
- touch "$R/ready"
+ [ -s /lib/zcd-net/order ] && [ -s /lib/firmware/rtw88/rtw8822b_fw.bin ] &&
+  [ -x /usr/sbin/wpa_supplicant ] || { stage_fail contents; return 1; }
+ touch "$R/ready" || { stage_fail ready; return 1; }
+ stage_note staged
+ return 0
 }
 modules() {
  while read -r m; do
@@ -59,6 +92,7 @@ stop_link() {
 }
 cleanup() {
  trap - EXIT TERM INT
+ [ "$mounted" != 1 ] || umount "$m"
  stop_link
  rm -f "$R/request" "$R/queue" "$R/new" "$R/pid"
  state "Wi-Fi off"
@@ -142,9 +176,10 @@ while :; do
   if [ -z "$wp" ]; then
    retry=$((tick+8))
    state "Loading wireless driver"
-   if ! stage; then state "Wi-Fi package missing or invalid"; sleep 1; continue; fi
-   if ! modules; then state "Driver load failed"; sleep 1; continue; fi
-   if ! matched; then state "Waiting for wlan0"; sleep 1; continue; fi
+   if ! stage; then state "$stage_error"; sleep 1; continue; fi
+   if ! modules; then stage_note module-failed; state "Driver load failed"; sleep 1; continue; fi
+   if ! matched; then stage_note waiting-bind; state "Waiting for wlan0"; sleep 1; continue; fi
+   stage_note bound
    mkdir -p "$R/ctrl"
    config >"$R/config"
    "$B" ip link set wlan0 up
