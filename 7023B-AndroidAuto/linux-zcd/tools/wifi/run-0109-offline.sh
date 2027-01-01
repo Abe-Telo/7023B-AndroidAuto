@@ -71,6 +71,13 @@ python3 "$ROOT/wifi/test-supervisor.py" "$PKG"
 cc -std=c99 -O2 -Wall -Wextra -Werror -I"$work/tools/ui" "$ROOT/wifi/test-network-ui.c" "$work/tools/ui/zcd_draw.c" -lm -o "$work/test-network-ui"
 (cd "$work" && ./test-network-ui)
 bash "$ROOT/wifi/test-0109-extra.sh" "$PKG"
+mkdir -p "$work/packaged"
+(cd "$work/packaged" && gzip -dc "$PKG/zcd-0103.cpio.gz" | cpio -id --quiet usr/diag/wifi-worker.sh)
+bash "$ROOT/wifi/test-stage-ownership.sh" "$PKG/zcd-0103.cpio.gz" "$PKG/zcd-wifi-0108.tar.gz" \
+	"$work/packaged/usr/diag/wifi-worker.sh"
+bash "$ROOT/wifi/test-aa-wifi-coord.sh" "$PKG/zcd-0103.cpio.gz" "$PKG/zcd-wifi-0108.tar.gz" \
+	"$work/packaged/usr/diag/wifi-worker.sh"
+echo WIFI_PACKAGED_WORKER_OK
 
 echo "=== Android Auto check stays off the UI thread ==="
 test ! -e "$ram/etc/zcd-aa/allow-wired"

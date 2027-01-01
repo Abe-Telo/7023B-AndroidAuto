@@ -126,6 +126,30 @@ static int aa_can_warm(long long elapsed,unsigned kb,int busy)
 {
     return elapsed>=5000 && !busy && kb>=24000;
 }
+/* Markers are scheduling hints. A leftover file after a crash is not a lock. */
+static int marker_pid_alive(const char *path)
+{
+	FILE *f=fopen(path,"r");
+	int pid=0;
+	if (!f) return 0;
+	if (fscanf(f,"%d",&pid)!=1) { fclose(f); return 0; }
+	fclose(f);
+	return pid>1 && kill((pid_t)pid,0)==0;
+}
+static int wifi_staging_busy(void)
+{
+	if (access("/tmp/zcd-net/staging",F_OK)) return 0;
+	if (marker_pid_alive("/tmp/zcd-net/pid")) return 1;
+	unlink("/tmp/zcd-net/staging");
+	return 0;
+}
+static int aa_busy_live(void)
+{
+	if (access("/tmp/zcd-aa-busy",F_OK)) return 0;
+	if (!access("/tmp/zcd-aa-session",F_OK)) return 1;
+	unlink("/tmp/zcd-aa-busy");
+	return 0;
+}
 static void aa_mark(long long now,const char *stage,long long start)
 {
     struct stat st;
@@ -5457,7 +5481,7 @@ int main(int argc, char **argv)
 			unsigned kb=aa_available();
 			int busy=g_reverse || g_in_call || g_hw.call || g_cam_pid>0 || g_fat_owned ||
 			         g_finger_down || g_pressing || g_page!=PG_HOME ||
-			         !access("/tmp/zcd-net/staging",F_OK) || !access("/tmp/zcd-aa-busy",F_OK);
+			         wifi_staging_busy() || aa_busy_live();
 			if (aa_can_warm(now-aa_boot,kb,busy)) {
 				aa_attempted=1;
 				int mode=access("/etc/zcd-aa/allow-wired",F_OK) ? 1 : 2;

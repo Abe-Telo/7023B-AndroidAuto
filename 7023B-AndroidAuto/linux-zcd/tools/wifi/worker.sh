@@ -78,12 +78,23 @@ mount_p2() {
  stage_note mounted
  return 0
 }
+# Busy is live only while Android Auto still owns its session directory.
+# A leftover /tmp/zcd-aa-busy file after a crash is not a lock.
+aa_busy() {
+ [ -e /tmp/zcd-aa-busy ] || return 1
+ if [ -d /tmp/zcd-aa-session ]; then
+  return 0
+ fi
+ rm -f /tmp/zcd-aa-busy
+ stage_note aa-stale
+ return 1
+}
 stage() {
  release_p2 || { stage_fail unmount; return 1; }
  [ -f "$R/ready" ] && return 0
  touch "$R/staging" || { stage_fail marker; return 1; }
  rc=0
- if [ -e /tmp/zcd-aa-busy ]; then
+ if aa_busy; then
   stage_fail aa-busy || rc=1
  else
   stage_load || rc=$?
@@ -229,7 +240,7 @@ exec >/dev/null 2>&1
 trap cleanup EXIT
 trap 'exit 0' TERM INT
 echo $$ >"$R/pid"
-rm -f "$R/ssh" "$R/list" "$R/queue" "$R/request"
+rm -f "$R/ssh" "$R/list" "$R/queue" "$R/request" "$R/staging"
 drop_kit_copy
 on=0; tick=0; retry=0; scan=0; connected=0
 if persist && [ -f "$P/auto" ]; then on=1; fi

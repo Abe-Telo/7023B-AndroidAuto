@@ -10,7 +10,7 @@ mkdir -p "$root/mnt/zcd-wifi/boot" "$root/mnt/zcd-p2/boot" "$root/proc" "$root/r
 touch "$root/proc/mounts" "$root/dev/null"
 cp "$2" "$root/mnt/zcd-wifi/boot/zcd-wifi-0108.tar.gz"
 echo bad >"$root/mnt/zcd-p2/boot/zcd-wifi-0108.tar.gz"
-cp "${3:-$(dirname "$0")/worker.sh}" "$root/worker"
+sed 's/\r$//' "${3:-$(dirname "$0")/worker.sh}" >"$root/worker"
 QEMU_CPU=arm926 chroot "$root" /bin/sh -e <<'CASE'
 set -- helpers
 . /worker
@@ -33,11 +33,17 @@ expect_failure() {
  [ ! -e "$R/staging" ]
  [ ! -e "$R/ready" ]
 }
+mkdir /tmp/zcd-aa-session
 touch /tmp/zcd-aa-busy
 expect_failure aa-busy
 [ "$(wc -l </tmp/count)" = 0 ]
 rm /tmp/zcd-aa-busy
+rm -rf /tmp/zcd-aa-session
+touch /tmp/zcd-aa-busy
+mode=normal
 expect_failure mount
+[ ! -e /tmp/zcd-aa-busy ]
+grep -q 'step=aa-stale' "$R/stage.log"
 grep -q step=mount-busy "$R/stage.log"
 [ "$(wc -l </tmp/count)" = 1 ]
 expect_failure unmount

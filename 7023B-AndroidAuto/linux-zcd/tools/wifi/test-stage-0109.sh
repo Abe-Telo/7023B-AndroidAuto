@@ -9,6 +9,7 @@ KIT=${2:-/out/p2-boot/zcd-wifi-0108.tar.gz}
 DUMP=${3:-/out/p2-0108-return.ext4}
 WORKER=${ZCD_WIFI_WORKER:-$TOOLS/worker.sh}
 PKG=${4:-/pkg}
+ORIGINIT=${ZCD_0108_INIT:-/work/f1c200s-linux-zcd/output/0108/zcd-0103.cpio.gz}
 
 need() { command -v "$1" >/dev/null; }
 need qemu-arm-static
@@ -85,13 +86,21 @@ echo ARM_HASH_EXTRACT_OK
 
 echo "=== original 0108 worker against returned p2 ==="
 prep_live_tmp
-# Keep the returned worker from the initramfs for this replay.
+# Always replay the installed 0108 worker, even when INIT is a later image.
+orig=$(mktemp -d)
+gzip -dc "$ORIGINIT" | (cd "$orig" && cpio -id --quiet usr/diag/wifi-worker.sh)
+cp "$orig/usr/diag/wifi-worker.sh" "$root/usr/diag/wifi-worker.sh"
+rm -rf "$orig"
 chroot "$root" /bin/sh -c 'set -- helpers; . /usr/diag/wifi-worker.sh; stage'
 test -f "$root/tmp/zcd-net/ready"
 echo ORIGINAL_STAGE_RETURNED_P2_OK
 
 echo "=== original 0108 copy fails when 4M tmp is full ==="
 prep_live_tmp
+orig=$(mktemp -d)
+gzip -dc "$ORIGINIT" | (cd "$orig" && cpio -id --quiet usr/diag/wifi-worker.sh)
+cp "$orig/usr/diag/wifi-worker.sh" "$root/usr/diag/wifi-worker.sh"
+rm -rf "$orig"
 dd if=/dev/zero of="$root/tmp/fill" bs=1024 count=3000
 if chroot "$root" /bin/sh -c 'set -- helpers; . /usr/diag/wifi-worker.sh; stage'; then
   echo original worker unexpectedly staged on full tmp
