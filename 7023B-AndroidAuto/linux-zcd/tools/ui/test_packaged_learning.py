@@ -53,7 +53,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         subprocess.run(f"gzip -dc '{IMAGE}' | cpio -idm --quiet", shell=True, cwd=root, check=True)
-        logs = root / "ram/ZCD7106-20261230-0107R2"
+        logs = root / "ram/ZCD7106-20261230-0107R3"
         logs.mkdir(parents=True, exist_ok=True)
         fb, mp, uilog = root / "fb", root / "panel.map", root / "ui.log"
         env = {k: v for k, v in os.environ.items() if not k.startswith("ZCD_")}

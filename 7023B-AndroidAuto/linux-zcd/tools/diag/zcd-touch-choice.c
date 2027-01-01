@@ -14,6 +14,10 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
+#ifndef ZCD_TOUCHQ_PUBLISH
+#define ZCD_TOUCHQ_PUBLISH
+#endif
+#include "../ui/zcd_touchq.h"
 
 #define FALLBACK_ABS_MAX 4095
 #define PANEL_W 800
@@ -343,6 +347,12 @@ int main(int argc, char **argv)
 				held = ev.value != 0;
 				if (ev.value) {
 					down = idle >= 2;
+					if (down && y >= 0 && !latest) {
+						int sx = 0, sy = 0;
+						int rawx = x < 0 ? ax.min : x;
+						apply_cal(rawx, y, &ax, &ay, &cal, &sx, &sy);
+						(void)zcd_touch_publish("down", sx, sy);
+					}
 				} else if (down && y >= 0) {
 					int sx = 0, sy = 0;
 					int rawx = x < 0 ? ax.min : x;
@@ -383,12 +393,19 @@ int main(int argc, char **argv)
 						fclose(fp);
 					}
 					if (flock(lock, LOCK_UN)) return 1;
+					(void)zcd_touch_publish("up", sx, sy);
 					down = 0;
 					idle = 0;
 				} else {
 					down = 0;
 					idle = 0;
 				}
+			}
+			if (held && down && y >= 0 && !latest) {
+				int sx = 0, sy = 0;
+				int rawx = x < 0 ? ax.min : x;
+				apply_cal(rawx, y, &ax, &ay, &cal, &sx, &sy);
+				(void)zcd_touch_publish("move", sx, sy);
 			}
 			if (!held && idle < 2)
 				idle++;

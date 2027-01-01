@@ -4,7 +4,7 @@
 # RUN, SKIP, BACK, STOP and REPEAT. Hardware writes need the exact live
 # marker and an armed stage. PE2 and A5 stay undriven.
 
-Z_BUILD=ZCD7106-20261230-0107R2
+Z_BUILD=ZCD7106-20261230-0107R3
 Z_TMP=/tmp/zcd0103
 Z_ATT=$LOGROOT/attempts.tsv
 Z_CMD=$LOGROOT/commands.log
@@ -73,7 +73,58 @@ z_in_scope() {
 
 zcd_0103_active() { [ -n "$Z_MODE" ]; }
 
-z_now() { date '+%Y-%m-%dT%H:%M:%S'; }
+z_now() {
+	# BusyBox tr treats '\r' as the letter r, so strip CR without tr.
+	# The production UI writes the last sample, then exits. Advance that
+	# sample with the monotonic clock so diagnostic stamps keep moving.
+	_clk=
+	_mono=
+	if [ -s /tmp/zcd-ui/clock ]; then
+		IFS= read -r _clk < /tmp/zcd-ui/clock || _clk=
+		_cr=$(printf '\r')
+		_clk=${_clk%"$_cr"}
+		case $_clk in
+		[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9])
+			if [ -s /tmp/zcd-ui/clock.mono ]; then
+				IFS= read -r _mono < /tmp/zcd-ui/clock.mono || _mono=
+				_mono=${_mono%"$_cr"}
+			fi
+			case $_mono in
+			''|*[!0-9]*)
+				echo "$_clk"
+				return 0
+				;;
+			esac
+			read -r _up _rest < /proc/uptime
+			_cs=${_up#*.}
+			_cs=${_cs#0}
+			_now=$(( ${_up%.*} * 1000 + ${_cs:-0} * 10 ))
+			_elapsed=$(( (_now - _mono) / 1000 ))
+			[ "$_elapsed" -lt 0 ] && _elapsed=0
+			awk -v clk="$_clk" -v add="$_elapsed" 'BEGIN {
+				split(clk, a, /[-T:]/)
+				s = a[6] + add
+				m = a[5] + int(s / 60); s %= 60
+				h = a[4] + int(m / 60); m %= 60
+				d = a[3] + int(h / 24); h %= 24
+				mdays[1]=31; mdays[2]=28; mdays[3]=31; mdays[4]=30
+				mdays[5]=31; mdays[6]=30; mdays[7]=31; mdays[8]=31
+				mdays[9]=30; mdays[10]=31; mdays[11]=30; mdays[12]=31
+				if ((a[1] % 4) == 0) mdays[2] = 29
+				while (d > mdays[a[2] + 0]) {
+					d -= mdays[a[2] + 0]
+					a[2]++
+					if (a[2] > 12) { a[2] = 1; a[1]++ }
+					if ((a[1] % 4) == 0) mdays[2] = 29; else mdays[2] = 28
+				}
+				printf "%04d-%02d-%02dT%02d:%02d:%02d\n", a[1], a[2], d, h, m, s
+			}'
+			return 0
+			;;
+		esac
+	fi
+	date '+%Y-%m-%dT%H:%M:%S'
+}
 
 z_ms() {
 	read -r _up _rest < /proc/uptime
@@ -1002,16 +1053,34 @@ z_ev_last() {
 }
 
 z_mark() {
+	Z_MARK_MS=$(z_ms)
 	Z_M0=$(z_ev_last "$LOGROOT/mcu-events.log")
 	Z_I0=$(z_ev_last "$LOGROOT/input-events.log")
-	echo "$(z_now) BEGIN $Z_ID try=$Z_TRY mcu_ev=$Z_M0 input_ev=$Z_I0 $(z_gpio)" >> "$Z_OBS"
+	echo "$(z_now) BEGIN $Z_ID try=$Z_TRY mcu_ev=$Z_M0 input_ev=$Z_I0 mark_ms=$Z_MARK_MS $(z_gpio)" >> "$Z_OBS"
+}
+
+# Timestamp is the authority when it is comparable to the mark.
+# MCU event ids restart after a service restart, so a same-window event
+# with a lower id is still accepted. Package-test mocks use t=1, which is
+# not comparable to a live mark and falls back to the event id.
+z_in_window() {
+	awk -v start="${Z_MARK_MS:-0}" -v n="$1" '
+		$1=="EV" {
+			t = substr($3, 3) + 0
+			if (t >= 1000 || start + 0 < 1000) {
+				if (t > 0) { if (t >= start + 0) print }
+				else if ($2 > n) print
+			} else if ($2 > n) print
+		}'
 }
 
 z_events() {
-	[ -f "$LOGROOT/mcu-events.log" ] && awk -v n="$Z_M0" -v f="${Z_FILTER:-}" '$1=="EV" && $2>n{
-		if (f == "press" && $6 ~ /^cmd=0x(14|16|17|19|30|31|32|33)$/) next
-		print "MCU " $0 }' "$LOGROOT/mcu-events.log"
-	[ -f "$LOGROOT/input-events.log" ] && awk -v n="$Z_I0" '$1=="EV" && $2>n{print "IN " $0}' "$LOGROOT/input-events.log"
+	[ -f "$LOGROOT/mcu-events.log" ] && z_in_window "$Z_M0" < "$LOGROOT/mcu-events.log" |
+		awk -v f="${Z_FILTER:-}" '{
+			if (f == "press" && $6 ~ /^cmd=0x(14|16|17|19|30|31|32|33)$/) next
+			print "MCU " $0 }'
+	[ -f "$LOGROOT/input-events.log" ] && z_in_window "$Z_I0" < "$LOGROOT/input-events.log" |
+		awk '{ print "IN " $0 }'
 	return 0
 }
 
@@ -3163,11 +3232,31 @@ z_press_feed() {
 # byte 5 is the key index.
 z_panel_keys() {
 	[ -f "$LOGROOT/mcu-events.log" ] || return 0
-	awk -v n="$Z_M0" '$1=="EV" && $2>n && $6 ~ /^cmd=0x1[01]$/ {
-		type = substr($8, 6)
-		state = ($6 == "cmd=0x10") ? "press" : "release"
-		printf "PANELKEY %s %s type=%s index=%s\n", $3, state, type, (NF >= 13 ? $13 : "none")
-	}' "$LOGROOT/mcu-events.log"
+	z_in_window "$Z_M0" < "$LOGROOT/mcu-events.log" |
+		awk '$6 ~ /^cmd=0x1[01]$/ {
+			type = "none"
+			indexv = "none"
+			for (i = 1; i <= NF; i++) {
+				if ($i ~ /^data=/) {
+					d = $i
+					sub(/^data=/, "", d)
+					if (length(d) >= 2) {
+						type = substr(d, 1, 2)
+						# Payload byte 5 is the sixth data byte, the factory key index.
+						if (i + 5 <= NF && $(i + 5) !~ /^(candidate|hold_ms)=/)
+							indexv = $(i + 5)
+					} else if (i < NF) {
+						type = $(i + 1)
+						if (i + 6 <= NF && $(i + 6) !~ /^(candidate|hold_ms)=/)
+							indexv = $(i + 6)
+					}
+				}
+			}
+			if (indexv == "none" && NF >= 13)
+				indexv = $13
+			state = ($6 == "cmd=0x10") ? "press" : "release"
+			printf "PANELKEY %s %s type=%s index=%s\n", $3, state, type, indexv
+		}'
 	return 0
 }
 
@@ -3188,8 +3277,8 @@ Tap DONE after pressing." "$Z_WATCH_S" z_press_feed; then
 	fi
 	_pf=$(z_feed)
 	Z_FILTER=
-	if z_live && [ "$Z_COUNT" = 0 ]; then
-		z_result ask "!NO EVENT WAS DETECTED. RECORD THE RESULT."
+	if z_live && { [ "$Z_COUNT" = 0 ] || { [ "${Z_ID%%_*}" = s ] && [ -z "$_keys" ]; }; }; then
+		z_result ask "!NO QUALIFYING EVENT. RECORD THE RESULT."
 		[ "$Z_RES" = PASS ] && Z_RES=PARTIAL
 		return 0
 	fi
@@ -3212,9 +3301,23 @@ panel_timeline() {
 		for _lg in mcu-events.log.prev mcu-events.log input-events.log.prev input-events.log; do
 			[ -f "$LOGROOT/$_lg" ] || continue
 			case "$_lg" in
-			mcu*) awk -v n="$Z_M0" '$1=="EV" && $2>n && $6 !~ /^cmd=0x(14|16|17|19|30|31|32|33)$/ { print substr($3, 3), "MCU", $0 }' "$LOGROOT/$_lg" ;;
-			*) awk -v n="$Z_I0" -v a="$1" -v b="$2" '
-			$1 == "EV" && $2 > n { print substr($3, 3), "IN", $0 }
+			mcu*) awk -v start="${Z_MARK_MS:-0}" -v n="$Z_M0" '$1=="EV" && $6 !~ /^cmd=0x(14|16|17|19|30|31|32|33)$/ {
+				t = substr($3, 3) + 0
+				keep = 0
+				if (t >= 1000 || start + 0 < 1000) {
+					if ((t > 0 && t >= start + 0) || (t == 0 && $2 > n)) keep = 1
+				} else if ($2 > n) keep = 1
+				if (keep) print substr($3, 3), "MCU", $0
+			}' "$LOGROOT/$_lg" ;;
+			*) awk -v start="${Z_MARK_MS:-0}" -v n="$Z_I0" -v a="$1" -v b="$2" '
+			$1 == "EV" {
+				t = substr($3, 3) + 0
+				keep = 0
+				if (t >= 1000 || start + 0 < 1000) {
+					if ((t > 0 && t >= start + 0) || (t == 0 && $2 > n)) keep = 1
+				} else if ($2 > n) keep = 1
+				if (keep) print substr($3, 3), "IN", $0
+			}
 			$1 == "OBS" && $2 == "adc_window" { s = substr($3, 7)+0; t = substr($4, 3)+0; if (s >= a+0 && t >= s && t <= b+0) print t, "IN", $0; else if (t >= a+0 && s <= b+0) print t, "PARTIAL", $0 }
 			$1 == "OBS" && $2 == "touch" { t = substr($3, 3)+0; if (t >= a+0 && t <= b+0) print t, "IN", $0 }' "$LOGROOT/$_lg" ;;
 			esac
@@ -5123,7 +5226,7 @@ show_menu_0103() {
 	_t="ZCD7106 0105R2 HARDWARE TEST"
 	z_live || _t="ZCD7106 0105R2 SIMULATION"
 	if [ "${ZCD_UI_RETURN:-0}" = 1 ]; then
-		_t="TAP TITLE FOR HOME  0107R2 CHECKS"
+		_t="TAP TITLE FOR HOME  0107R3 CHECKS"
 	fi
 	if [ -n "$Z_FB" ] && [ -e /dev/fb0 ]; then
 		"$Z_FB" --menu-0103 "$_t" 2>>"$ERRDST" && return 0

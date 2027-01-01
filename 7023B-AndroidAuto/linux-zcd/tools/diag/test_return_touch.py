@@ -50,8 +50,11 @@ with tempfile.TemporaryDirectory() as tmp:
     fd = os.open(pipe, os.O_RDWR)
     src = (here / "zcd-touch-choice.c").read_text()
     assert "/dev/input/event1" in src
-    (root / "touch.c").write_text(src.replace("/dev/input/event1", str(pipe)))
-    subprocess.run(["gcc", "-O2", "touch.c", "-o", "touch"], cwd=root, check=True)
+    src = src.replace("/dev/input/event1", str(pipe)).replace(
+        '#include "../ui/zcd_touchq.h"', '#include "zcd_touchq.h"')
+    (root / "touch.c").write_text(src)
+    subprocess.run(["gcc", "-O2", "-I", str(here.parent / "ui"), "-DZCD_TOUCHQ_PUBLISH",
+                    "touch.c", "-o", "touch"], cwd=root, check=True)
     sh = (here / "zcd-0103.sh").read_text()
     assert "--latest --stream" in sh
     assert "z_wait_xy()" in sh

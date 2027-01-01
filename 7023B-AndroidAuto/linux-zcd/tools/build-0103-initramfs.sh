@@ -5,8 +5,8 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD=${ZCD_BUILD_OUTPUT:-$ROOT/output}
 # The reviewed 0103 candidate stays in $BUILD/0103. 0103R2 stays in $BUILD/0103R2.
-OUT=${ZCD_0103_OUT:-$BUILD/0107r2}
-BUILD_ID=ZCD7106-20261230-0107R2
+OUT=${ZCD_0103_OUT:-$BUILD/0107r3}
+BUILD_ID=ZCD7106-20261230-0107R3
 ARM_CC=${ARM_CC:-$BUILD/host/bin/arm-buildroot-linux-gnueabi-gcc}
 BOOTCMD=${ZCD_BOOTCMD:-$ROOT/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd}
 if [ ! -f "$BOOTCMD" ] && [ -f /work/f1c200s-linux-zcd/board/lctech/pi-f1c200s/uboot-menu/f1c-boot.cmd ]; then
@@ -31,6 +31,10 @@ make -C "$ROOT/tools/diag" arm ARM_CC="$ARM_CC" \
 make -C "$ROOT/tools/mcu" arm ARM_CC="$ARM_CC"
 make -C "$ROOT/tools/audio" arm ARM_CC="$ARM_CC"
 make -C "$ROOT/tools/fm" tuner-arm ARM_CC="$ARM_CC"
+# Builtin artwork compiles whenever the packaged ZRGB is present.
+if [ -z "${ZCD_HIGHLANDER_ART:-}" ] && [ -f "$OUT/highlander.zrgb" ]; then
+	export ZCD_HIGHLANDER_ART="$OUT/highlander.zrgb"
+fi
 make -C "$ROOT/tools/ui" arm ARM_CC="$ARM_CC"
 
 cp "$ROOT/tools/ram/zcd-ram-init.arm" "$STAGE/init"
@@ -82,6 +86,12 @@ text() {
 text "$ROOT/tools/ui/zcd-ui.sh" "$STAGE/usr/diag/zcd-ui.sh" 755
 for s in zcd-camera-preview.sh zcd-0103.sh zcd-0103-collect.sh zcd-audio-func.sh zcd-fgain.sh zcd-gain-recover.sh; do
 	text "$ROOT/tools/diag/$s" "$STAGE/usr/diag/$s" 755
+done
+text "$ROOT/tools/projection/zcd-aa-launch.sh" "$STAGE/usr/diag/zcd-aa-launch.sh" 755
+# Read-only LEHU discovery. Offline images ship no allow-wired permit.
+mkdir -p "$STAGE/mnt" "$STAGE/etc/zcd-aa"
+for aa in wired.toml lehu-p2.sha256 p2-runtime.sh; do
+	text "$ROOT/tools/projection/$aa" "$STAGE/etc/zcd-aa/$aa" 644
 done
 text "$ROOT/tools/diag/zcd-0103-coverage.csv" "$STAGE/usr/diag/zcd-0103-coverage.csv" 644
 text "$ROOT/tools/diag/zcd-menu.sh" "$STAGE/usr/bin/zcd-menu.sh" 755
@@ -151,8 +161,12 @@ if [ -n "$SPLASH" ]; then
 else
 	echo "splash not packaged; init reads /zcd-splash.zsp from the FAT partition when present"
 fi
-# Highlander artwork stays local. Package it only when a local build supplies it.
+# Highlander artwork stays local. Package it whenever the ZRGB file is present.
+if [ -z "${ZCD_HIGHLANDER_ART:-}" ] && [ -f "$OUT/highlander.zrgb" ]; then
+	ZCD_HIGHLANDER_ART="$OUT/highlander.zrgb"
+fi
 if [ -n "${ZCD_HIGHLANDER_ART:-}" ] && [ -f "$ZCD_HIGHLANDER_ART" ]; then
+	mkdir -p "$STAGE/usr/share/zcd"
 	cp "$ZCD_HIGHLANDER_ART" "$STAGE/usr/share/zcd/highlander.zrgb"
 	chmod 644 "$STAGE/usr/share/zcd/highlander.zrgb"
 fi
@@ -234,7 +248,7 @@ cat >> "$OUT/f1c-boot-0103.cmd" << 'EOF'
 # flag is absent. The diagnostic path loads the 12 MHz OSTree DTB and the
 # initramfs, and starts pid 1 from RAM. SD partitions are not the root.
 setenv f1c_0103_halt 'echo "0103 HALT"; echo "POWER OFF THE RADIO"; while true; do sleep 30; done'
-setenv f1c_0103_boot 'echo "0103 skip inherited PE4 LED pulse"; setenv bootargs "console=ttyS0,115200 console=tty0 panic=0 rdinit=/init cma=28M musb_hdrc.use_dma=0 snd_soc_core.prealloc_buffer_size_kbytes=64"; echo "0103 STAGE load kernel"; if load mmc 0:2 0x80008000 ${f1c_br_kernel}; then echo "0103 STAGE kernel ${filesize}"; else echo "0103 FAIL kernel load"; run f1c_0103_halt; fi; echo "0103 STAGE load 12 MHz dtb"; if load mmc 0:2 0x80C00000 ${f1c_br_fdt}; then echo "0103 STAGE dtb ${filesize}"; else echo "0103 FAIL dtb load"; run f1c_0103_halt; fi; echo "0103 STAGE load initramfs"; if load mmc 0:2 0x81000000 /boot/zcd-0103.cpio.gz; then setenv f1c_rdsize ${filesize}; echo "0103 STAGE initramfs ${f1c_rdsize} at 0x81000000"; else echo "0103 FAIL initramfs load"; run f1c_0103_halt; fi; setenv fdt_high 0x81800000; setenv initrd_high ffffffff; echo "0103 STAGE bootz 0x80008000 0x81000000:${f1c_rdsize} 0x80C00000"; echo "0103 STAGE initrd_high ${initrd_high} fdt_high ${fdt_high}"; bootz 0x80008000 0x81000000:${f1c_rdsize} 0x80C00000; echo "0103 FAIL bootz returned"; run f1c_0103_halt'
+setenv f1c_0103_boot 'echo "0103 skip inherited PE4 LED pulse"; setenv bootargs "console=ttyS0,115200 vt.global_cursor_default=0 panic=0 rdinit=/init cma=28M musb_hdrc.use_dma=0 snd_soc_core.prealloc_buffer_size_kbytes=64"; echo "0103 STAGE load kernel"; if load mmc 0:2 0x80008000 ${f1c_br_kernel}; then echo "0103 STAGE kernel ${filesize}"; else echo "0103 FAIL kernel load"; run f1c_0103_halt; fi; echo "0103 STAGE load 12 MHz dtb"; if load mmc 0:2 0x80C00000 ${f1c_br_fdt}; then echo "0103 STAGE dtb ${filesize}"; else echo "0103 FAIL dtb load"; run f1c_0103_halt; fi; echo "0103 STAGE load initramfs"; if load mmc 0:2 0x81000000 /boot/zcd-0103.cpio.gz; then setenv f1c_rdsize ${filesize}; echo "0103 STAGE initramfs ${f1c_rdsize} at 0x81000000"; else echo "0103 FAIL initramfs load"; run f1c_0103_halt; fi; setenv fdt_high 0x81800000; setenv initrd_high ffffffff; echo "0103 STAGE bootz 0x80008000 0x81000000:${f1c_rdsize} 0x80C00000"; echo "0103 STAGE initrd_high ${initrd_high} fdt_high ${fdt_high}"; bootz 0x80008000 0x81000000:${f1c_rdsize} 0x80C00000; echo "0103 FAIL bootz returned"; run f1c_0103_halt'
 if test -e mmc 0:2 /boot/zcd-0103.flag; then
 	setenv f1c_bt_reset 'echo "0103 skip inherited PE4 LED pulse"'
 	setenv bootcmd 'run f1c_0103_boot'
@@ -244,7 +258,7 @@ if test -e mmc 0:2 /boot/zcd-0103.flag; then
 fi
 EOF
 
-"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0107R2" \
+"$BUILD/host/bin/mkimage" -A arm -T script -C none -n "ZCD7106 0107R3" \
 	-d "$OUT/f1c-boot-0103.cmd" "$OUT/f1c-boot-0103.scr"
 
 echo "init_sha $(sha256sum "$STAGE/init" | awk '{print $1}')"

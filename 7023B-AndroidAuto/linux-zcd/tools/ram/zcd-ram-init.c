@@ -41,7 +41,7 @@ static void select_build(void)
 		FILE *fp = fopen("/etc/zcd-0103", "r");
 
 		g_0103 = 1;
-		g_rev = "ZCD7106-20261230-0107R2";
+		g_rev = "ZCD7106-20261230-0107R3";
 		if (fp && fgets(rev, sizeof rev, fp)) {
 			char *nl = strchr(rev, '\n');
 			if (nl)
@@ -53,7 +53,7 @@ static void select_build(void)
 		if (fp)
 			fclose(fp);
 		if (g_rev == NULL || strncmp(g_rev, "ZCD7106-", 8))
-			g_rev = "ZCD7106-20261230-0107R2";
+			g_rev = "ZCD7106-20261230-0107R3";
 		{
 			static char ramdir[64];
 			static char sddir[72];
@@ -221,6 +221,8 @@ static int detach_sd(void)
 	close_sd_log();
 	if (try_umount("/var/log") != 0)
 		rc = -1;
+	if (try_umount("/mnt/zcd-p2") != 0)
+		rc = -1;
 	if (try_umount("/mnt/zcd-boot") != 0)
 		rc = -1;
 	if (try_umount("/mnt/sd") != 0)
@@ -280,11 +282,19 @@ static int splash_draw(const char *helper, const char *asset, const char *out, i
 	int waited = 0;
 	long start = now_ms();
 
-	if (stat(asset, &st) != 0 || !S_ISREG(st.st_mode))
+	if (stat(asset, &st) != 0 || !S_ISREG(st.st_mode)) {
+		snprintf(g_splash_line, sizeof g_splash_line,
+			 "SPLASH skip path=%s errno=%d reason=stat", asset, errno);
+		logmsg("%s", g_splash_line);
 		return 0;
+	}
 	pid = fork();
-	if (pid < 0)
+	if (pid < 0) {
+		snprintf(g_splash_line, sizeof g_splash_line,
+			 "SPLASH skip path=%s errno=%d reason=fork", asset, errno);
+		logmsg("%s", g_splash_line);
 		return 0;
+	}
 	if (pid == 0) {
 		int fd = open(out, O_WRONLY | O_CREAT | O_TRUNC, 0644);
 
@@ -301,8 +311,12 @@ static int splash_draw(const char *helper, const char *asset, const char *out, i
 
 		if (done == pid)
 			break;
-		if (done < 0 && errno != EINTR)
+		if (done < 0 && errno != EINTR) {
+			snprintf(g_splash_line, sizeof g_splash_line,
+				 "SPLASH skip path=%s errno=%d reason=waitpid", asset, errno);
+			logmsg("%s", g_splash_line);
 			return 0;
+		}
 		if (waited >= limit_ms || now_ms() - start >= limit_ms) {
 			kill(pid, SIGKILL);
 			while (waitpid(pid, &status, 0) < 0 && errno == EINTR)
@@ -356,12 +370,39 @@ static int logo_enabled(void)
 	return enabled;
 }
 
+static void wait_fb0(int limit_ms)
+{
+	int waited = 0;
+
+	while (access("/dev/fb0", F_OK) != 0 && waited < limit_ms) {
+		usleep(10000);
+		waited += 10;
+	}
+}
+
 static int splash_stage(const char *asset)
 {
 	if (!g_0103 || g_fail_op[0] || g_splash)
 		return g_splash;
-	if (access("/usr/diag/zcd-fb-menu", X_OK) != 0 || access("/dev/fb0", F_OK) != 0)
+	wait_fb0(1500);
+	if (access("/usr/diag/zcd-fb-menu", X_OK) != 0) {
+		snprintf(g_splash_line, sizeof g_splash_line,
+			 "SPLASH skip path=/usr/diag/zcd-fb-menu errno=%d reason=helper", errno);
+		logmsg("%s", g_splash_line);
 		return 0;
+	}
+	if (access("/dev/fb0", F_OK) != 0) {
+		snprintf(g_splash_line, sizeof g_splash_line,
+			 "SPLASH skip path=/dev/fb0 errno=%d reason=framebuffer", errno);
+		logmsg("%s", g_splash_line);
+		return 0;
+	}
+	if (access(asset, R_OK) != 0) {
+		snprintf(g_splash_line, sizeof g_splash_line,
+			 "SPLASH skip path=%s errno=%d reason=asset", asset, errno);
+		logmsg("%s", g_splash_line);
+		return 0;
+	}
 	return splash_draw("/usr/diag/zcd-fb-menu", asset, "/tmp/zcd-splash.out", SPLASH_WAIT_MS);
 }
 
@@ -595,21 +636,35 @@ int main(int argc, char **argv)
 		if (cmd)
 			fclose(cmd);
 	}
-	if (mount("/dev/mmcblk0p3", "/var/log", "ext4", 0, NULL) != 0) {
-		logmsg("FAIL mount p3 errno=%d", errno);
-		set_fail("mount /dev/mmcblk0p3", errno);
-	} else {
-		mkdir(g_sddir, 0755);
-		mkdir(g_ramdir, 0755);
-		{
-			char path[128];
+	{
+		int p3_ok = mount("/dev/mmcblk0p3", "/var/log", "ext4", 0, NULL) == 0;
 
-			snprintf(path, sizeof(path), "%s/ram-init.log", g_sddir);
-			g_sdlog = fopen(path, "a");
+		if (!p3_ok) {
+			logmsg("FAIL mount p3 errno=%d", errno);
+			set_fail("mount /dev/mmcblk0p3", errno);
+		} else {
+			mkdir(g_sddir, 0755);
+			mkdir(g_ramdir, 0755);
+			{
+				char path[128];
+
+				snprintf(path, sizeof(path), "%s/ram-init.log", g_sddir);
+				g_sdlog = fopen(path, "a");
+			}
+			logmsg("STAGE p3 mounted for diagnostic results");
+			logmsg("STAGE results stay in RAM until SD save");
 		}
-		logmsg("STAGE p3 mounted for diagnostic results");
-		logmsg("STAGE results stay in RAM until SD save");
-		if (access("/usr/diag/zcd-gain-recover.sh", R_OK) == 0) {
+		/* Preference is read after p3 when that mount works. A failed p3 mount
+		 * still shows the default splash. logo=0 is accepted with or without CR.
+		 * Draw the Toyota logo before leftover gain recovery so it is on screen
+		 * as soon as the framebuffer exists. */
+		if (logo_enabled())
+			splash_stage(SPLASH_IMAGE);
+		else {
+			snprintf(g_splash_line, sizeof g_splash_line, "SPLASH disabled by preference");
+			logmsg("%s", g_splash_line);
+		}
+		if (p3_ok && access("/usr/diag/zcd-gain-recover.sh", R_OK) == 0) {
 			pid_t rec = fork();
 			int rec_status = 0;
 
@@ -621,20 +676,12 @@ int main(int argc, char **argv)
 				waitpid(rec, &rec_status, 0);
 			if (rec < 0 || !WIFEXITED(rec_status) || WEXITSTATUS(rec_status) != 0) {
 				logmsg("STAGE leftover gain recovery failed");
-				screen_text("0107R2 FAIL\nGAIN RESTORE FAILED\nPOWER OFF THE RADIO");
+				screen_text("0107R3 FAIL\nGAIN RESTORE FAILED\nPOWER OFF THE RADIO");
 				for (;;)
 					sleep(30);
 			} else
 				logmsg("STAGE leftover gain recovery checked");
 		}
-	}
-	/* Preference is read after p3 when that mount works. A failed p3 mount
-	 * still shows the default splash. logo=0 is accepted with or without CR. */
-	if (logo_enabled())
-		splash_stage(SPLASH_IMAGE);
-	else {
-		snprintf(g_splash_line, sizeof g_splash_line, "SPLASH disabled by preference");
-		logmsg("%s", g_splash_line);
 	}
 	if (g_sdlog && g_splash_line[0]) {
 		fprintf(g_sdlog, "%s\n", g_splash_line);
@@ -644,10 +691,17 @@ int main(int argc, char **argv)
 		logmsg("FAT data mount skipped errno=%d", errno);
 	else if (logo_enabled() && !g_splash)
 		splash_stage(SPLASH_FAT);
-	if (!g_splash)
+	if (!g_splash) {
+		if (!g_splash_line[0]) {
+			snprintf(g_splash_line, sizeof g_splash_line,
+				 "SPLASH missing path=%s errno=%d reason=undrawn",
+				 SPLASH_IMAGE, errno);
+			logmsg("%s", g_splash_line);
+		}
 		screen_text(g_0103 ?
 			    "ZCD7106 0103\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY" :
 			    "ZCD7106 0102\nSTAGE PID1 FROM RAM\nSD IS STORAGE ONLY");
+	}
 
 	setenv("ZCD_RAM_ROOT", "1", 1);
 	setenv("ZCD_BOOTMNT", "/usr/diag", 1);
@@ -660,11 +714,11 @@ int main(int argc, char **argv)
 		setenv("ZCD_SPLASH_RESULT", g_splash_line[0] ? g_splash_line : "SPLASH missing", 1);
 	}
 	setenv("PATH", "/bin:/usr/bin:/usr/sbin:/usr/diag:/sbin", 1);
-	if (!g_splash || g_fail_op[0])
+	if (!g_splash)
 		screen_text(g_0103 ?
 			    "ZCD7106 0103\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY" :
 			    "ZCD7106 0102\nRAM DIAGNOSTIC\nSD IS STORAGE ONLY");
-	g_splash = 0;
+	/* Keep the Toyota logo until the production UI or diagnostic menu draws. */
 	run_menu();
 	sync();
 	if (g_fail_op[0] && strcmp(g_fail_op, "mount /dev/mmcblk0p3") == 0) {

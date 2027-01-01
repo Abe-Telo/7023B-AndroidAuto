@@ -4,6 +4,7 @@ set -eu
 make
 python3 test_0106_ui.py
 python3 test_0107_ui.py
+python3 test_0107r3.py
 cc -std=c99 -O2 -Wall -Wextra -Werror test_zcd_panel.c -o test-zcd-panel
 ./test-zcd-panel
 ../diag/zcd-panel-svc --host-test
@@ -44,6 +45,7 @@ screens="$PWD/test-r1-screens"
 (cd "$dir" && "$bin" && "$screens")
 art=""
 for cand in "${ZCD_HIGHLANDER_ART:-}" highlander.zrgb /usr/share/zcd/highlander.zrgb \
+	/work/f1c200s-linux-zcd/output/0107r3/highlander.zrgb \
 	/work/f1c200s-linux-zcd/output/0107r2/highlander.zrgb \
 	/work/f1c200s-linux-zcd/output/0107r1/highlander.zrgb; do
 	[ -n "$cand" ] && [ -f "$cand" ] && art=$cand && break

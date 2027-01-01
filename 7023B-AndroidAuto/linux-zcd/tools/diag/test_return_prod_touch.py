@@ -36,8 +36,10 @@ with tempfile.TemporaryDirectory() as tmp:
     os.mkfifo(pipe)
     fd = os.open(pipe, os.O_RDWR)
     tsrc = (here / "zcd-touch-choice.c").read_text().replace("/dev/input/event1", str(pipe))
+    tsrc = tsrc.replace('#include "../ui/zcd_touchq.h"', '#include "zcd_touchq.h"')
     (root / "touch.c").write_text(tsrc)
-    subprocess.run(["gcc", "-O2", "touch.c", "-o", "touch"], cwd=root, check=True)
+    subprocess.run(["gcc", "-O2", "-I", str(here.parent / "ui"), "-DZCD_TOUCHQ_PUBLISH",
+                    "touch.c", "-o", "touch"], cwd=root, check=True)
     queue = root / "tap.q"
     proc = subprocess.Popen(["./touch", "--stream", str(root / "tap")], cwd=root)
     try:

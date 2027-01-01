@@ -53,8 +53,10 @@ with tempfile.TemporaryDirectory() as tmp:
     os.mkfifo(pipe)
     fd = os.open(pipe, os.O_RDWR)
     src = (here / "zcd-touch-choice.c").read_text().replace("/dev/input/event1", str(pipe))
+    src = src.replace('#include "../ui/zcd_touchq.h"', '#include "zcd_touchq.h"')
     (root / "touch.c").write_text(src)
-    subprocess.run(["gcc", "-O2", "touch.c", "-o", "touch"], cwd=root, check=True)
+    subprocess.run(["gcc", "-O2", "-I", str(here.parent / "ui"), "-DZCD_TOUCHQ_PUBLISH",
+                    "touch.c", "-o", "touch"], cwd=root, check=True)
     tap = root / "tap"
     proc = subprocess.Popen(["./touch", "--latest", "--stream", "tap"], cwd=root)
     read = guide_text.split("z_tap_read() {")[1].split("\n}")[0]

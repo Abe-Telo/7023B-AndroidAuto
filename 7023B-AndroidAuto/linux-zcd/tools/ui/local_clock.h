@@ -1,8 +1,8 @@
-/* Calendar time for display only. No RTC, MCU or system clock writes.
+/* Calendar time for display only. No RTC, MCU 0x80 or fabricated phone time.
  * Phone bridge: atomically replace /tmp/zcd-ui/phone-time with
  * "UTC_seconds offset_minutes_at_sample radio_monotonic_ms".
- * Priority: verified phone time, then a valid MCU calendar, then manual.
- * MCU year 2020 is rejected. No fabricated Android Auto timestamps. */
+ * A selected manual clock stays selected. Phone time applies only when
+ * clock_manual is off. MCU year 2020 is rejected. */
 static long long phone_wall, phone_stamp = -1;
 
 static int accept_time(const char *line, long long now)
@@ -42,11 +42,10 @@ static void apply_wall(struct hw *h, long long wall, int kind)
 
 static void display_time(struct hw *h, long long now)
 {
-	if (phone_stamp >= 0 && now >= phone_stamp) {
+	if (phone_stamp >= 0 && now >= phone_stamp && !g_pref.clock_manual) {
 		apply_wall(h, phone_wall + (now - phone_stamp) / 1000, 2);
 		return;
 	}
-	h->clock_kind = h->have_clock ? 1 : 0;
 }
 
 static void refresh_time(void)

@@ -3,7 +3,7 @@
 # Restores production DVOL 43 / mixer 20 / HPVOL 20 when audio.gain remains.
 # Never raises production gain. Never writes UART, MCU, SPI or PE2.
 
-REV=${ZCD_MENU_REV:-${ZCD_AUDIO_REV:-ZCD7106-20261230-0107R2}}
+REV=${ZCD_MENU_REV:-${ZCD_AUDIO_REV:-ZCD7106-20261230-0107R3}}
 LOGROOT=${ZCD_LOGROOT:-/ram/$REV}
 SDLOG=${ZCD_SDLOG:-/var/log/$REV}
 HOST=${ZCD_HOST_TEST:-0}

@@ -139,7 +139,9 @@ class Splash(unittest.TestCase):
         main = src[src.index("\nint main"):src.index("run_menu();\n")]
         self.assertIn("splash_stage(SPLASH_IMAGE)", main)
         self.assertIn("splash_stage(SPLASH_FAT)", main)
-        self.assertIn("if (!g_splash || g_fail_op[0])", main)
+        self.assertIn("if (!g_splash)", main)
+        self.assertIn("SPLASH skip path=", src)
+        self.assertIn("wait_fb0", src)
         build = (ROOT / "tools/build-0103-initramfs.sh").read_text()
         self.assertIn("SPLASH=${ZCD_SPLASH_ASSET:-}", build)
 

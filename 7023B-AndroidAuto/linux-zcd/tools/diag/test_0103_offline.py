@@ -69,7 +69,7 @@ class Offline0103(unittest.TestCase):
         self.assertIn("AUDIO: PLAY BEFORE UNMUTE", GUIDE)
         self.assertIn("KEY OFF WITHHELD", GUIDE)
         self.assertIn("NOT_AVAILABLE", GUIDE)
-        self.assertIn("ZCD7106-20261230-0107R2", GUIDE)
+        self.assertIn("ZCD7106-20261230-0107R3", GUIDE)
         self.assertIn("0105R2", GUIDE)
         self.assertIn("prepare-fm-dac", (DIAG / "zcd-audio-func.sh").read_text(encoding="utf-8"))
         self.assertIn("AUDIO ISOLATION", GUIDE)

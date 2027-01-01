@@ -83,7 +83,7 @@ if [ "$P0103" = 1 ] && [ -e "$GAINFILE" ]; then
 	esac
 	# Leftover diagnostic gain is restored by zcd-gain-recover.sh.
 	# Production never reloads an elevated leftover step.
-	if [ "${ZCD_AUDIO_TESTID:-none}" = a_fgain ]; then
+	if [ "${ZCD_AUDIO_TESTID:-none}" = a_fgain ] || [ "${ZCD_AUDIO_TESTID:-none}" = fat_speaker ]; then
 		_fd=$(sed -n 's/^dvol=\([0-9][0-9]*\).*/\1/p' "$GAINFILE" 2>/dev/null)
 		_fh=$(sed -n 's/.*hpvol=\([0-9][0-9]*\).*/\1/p' "$GAINFILE" 2>/dev/null)
 		case "$_fd:$_fh" in
@@ -116,7 +116,7 @@ check_hpvol() {
 
 hp_now() {
 	_hpnow=$HP_HOLD
-	if [ "${ZCD_AUDIO_TESTID:-none}" = a_fgain ]; then
+	if [ "${ZCD_AUDIO_TESTID:-none}" = a_fgain ] || [ "${ZCD_AUDIO_TESTID:-none}" = fat_speaker ]; then
 		_hpnow=${HP_DIAG:-20}
 	fi
 }
@@ -152,7 +152,7 @@ find_bin() {
 }
 
 tone_name() {
-	if [ "${ZCD_AUDIO_TESTID:-}" = a_fgain ] || [ "${ZCD_FGAIN_TONE:-0}" = 1 ]; then
+	if [ "${ZCD_AUDIO_TESTID:-}" = a_fgain ] || [ "${ZCD_AUDIO_TESTID:-}" = fat_speaker ] || [ "${ZCD_FGAIN_TONE:-0}" = 1 ]; then
 		case "$ROUTE" in
 		left) echo zcd-tone-left-2s.wav ;;
 		right) echo zcd-tone-right-2s.wav ;;
@@ -615,7 +615,7 @@ check_running_sample() {
 	_dvol=$(( $2 >> 12 & 63 ))
 	_hpvol=$(( $3 & 63 ))
 	_hpwant=$HP_HOLD
-	[ "${ZCD_AUDIO_TESTID:-none}" = a_fgain ] && _hpwant=${HP_DIAG:-20}
+	{ [ "${ZCD_AUDIO_TESTID:-none}" = a_fgain ] || [ "${ZCD_AUDIO_TESTID:-none}" = fat_speaker ]; } && _hpwant=${HP_DIAG:-20}
 	[ "$_dvol" = $(( 63 - DAC_HOLD )) ] && [ "$_hpvol" = "$_hpwant" ]
 }
 
@@ -879,6 +879,24 @@ aux_volume_0104() {
 	return 0
 }
 
+restore_aux_0103() {
+	aux_volume_0104 || return 1
+	[ "$_v" -gt 0 ] || return 1
+	invalidate_aux_init || return 1
+	log "AUX PLAN plan-aux src=0x41"
+	aux_run plan-aux --vol "$_v" || return 1
+	log "AUX PLAN plan-speakers bal=$BAL fad=$FAD"
+	aux_run plan-speakers --bal "$BAL" --fad "$FAD" || return 1
+	log "AUX PLAN plan-vol-only vol=$_v"
+	aux_run plan-vol-only --vol "$_v" || return 1
+	hp_now
+	codec_set "Headphone Playback Volume" "$_hpnow" || return 1
+	codec_set "Headphone Playback Switch" 1 1 || return 1
+	echo 0 > "$MUTEFILE" || return 1
+	echo 1 > "$INITFILE" || return 1
+	log "AUX RESTORED final_src=0x41 bal=$BAL fad=$FAD vol=$_v"
+}
+
 restore_media_0103() {
 	aux_volume_0104 || return 1
 	[ "$_v" -gt 0 ] || return 1
@@ -995,6 +1013,80 @@ if [ "${P0103:-0}" = 1 ]; then
 			protective_mute failure && restore_gain_0105
 			exit 1
 		fi
+		exit 0
+		;;
+	fat-apply)
+		[ "${ZCD_FAT_SPEAKER:-0}" = 1 ] || exit 2
+		ZCD_AUDIO_TESTID=fat_speaker
+		echo 20 > "$VOLFILE" || exit 1
+		VOL_START=20
+		case "${2:-}" in
+		A)
+			ROUTE=dac
+			restore_gain_0105 || exit 1
+			prepare_codec_0103 || { protective_mute failure; exit 1; }
+			restore_media_0103 || { protective_mute failure; exit 1; }
+			;;
+		B)
+			ROUTE=mixer
+			restore_gain_0105 || exit 1
+			prepare_codec_0103 || { protective_mute failure; exit 1; }
+			restore_media_0103 || { protective_mute failure; exit 1; }
+			;;
+		C|D|E|F)
+			case "${2:-}" in
+			C) _fd=40; _fh=20 ;;
+			D) _fd=24; _fh=20 ;;
+			E) _fd=43; _fh=22 ;;
+			F) _fd=43; _fh=32 ;;
+			esac
+			# Never combine a raised digital step with a raised analog step.
+			if [ "$_fd" != 43 ] && [ "$_fh" != 20 ]; then
+				exit 2
+			fi
+			ROUTE=dac
+			restore_gain_0105 || exit 1
+			if ! prepare_codec_0103; then
+				protective_mute failure && restore_gain_0105
+				exit 1
+			fi
+			printf 'dvol=%s hpvol=%s\n' "$_fd" "$_fh" > "$GAINFILE" || exit 1
+			DAC_HOLD=$(( 63 - $_fd ))
+			HP_DIAG=$_fh
+			if ! hold_dac || ! restore_media_0103; then
+				protective_mute failure && restore_gain_0105
+				exit 1
+			fi
+			;;
+		G)
+			ROUTE=dac
+			restore_gain_0105 || exit 1
+			prepare_codec_0103 || { protective_mute failure; exit 1; }
+			restore_aux_0103 || { protective_mute failure; exit 1; }
+			;;
+		H)
+			ROUTE=fm-dac
+			restore_gain_0105 || exit 1
+			prepare_fm_dac_0104 || { protective_mute failure; exit 1; }
+			restore_fm_dac_0104 || { protective_mute failure; exit 1; }
+			;;
+		*)
+			exit 2
+			;;
+		esac
+		log "FAT PROFILE code=${2:-} route=$ROUTE aux_vol=20 dac_ctl=$DAC_HOLD hp=${HP_DIAG:-20}"
+		exit 0
+		;;
+	fat-restore)
+		[ "${ZCD_FAT_SPEAKER:-0}" = 1 ] || exit 2
+		protective_mute fat-restore || exit 1
+		restore_gain_0105 || exit 1
+		restore_route || exit 1
+		codec_set "Left Mixer FM In Playback Switch" 0 || true
+		codec_set "Right Mixer FM In Playback Switch" 0 || true
+		codec_set "Left Mixer Left DAC Playback Switch" 0 || true
+		codec_set "Right Mixer Right DAC Playback Switch" 0 || true
+		log "FAT PROFILE restored dvol=43 hpvol=20"
 		exit 0
 		;;
 	gain-fgain)
