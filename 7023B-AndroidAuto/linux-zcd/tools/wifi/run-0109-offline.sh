@@ -17,6 +17,7 @@ echo WIFI_ARCHIVE_INTEGRITY_OK
 test "$(stat -c%s "$PKG/zcd-0103.cpio.gz")" -lt 6291456
 test "$(sha256sum /work/f1c200s-linux-zcd/output/0107r3/zcd-0103.cpio.gz | awk '{print $1}')" = "76efc7ed1c6e5d65bfed94de605fbc360202a0e4764fa8033fcb922a70973aa5"
 test "$(sha256sum /work/f1c200s-linux-zcd/output/0108/zcd-0103.cpio.gz | awk '{print $1}')" = "111f640c096975f0e8422468c16897f12ac1c8d5087e9e5c2564bf3219d259e5"
+test "$(sha256sum /work/f1c200s-linux-zcd/output/0109-aa-only/zcd-0103.cpio.gz | awk '{print $1}')" = "193c4a820a2a0d4259ad0f759bd222279756a8f93019c19921d1244318272bf8"
 echo PREVIOUS_PACKAGES_PRESERVED_OK
 
 if ! command -v qemu-arm-static >/dev/null; then
@@ -71,6 +72,33 @@ python3 "$ROOT/wifi/test-supervisor.py" "$PKG"
 cc -std=c99 -O2 -Wall -Wextra -Werror -I"$work/tools/ui" "$ROOT/wifi/test-network-ui.c" "$work/tools/ui/zcd_draw.c" -lm -o "$work/test-network-ui"
 (cd "$work" && ./test-network-ui)
 bash "$ROOT/wifi/test-0109-extra.sh" "$PKG"
+grep -q 'Waiting for Android Auto check' "$ram/usr/diag/wifi-worker.sh"
+! grep -E 'dd if=.*kit.gz|cp .*zcd-wifi-0108.tar.gz.*/tmp' "$ram/usr/diag/wifi-worker.sh"
+echo WIFI_WORKER_P2_STAGE_OK
+if [ -f /work/f1c200s-linux-zcd/output/0108-return/p2-0108-return.ext4 ]; then
+	bash "$ROOT/wifi/test-stage-0109.sh" \
+		/work/f1c200s-linux-zcd/output/0108-return/p2-boot/zcd-0103.cpio.gz \
+		/work/f1c200s-linux-zcd/output/0108-return/p2-boot/zcd-wifi-0108.tar.gz \
+		/work/f1c200s-linux-zcd/output/0108-return/p2-0108-return.ext4 \
+		"$PKG"
+elif [ -f /out/p2-0108-return.ext4 ]; then
+	bash "$ROOT/wifi/test-stage-0109.sh" \
+		/out/p2-boot/zcd-0103.cpio.gz \
+		/out/p2-boot/zcd-wifi-0108.tar.gz \
+		/out/p2-0108-return.ext4 \
+		"$PKG"
+else
+	echo "0108 return dump missing; Wi-Fi staging replay skipped"
+	exit 1
+fi
+
+echo "=== panel extra evidence ==="
+python3 "$ROOT/audio/audit_panel_extra.py" "$ROOT/../../backups/spi-original.bin"
+make -C "$work/tools/diag" zcd-panel-svc
+python3 "$work/tools/diag/replay_panel_extra.py" "$work/tools/diag/zcd-panel-svc"
+grep -q 'panel-rx.log' "$ram/usr/diag/zcd-ui.sh"
+grep -q 'panel-actions.log' "$ram/usr/diag/zcd-ui.sh"
+echo PANEL_LOG_PERSIST_PACKAGED_OK
 
 echo "=== Android Auto check stays off the UI thread ==="
 test ! -e "$ram/etc/zcd-aa/allow-wired"

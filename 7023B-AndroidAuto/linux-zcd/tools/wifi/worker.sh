@@ -87,7 +87,7 @@ stage() {
  n=0
  while [ -e /tmp/zcd-aa-busy ] && [ "$n" -lt 60 ]; do
   state "Waiting for Android Auto check"
-  stage_note wait-aa
+  [ "$n" = 0 ] && stage_note wait-aa
   sleep 1
   n=$((n+1))
  done
