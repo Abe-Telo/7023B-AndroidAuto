@@ -1,3 +1,7 @@
+## 2027-01-01 authorized 0108 install
+
+The card now holds `ZCD7106-20261231-0108`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` (5807974 bytes). Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52` at p2 `/boot/zcd-wifi-0108.tar.gz`. Live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. p3 `91746B885A3B5A13BBD06793A10F7C4C7F4E3D40D8D0FA01289D89E6E8946654`. Boot magic `eGON.BT0`. Card ejected at 12:34 PM ET. The radio has not booted 0108. This is not a vehicle result. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-live.md`.
+
 ## 2027-01-01 0108 finish offline
 
 `ZCD7106-20261231-0108` was rebuilt offline. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` (5807974 bytes). Card not written. Offline: `UI_TESTS passed=84 failed=0`, `UI_0107_TESTS passed=76 failed=0`, `UI_0107R3_TESTS passed=182 failed=0`, `PANEL_UI_TESTS passed=43 failed=0`, `WPA_SUPPLICANT_SHA256SUMS_OK`, `PACKAGE_TESTS passed=444 failed=0`, `RUN_0108_OFFLINE_OK`. ARM live proof recovered Always Day 40, refused Test Mapping, cancelled the Android Auto check, and reported Insert Archer T3U. Not vehicle results. Do not send Abe to the car.

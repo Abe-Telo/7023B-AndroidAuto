@@ -6,13 +6,17 @@ Use this radio's hash-verified original SPI backup first for missing functions a
 
 Keep factory software evidence, implementation in the installed package, offline verification and owner-confirmed physical behavior separate. Do not infer an MCU command from a similar radio or make every recovered command executable. Keep updates, resets, deletion and identity changes out of ordinary controls. Preserve backups and private data. No hardware writes or transmissions during offline review. Older notes must not override newer verified findings.
 
+## 2027-01-01 authorized 0108 install
+
+The card now holds `ZCD7106-20261231-0108`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` (5807974 bytes). Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52`. Boot script `B2D849493C6B917A16129CA91B9CAD0D13288C6239681E2083531395F02E13F1`. Live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. p3 `91746B885A3B5A13BBD06793A10F7C4C7F4E3D40D8D0FA01289D89E6E8946654`. Boot magic `eGON.BT0`. 0107R3 remains as recovery. `/etc/zcd-aa/allow-wired` stayed absent. SPI hashes unchanged. Card safely ejected at 12:34 PM ET. The radio has not booted 0108. Do not rewrite the card until a later write is approved. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-live.md`.
+
 ## 2027-01-01 0108 finish offline package
 
 `ZCD7106-20261231-0108` was finished offline. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` (5807974 bytes). Boot script `B2D849493C6B917A16129CA91B9CAD0D13288C6239681E2083531395F02E13F1` (19309 bytes). Boot command `24B45C85CAFC473F4E1999CE50249FCCAB0AE030426BAE0398630290A34121EB` (19237 bytes). Packaged UI `262581A56E72A135E0CAFE17CF5638422EDD7400DD5E2EC80DFE6D188CD10FD1` (1180396 bytes). Packaged panel service `537353B6434387FDEFD019E5F37F8FF61B668DADFE19E1FC31A97EC7C3BB3D39` (678284 bytes). Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52`. Intermediate 06108ba initramfs `585A06560818F50247E5281AF245A77AFC034DFD238EEE33E9AE7381B836EE84` is preserved. `/etc/zcd-aa/allow-wired` stays absent. SPI hashes unchanged. The SD card was not written. Last recorded boot magic remains `eGON.BT0`. The card still holds 0107R3.
 
 Type 5 `0x22A` is logged as `TYPE5_22A`. Boot and UI log splash and art path presence. SHA256SUMS includes `wpa_supplicant`. Production gain stays DVOL 43, mixer 20, HPVOL 20. PE11 stays input-only. PE2 stays undriven. Do not send MCU `0x80` or `0xB9`. Front USB-A stays unplugged until the four contact voltages are measured.
 
-Offline validation: `UI_TESTS passed=84 failed=0`, `UI_0107_TESTS passed=76 failed=0`, `UI_0107R3_TESTS passed=182 failed=0`, `PANEL_TESTS_OK`, `PANEL_UI_TESTS passed=43 failed=0`, `WPA_SUPPLICANT_SHA256SUMS_OK`, `PACKAGE_TESTS passed=444 failed=0`, `RUN_0108_OFFLINE_OK`. Unpacked 14469249 bytes. These results are not vehicle verification. Do not install 0108 until Codex review and Abe approve that write. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-offline.md` and `linux-zcd/docs/FACTORY_CONTROL_INDEX.md`.
+Offline validation: `UI_TESTS passed=84 failed=0`, `UI_0107_TESTS passed=76 failed=0`, `UI_0107R3_TESTS passed=182 failed=0`, `PANEL_TESTS_OK`, `PANEL_UI_TESTS passed=43 failed=0`, `WPA_SUPPLICANT_SHA256SUMS_OK`, `PACKAGE_TESTS passed=444 failed=0`, `RUN_0108_OFFLINE_OK`. Unpacked 14469249 bytes. These results are not vehicle verification. This finish note is historical. 0108 was later installed. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-live.md` and `linux-zcd/docs/FACTORY_CONTROL_INDEX.md`.
 
 ## 2027-01-01 0108 Android Auto readiness combine
 
