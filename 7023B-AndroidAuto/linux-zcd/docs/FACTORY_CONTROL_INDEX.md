@@ -10,6 +10,10 @@ The [wire inventory](MCU_UART_V733.md) and [machine-readable table](MCU_UART_V73
 
 Do not infer an MCU command from a similar radio or make every recovered command executable. Keep updates, resets, deletion and identity changes out of ordinary controls. Preserve backups and private data. No hardware writes or transmissions during offline review. Older notes must not override a newer verified finding.
 
+## 0109 Wi-Fi integration review (offline)
+
+0108 detected the T3U but failed before module loading. The exact step was lost. See [0109 staging review](0109-wifi-review.md) for the reproduced storage threshold, branch mismatch, cleanup failure and package test. USB enumeration remains a physical pass. Wi-Fi association and SSH on the radio remain untested.
+
 ## Installed baseline
 
 0107R3 remains on the card. Build `ZCD7106-20261230-0107R3`. Live p2 `A84EB697A2F0B2F57A76E2B9723A961765BA3764AA9081B8968C53C177C6B5E4`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5`. 0108 is prepared offline and is not installed. GitHub main at this finish is `1b029aa` until PR 46 is merged.
