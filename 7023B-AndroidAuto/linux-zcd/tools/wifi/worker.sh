@@ -42,16 +42,6 @@ stage_note() {
 }
 stage_fail() { stage_error="Wi-Fi: $1"; stage_note "$1"; return 1; }
 drop_kit_copy() { rm -f "$R/kit.gz"; }
-visible_kit() {
- kitroot=
- for d in /mnt/zcd-p2 /mnt/zcd-wifi; do
-  if [ -f "$d/$KITREL" ] && [ ! -L "$d/$KITREL" ]; then
-   kitroot=$d
-   return 0
-  fi
- done
- return 1
-}
 release_p2() {
  [ "$mounted" = 1 ] || return 0
  umount "$m" && { mounted=0; return 0; }
@@ -61,28 +51,47 @@ release_p2() {
 }
 mount_p2() {
  m=/mnt/zcd-wifi
- # Reuse a live read-only p2 mount, including Android Auto at /mnt/zcd-p2.
- if visible_kit; then
-  mounted=0
-  stage_note reuse
-  return 0
- fi
+ # AA may release its mount between checksum and extraction. Own both reads.
  mkdir -p "$m" || return 1
  if awk -v mp="$m" '$2==mp{found=1} END{exit !found}' /proc/mounts 2>/dev/null; then
-  umount "$m" || return 1
+  stage_note occupied
+  return 1
  fi
- for opts in ro,noload,nosuid,nodev,noexec ro,norecovery,nosuid,nodev,noexec ro,nosuid,nodev,noexec; do
-  if mount -t ext4 -o "$opts" /dev/mmcblk0p2 "$m"; then
-   mounted=1
-   kitroot=$m
-   stage_note mounted
-   return 0
-  fi
- done
- return 1
+ # Never drop noload, even on retry.
+ # Convert BusyBox errors to fixed labels only. Do not retain stderr.
+ if ! reason=$(mount -t ext4 -o ro,noload,nosuid,nodev,noexec /dev/mmcblk0p2 "$m" 2>&1); then
+  case "$reason" in
+   *"Device or resource busy"*) stage_note mount-busy;;
+   *"No such file"*|*"No such device"*) stage_note mount-device;;
+   *"Invalid argument"*) stage_note mount-invalid;;
+   *"Input/output error"*) stage_note mount-io;;
+   *"Cannot allocate memory"*) stage_note mount-memory;;
+   *"Operation not permitted"*|*"Permission denied"*) stage_note mount-denied;;
+   *) stage_note mount-other;;
+  esac
+  unset reason
+  return 1
+ fi
+ unset reason
+ mounted=1
+ kitroot=$m
+ stage_note mounted
+ return 0
 }
 stage() {
+ release_p2 || { stage_fail unmount; return 1; }
  [ -f "$R/ready" ] && return 0
+ touch "$R/staging" || { stage_fail marker; return 1; }
+ rc=0
+ if [ -e /tmp/zcd-aa-busy ]; then
+  stage_fail aa-busy || rc=1
+ else
+  stage_load || rc=$?
+ fi
+ rm -f "$R/staging"
+ return "$rc"
+}
+stage_load() {
  drop_kit_copy
  stage_note start
  avail=$(mem_kb)
@@ -113,19 +122,20 @@ stage() {
  fi
  [ -s /etc/wifi-kit.sha256 ] || { release_p2; stage_fail manifest; return 1; }
  want=$(awk '{print $1; exit}' /etc/wifi-kit.sha256 | tr -d '\r')
- got=$("$B" sha256sum "$kit" | awk '{print $1}')
+ got=$("$B" sha256sum "$kit") || { release_p2; stage_fail read; return 1; }
+ got=${got%% *}
  if [ -z "$want" ] || [ "$want" != "$got" ]; then
   release_p2
   stage_fail checksum
   return 1
  fi
  stage_note verified
- if ! "$B" gzip -dc "$kit" | "$B" tar -xf - -C /; then
+ if ! (set -o pipefail; "$B" gzip -dc "$kit" | "$B" tar -xf - -C /); then
   release_p2
   stage_fail unpack
   return 1
  fi
- release_p2 || true
+ release_p2 || { stage_fail unmount; return 1; }
  [ -s /lib/zcd-net/order ] && [ -s /lib/firmware/rtw88/rtw8822b_fw.bin ] &&
   [ -x /usr/sbin/wpa_supplicant ] || { stage_fail contents; return 1; }
  fw=$("$B" sha256sum /lib/firmware/rtw88/rtw8822b_fw.bin | awk '{print $1}')
@@ -166,6 +176,7 @@ stop_link() {
 }
 cleanup() {
  trap - EXIT TERM INT
+ rm -f "$R/staging"
  release_p2
  stop_link
  rm -f "$R/request" "$R/queue" "$R/new" "$R/pid"
@@ -220,11 +231,10 @@ trap 'exit 0' TERM INT
 echo $$ >"$R/pid"
 rm -f "$R/ssh" "$R/list" "$R/queue" "$R/request"
 drop_kit_copy
-on=0; tick=0; retry=0; stage_retry=0; scan=0; connected=0
+on=0; tick=0; retry=0; scan=0; connected=0
 if persist && [ -f "$P/auto" ]; then on=1; fi
 state "Wi-Fi off"
 stage_note boot
-stage || true
 while :; do
  tick=$((tick+1))
  if mv "$R/request" "$R/queue" 2>/dev/null; then
@@ -245,10 +255,6 @@ while :; do
   } <"$R/queue"
   rm -f "$R/queue"
  fi
- if [ ! -f "$R/ready" ] && [ "$tick" -ge "$stage_retry" ]; then
-  stage_retry=$((tick+8))
-  stage || true
- fi
  if [ "$on" = 1 ] && [ "$tick" -ge "$retry" ]; then
   if ! device; then
    [ -z "$wp" ] || stop_link
@@ -257,7 +263,15 @@ while :; do
   if [ -z "$wp" ]; then
    retry=$((tick+8))
    state "Loading wireless driver"
-   if ! stage; then state "$stage_error"; sleep 1; continue; fi
+   if ! stage; then
+    if [ "$stage_error" = "Wi-Fi: aa-busy" ]; then
+     state "Waiting for Android Auto check"
+     retry=$((tick+2))
+    else
+     state "$stage_error"
+    fi
+    sleep 1; continue
+   fi
    if ! modules; then stage_note module-failed; state "Driver load failed"; sleep 1; continue; fi
    if ! matched; then stage_note waiting-bind; state "Waiting for wlan0"; sleep 1; continue; fi
    stage_note bound

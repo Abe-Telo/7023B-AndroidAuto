@@ -123,15 +123,15 @@ test -f "$root/tmp/zcd-net/ready"
 grep -q 'step=staged' "$root/tmp/zcd-net/stage.log"
 echo STAGE_FULL_TMP_OK
 
-echo "=== reuse Android Auto p2 mount ==="
+echo "=== independent mount alongside idle Android Auto mount ==="
 prep_live_tmp
 mount -t ext4 -o ro,noload "$LOOP" "$root/mnt/zcd-p2"
 stage_helpers
 test -f "$root/tmp/zcd-net/ready"
-grep -q 'step=reuse' "$root/tmp/zcd-net/stage.log"
+grep -q 'step=mounted' "$root/tmp/zcd-net/stage.log"
 mountpoint -q "$root/mnt/zcd-p2"
 umount "$root/mnt/zcd-p2"
-echo STAGE_REUSE_AA_MOUNT_OK
+echo STAGE_PRIVATE_MOUNT_OK
 
 echo "=== missing archive ==="
 prep_live_tmp
