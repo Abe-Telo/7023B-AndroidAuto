@@ -10,6 +10,10 @@ The [wire inventory](MCU_UART_V733.md) and [machine-readable table](MCU_UART_V73
 
 Do not infer an MCU command from a similar radio or make every recovered command executable. Keep updates, resets, deletion and identity changes out of ordinary controls. Preserve backups and private data. No hardware writes or transmissions during offline review. Older notes must not override a newer verified finding.
 
+## 0109 Wi-Fi integration review (offline)
+
+0108 detected the T3U but failed before module loading. The exact step was lost. See [0109 staging review](0109-wifi-review.md) for the reproduced storage threshold, branch mismatch, cleanup failure and package test. USB enumeration remains a physical pass. Wi-Fi association and SSH on the radio remain untested.
+
 ## Installed baseline
 
 ZCD7106-20261231-0108 booted and FINISH saved the session. See [0108 return review](0108-return-review.md). T3U enumeration passed. Staging failed before driver loading. Android Auto runtime verification passed twice. Projection and Linux cabin tone remain unconfirmed. Follow-up changes are offline only.

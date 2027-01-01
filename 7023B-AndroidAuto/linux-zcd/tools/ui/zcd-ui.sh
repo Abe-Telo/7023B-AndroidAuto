@@ -129,6 +129,8 @@ persist_panel_logs() {
 	[ -f "$LOGROOT/panel-rx.log" ] && cp "$LOGROOT/panel-rx.log" /var/log/zcd-ui/panel-rx.log 2>/dev/null || true
 	[ -f "$LOGROOT/panel-samples.log" ] && cp "$LOGROOT/panel-samples.log" /var/log/zcd-ui/panel-samples.log 2>/dev/null || true
 	[ -f /tmp/zcd-ui-panel ] && cp /tmp/zcd-ui-panel /var/log/zcd-ui/panel-actions.log 2>/dev/null || true
+	[ -f /ram/wifi-stage.log ] && cp /ram/wifi-stage.log /var/log/zcd-ui/wifi-stage.log 2>/dev/null || true
+	[ -f /tmp/zcd-net/stage.log ] && cp /tmp/zcd-net/stage.log /var/log/zcd-ui/wifi-stage.log 2>/dev/null || true
 }
 
 stop_ui_helpers() {
