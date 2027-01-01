@@ -10,7 +10,8 @@ PREFS=/work/f1c200s-linux-zcd/output/0107r3-return/p3/zcd-ui/prefs.conf
 exec > >(tee "$LOG") 2>&1
 
 echo "=== package hashes ==="
-(cd "$PKG" && sha256sum -c SHA256SUMS)
+(cd "$PKG" && sha256sum -c <(grep -v '  kit/' SHA256SUMS))
+grep -q '  kit/usr/sbin/wpa_supplicant$' "$PKG/SHA256SUMS"
 test "$(sha256sum "$PKG/zcd-wifi-0108.tar.gz" | awk '{print $1}')" = "56fccb71736770dd66631807fdf29a6463c534f4df2242d2ca80e609ccf0ad52"
 echo WIFI_ARCHIVE_INTEGRITY_OK
 test "$(stat -c%s "$PKG/zcd-0103.cpio.gz")" -lt 6291456

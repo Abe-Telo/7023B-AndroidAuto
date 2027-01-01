@@ -79,5 +79,14 @@ test "$(stat -c%s "$out/zcd-0103.cpio.gz")" -lt 6291456
 cp "$base"/f1c-boot-0103.{cmd,scr} "$out/"
 cd "$out"
 sha256sum zcd-* f1c-* >SHA256SUMS
+kitdir=$(mktemp -d)
+tar -xzf zcd-wifi-0108.tar.gz -C "$kitdir"
+(
+	cd "$kitdir"
+	sha256sum usr/sbin/wpa_supplicant usr/sbin/wpa_cli usr/sbin/wpa_passphrase \
+		usr/sbin/dropbear lib/firmware/rtw88/rtw8822b_fw.bin
+) | sed 's|  |  kit/|' >>SHA256SUMS
+rm -rf "$kitdir"
 wc -c *.gz
-sha256sum -c SHA256SUMS
+sha256sum -c <(grep -v '  kit/' SHA256SUMS)
+grep -q '  kit/usr/sbin/wpa_supplicant$' SHA256SUMS

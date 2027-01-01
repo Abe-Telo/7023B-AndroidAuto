@@ -5,7 +5,8 @@ set -euo pipefail
 pkg=$(realpath "$1")
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
-(cd "$pkg"; sha256sum -c SHA256SUMS)
+(cd "$pkg"; sha256sum -c <(grep -v '  kit/' SHA256SUMS))
+grep -q '  kit/usr/sbin/wpa_supplicant$' "$pkg/SHA256SUMS"
 mkdir "$t/root";cd "$t/root"
 gzip -dc "$pkg/zcd-0103.cpio.gz"|cpio -id --quiet
 test "$(cat etc/zcd-0103)" = ZCD7106-20261231-0108

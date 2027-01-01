@@ -15,6 +15,12 @@ cmp "$root/usr/share/zcd/splash.zsp" "$root/etc/toyota-fallback.zsp"
 cmp "$root/usr/share/zcd/highlander.zrgb" "$root/etc/highlander-fallback.zrgb"
 grep -q '^wifi ' "$root/etc/zcd-0103-hashes"
 grep -q '^kitsha ' "$root/etc/zcd-0103-hashes"
+grep -q '  kit/usr/sbin/wpa_supplicant$' "$pkg/SHA256SUMS"
+kitdir=$(mktemp -d)
+tar -xzf "$pkg/zcd-wifi-0108.tar.gz" -C "$kitdir"
+(cd "$kitdir" && sha256sum usr/sbin/wpa_supplicant) | sed 's|  |  kit/|' | grep -Fxf - "$pkg/SHA256SUMS"
+rm -rf "$kitdir"
+echo WPA_SUPPLICANT_SHA256SUMS_OK
 ! find "$root" -type f \( -name 'id_*' -o -name '*.pem' -o -name 'highlander_0108' \) | grep -q .
 echo PACKAGE_FALLBACK_AND_HASH_OK
 

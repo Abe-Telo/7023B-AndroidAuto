@@ -45,7 +45,7 @@ assert "type=2 raw=00 candidate=215 name=PREVIOUS" in trace
 assert "type=2 raw=02 candidate=216 name=NEXT" in trace
 assert "type=2 raw=F0 candidate=215 name=PREVIOUS" in trace
 assert "type=2 raw=F2 candidate=216 name=NEXT" in trace
-assert "candidate=22A name=POWER_CANDIDATE" in trace
+assert "candidate=22A name=TYPE5_22A" in trace
 assert "type=4" in trace and "name=IR_UNASSIGNED" in trace
 assert "act 2 " not in actions and "act 4 " not in actions and "act 5 " not in actions
 assert actions.count(" act ") == 1 and "act 0 4 216 short" in actions

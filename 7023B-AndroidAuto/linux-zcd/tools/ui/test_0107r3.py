@@ -68,6 +68,9 @@ def main():
     check("gain-fault blocks unmute helper", "gain_fault_blocks_unmute" in SRC)
     check("volume bar keeps gain-fault mute", "change_playback_volume" in SRC)
     check("highlander art fallback", "/etc/highlander-fallback.zrgb" in SRC)
+    check("boot logs late and fallback art paths",
+          "ASSET missing path=" in RAM and "/etc/toyota-fallback.zsp" in RAM
+          and "/usr/share/zcd/highlander.zrgb" in RAM)
     check("globfree only after successful glob",
           "if(ids_ok) globfree(&ids);" in (HERE / "wifi_probe.h").read_text(encoding="utf-8"))
     check("builtin compile rule", "ZCD_BUILTIN_ART" in MAKE and "embed_home.py" in MAKE)

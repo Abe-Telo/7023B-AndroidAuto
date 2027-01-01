@@ -350,6 +350,37 @@ static int splash_draw(const char *helper, const char *asset, const char *out, i
 	return g_splash;
 }
 
+static void log_asset(const char *path)
+{
+	struct stat st;
+
+	if (stat(path, &st) == 0 && S_ISREG(st.st_mode))
+		logmsg("ASSET present path=%s bytes=%ld", path, (long)st.st_size);
+	else
+		logmsg("ASSET missing path=%s errno=%d", path, errno);
+}
+
+static void log_boot_memory(void)
+{
+	FILE *fp = fopen("/proc/meminfo", "r");
+	char line[80];
+
+	if (!fp) {
+		logmsg("MEMINFO missing errno=%d", errno);
+		return;
+	}
+	while (fgets(line, sizeof line, fp)) {
+		if (!strncmp(line, "MemTotal:", 9) || !strncmp(line, "MemAvailable:", 13) ||
+		    !strncmp(line, "MemFree:", 8)) {
+			char *nl = strchr(line, '\n');
+			if (nl)
+				*nl = 0;
+			logmsg("MEM %s", line);
+		}
+	}
+	fclose(fp);
+}
+
 static int logo_enabled(void)
 {
 	FILE *fp = fopen("/var/log/zcd-ui/prefs.conf", "r");
@@ -657,7 +688,13 @@ int main(int argc, char **argv)
 		/* Preference is read after p3 when that mount works. A failed p3 mount
 		 * still shows the default splash. logo=0 is accepted with or without CR.
 		 * Draw the Toyota logo before leftover gain recovery so it is on screen
-		 * as soon as the framebuffer exists. */
+		 * as soon as the framebuffer exists. Log both the late /usr/share copies
+		 * and the earlier /etc fallbacks so a missing live file is not guessed. */
+		log_boot_memory();
+		log_asset("/usr/share/zcd/splash.zsp");
+		log_asset("/etc/toyota-fallback.zsp");
+		log_asset("/usr/share/zcd/highlander.zrgb");
+		log_asset("/etc/highlander-fallback.zrgb");
 		if (logo_enabled()) {
 			if (!splash_stage(SPLASH_IMAGE))
 				splash_stage("/etc/toyota-fallback.zsp");

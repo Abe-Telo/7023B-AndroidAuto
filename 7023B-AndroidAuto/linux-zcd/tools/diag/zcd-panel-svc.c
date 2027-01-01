@@ -111,7 +111,7 @@ static const char *extra_name(unsigned kind, unsigned candidate)
 	if (candidate == 0x224)
 		return "MUTE";
 	if (candidate == 0x22a)
-		return "POWER_CANDIDATE";
+		return "TYPE5_22A";
 	if (candidate == 0x20c)
 		return "VOL_UP";
 	if (candidate == 0x20d)

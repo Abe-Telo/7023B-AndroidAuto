@@ -17,6 +17,17 @@ export ZCD_HIGHLANDER_ART=${ZCD_HIGHLANDER_ART:-/usr/share/zcd/highlander.zrgb}
 if [ ! -r "$ZCD_HIGHLANDER_ART" ] && [ -r /etc/highlander-fallback.zrgb ]; then
 	export ZCD_HIGHLANDER_ART=/etc/highlander-fallback.zrgb
 fi
+{
+	for p in /usr/share/zcd/highlander.zrgb /etc/highlander-fallback.zrgb \
+		/usr/share/zcd/splash.zsp /etc/toyota-fallback.zsp; do
+		if [ -r "$p" ]; then
+			echo "UI asset present path=$p"
+		else
+			echo "UI asset missing path=$p"
+		fi
+	done
+	echo "UI art selected path=$ZCD_HIGHLANDER_ART"
+} >>"$LOGROOT/ui.log" 2>/dev/null || true
 if [ "${ZCD_LIVE_PACKAGE:-0}" = 1 ]; then
 	export ZCD_PE11_EXECUTE=1
 	# Keep the Linux text cursor out of framebuffer screens.

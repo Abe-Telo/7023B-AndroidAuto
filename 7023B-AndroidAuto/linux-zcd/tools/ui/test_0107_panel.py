@@ -111,6 +111,8 @@ def main():
         check("extra types stay evidence only",
               "extra_candidate" in svc and "Never feed these additional factory candidates" in svc
               and "type < 2" in src)
+        check("type 5 label stays neutral",
+              "TYPE5_22A" in svc and "POWER_CANDIDATE" not in svc)
 
         env = os.environ.copy()
         work = Path(tempfile.mkdtemp())
