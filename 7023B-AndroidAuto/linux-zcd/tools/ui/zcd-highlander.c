@@ -1645,6 +1645,7 @@ static void persist_ui_logs(void)
 	snprintf(src, sizeof src, "%s/panel-samples.log", g_logdir);
 	persist_copy(src, "/var/log/zcd-ui/panel-samples.log");
 	persist_copy("/tmp/zcd-ui-panel", "/var/log/zcd-ui/panel-actions.log");
+	persist_copy("/tmp/zcd-net/stage.log","/var/log/zcd-ui/wifi-stage.log");
 	persist_copy("/tmp/zcd-aa-times","/var/log/zcd-ui/aa-times.log");
 }
 
@@ -3974,8 +3975,9 @@ static int action(const char *id, int x)
 			g_aa_note = "Offline preview";
 		} else if (access("/etc/zcd-aa/allow-wired", F_OK)) {
 			long long at=mono_ms();
-			if (g_aa_verified && at-g_aa_verified<60000)
-				g_aa_note="Passed (recent)";
+			/* Check-only UI reports history. Wired launch still validates independently. */
+			if (g_aa_verified)
+				g_aa_note="Passed this session";
 			else if (aa_start(&g_aa,g_reverse,g_in_call,1))
 				g_aa_note="Check unavailable";
 			else {
