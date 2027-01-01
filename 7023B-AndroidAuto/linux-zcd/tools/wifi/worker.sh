@@ -81,17 +81,28 @@ mount_p2() {
  done
  return 1
 }
+stage_done() { rm -f "$R/staging" "$R/kit.gz"; }
 stage() {
  [ -f "$R/ready" ] && return 0
+ n=0
+ while [ -e /tmp/zcd-aa-busy ] && [ "$n" -lt 60 ]; do
+  state "Waiting for Android Auto check"
+  stage_note wait-aa
+  sleep 1
+  n=$((n+1))
+ done
+ touch "$R/staging" || return 1
  drop_kit_copy
  stage_note start
  avail=$(mem_kb)
  if [ -n "$avail" ] && [ "$avail" -lt 6000 ]; then
+  stage_done
   stage_fail memory
   return 1
  fi
  kitroot=
  if ! mount_p2; then
+  stage_done
   stage_fail mount
   return 1
  fi
@@ -108,31 +119,35 @@ stage() {
  fi
  if [ -n "$copy_error" ]; then
   release_p2
+  stage_done
   stage_fail "$copy_error"
   return 1
  fi
- [ -s /etc/wifi-kit.sha256 ] || { release_p2; stage_fail manifest; return 1; }
+ [ -s /etc/wifi-kit.sha256 ] || { release_p2; stage_done; stage_fail manifest; return 1; }
  want=$(awk '{print $1; exit}' /etc/wifi-kit.sha256 | tr -d '\r')
  got=$("$B" sha256sum "$kit" | awk '{print $1}')
  if [ -z "$want" ] || [ "$want" != "$got" ]; then
   release_p2
+  stage_done
   stage_fail checksum
   return 1
  fi
  stage_note verified
  if ! "$B" gzip -dc "$kit" | "$B" tar -xf - -C /; then
   release_p2
+  stage_done
   stage_fail unpack
   return 1
  fi
  release_p2 || true
  [ -s /lib/zcd-net/order ] && [ -s /lib/firmware/rtw88/rtw8822b_fw.bin ] &&
-  [ -x /usr/sbin/wpa_supplicant ] || { stage_fail contents; return 1; }
+  [ -x /usr/sbin/wpa_supplicant ] || { stage_done; stage_fail contents; return 1; }
  fw=$("$B" sha256sum /lib/firmware/rtw88/rtw8822b_fw.bin | awk '{print $1}')
  [ "$fw" = a72da690597bfa99d8eb6fc2ab090d18d8ad92ac2befd35db1c9e3662d8d8418 ] ||
-  { stage_fail firmware; return 1; }
- touch "$R/ready" || { stage_fail ready; return 1; }
+  { stage_done; stage_fail firmware; return 1; }
+ touch "$R/ready" || { stage_done; stage_fail ready; return 1; }
  stage_note staged
+ stage_done
  return 0
 }
 modules() {
@@ -168,7 +183,7 @@ cleanup() {
  trap - EXIT TERM INT
  release_p2
  stop_link
- rm -f "$R/request" "$R/queue" "$R/new" "$R/pid"
+ rm -f "$R/request" "$R/queue" "$R/new" "$R/pid" "$R/staging" "$R/kit.gz"
  state "Wi-Fi off"
 }
 address() { "$B" ip -4 addr show dev wlan0 | awk '/inet /{split($2,a,"/");print a[1];exit}'; }

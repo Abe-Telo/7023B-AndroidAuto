@@ -31,6 +31,7 @@ static int aa_cleanup(void)
         if (umount(dirs[i]) && errno!=EINVAL) bad=1;
         if (rmdir(dirs[i])) bad=1;
     }
+    unlink("/tmp/zcd-aa-busy");
     return bad;
 #else
     return 0;
@@ -53,6 +54,10 @@ static int aa_start(struct aa_session *s, int reverse, int call, int checking)
     }
     unlink("/tmp/zcd-aa-connected");
     unlink("/tmp/zcd-aa-disconnected");
+    {
+        int busy=open("/tmp/zcd-aa-busy",O_CREAT|O_WRONLY|O_TRUNC,0600);
+        if (busy>=0) close(busy);
+    }
 #endif
     pid_t owner = getpid();
     pid_t pid = fork();

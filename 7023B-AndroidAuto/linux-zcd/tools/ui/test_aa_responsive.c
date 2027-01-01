@@ -39,10 +39,11 @@ int main(void)
         }
         assert(!g_aa.pid);
     }
-    g_aa_verified=mono_ms();
+    g_aa_verified=mono_ms()-220000;
     action("Android Auto",0);
     action("aalaunch",0);
     assert(!g_aa.pid);
+    assert(!strcmp(g_aa_note,"Passed this session"));
     zcd_close(&g_cv);
     puts("AA_UI_RESPONSIVE_OK duplicate back home cancel cache");
     return 0;

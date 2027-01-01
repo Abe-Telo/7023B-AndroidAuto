@@ -65,6 +65,10 @@ timeout -k 1 8 chroot . "/mnt/zcd-p2$p/usr/lib/ld-linux.so.3" --library-path "/m
 cat startup.log | head -9
 echo "start status $rc"
 test "$rc" = 1 && grep -q 'display:' startup.log || exit 1
+# A later check on this boot reuses the saved full-hash token.
+ZCD_AA_TIMING=1 run check >cached.log
+grep -q 'stage=cached' tmp/zcd-aa-times
+rm -f tmp/zcd-aa-verified
 echo damaged >> "$d/lib/libcrypto.so.3"
 if run check >bad.log 2>&1; then exit 1; fi
 grep 'runtime differs' bad.log
