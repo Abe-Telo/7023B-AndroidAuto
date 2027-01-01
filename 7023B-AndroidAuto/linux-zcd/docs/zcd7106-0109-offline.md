@@ -37,23 +37,28 @@ Production Bluetooth, FM, calls, camera, touch, encoder, splash preference and r
 
 ## Offline validation
 
-These checks are not vehicle results.
+These checks are not vehicle results. Product bytes were not rebuilt after the independent review. The combined package is preserved at `f1c200s-linux-zcd/output/0109-combined-58711cf5` with the same initramfs hash.
+
+Saved log: `f1c200s-linux-zcd/output/0109-review-repairs/0109-offline.log`.
 
 - `UI_TESTS passed=84 failed=0`
 - `UI_0107_TESTS passed=76 failed=0`
-- Full combined suite `UI_0107R3_TESTS passed=211 failed=0`
-- Follow-up `UI_0107R3_TESTS passed=214 failed=0` after FAINT SOUND, BUZZ OR INTERFERENCE and UNCERTAIN hit checks
+- `UI_0107R3_TESTS passed=214 failed=0`
 - `PANEL_TESTS_OK`, `PANEL_UI_TESTS passed=43 failed=0`
 - `PAGES=36 CENTERS=338 MISSES=0`
 - `FAT_HELPER_PACKAGED_OK`, `FAT_HELPER_HASH_OK`, `AA_WIFI_WAIT_PACKAGED_OK`
+- `PACKAGED_WIFI_WORKER_OK` against packaged worker `011317EE1DCF1991D7DEAE6673750116317FCBE97033618E2D154B09C5BF7E42`
 - `WIFI_WORKER_P2_STAGE_OK`, `ARM_HASH_EXTRACT_OK`, `ORIGINAL_STAGE_RETURNED_P2_OK`, `ORIGINAL_TMP_COPY_ENOSPC_OK`
 - `STAGE_EMPTY_TMP_OK`, `STAGE_FULL_TMP_OK`, `STAGE_REUSE_AA_MOUNT_OK`
 - `MISSING_ARCHIVE_OK`, `CORRUPT_ARCHIVE_OK`, `INACCESSIBLE_P2_OK`
 - `SUPERVISOR_SCAN_JOIN_RESTART_REPLUG_OFF_FORGET_OK`, `WIFI_SSH_AUTH_STOP_OK`, `WIFI_PROFILE_AND_RECONNECT_OK`
-- `AA_UI_RESPONSIVE_OK`, `LEHU_P2_OFFLINE_OK`, `AA_RUNTIME_CHECK_OK`
-- Host player 12 unit tests OK. 384000-frame tone and silence `accepted=384000 drain=OK`. Mock xrun FAIL with `restarts=0`
-- Isolated AA first check 1529 ms and cached check 1257 ms on the development computer against a saved p2 extract
+- `PACKAGED_AA_RUNTIME_OK`, `FIRST_FULL_HASH_OK`, `CACHED_CHECK_OK`, `CACHED_SKIPS_LIBRARY_OK`, `CACHED_LEHU_RECHECK_OK`
+- `AA_UI_RESPONSIVE_OK duplicate back home cancel cache wait-wifi`
+- `LEHU_P2_OFFLINE_OK`, `AA_RUNTIME_CHECK_OK`
+- Isolated host `AA_FIRST_CHECK_MS 1355` and `AA_CACHED_CHECK_MS 1493`. Those times are development-computer results against a saved p2 extract. They are not radio results. Earlier unlogged 1529 ms and 1257 ms claims are withdrawn.
 - Combined `PACKAGE_TESTS passed=446 failed=0`, `RUN_0109_OFFLINE_OK`
 - Preserved 0107R3 `PACKAGE_TESTS passed=442 failed=0`, `PREDEPLOY_0103_OK`, `PREDEPLOY_0107R3_OK`
+
+`test-p2-runtime.sh` and `test-stage-0109.sh` unpack the combined initramfs and use the packaged `p2-runtime.sh` and packaged Wi-Fi worker. Source copies are not overlaid. The UI fixture now drives the production poll that resumes after `Waiting for Wi-Fi staging`. `/etc/zcd-aa/allow-wired` stays absent. Wi-Fi wait remains 60 s. A slower radio hash could still overlap staging.
 
 Do not install 0109 until Abe approves that write. Do not send Abe to the car.

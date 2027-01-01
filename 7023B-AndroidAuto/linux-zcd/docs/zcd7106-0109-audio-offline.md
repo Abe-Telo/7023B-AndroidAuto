@@ -68,8 +68,7 @@ These checks are not cabin sound. Combined-package results:
 
 - `UI_TESTS passed=84 failed=0`
 - `UI_0107_TESTS passed=76 failed=0`
-- Combined offline suite `UI_0107R3_TESTS passed=211 failed=0`
-- Follow-up after adding FAINT SOUND, BUZZ OR INTERFERENCE and UNCERTAIN hit checks: `UI_0107R3_TESTS passed=214 failed=0`
+- Saved review-repair log `f1c200s-linux-zcd/output/0109-review-repairs/0109-offline.log`: `UI_0107R3_TESTS passed=214 failed=0`
 - Waveform dump: 384000 frames, 48 kHz, silence and 440/880 Hz windows
 - Host `zcd-play` accepted 384000 tone and silence frames and drained. Mock xrun failed without restart
 - Host replay covered interruption, pending click, PLAY STRONG refusal, gain-fault recovery, call interruption on A-J, and reverse interruption
