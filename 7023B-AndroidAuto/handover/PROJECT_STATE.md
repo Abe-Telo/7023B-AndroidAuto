@@ -1,6 +1,10 @@
+## 2026-12-31 0107R3 gain-fail mute lock
+
+`ZCD7106-20261230-0107R3` was rebuilt offline after PR 41 advanced to `1c88f85`. Initramfs `FFDB999CE710FCC8EB942ABBD1EFC39AF998E7003A68C14C54F47F5BB8340134` (5830730 bytes). Packaged UI `2A15DF8BA1F8E34968B35554B0C32257AE803F65AC1B60003C8D3433479E1F04` (1176852 bytes). Previous 0107R3 initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` is superseded. Card still holds 0107R2. Failed gain restore now locks ordinary playback muted, keeps an active telephone route available, remutes after the call, and retries production-gain restore. Linux cabin tone stays unconfirmed. Do not write the card. Do not send Abe to the car.
+
 ## 2026-12-31 0107R3 gain-recovery fault lock
 
-`ZCD7106-20261230-0107R3` was rebuilt offline after Codex reviewed PR 41 at `c5645c7`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes). Packaged UI `A38DA99F89CD9DACC28C1874DBBE55F780962BD71EF2725F9DDE1F81F5B4312D` (1176792 bytes). Card still holds 0107R2. Do not write the card. Do not send Abe to the car.
+`ZCD7106-20261230-0107R3` was rebuilt offline after Codex reviewed PR 41 at `c5645c7`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes). Packaged UI `A38DA99F89CD9DACC28C1874DBBE55F780962BD71EF2725F9DDE1F81F5B4312D` (1176792 bytes). That revision kept a persistent hardware mute lock, including on active calls. Card still holds 0107R2. Do not write the card. Do not send Abe to the car.
 
 ## 2026-12-31 0107R3 telephone, failure and Android Auto discovery
 

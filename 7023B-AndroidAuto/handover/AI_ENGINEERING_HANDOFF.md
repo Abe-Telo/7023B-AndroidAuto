@@ -1,6 +1,10 @@
+## 2026-12-31 0107R3 gain-fail mute lock
+
+`ZCD7106-20261230-0107R3` was rebuilt offline after PR 41 advanced to `1c88f85`. Initramfs `FFDB999CE710FCC8EB942ABBD1EFC39AF998E7003A68C14C54F47F5BB8340134` (5830730 bytes). Card not written. Failed gain restore now locks ordinary playback muted, keeps an active telephone route available, remutes after the call, and retries production-gain restore.
+
 ## 2026-12-31 0107R3 gain-recovery fault lock
 
-`ZCD7106-20261230-0107R3` was rebuilt offline after Codex reviewed PR 41 at `c5645c7`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes). Card not written. A failed gain restore keeps a hardware mute lock until production gain restoration succeeds.
+`ZCD7106-20261230-0107R3` was rebuilt offline after Codex reviewed PR 41 at `c5645c7`. Initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` (5829876 bytes). Card not written. That revision kept a persistent hardware mute lock, including on active calls.
 
 ## 2026-12-31 0107R3 telephone, failure and Android Auto discovery
 

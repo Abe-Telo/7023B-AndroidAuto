@@ -230,17 +230,9 @@ def main():
               hit("fatest", 500, 170, None, env))
         check("fatest next code", hit("fatest", 250, 80, None, env) == "fatnextp",
               hit("fatest", 250, 80, None, env))
-        wavdir = Path("/tmp/zcd-ui")
-        if wavdir.is_dir():
-            for child in wavdir.iterdir():
-                if child.is_file():
-                    child.unlink()
-            try:
-                wavdir.rmdir()
-            except OSError:
-                pass
-        elif wavdir.exists():
-            wavdir.unlink()
+        leftover = Path("/tmp/zcd-ui")
+        leftover.mkdir(exist_ok=True)
+        (leftover / "leftover.bin").write_bytes(b"x")
         speaker = run(["--host", "--replay-speaker"], env)
         slog = speaker.stdout + speaker.stderr
         check("speaker back releases ownership",
@@ -293,24 +285,35 @@ def main():
               "ordinary playback stays muted" in flog, flog)
         gain = run(["--host", "--replay-gain-fault"], env)
         glog = gain.stdout + gain.stderr
-        check("codex gain-fault call stays locked",
-              gain.returncode == 0
-              and "codex-repro mute=0" in glog
+        check("gain-fault replay runs",
+              gain.returncode == 0 and "codex-repro" in glog, glog)
+        check("gain-fault active call may unmute telephone",
+              "codex-repro" in glog
               and "fault=1" in glog[glog.find("codex-repro"):]
-              and "CMD gain-fault hold mute" in glog[glog.rfind("CMD fat-restore plan-mute"):]
-              and "CMD route-unmute" not in glog[glog.rfind("CMD fat-restore plan-mute"):], glog)
+              and "CMD call-route Bluetooth" in glog[glog.rfind("CMD fat-restore plan-mute"):]
+              and "route=1" in glog[glog.find("codex-repro"):], glog)
         for mute0 in (0, 1):
-            for case in ("incoming", "active", "reverse", "stop", "back", "source"):
+            for case in ("incoming", "active", "reverse", "stop", "back", "source", "unmute"):
                 start = glog.find(f"gain-fault mute0={mute0} case={case} ")
-                locked = glog[start:glog.find(f"gain-recover mute0={mute0} case={case}")]
+                end = glog.find(f"gain-recover mute0={mute0} case={case}")
+                locked = glog[start:end] if start >= 0 and end > start else ""
                 check(f"gain fault mute={mute0} {case} stays locked",
                       start >= 0
                       and f"gain-fault mute0={mute0} case={case} fault=1" in locked
                       and f"saved_mute={mute0}" in locked
                       and "saved_vol=28" in locked
                       and "saved_source=Bluetooth" in locked
-                      and "CMD route-unmute" not in locked, locked or glog)
-                rec = glog[glog.find(f"gain-recover mute0={mute0} case={case}"):]
+                      and (case == "active" or "CMD route-unmute" not in locked), locked or glog)
+                if case == "active":
+                    check(f"gain fault mute={mute0} active call keeps route",
+                          "route=1" in locked, locked or glog)
+                after = glog[glog.find(f"gain-fault-after-call mute0={mute0} case={case}"):]
+                if case in ("incoming", "active"):
+                    after = after.splitlines()[0] if after else ""
+                    check(f"gain fault mute={mute0} {case} remutes after call",
+                          f"gain-fault-after-call mute0={mute0} case={case} fault=1" in glog
+                          and "pref_mute=1" in after, after or glog)
+                rec = glog[end:] if end >= 0 else ""
                 rec = rec.splitlines()[0] if rec else ""
                 check(f"gain recover mute={mute0} {case} restores",
                       f"gain-recover mute0={mute0} case={case} fault=0" in glog
