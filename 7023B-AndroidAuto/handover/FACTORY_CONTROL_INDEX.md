@@ -51,7 +51,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 ## Next work
 
 - Preserve earlier physical passes. Do not repeat a completed test.
-- 0108 remains on the card. Final 0109 is offline only until Codex review and a named write.
+- 0108 remains on the card. Final 0109 is offline only. Codex reviewed and verified initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. The card write is not approved. Radio results remain unconfirmed.
 - Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open. Do not classify owner pops, faint sound or H buzz as working Linux cabin audio.
 - Do not send MCU `0x80`. Do not default knob push to `0x0B`. Do not assign unverified panel inputs.
 - Preserve historical reports and recovery artifacts. Record build id, SHA-256, size, boot magic and whether a test should be repeated.

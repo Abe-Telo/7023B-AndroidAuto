@@ -73,5 +73,5 @@ These checks are not cabin sound.
 - Host `zcd-play` accepted 384000 tone and silence frames and drained. Mock xrun failed without restart
 - Host replay covered interruption, pending click, PLAY STRONG refusal, gain-fault recovery, call interruption on A-J, and reverse interruption
 
-Final package hashes and the combined offline suite are in [zcd7106-0109-offline.md](zcd7106-0109-offline.md). Do not install 0109 until Codex reviews that package and Abe approves that write. Do not send Abe to the car.
+Final package hashes and the combined offline suite are in [zcd7106-0109-offline.md](zcd7106-0109-offline.md). Codex reviewed and verified initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. The card write is not approved. Radio results remain unconfirmed. Do not send Abe to the car.
 
