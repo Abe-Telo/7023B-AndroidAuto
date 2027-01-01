@@ -52,3 +52,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 - Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open until a radio boot.
 - Do not send MCU `0x80`. Do not default knob push to `0x0B`. Do not assign unverified panel inputs.
 - Preserve historical reports and recovery artifacts. Record build id, SHA-256, size, boot magic and whether a test should be repeated.
+
+## 0108 USB Wi-Fi engineering branch
+
+[TP-Link USB probe, kernel module build and isolated ARM SSH verification](../tools/wifi/README.md). No factory MCU command is involved. Radio Wi-Fi association and SSH over the air remain untested.
