@@ -82,6 +82,8 @@ static struct prefs g_pref;
 static struct hw g_hw;
 static char g_digits[20];
 static int g_keypad;
+#include "wifi_probe.h"
+static struct wifi_probe wifi;
 static int g_host;
 static char g_dtmf;
 static time_t g_call_started;
@@ -1356,12 +1358,13 @@ static int checkpoint_state(const char *path, long long now)
 	if (!fp) return -1;
 	int rc = fprintf(fp, "at=%lld page=%s reverse=%d pe11=%d claimed=%d vol=%d mute=%d "
 			 "selected=%s error=%d bt=%d call=%d adc=%d stable=%d sensor=%d "
-			 "cal=%d auto=%d night=%d brightness=%d provider=%d maps=%d art=%d\n",
+			 "cal=%d auto=%d night=%d brightness=%d provider=%d maps=%d art=%d t3u=%d driver=%d netdev=%d ipv4=%d\n",
 			 now, page_name(g_page), g_reverse, g_pe11_level, g_pe11_claimed,
 			 g_pref.volume, g_pref.mute, g_pref.source, g_hw_err, g_hw.bt,
 			 !!g_hw.call, g_lights.adc, g_lights.stable, g_lights.available,
 			 g_pref.lights_cal, g_pref.lights_auto, effective_night(),
-			 active_brightness(), backlight_ok, g_nmap, g_art_ok);
+			 active_brightness(), backlight_ok, g_nmap, g_art_ok,
+             wifi.present, wifi.bound, wifi.net, !!wifi.ip[0]);
 	int bad = rc < 0 || fflush(fp) || fsync(fileno(fp));
 	return fclose(fp) || bad ? -1 : 0;
 }
@@ -2916,11 +2919,13 @@ static void render(void)
 		draw_bal();
 		break;
 	case PG_CONN:
-		header("Bluetooth");
+		header("Connections");
 		draw_list_item(72, "Name", g_hw.bt_name, NULL);
 		draw_list_item(128, "Status", (g_hw.bt == 3 || g_hw.bt == 5) ? "Connected" : "Disconnected", NULL);
 		draw_list_item(184, "Reconnect", "Observed from MCU state", NULL);
 		draw_list_item(240, "Pairing", "Managed on the phone", NULL);
+		draw_list_item(296, "USB Wi-Fi", wifi_status(&wifi), NULL);
+		draw_list_item(352, "Adapter", "TP-Link Archer T3U", NULL);
 		break;
 	case PG_DISPLAY:
 		header("Display");
@@ -4909,6 +4914,19 @@ int main(int argc, char **argv)
 		if (live_ok() && backlight_ok && applied_bri != active_brightness()) {
 			applied_bri = active_brightness();
 			backlight_ok = set_backlight("/sys/class/backlight", applied_bri);
+		}
+		static long long wifi_due;
+		if (live_ok() && !g_reverse && now >= wifi_due) {
+			wifi_due = now + 2000;
+			struct wifi_probe w = wifi_read("/sys/bus/usb/devices");
+			if (w.present != wifi.present || w.bound != wifi.bound ||
+			    w.net != wifi.net || strcmp(w.ip,wifi.ip)) {
+				wifi = w;
+				fprintf(stderr,"UI t3u present=%d driver=%d netdev=%d ipv4=%d\n",
+					w.present,w.bound,w.net,!!w.ip[0]);
+				checkpoint = 0;
+				if (g_page == PG_CONN) render();
+			}
 		}
 		if (live_ok() && now >= checkpoint) {
 			checkpoint = now + 30000;
