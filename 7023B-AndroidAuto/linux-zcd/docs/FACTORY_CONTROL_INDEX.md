@@ -56,3 +56,12 @@ Do not infer an MCU command from a similar radio or make every recovered command
 ## 0108 Wi-Fi and SSH candidate
 
 [Build and test notes](../tools/wifi/README.md). Based on 1c88f85, locally built only. USB 2357:012d, rtw88_8822bu and separate verified p2 runtime, no factory MCU command. Local 0108 candidate3 SHA-256 initramfs a95129731f41fb2a056dfbc913eae9caed51f9861486aa96371da1984c3e4558, wireless kit 56fccb71736770dd66631807fdf29a6463c534f4df2242d2ca80e609ccf0ad52. Network UI and restricted SSH verified in isolation. Scan, reconnect and DHCP tests used fixtures. No evidence yet for USB power, actual wireless service or performance on the radio. Keep /var/log/.highlander-network out of exports. Earlier vehicle passes stand.
+
+## 0107R3 physical return and 0108 candidate 4 (offline, supersedes candidate 3)
+
+0107R3 76efc7ed booted. Owner confirmed light sensing but reported a dark screen. Saved preferences ended Always Day 40 / night 80, volume 14 Bluetooth, logo disabled. Earlier checkpoints followed headlights. No request for zero or measured PWM. Exact last tap unknown. Back had 28 hits and reverse transitions persisted. File artwork and splash lookup failed despite archived files. art=2 indicates embedded Home fallback.
+
+0108 migrates low brightness to Automatic 100/80 in memory on load, uses explicit 70/80/100 choices and Restore Auto, and logs backlight readback. A second splash copy under /etc preserves the logo preference. Runtime file lookup cause remains unknown.
+ARM host rendering with copied preferences, display fixture, UI suites 84/76/163, panel 35 and Wi-Fi reconnect and SSH tests passed. Full diagnostics were on candidate 3. Physical brightness, splash, adapter association and SSH remain untested on 0108.
+Local candidate4 boot archive 5789298 bytes SHA256 59c04bbf35a740794c8b7eaeab9ccf77f7111080ce74767691a7f06e3067de61
+Required Wi-Fi archive SHA256 56fccb71736770dd66631807fdf29a6463c534f4df2242d2ca80e609ccf0ad52

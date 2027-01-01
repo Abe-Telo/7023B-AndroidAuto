@@ -47,7 +47,7 @@ def main():
           "PREVIOUS 0x03/0x13 = 0x215. NEXT 0x04/0x14 = 0x216." in src
           and "Upper factory indices 0x13 and 0x14 stay unconfirmed." not in src)
     check("day night page", "Automatic Day/Night" in src)
-    check("no high beam", "High-beam is not shown" in src)
+    check("no high beam", 'ZCD_LIGHT_ON?"Lights ON"' in src and 'ZCD_LIGHT_OFF?"Lights OFF"' in src and "high beam" not in src.lower().replace("-", " "))
 
     logs = []
     if ROOT.exists():
