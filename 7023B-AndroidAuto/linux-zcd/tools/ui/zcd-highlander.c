@@ -1646,6 +1646,8 @@ static void persist_ui_logs(void)
 	persist_copy(src, "/var/log/zcd-ui/panel-samples.log");
 	persist_copy("/tmp/zcd-ui-panel", "/var/log/zcd-ui/panel-actions.log");
 	persist_copy("/tmp/zcd-aa-times","/var/log/zcd-ui/aa-times.log");
+	persist_copy("/ram/wifi-stage.log","/var/log/zcd-ui/wifi-stage.log");
+	persist_copy("/tmp/zcd-net/stage.log","/var/log/zcd-ui/wifi-stage.log");
 }
 
 static void begin_boot_logs(void)
