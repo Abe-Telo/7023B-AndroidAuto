@@ -257,10 +257,16 @@ def main():
               hit("fatest", 80, 80, None, env))
         check("fatest heard clearly", hit("fatest", 80, 244, None, env) == "fatclear",
               hit("fatest", 80, 244, None, env))
+        check("fatest faint sound", hit("fatest", 500, 244, None, env) == "fatfaint",
+              hit("fatest", 500, 244, None, env))
         check("fatest click only", hit("fatest", 80, 294, None, env) == "fatclick",
               hit("fatest", 80, 294, None, env))
+        check("fatest buzz", hit("fatest", 500, 294, None, env) == "fatbuzz",
+              hit("fatest", 500, 294, None, env))
         check("fatest silent", hit("fatest", 80, 344, None, env) == "fatsilent",
               hit("fatest", 80, 344, None, env))
+        check("fatest uncertain", hit("fatest", 500, 344, None, env) == "fatuncert",
+              hit("fatest", 500, 344, None, env))
         tone = Path(tmp) / "fat-tone.wav"
         silence = Path(tmp) / "fat-silence.wav"
         dumped = run(["--host", "--dump-fat-wav", str(tone)], env)
