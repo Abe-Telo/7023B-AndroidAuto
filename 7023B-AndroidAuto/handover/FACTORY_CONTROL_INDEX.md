@@ -10,18 +10,25 @@ The [wire inventory](../linux-zcd/docs/MCU_UART_V733.md) and [machine-readable t
 
 Do not infer an MCU command from a similar radio or make every recovered command executable. Keep updates, resets, deletion and identity changes out of ordinary controls. Preserve backups and private data. No hardware writes or transmissions during offline review. Older notes must not override a newer verified finding.
 
+## 0109 installed
+
+`ZCD7106-20270101-0109` is on the card. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Live p2 `B38373DACEAD9BC2225BB3D98F283A2C0F4B7CEBECE53716FB75A295FD7D4A9E`. Preserved p3 `0150C863C9F47201344EEF841745D617CD3134979A164C5BD3B7C94116BECED3`. 0108 remains as recovery. The radio has not booted 0109. See `linux-zcd/docs/zcd7106-0109-live.md`.
+
 ## 0109 final offline package
 
-`ZCD7106-20270101-0109` is rebuilt from one integrated source that includes Codex `caa2aba` and `dce4786`. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Packaged worker `8C317878209532D2A7BD77B5B6201D7F07EE70D38E72CCA4DE232EDA9779B769`. Intermediate `193C4A82`, `0183FF24` and `58711CF5` are not the final package. 0108 remains on the card. See `linux-zcd/docs/FACTORY_CONTROL_INDEX.md` and `linux-zcd/docs/zcd7106-0109-offline.md`. Codex reviewed and verified initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. The card write is not approved. Radio results remain unconfirmed.
+`ZCD7106-20270101-0109` is rebuilt from one integrated source that includes Codex `caa2aba` and `dce4786`. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Packaged worker `8C317878209532D2A7BD77B5B6201D7F07EE70D38E72CCA4DE232EDA9779B769`. Intermediate `193C4A82`, `0183FF24` and `58711CF5` are not the final package. This offline note is historical. 0109 was later installed. See `linux-zcd/docs/FACTORY_CONTROL_INDEX.md` and `linux-zcd/docs/zcd7106-0109-offline.md`.
 
 ## Installed baseline
 
-0108 is on the card and has booted. Build `ZCD7106-20261231-0108`. Live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5`. Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52`. Return p3 `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138`. 0107R3 remains as recovery initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5`. See `linux-zcd/docs/zcd7106-0108-return.md` and `linux-zcd/docs/zcd7106-0108-return-codex.md`.
+0109 is on the card. The later 0108 return remains recorded: build `ZCD7106-20261231-0108`, live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`, classified return p3 `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138`. Install preserved later unclassified p3 `0150C863C9F47201344EEF841745D617CD3134979A164C5BD3B7C94116BECED3`. 0108 remains as recovery. See `linux-zcd/docs/zcd7106-0108-return.md` and `linux-zcd/docs/zcd7106-0108-return-codex.md`.
 
 | Evidence | SHA-256 |
 |---|---|
-| Live 0108 p2 | `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A` |
-| 0108 initramfs | `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` |
+| Live 0109 p2 | `B38373DACEAD9BC2225BB3D98F283A2C0F4B7CEBECE53716FB75A295FD7D4A9E` |
+| 0109 initramfs | `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` |
+| Preserved install p3 | `0150C863C9F47201344EEF841745D617CD3134979A164C5BD3B7C94116BECED3` |
+| 0108 recovery initramfs | `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` |
+| Pre-write 0108 p2 | `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A` |
 | 0108 return p3 | `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138` |
 | 0107R3 recovery initramfs | `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` |
 
@@ -51,7 +58,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 ## Next work
 
 - Preserve earlier physical passes. Do not repeat a completed test.
-- 0108 remains on the card. Final 0109 is offline only. Codex reviewed and verified initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. The card write is not approved. Radio results remain unconfirmed.
+- 0109 is on the card and has not booted. Radio results remain unconfirmed. Do not send Abe to the car until a later instruction.
 - Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open. Do not classify owner pops, faint sound or H buzz as working Linux cabin audio.
 - Do not send MCU `0x80`. Do not default knob push to `0x0B`. Do not assign unverified panel inputs.
 - Preserve historical reports and recovery artifacts. Record build id, SHA-256, size, boot magic and whether a test should be repeated.

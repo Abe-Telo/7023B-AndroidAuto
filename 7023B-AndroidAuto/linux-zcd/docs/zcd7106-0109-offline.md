@@ -2,7 +2,7 @@
 
 Offline only. The SD card was not written. SPI and MCU firmware were not written. No UART, I2C, amplifier, codec, AuxDevice, PE2 or A5 command was sent from this computer. Linux cabin tone stays unconfirmed. Simulated tests are not radio results.
 
-Build `ZCD7106-20270101-0109` lives in `f1c200s-linux-zcd/output/0109`. Source commit `9fb6e16`. 0108 remains installed. Combined 0109 `58711CF5` is preserved in `output/0109-combined-58711cf5`. AA-only 0109 `193C4A82` is preserved in `output/0109-aa-only`. The earlier 0109 initramfs `85574471` is preserved in `output/0109-pre-etc-85574471` and is not the final package.
+Build `ZCD7106-20270101-0109` lives in `f1c200s-linux-zcd/output/0109`. Source commit `9fb6e16`. This offline note is historical. 0109 was later installed; see `zcd7106-0109-live.md`. Combined 0109 `58711CF5` is preserved in `output/0109-combined-58711cf5`. AA-only 0109 `193C4A82` is preserved in `output/0109-aa-only`. The earlier 0109 initramfs `85574471` is preserved in `output/0109-pre-etc-85574471` and is not the final package.
 
 ## Final artifacts
 
@@ -62,4 +62,4 @@ A later test-only follow-up kept the same initramfs `77CAE0FA`. Packaged checks 
 
 A separate live run reproduced original 0108 `cp: write error: No space left on device` at 2824 KiB temporary storage. Direct install from the extracted final worker succeeded under the same pressure. The historical 0108 radio cause remains unconfirmed because `/tmp` free space was not logged.
 
-Codex reviewed and verified initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. The card write is not approved. 0108 remains installed. Radio results remain unconfirmed. Do not send Abe to the car.
+Codex reviewed and verified initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. 0109 was later installed. The radio has not booted 0109. Radio results remain unconfirmed. Do not send Abe to the car. See `zcd7106-0109-live.md`.

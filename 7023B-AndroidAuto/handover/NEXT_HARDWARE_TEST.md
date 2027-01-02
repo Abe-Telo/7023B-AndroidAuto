@@ -1,6 +1,6 @@
-## 2027-01-01 0109 offline, no new car trip
+## 2027-01-01 0109 installed, no new car trip
 
-Final 0109 initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` is offline only. Codex reviewed and verified that initramfs. The card write is not approved. Do not rewrite the card. Do not send Abe to the car. 0108 remains installed. Radio results remain unconfirmed.
+`ZCD7106-20270101-0109` is installed. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. Live p2 `B38373DACEAD9BC2225BB3D98F283A2C0F4B7CEBECE53716FB75A295FD7D4A9E`. Preserved p3 `0150C863C9F47201344EEF841745D617CD3134979A164C5BD3B7C94116BECED3`. The radio has not booted 0109. Do not rewrite the card. Do not send Abe to the car until a later instruction. Radio splash, art, Wi-Fi, SSH, speaker and display results remain unconfirmed. See `linux-zcd/docs/zcd7106-0109-live.md`.
 
 ## 2027-01-01 0108 return, no new car trip
 

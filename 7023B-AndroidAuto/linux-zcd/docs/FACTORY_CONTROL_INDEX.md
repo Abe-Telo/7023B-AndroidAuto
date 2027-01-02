@@ -10,18 +10,25 @@ The [wire inventory](MCU_UART_V733.md) and [machine-readable table](MCU_UART_V73
 
 Do not infer an MCU command from a similar radio or make every recovered command executable. Keep updates, resets, deletion and identity changes out of ordinary controls. Preserve backups and private data. No hardware writes or transmissions during offline review. Older notes must not override a newer verified finding.
 
+## 0109 installed
+
+`ZCD7106-20270101-0109` is on the card. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Live p2 `B38373DACEAD9BC2225BB3D98F283A2C0F4B7CEBECE53716FB75A295FD7D4A9E`. Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52` at p2 `/boot/zcd-wifi-0108.tar.gz`. Preserved p3 `0150C863C9F47201344EEF841745D617CD3134979A164C5BD3B7C94116BECED3`. 0108 remains as recovery initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5`. The radio has not booted 0109. Radio results remain unconfirmed. See [zcd7106-0109-live.md](zcd7106-0109-live.md).
+
 ## 0109 final offline package
 
-`ZCD7106-20270101-0109` is rebuilt from one integrated source that includes `bc0ac61`, `f0f8e28`, `fbf7b01`, Codex `caa2aba` and `dce4786`, plus later Factory Audio helper packaging, live Wi-Fi staging wait, and parent-directory pack order for splash and art. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Packaged worker `8C317878209532D2A7BD77B5B6201D7F07EE70D38E72CCA4DE232EDA9779B769`. See [0109 offline notes](zcd7106-0109-offline.md) and [0109 staging review](0109-wifi-review.md). Intermediate initramfs `193C4A820A2A0D4259AD0F759BD222279756A8F93019C19921D1244318272BF8`, combined `0183FF24` and `58711CF596744B00C050F928C6AF902CAF9A944D6586030B7013A1A01FD97EB5`, and earlier `855744713B0E4D6A80D8492D076AE6BEC88BC4102BD6375C7B3732B3126B690B` are not the final package. 0108 remains on the card. Codex reviewed and verified initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. The card write is not approved. Radio results remain unconfirmed.
+`ZCD7106-20270101-0109` is rebuilt from one integrated source that includes `bc0ac61`, `f0f8e28`, `fbf7b01`, Codex `caa2aba` and `dce4786`, plus later Factory Audio helper packaging, live Wi-Fi staging wait, and parent-directory pack order for splash and art. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Packaged worker `8C317878209532D2A7BD77B5B6201D7F07EE70D38E72CCA4DE232EDA9779B769`. See [0109 offline notes](zcd7106-0109-offline.md) and [0109 staging review](0109-wifi-review.md). Intermediate initramfs `193C4A820A2A0D4259AD0F759BD222279756A8F93019C19921D1244318272BF8`, combined `0183FF24` and `58711CF596744B00C050F928C6AF902CAF9A944D6586030B7013A1A01FD97EB5`, and earlier `855744713B0E4D6A80D8492D076AE6BEC88BC4102BD6375C7B3732B3126B690B` are not the final package. This offline note is historical. 0109 was later installed.
 
 ## Installed baseline
 
-0108 is on the card and has booted. Build `ZCD7106-20261231-0108`. Live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. Initramfs `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5`. Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52` at p2 `/boot/zcd-wifi-0108.tar.gz`. Return p3 `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138`. 0107R3 remains as recovery initramfs `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5`. See [zcd7106-0108-return.md](zcd7106-0108-return.md) and [zcd7106-0108-return-codex.md](zcd7106-0108-return-codex.md). T3U enumeration passed. Staging failed before driver loading. Android Auto runtime verification passed twice. Projection and Linux cabin tone remain unconfirmed.
+0109 is on the card. The later 0108 return remains recorded: build `ZCD7106-20261231-0108`, live p2 `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`, classified return p3 `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138`. Install preserved later unclassified p3 `0150C863C9F47201344EEF841745D617CD3134979A164C5BD3B7C94116BECED3`. 0108 remains as recovery. See [zcd7106-0108-return.md](zcd7106-0108-return.md) and [zcd7106-0108-return-codex.md](zcd7106-0108-return-codex.md). T3U enumeration passed. Staging failed before driver loading. Android Auto runtime verification passed twice. Projection and Linux cabin tone remain unconfirmed.
 
 | Evidence | SHA-256 |
 |---|---|
-| Live 0108 p2 | `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A` |
-| 0108 initramfs | `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` |
+| Live 0109 p2 | `B38373DACEAD9BC2225BB3D98F283A2C0F4B7CEBECE53716FB75A295FD7D4A9E` |
+| 0109 initramfs | `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` |
+| Preserved install p3 | `0150C863C9F47201344EEF841745D617CD3134979A164C5BD3B7C94116BECED3` |
+| 0108 recovery initramfs | `111F640C096975F0E8422468C16897F12AC1C8D5087E9E5C2564BF3219D259E5` |
+| Pre-write 0108 p2 | `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A` |
 | 0108 return p3 | `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138` |
 | 0107R3 recovery initramfs | `76EFC7ED1C6E5D65BFED94DE605FBC360202A0E4764FA8033FCB922A70973AA5` |
 
@@ -51,7 +58,7 @@ Do not infer an MCU command from a similar radio or make every recovered command
 ## Next work
 
 - Preserve earlier physical passes. Do not repeat a completed test.
-- 0108 remains on the card. Final 0109 is offline only. Codex reviewed and verified initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. The card write is not approved. Radio results remain unconfirmed.
+- 0109 is on the card and has not booted. Radio results remain unconfirmed. Do not send Abe to the car until a later instruction.
 - Physical `0x10`/`0x11`, Linux cabin tone, live splash errno and live art load stay open. Do not classify owner pops, faint sound or H buzz as working Linux cabin audio.
 - Do not send MCU `0x80`. Do not default knob push to `0x0B`. Do not assign unverified panel inputs.
 - Preserve historical reports and recovery artifacts. Record build id, SHA-256, size, boot magic and whether a test should be repeated.
@@ -95,4 +102,4 @@ Finished offline `ZCD7106-20261231-0108`. Initramfs `111F640C096975F0E8422468C16
 
 ## 0108 return timings and 0109 splash/art repair (offline)
 
-0108 return `aa-times.log`: background check 36632 ms, manual check 46098 ms. Mounted-to-verified was 31.74 s then 39.97 s. The first manual tap was 218 s after the background pass, so the 0108 60-second cache did not apply. Splash and Home art files were in the initramfs. Runtime `errno=2` followed 0108 hard links and late `usr/share` names. See [0109 Android Auto startup](zcd7106-0109-aa-startup.md). AA-only 0109 initramfs `193C4A820A2A0D4259AD0F759BD222279756A8F93019C19921D1244318272BF8` is preserved and is not the final package. Final 0109 is `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. `/etc/zcd-aa/allow-wired` stays absent. 0108 remains on the card. Codex reviewed and verified initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. The card write is not approved. Radio results remain unconfirmed.
+0108 return `aa-times.log`: background check 36632 ms, manual check 46098 ms. Mounted-to-verified was 31.74 s then 39.97 s. The first manual tap was 218 s after the background pass, so the 0108 60-second cache did not apply. Splash and Home art files were in the initramfs. Runtime `errno=2` followed 0108 hard links and late `usr/share` names. See [0109 Android Auto startup](zcd7106-0109-aa-startup.md). AA-only 0109 initramfs `193C4A820A2A0D4259AD0F759BD222279756A8F93019C19921D1244318272BF8` is preserved and is not the final package. Final 0109 is `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. `/etc/zcd-aa/allow-wired` stays absent. 0109 is now installed. The radio has not booted 0109. Radio results remain unconfirmed.
