@@ -1,10 +1,14 @@
+## 2027-01-01 authorized 0109 install
+
+The card now holds `ZCD7106-20270101-0109`. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52` at p2 `/boot/zcd-wifi-0108.tar.gz`. Live p2 `B38373DACEAD9BC2225BB3D98F283A2C0F4B7CEBECE53716FB75A295FD7D4A9E`. p3 stayed `0150C863C9F47201344EEF841745D617CD3134979A164C5BD3B7C94116BECED3`. Boot magic `eGON.BT0`. 0108 is kept as recovery. `/etc/zcd-aa/allow-wired` stayed absent. No private SSH key or Wi-Fi password was placed on the card. SPI hashes unchanged. Card safely ejected at 11:31 PM ET. The radio has not booted 0109. Do not send `0xB9`. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0109-live.md`.
+
 ## 2027-01-01 0109 final offline package
 
-`ZCD7106-20270101-0109` is prepared offline. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Wi-Fi stages from a private read-only `noload` mount and does not copy the kit onto `/tmp`. Android Auto waits while a live Wi-Fi worker still holds staging. Factory Audio Test stays at Settings → Sound. `/etc/zcd-aa/allow-wired` stays absent. Card still holds 0108. Do not install. Do not send `0xB9`. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0109-offline.md`.
+`ZCD7106-20270101-0109` is prepared offline. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Wi-Fi stages from a private read-only `noload` mount and does not copy the kit onto `/tmp`. Android Auto waits while a live Wi-Fi worker still holds staging. Factory Audio Test stays at Settings → Sound. `/etc/zcd-aa/allow-wired` stays absent. This offline note is historical. 0109 was later installed. Do not send `0xB9`. See `linux-zcd/docs/zcd7106-0109-offline.md`.
 
 ## 2027-01-01 0108 return
 
-0108 booted into the production UI. Read-only return. p2 unchanged `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. p3 `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138`. Wi-Fi package missing or invalid on screen while the returned archive still hashes. T3U present, no driver. LEHU check passed. Factory Audio Test ran; Linux cabin tone stays unconfirmed. 0108 remains on the card. Offline 0109 `77CAE0FA` is not installed. Do not send `0xB9`. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-return.md`.
+0108 booted into the production UI. Read-only return. p2 unchanged `95658152205B792CD72E0D01642A34DCBC9595222DDD9438F49D55886C7D2A2A`. p3 `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138`. Wi-Fi package missing or invalid on screen while the returned archive still hashes. T3U present, no driver. LEHU check passed. Factory Audio Test ran; Linux cabin tone stays unconfirmed. This 0108 return note is historical. 0109 was later installed. Do not send `0xB9`. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-return.md` and `linux-zcd/docs/zcd7106-0109-live.md`.
 
 ## 2027-01-01 authorized 0108 install
 

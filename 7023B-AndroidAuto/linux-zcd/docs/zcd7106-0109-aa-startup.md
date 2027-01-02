@@ -33,4 +33,4 @@ Genuine projection cannot be physically tested from this package: live permit ab
 
 The AA-only initramfs `193C4A820A2A0D4259AD0F759BD222279756A8F93019C19921D1244318272BF8` is preserved and is not the final package. Final 0109 hashes are in [zcd7106-0109-offline.md](zcd7106-0109-offline.md). Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Packaged UI `496C20BC117D11CA074FCD46B69BD17B1376418B3D4DA2A8756EC70BE8E7E9EF`. `/etc/zcd-aa/allow-wired` absent.
 
-The SD card was not written. Codex reviewed and verified initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. The card write is not approved. Radio results remain unconfirmed.
+This offline note is historical. Codex reviewed and verified initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6`. 0109 was later installed. The radio has not booted 0109. Radio results remain unconfirmed. See [zcd7106-0109-live.md](zcd7106-0109-live.md).

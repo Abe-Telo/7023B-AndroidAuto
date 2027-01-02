@@ -1,10 +1,14 @@
+## 2027-01-01 authorized 0109 install
+
+The card now holds `ZCD7106-20270101-0109`. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Wi-Fi kit `56FCCB71736770DD66631807FDF29A6463C534F4DF2242D2CA80E609CCF0AD52` at p2 `/boot/zcd-wifi-0108.tar.gz`. Live p2 `B38373DACEAD9BC2225BB3D98F283A2C0F4B7CEBECE53716FB75A295FD7D4A9E`. p3 `0150C863C9F47201344EEF841745D617CD3134979A164C5BD3B7C94116BECED3`. Boot magic `eGON.BT0`. Card ejected at 11:31 PM ET. The radio has not booted 0109. These install results are card verification, not vehicle results. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0109-live.md`.
+
 ## 2027-01-01 0109 final offline
 
 `ZCD7106-20270101-0109` was rebuilt offline. Initramfs `77CAE0FADC02BBF0C1CC45AC768A30F47F793EBEC465828C3C65BCC79C6717D6` (5815714 bytes). Card not written. Offline: `UI_TESTS passed=84 failed=0`, `UI_0107_TESTS passed=76 failed=0`, `UI_0107R3_TESTS passed=211 failed=0`, `PANEL_UI_TESTS passed=43 failed=0`, `ART_PACK_EARLY_OK`, `KERNEL_EARLY_ASSETS_OK`, `WIFI_STAGE_OWNERSHIP_OK`, `AA_WIFI_COORD_OK`, `TEST_STAGE_0109_OK`, `PACKAGE_TESTS passed=446 failed=0`, `RUN_0109_OFFLINE_OK`. Extracted-worker proof printed `WIFI_STAGE_OWNERSHIP_OK`. Original 0108 copy failed at 2824 KiB with `No space left on device`; direct install succeeded. Kernel-style fresh unpack created `etc/highlander-fallback.zrgb` and `etc/toyota-fallback.zsp`. A later test-only follow-up against the same image printed `PACKAGED_AA_RUNTIME_OK`, `CACHED_SKIPS_LIBRARY_OK`, `CACHED_LEHU_RECHECK_OK`, `AA_TIMING_PACKAGED_OK` and `STAGE_PRIVATE_MOUNT_OK`. Host times `AA_FIRST_CHECK_MS 1326` and `AA_CACHED_CHECK_MS 1149` are not radio results. Not vehicle results. Do not send Abe to the car.
 
 ## 2027-01-01 0108 return
 
-0108 booted. Read-only return. p2 unchanged. p3 `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138`. Boot magic unread. Wi-Fi package FAIL with intact archive. T3U driver FAIL. Android Auto runtime check PASS, not projection. Factory Audio Test UNCONFIRMED, no heard result. Linux cabin tone UNCONFIRMED. 0108 remains on the card. Offline 0109 `77CAE0FA` is not installed. Do not repeat 0108. Do not rewrite the card. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-return.md`.
+0108 booted. Read-only return. p2 unchanged. p3 `F0288F45A1AF2D11561406E8E486C4FE1BD000A1C02BDFCA391DA2961CD88138`. Boot magic unread. Wi-Fi package FAIL with intact archive. T3U driver FAIL. Android Auto runtime check PASS, not projection. Factory Audio Test UNCONFIRMED, no heard result. Linux cabin tone UNCONFIRMED. This 0108 return note is historical. 0109 was later installed. Do not repeat 0108. Do not send Abe to the car. See `linux-zcd/docs/zcd7106-0108-return.md` and `linux-zcd/docs/zcd7106-0109-live.md`.
 
 ## 2027-01-01 authorized 0108 install
 
